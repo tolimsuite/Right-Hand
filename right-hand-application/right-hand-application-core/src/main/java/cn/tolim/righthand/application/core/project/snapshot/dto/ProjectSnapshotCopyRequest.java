@@ -9,15 +9,17 @@ import lombok.Data;
 
 @Data
 public class ProjectSnapshotCopyRequest {
-    @NotNull(message = "项目ID不能为空")
-    @Positive(message = "项目ID必须大于0")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
+    @Positive(message = "{validation.application_core.project.snapshot.dto.admin_project_copy_label_request.1}")
     private Long id;
 
-    @NotBlank(message = "请求标识不能为空")
-    @Size(max = 64, message = "请求标识过长")
-    @Pattern(regexp = "[A-Za-z0-9._:-]+", message = "请求标识格式错误")
+    @NotBlank(message = "{validation.application_core.project.snapshot.dto.project_snapshot_copy_request.1}")
+    @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.11}")
+    @Pattern(
+            regexp = "[A-Za-z0-9._:-]+",
+            message = "{validation.application_core.generation.dto.generation_requests.12}")
     private String requestId;
 
-    @Size(max = 100, message = "项目名称过长")
+    @Size(max = 100, message = "{validation.application_core.project.snapshot.dto.project_snapshot_copy_request.2}")
     private String projectName;
 }

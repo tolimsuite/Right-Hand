@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -146,8 +147,9 @@ public class BatchTaskSlotService {
                         || hasFreshReservation(buildKeys(projectId, episodeId, checkedTypes))) {
                     rejectConflict(projectId, episodeId, logicalTypes);
                 }
-                log.warn("批量任务受理门闩等待超时但未发现业务冲突: projectId={}, episodeId={}", projectId, episodeId);
-                throw new ServiceException("提交繁忙，请重试");
+                log.warn(
+                        Messages.get("log.application_core.rps.queue.batch_task_slot_service.1", projectId, episodeId));
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.1"));
             }
         }
         try {
@@ -182,13 +184,13 @@ public class BatchTaskSlotService {
 
     public void requireOwned(BatchTaskSlotReservation reservation) {
         if (Objects.isNull(reservation) || StrUtil.isBlank(reservation.ownerToken())) {
-            log.error("批量任务逻辑槽凭证缺失");
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.2"));
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         for (String key : buildKeys(reservation.projectId(), reservation.episodeId(), reservation.logicalTypes())) {
             String current = getSlotOwner(key);
             if (!Objects.equals(current, reservation.ownerToken())) {
-                log.info("批量任务逻辑槽持有者已变化: key={}", key);
+                log.info(Messages.get("log.application_core.rps.queue.batch_task_slot_service.3", key));
                 throw new ServiceException(TASK_EXECUTING_MESSAGE);
             }
         }
@@ -196,7 +198,7 @@ public class BatchTaskSlotService {
 
     public String openHandoff(BatchTaskSlotReservation reservation) {
         if (Objects.isNull(reservation) || StrUtil.isBlank(reservation.ownerToken())) {
-            throw new ServiceException("任务状态异常");
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         String handoffToken = IdUtil.fastSimpleUUID();
         List<String> keys = new ArrayList<>(
@@ -219,27 +221,32 @@ public class BatchTaskSlotService {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("批量任务交接租约创建失败: projectId={}, episodeId={}", reservation.projectId(), reservation.episodeId(), ex);
-            throw new ServiceException("任务状态异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.queue.batch_task_slot_service.4",
+                            reservation.projectId(),
+                            reservation.episodeId()),
+                    ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
     public void renewHandoff(BatchTaskSlotReservation reservation, String handoffToken) {
         if (Objects.isNull(reservation) || StrUtil.isBlank(handoffToken)) {
-            throw new ServiceException("任务状态异常");
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         String key = handoffKey(reservation.projectId(), reservation.episodeId(), reservation.ownerToken());
         try {
             Long renewed = stringRedisTemplate.execute(
                     RENEW_HANDOFF_SCRIPT, List.of(key), handoffToken, String.valueOf(HANDOFF_LEASE_MILLIS));
             if (!Objects.equals(1L, renewed)) {
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("批量任务交接租约续期失败: key={}", key, ex);
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.5", key), ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -252,7 +259,7 @@ public class BatchTaskSlotService {
             Long closed = stringRedisTemplate.execute(RELEASE_SCRIPT, List.of(key), handoffToken);
             return Objects.equals(1L, closed);
         } catch (Exception ex) {
-            log.error("批量任务交接租约关闭失败: key={}", key, ex);
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.6", key), ex);
             return false;
         }
     }
@@ -282,7 +289,8 @@ public class BatchTaskSlotService {
                     normalizeTypes(types.toJavaList(String.class)),
                     ownerToken);
         } catch (Exception ex) {
-            log.warn("批量任务逻辑槽快照解析失败: taskId={}, err={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.batch_task_slot_service.7", task.getId(), ex.getMessage()));
             return null;
         }
     }
@@ -309,7 +317,8 @@ public class BatchTaskSlotService {
             try {
                 stringRedisTemplate.execute(RELEASE_SCRIPT, List.of(key), reservation.ownerToken());
             } catch (Exception ex) {
-                log.warn("批量任务逻辑槽释放失败: key={}, err={}", key, ex.getMessage());
+                log.warn(
+                        Messages.get("log.application_core.rps.queue.batch_task_slot_service.8", key, ex.getMessage()));
             }
         }
     }
@@ -429,7 +438,7 @@ public class BatchTaskSlotService {
             }
             return result.isEmpty() ? null : result;
         } catch (Exception ex) {
-            log.warn("形态批量任务快照解析失败: err={}", ex.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_slot_service.9", ex.getMessage()));
             return null;
         }
     }
@@ -453,7 +462,8 @@ public class BatchTaskSlotService {
             }
             return hasMultipleStoryboardIds(snapshot);
         } catch (Exception ex) {
-            log.warn("分镜批量任务快照解析失败: taskId={}, err={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.batch_task_slot_service.10", task.getId(), ex.getMessage()));
             return true;
         }
     }
@@ -587,8 +597,14 @@ public class BatchTaskSlotService {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("批量任务持久化判活失败: projectId={}, episodeId={}, logicalType={}", projectId, episodeId, logicalType, ex);
-            throw new ServiceException("任务状态异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.queue.batch_task_slot_service.11",
+                            projectId,
+                            episodeId,
+                            logicalType),
+                    ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -634,8 +650,8 @@ public class BatchTaskSlotService {
 
     private void requireScope(Long projectId, Long episodeId) {
         if (Objects.isNull(projectId) || Objects.isNull(episodeId) || episodeId < 0) {
-            log.info("批量任务逻辑槽范围无效: projectId={}, episodeId={}", projectId, episodeId);
-            throw new ServiceException("任务范围无效");
+            log.info(Messages.get("log.application_core.rps.queue.batch_task_slot_service.12", projectId, episodeId));
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.3"));
         }
     }
 
@@ -657,8 +673,8 @@ public class BatchTaskSlotService {
             Long result = stringRedisTemplate.execute(ACQUIRE_SCRIPT, keys, ownerToken, String.valueOf(ownKeyCount));
             return Objects.equals(1L, result);
         } catch (Exception ex) {
-            log.error("批量任务逻辑槽占用失败", ex);
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.13"), ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -702,8 +718,8 @@ public class BatchTaskSlotService {
             try {
                 stringRedisTemplate.execute(RELEASE_SCRIPT, List.of(key), owner);
             } catch (Exception ex) {
-                log.error("批量任务僵尸槽清理失败: key={}", key, ex);
-                throw new ServiceException("任务状态异常");
+                log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.14", key), ex);
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
         }
     }
@@ -733,7 +749,7 @@ public class BatchTaskSlotService {
         try {
             return Boolean.TRUE.equals(stringRedisTemplate.hasKey(key));
         } catch (Exception ex) {
-            log.error("批量任务交接租约读取失败，保守保留逻辑槽: key={}", key, ex);
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.15", key), ex);
             return true;
         }
     }
@@ -744,8 +760,8 @@ public class BatchTaskSlotService {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("批量任务持久化判活失败", ex);
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.16"), ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -753,8 +769,8 @@ public class BatchTaskSlotService {
         try {
             return stringRedisTemplate.opsForValue().get(key);
         } catch (Exception ex) {
-            log.error("批量任务逻辑槽读取失败: key={}", key, ex);
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.17", key), ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -770,10 +786,10 @@ public class BatchTaskSlotService {
                 }
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             } catch (Exception ex) {
-                log.error("批量任务受理锁占用失败: key={}", key, ex);
-                throw new ServiceException("任务状态异常");
+                log.error(Messages.get("log.application_core.rps.queue.batch_task_slot_service.18", key), ex);
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
         }
         return false;
@@ -786,12 +802,13 @@ public class BatchTaskSlotService {
         try {
             stringRedisTemplate.execute(RELEASE_SCRIPT, List.of(key), owner);
         } catch (Exception ex) {
-            log.warn("批量任务受理锁释放失败: key={}, err={}", key, ex.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.batch_task_slot_service.19", key, ex.getMessage()));
         }
     }
 
     private void rejectConflict(Long projectId, Long episodeId, Collection<String> logicalTypes) {
-        log.info("批量任务逻辑槽冲突: projectId={}, episodeId={}, logicalTypes={}", projectId, episodeId, logicalTypes);
+        log.info(Messages.get(
+                "log.application_core.rps.queue.batch_task_slot_service.20", projectId, episodeId, logicalTypes));
         throw new ServiceException(TASK_EXECUTING_MESSAGE);
     }
 }

@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.service.IStoryboardSceneSnap
 import cn.tolim.righthand.communal.utils.AssetNameNormalizer;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -53,14 +54,15 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
         boolean duplicate = this.list(wrapper).stream()
                 .anyMatch(asset -> Objects.equals(normalizedName, normalizeAssetName(asset.getName())));
         if (duplicate) {
-            log.info(
-                    "有效资产名称已存在: projectId={}, userId={}, assetType={}, excludeId={}, normalizedName={}",
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.1",
                     projectId,
                     userId,
                     assetType,
                     excludeId,
-                    normalizedName);
-            throw new ServiceException("名称已存在");
+                    normalizedName));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.1"));
         }
     }
 
@@ -77,41 +79,69 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
         try {
             return super.save(entity);
         } catch (DuplicateKeyException e) {
-            log.info(
-                    "新增有效资产发生名称并发冲突: projectId={}, userId={}, assetType={}, normalizedName={}",
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.2",
                     entity.getProjectId(),
                     entity.getUserId(),
                     entity.getAssetType(),
-                    normalizedName);
-            throw new ServiceException("名称已存在");
+                    normalizedName));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.1"));
         }
     }
 
     private String validateNameIdentity(Long projectId, Long userId, String assetType, String name) {
         if (projectId == null) {
-            log.info("有效资产名称校验失败，项目为空: userId={}, assetType={}", userId, assetType);
-            throw new ServiceException("项目不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.3",
+                    userId,
+                    assetType));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.2"));
         }
         if (userId == null) {
-            log.info("有效资产名称校验失败，用户为空: projectId={}, assetType={}", projectId, assetType);
-            throw new ServiceException("用户不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.4",
+                    projectId,
+                    assetType));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.3"));
         }
         if (StrUtil.isBlank(assetType)) {
-            log.info("有效资产名称校验失败，类型为空: projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("类型不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.5",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.4"));
         }
         if (name != null && name.codePointCount(0, name.length()) > AssetNameNormalizer.MAX_DISPLAY_LENGTH) {
-            log.info("有效资产展示名称过长: projectId={}, userId={}, assetType={}", projectId, userId, assetType);
-            throw new ServiceException("名称过长");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.6",
+                    projectId,
+                    userId,
+                    assetType));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2"));
         }
         String normalizedName = normalizeAssetName(name);
         if (StrUtil.isBlank(normalizedName)) {
-            log.info("有效资产名称校验失败，名称为空: projectId={}, userId={}, assetType={}", projectId, userId, assetType);
-            throw new ServiceException("名称不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.7",
+                    projectId,
+                    userId,
+                    assetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
         }
         if (normalizedName.codePointCount(0, normalizedName.length()) > AssetNameNormalizer.MAX_NORMALIZED_LENGTH) {
-            log.info("有效资产名称校验失败，规范化名称过长: projectId={}, userId={}, assetType={}", projectId, userId, assetType);
-            throw new ServiceException("名称过长");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.8",
+                    projectId,
+                    userId,
+                    assetType));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2"));
         }
         return normalizedName;
     }
@@ -171,8 +201,10 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
     @Transactional(rollbackFor = Exception.class)
     public int updateRightHandRolePropScene(RightHandRolePropScene rightHandRolePropScene) {
         if (rightHandRolePropScene == null || rightHandRolePropScene.getId() == null) {
-            log.info("后台更新资产失败，资产ID为空");
-            throw new ServiceException("资产不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.9"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.5"));
         }
         LambdaQueryWrapper<RightHandRolePropScene> storedQuery = Wrappers.lambdaQuery();
         storedQuery.eq(RightHandRolePropScene::getId, rightHandRolePropScene.getId());
@@ -183,8 +215,11 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
         }
         if (Objects.equals(DEL_FLAG_DELETED, stored.getDelFlag())
                 && Objects.equals(DELETE_REASON_AUTO_OVERWRITE, stored.getDeleteReason())) {
-            log.info("后台更新自动覆盖资产墓碑被拒绝: assetId={}", stored.getId());
-            throw new ServiceException("资产不可恢复");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.10",
+                    stored.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.2"));
         }
         validateImmutableIdentity(stored, rightHandRolePropScene);
         Long effectiveProjectId = rightHandRolePropScene.getProjectId() == null
@@ -212,20 +247,24 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
                 return 0;
             }
         } catch (DuplicateKeyException e) {
-            log.info(
-                    "后台更新有效资产发生名称并发冲突: assetId={}, projectId={}, userId={}, assetType={}",
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.11",
                     stored.getId(),
                     effectiveProjectId,
                     effectiveUserId,
-                    effectiveAssetType);
-            throw new ServiceException("名称已存在");
+                    effectiveAssetType));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.1"));
         }
         if (Objects.equals(ASSET_TYPE_SCENE, stored.getAssetType())
                 && rightHandRolePropScene.getName() != null
                 && !Objects.equals(stored.getName(), rightHandRolePropScene.getName())) {
             int count = storyboardSceneSnapshotService.synchronizeSceneName(
                     stored.getProjectId(), stored.getUserId(), stored.getName(), rightHandRolePropScene.getName());
-            log.info("后台场景改名已同步分镜快照: assetId={}, count={}", stored.getId(), count);
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.12",
+                    stored.getId(),
+                    count));
         }
         return 1;
     }
@@ -247,12 +286,19 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
                 || update.getDeletedAt() != null
                 || update.getDeleteTaskId() != null;
         if (changed) {
-            log.info("后台更新资产不可变身份被拒绝: assetId={}", stored.getId());
-            throw new ServiceException("资产归属不可改");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.13",
+                    stored.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.6"));
         }
         if (!Objects.equals(DEL_FLAG_NORMAL, stored.getDelFlag())) {
-            log.info("后台更新已删除资产被拒绝: assetId={}, delFlag={}", stored.getId(), stored.getDelFlag());
-            throw new ServiceException("资产已删除");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.14",
+                    stored.getId(),
+                    stored.getDelFlag()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.3"));
         }
     }
 

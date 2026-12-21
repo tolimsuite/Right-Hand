@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -30,7 +31,9 @@ public class PrevizLocalBuildService {
 
     public NativeFile nativeArtifact(Long actorId, String projectId, String jobId) throws IOException {
         projects.requireRead(actorId, projectId);
-        if (jobId == null || !jobId.matches("[A-Za-z0-9_-]{1,100}")) throw new ServiceException("构建标识无效");
+        if (jobId == null || !jobId.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.1"));
         JSONObject request = readJson(requests.resolve(jobId + ".json"), 32768);
         JSONObject event = lookupReceipt(
                 actorId,
@@ -41,12 +44,15 @@ public class PrevizLocalBuildService {
                 request.getString("engine"));
         if (event == null
                 || !"result".equals(event.getString("type"))
-                || !"blender".equals(request.getString("engine"))) throw new ServiceException("原生工程尚未就绪");
+                || !"blender".equals(request.getString("engine")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.2"));
         var files = event.getJSONObject("result").getJSONArray("nativeArtifacts");
         if (files == null
                 || files.size() != 1
                 || !"scene.blend".equals(files.getJSONObject(0).getString("name")))
-            throw new ServiceException("此构建没有归档原生工程");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.3"));
         JSONObject metadata = files.getJSONObject(0);
         Path root = Path.of(readJson(profile, 16384).getString("executionRoot")).toRealPath();
         Path directory = Path.of(event.getString("outputDirectory"));
@@ -54,15 +60,20 @@ public class PrevizLocalBuildService {
         if (Files.isSymbolicLink(directory)
                 || Files.isSymbolicLink(file)
                 || !Files.isRegularFile(file)
-                || !file.toRealPath().startsWith(root)) throw new ServiceException("原生工程位置无效");
+                || !file.toRealPath().startsWith(root))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.4"));
         long size = Files.size(file);
         if (size < 1 || size > 128L * 1024 * 1024 || size != metadata.getLongValue("sizeBytes"))
-            throw new ServiceException("原生工程大小校验失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.5"));
         String digest;
         try (var input = Files.newInputStream(file)) {
             digest = cn.hutool.crypto.SecureUtil.sha256(input);
         }
-        if (!digest.equals(metadata.getString("sha256"))) throw new ServiceException("原生工程指纹校验失败");
+        if (!digest.equals(metadata.getString("sha256")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.6"));
         projects.requireRead(actorId, projectId);
         return new NativeFile(file, size, digest);
     }
@@ -71,7 +82,9 @@ public class PrevizLocalBuildService {
             Long actorId, String jobId, String projectId, String sceneId, String sourceVersion, String engine)
             throws IOException {
         projects.requireRead(actorId, projectId);
-        if (jobId == null || !jobId.matches("[A-Za-z0-9_-]{1,100}")) throw new ServiceException("构建任务标识无效");
+        if (jobId == null || !jobId.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.7"));
         Path requestFile = requests.resolve(jobId + ".json");
         if (!Files.exists(requestFile)) return null;
         JSONObject request = readJson(requestFile, 32768);
@@ -79,13 +92,16 @@ public class PrevizLocalBuildService {
                 || !java.util.Objects.equals(sceneId, request.getString("sceneId"))
                 || !java.util.Objects.equals(sourceVersion, request.getString("sourceVersionId"))
                 || !java.util.Objects.equals(engine, request.getString("engine")))
-            throw new ServiceException("构建任务与当前项目或版本不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.8"));
         try (var route = dispatch.route(jobId, projectId, engine, "build", null, false)) {
             if (route.waiting()) return queued(route);
             if (route.managed() && dispatch.binding(jobId).getWorkerJobId() == null) return queued(route);
             JSONObject config = readJson(route.profile(), 16384);
             Path executionRoot = Path.of(config.getString("executionRoot"));
-            if (!executionRoot.isAbsolute()) throw new ServiceException("本地执行目录配置无效");
+            if (!executionRoot.isAbsolute())
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_local_build_service.9"));
             Path receipt = executionRoot.resolve(".receipts").resolve(jobId).resolve("result.json");
             if (!Files.exists(receipt) && "REMOTE_COMPUTE".equals(config.getString("mode"))) {
                 Path lookupLog = Files.createTempFile(requests, jobId + "-lookup-", ".log");
@@ -115,7 +131,9 @@ public class PrevizLocalBuildService {
                 return pending;
             }
             JSONObject event = readJson(receipt, 1024 * 1024).getJSONObject("event");
-            if (event == null) throw new ServiceException("本地任务回执无效");
+            if (event == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_local_build_service.10"));
             if ("result".equals(event.getString("type"))) {
                 JSONObject result = event.getJSONObject("result");
                 if (result == null
@@ -124,7 +142,8 @@ public class PrevizLocalBuildService {
                         || !java.util.Objects.equals(sceneId, result.getString("sceneId"))
                         || !java.util.Objects.equals(sourceVersion, result.getString("sourceSha256"))
                         || !java.util.Objects.equals(engine, result.getString("engine")))
-                    throw new ServiceException("本地任务回执身份不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_local_build_service.11"));
             }
             dispatch.reconcile(route);
             return event;
@@ -133,17 +152,21 @@ public class PrevizLocalBuildService {
 
     private static JSONObject readJson(Path file, long limit) throws IOException {
         if (Files.isSymbolicLink(file) || !Files.isRegularFile(file) || Files.size(file) > limit)
-            throw new ServiceException("本地任务文件无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.12"));
         try {
             return JSON.parseObject(Files.readString(file, StandardCharsets.UTF_8));
         } catch (RuntimeException invalid) {
-            throw new ServiceException("本地任务文件不可读取");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.13"));
         }
     }
 
     public JSONObject artifact(Long actorId, String projectId, String jobId) throws IOException {
         projects.requireRead(actorId, projectId);
-        if (jobId == null || !jobId.matches("[A-Za-z0-9_-]{1,100}")) throw new ServiceException("构建标识无效");
+        if (jobId == null || !jobId.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.1"));
         JSONObject request = readJson(requests.resolve(jobId + ".json"), 32768);
         JSONObject event = lookupReceipt(
                 actorId,
@@ -152,22 +175,28 @@ public class PrevizLocalBuildService {
                 request.getString("sceneId"),
                 request.getString("sourceVersionId"),
                 request.getString("engine"));
-        if (event == null || !"result".equals(event.getString("type"))) throw new ServiceException("构建产物尚未就绪");
+        if (event == null || !"result".equals(event.getString("type")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.14"));
         Path root = Path.of(readJson(profile, 16384).getString("executionRoot")).toRealPath();
         Path directory = Path.of(event.getString("outputDirectory"));
         if (Files.isSymbolicLink(directory) || !directory.toRealPath().startsWith(root))
-            throw new ServiceException("构建产物目录无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.15"));
         Path file = directory.resolve("scene.glb");
         if (Files.isSymbolicLink(file)
                 || !Files.isRegularFile(file)
                 || !file.toRealPath().startsWith(root)
-                || Files.size(file) > 32L * 1024 * 1024) throw new ServiceException("构建产物无效或超出限额");
+                || Files.size(file) > 32L * 1024 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.16"));
         byte[] data = Files.readAllBytes(file);
         JSONObject result = event.getJSONObject("result");
         String digest = cn.hutool.crypto.SecureUtil.sha256(new java.io.ByteArrayInputStream(data));
         if (result.getJSONObject("artifact") == null
                 || !digest.equals(result.getJSONObject("artifact").getString("sha256")))
-            throw new ServiceException("构建产物指纹不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.17"));
         projects.requireRead(actorId, projectId);
         JSONObject response = JSON.parseObject(result.toJSONString());
         response.put("contentBase64", java.util.Base64.getEncoder().encodeToString(data));
@@ -191,9 +220,13 @@ public class PrevizLocalBuildService {
         this.entry = existingFile(entry);
         this.profile = existingFile(profile);
         Path requestRoot = Path.of(requests);
-        if (!requestRoot.isAbsolute()) throw new IllegalArgumentException("本地请求目录必须为绝对路径");
+        if (!requestRoot.isAbsolute())
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.18"));
         Files.createDirectories(requestRoot);
-        if (Files.isSymbolicLink(requestRoot)) throw new IllegalArgumentException("本地请求目录不能是链接");
+        if (Files.isSymbolicLink(requestRoot))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.19"));
         this.requests = requestRoot.toRealPath();
     }
 
@@ -212,12 +245,19 @@ public class PrevizLocalBuildService {
         if (jobId == null
                 || !jobId.matches("[A-Za-z0-9_-]{1,100}")
                 || sceneId == null
-                || !sceneId.matches("[A-Za-z0-9_-]{1,100}")) throw new ServiceException("构建任务或场景标识无效");
-        if (!"threejs".equals(engine) && !"blender".equals(engine)) throw new ServiceException("场景引擎无效");
+                || !sceneId.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.20"));
+        if (!"threejs".equals(engine) && !"blender".equals(engine))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.21"));
         if (!java.util.Set.of("user", "project", "default", "plan").contains(engineOrigin == null ? "" : engineOrigin))
-            throw new ServiceException("缺少引擎选择依据");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.22"));
         Map<String, byte[]> snapshot = sources.read(actorId, projectId, sourceVersion);
-        if (!snapshot.containsKey(sourceEntry)) throw new ServiceException("源码入口不存在");
+        if (!snapshot.containsKey(sourceEntry))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.23"));
         JSONObject request = new JSONObject();
         request.put("protocol", "right-hand.scene-build/1");
         request.put("jobId", jobId);
@@ -235,7 +275,8 @@ public class PrevizLocalBuildService {
             Files.write(requestFile, bytes, StandardOpenOption.CREATE_NEW);
         } catch (java.nio.file.FileAlreadyExistsException existing) {
             if (Files.isSymbolicLink(requestFile) || !java.util.Arrays.equals(bytes, Files.readAllBytes(requestFile)))
-                throw new ServiceException("同一构建任务不能变更参数");
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_local_build_service.24"));
         }
         try (var route = dispatch.route(jobId, projectId, engine, "build", null, true)) {
             if (route.waiting()) return queued(route);
@@ -253,23 +294,29 @@ public class PrevizLocalBuildService {
             try {
                 if (!process.waitFor(150, TimeUnit.SECONDS)) {
                     stop(process);
-                    throw new ServiceException("本地计算回执未确认，请核对原任务，不能直接重复提交");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_local_build_service.25"));
                 }
             } catch (InterruptedException interrupted) {
                 stop(process);
                 Thread.currentThread().interrupt();
                 throw interrupted;
             }
-            if (Files.size(output) > 1024 * 1024) throw new ServiceException("计算回执超出限额");
+            if (Files.size(output) > 1024 * 1024)
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_local_build_service.26"));
             String text = Files.readString(output, StandardCharsets.UTF_8).strip();
             String last = text.substring(text.lastIndexOf('\n') + 1);
             JSONObject event;
             try {
                 event = JSON.parseObject(last);
             } catch (RuntimeException invalid) {
-                throw new ServiceException("本地计算回执不可读取，请核对原任务");
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_local_build_service.27"));
             }
-            if (event == null) throw new ServiceException("本地计算回执为空");
+            if (event == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_local_build_service.28"));
             if ("result".equals(event.getString("type"))) {
                 JSONObject result = event.getJSONObject("result");
                 if (process.exitValue() != 0
@@ -278,7 +325,9 @@ public class PrevizLocalBuildService {
                         || !projectId.equals(result.getString("projectId"))
                         || !sceneId.equals(result.getString("sceneId"))
                         || !sourceVersion.equals(result.getString("sourceSha256"))
-                        || !engine.equals(result.getString("engine"))) throw new ServiceException("本地计算回执与当前任务不一致");
+                        || !engine.equals(result.getString("engine")))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_local_build_service.29"));
             }
             projects.requireWrite(actorId, projectId);
             dispatch.reconcile(route);
@@ -301,18 +350,22 @@ public class PrevizLocalBuildService {
     }
 
     public void cancelQueued(Long actor, String job, String project) throws IOException {
-        if (actor == null || actor <= 0) throw new ServiceException("缺少排队释放身份", 409);
+        if (actor == null || actor <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.30"), 409);
         cn.tolim.righthand.application.core.compute.ComputeResourcePolicy.key(job);
         Path file = requests.resolve(job + ".json");
         if (Files.exists(file) && !project.equals(readJson(file, 32768).getString("projectId")))
-            throw new ServiceException("构建排队任务与项目不匹配", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.31"), 409);
         dispatch.cancelUnsubmitted(job, project);
     }
 
     private static Path existingFile(String value) throws IOException {
         Path file = Path.of(value);
         if (!file.isAbsolute() || Files.isSymbolicLink(file) || !Files.isRegularFile(file))
-            throw new IllegalArgumentException("本地执行配置必须指向存在的普通文件");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.32"));
         return file.toRealPath();
     }
 

@@ -11,6 +11,7 @@ import cn.tolim.righthand.core.domain.SysConfig;
 import cn.tolim.righthand.core.service.ISysConfigService;
 import cn.tolim.righthand.support.enums.DataSourceType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PostConstruct;
 import java.util.Collection;
 import java.util.List;
@@ -87,7 +88,9 @@ public class SysConfigServiceImpl implements ISysConfigService {
         for (Long configId : configIds) {
             SysConfig config = selectConfigById(configId);
             if (StringUtils.equals(UserConstants.YES, config.getConfigType())) {
-                throw new ServiceException(String.format("内置参数【%1$s】不能删除 ", config.getConfigKey()));
+                throw new ServiceException(String.format(
+                        Messages.get("error.application_core.system.service.impl.sys_config_service_impl.1"),
+                        config.getConfigKey()));
             }
             configMapper.deleteConfigById(configId);
             redisCache.deleteObject(getCacheKey(config.getConfigKey()));

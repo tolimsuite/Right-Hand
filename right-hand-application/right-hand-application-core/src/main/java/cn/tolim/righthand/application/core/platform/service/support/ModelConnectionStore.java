@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.platform.service.support;
 
 import cn.tolim.righthand.communal.utils.GatewayUrlUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -34,7 +35,9 @@ public class ModelConnectionStore {
                                     .digest(("right-hand.model-connection:" + secret).getBytes(StandardCharsets.UTF_8)),
                             "AES");
         } catch (GeneralSecurityException exception) {
-            throw new IllegalStateException("模型连接凭据初始化失败", exception);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.1"),
+                    exception);
         }
     }
 
@@ -52,7 +55,9 @@ public class ModelConnectionStore {
                         row.getString("base_url"), decrypt(modelId, revision, row.getString("encrypted_key"))),
                 modelId,
                 revision);
-        if (rows.isEmpty()) throw new ServiceException("模型专属连接版本不存在");
+        if (rows.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.2"));
         return rows.get(0);
     }
 
@@ -75,13 +80,15 @@ public class ModelConnectionStore {
 
     public Connection validate(String baseUrl, String apiKey) {
         if (baseUrl == null || baseUrl.length() > 1024 || !GatewayUrlUtils.isBaseGatewayUrl(baseUrl)) {
-            throw new ServiceException("请填写合法的模型专属 Base URL");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.3"));
         }
         if (apiKey == null
                 || apiKey.isBlank()
                 || apiKey.length() > 2048
                 || apiKey.chars().anyMatch(Character::isISOControl)) {
-            throw new ServiceException("请填写合法的模型专属 API Key");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.4"));
         }
         return new Connection(GatewayUrlUtils.normalizeBaseGatewayUrl(baseUrl), apiKey.trim());
     }
@@ -96,7 +103,8 @@ public class ModelConnectionStore {
             System.arraycopy(encrypted, 0, payload, nonce.length, encrypted.length);
             return Base64.getEncoder().encodeToString(payload);
         } catch (GeneralSecurityException exception) {
-            throw new ServiceException("无法加密模型专属 API Key");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.5"));
         }
     }
 
@@ -107,12 +115,15 @@ public class ModelConnectionStore {
                     .doFinal(payload, NONCE_LENGTH, payload.length - NONCE_LENGTH);
             return new String(plaintext, StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException exception) {
-            throw new ServiceException("无法解密模型专属 API Key");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.6"));
         }
     }
 
     private Cipher cipher(int mode, byte[] nonce, long modelId, long revision) throws GeneralSecurityException {
-        if (key == null) throw new ServiceException("部署配置缺少模型连接加密密钥");
+        if (key == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_connection_store.7"));
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(mode, key, new GCMParameterSpec(128, nonce));
         cipher.updateAAD((modelId + "/" + revision).getBytes(StandardCharsets.UTF_8));

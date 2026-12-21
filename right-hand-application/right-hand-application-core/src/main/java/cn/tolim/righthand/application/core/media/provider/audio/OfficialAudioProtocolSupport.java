@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -37,10 +38,13 @@ public class OfficialAudioProtocolSupport {
     }
 
     public void validate(String vendor, AiModelConfigVo config, MediaAudioGenerateRequest request, boolean metadata) {
-        if (request.isPreviewMode()) throw new ServiceException("此音频能力需要使用统一生成任务");
+        if (request.isPreviewMode())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_protocol_support.1"));
         var plan = contracts.prepare(vendor, config, request);
         if (plan.adminOnly() && !"operator_official_audio".equals(request.getBizTaskType()))
-            throw new ServiceException("此音频资源操作仅允许后台执行");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_protocol_support.2"));
         resources.validate(config, request, plan);
         transport.validateConfiguration(config, plan);
         if (metadata) {
@@ -107,7 +111,9 @@ public class OfficialAudioProtocolSupport {
                             cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask::getModelName,
                             config.getModelCode())
                     .last("LIMIT 2"));
-            if (rows.size() != 1) throw new ServiceException("上游音频任务归属无法确认");
+            if (rows.size() != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_protocol_support.3"));
             var task = rows.get(0);
             lock = redis.getLock("right-hand:media:official-audio:query:" + task.getId());
             locked = lock.tryLock();
@@ -161,7 +167,9 @@ public class OfficialAudioProtocolSupport {
         } catch (Exception ex) {
             String reason = ex instanceof ServiceException
                     ? cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
-                            ex.getMessage(), "音频任务状态暂不可确认")
+                            ex.getMessage(),
+                            Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_protocol_support.4"))
                     : "音频任务查询或归档异常";
             LOG.warn(
                     "official audio query/archive unavailable, provider={}, model={}, task={}, errorType={}, reason={}",
@@ -181,7 +189,8 @@ public class OfficialAudioProtocolSupport {
                 .status("PROCESSING")
                 .querySuccessful(false)
                 .terminalConfirmed(false)
-                .errorMessage("音频任务状态暂不可确认")
+                .errorMessage(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_protocol_support.4"))
                 .build();
     }
 

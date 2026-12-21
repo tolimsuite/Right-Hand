@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.domain.model.ModelCapability
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameterRule;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.math.BigDecimal;
 import java.util.*;
@@ -96,7 +97,10 @@ public final class ModelEffectiveParameterConstraints {
                         allowed = allowed.stream()
                                 .filter(value -> field.getFormats().stream().anyMatch(value::equalsIgnoreCase))
                                 .toList();
-                    if (allowed.isEmpty() && !formats.isEmpty()) fail(path + "素材格式约束无交集");
+                    if (allowed.isEmpty() && !formats.isEmpty())
+                        fail(Messages.get(
+                                "error.application_core.model.definition.model_effective_parameter_constraints.1",
+                                path));
                     field.setFormats(allowed);
                 }
             }
@@ -126,7 +130,9 @@ public final class ModelEffectiveParameterConstraints {
                 forbid(result, path, field);
             if (field.getMinimum() != null
                     && field.getMaximum() != null
-                    && field.getMinimum().compareTo(field.getMaximum()) > 0) fail(path + "参数范围无交集");
+                    && field.getMinimum().compareTo(field.getMaximum()) > 0)
+                fail(Messages.get(
+                        "error.application_core.model.definition.model_effective_parameter_constraints.2", path));
         }
         result.setPresentation(presentation);
         result.getBindings().stream()
@@ -164,7 +170,8 @@ public final class ModelEffectiveParameterConstraints {
             String defaultKey,
             List<String> paths) {
         if (!capability.containsKey(key) || capability.get(key) == null) return;
-        if (!(capability.get(key) instanceof List<?>)) fail(key + "必须是列表");
+        if (!(capability.get(key) instanceof List<?>))
+            fail(Messages.get("error.application_core.model.definition.model_effective_parameter_constraints.3", key));
         List<?> declared = (List<?>) capability.get(key);
         for (String path : paths) {
             ModelParameter field = fields.get(path);
@@ -191,7 +198,9 @@ public final class ModelEffectiveParameterConstraints {
                                 || field.getMaximum() != null && numeric.compareTo(field.getMaximum()) > 0)) continue;
                 if (!allowed.contains(canonical)) allowed.add(canonical);
             }
-            if (allowed.isEmpty()) fail(path + "参数枚举与路由能力无交集");
+            if (allowed.isEmpty())
+                fail(Messages.get(
+                        "error.application_core.model.definition.model_effective_parameter_constraints.4", path));
             field.setChoices(allowed);
             Object requested = capability.get(defaultKey);
             Object fallback = field.getDefaultValue();

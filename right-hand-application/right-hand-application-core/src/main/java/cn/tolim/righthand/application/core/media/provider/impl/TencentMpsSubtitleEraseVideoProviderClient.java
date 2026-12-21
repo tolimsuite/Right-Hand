@@ -17,6 +17,7 @@ import cn.tolim.righthand.communal.tencent.TencentMediaCosConfig;
 import cn.tolim.righthand.communal.tencent.TencentMediaCosConfigManager;
 import cn.tolim.righthand.communal.tencent.TencentMediaServiceSettings;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -122,7 +123,8 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
     public ProviderSubmitResult submit(AiModelConfigVo model, MediaVideoGenerateRequest request) {
         String session = request == null ? null : request.getProviderIdempotencyKey();
         if (session == null || !session.matches("[A-Za-z0-9_-]{1,50}")) {
-            throw new ServiceException("腾讯云去字幕任务缺少合法的服务端幂等键");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.1"));
         }
         JSONObject payload = buildPayload(model, request);
         payload.put("OutputDir", "/right-hand-mps/subtitle/" + DigestUtil.sha256Hex(session) + "/");
@@ -133,7 +135,9 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
         } catch (ServiceException | ProviderSubmissionOutcomeUnknownException ex) {
             throw ex;
         } catch (RuntimeException ex) {
-            log.warn("腾讯云去字幕提交结果待核, errorType={}", ex.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.1",
+                    ex.getClass().getSimpleName()));
             throw new ProviderSubmissionOutcomeUnknownException();
         }
         JSONObject response = parseResponse(raw);
@@ -143,7 +147,8 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
             if ("InvalidParameterValue.SessionId".equals(code)) {
                 throw new ProviderSubmissionOutcomeUnknownException();
             }
-            throw new ServiceException("腾讯云去字幕提交失败：" + safeError(code));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.2"));
         }
         String taskId = response == null ? null : response.getString("TaskId");
         if (StrUtil.isBlank(taskId)) throw new ProviderSubmissionOutcomeUnknownException();
@@ -156,38 +161,65 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
     @Override
     public ProviderTaskResult query(AiModelConfigVo model, String taskId) {
         if (StrUtil.isBlank(taskId) || !taskId.matches("[A-Za-z0-9_-]{1,160}")) {
-            return unknown("上游任务编号无效", null);
+            return unknown(
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.27"),
+                    null);
         }
         JSONObject request = new JSONObject();
         request.put("TaskId", taskId);
         try {
             String raw = call("DescribeTaskDetail", request.toJSONString(), false);
             JSONObject response = parseResponse(raw);
-            if (response == null || response.getJSONObject("Error") != null) return unknown("上游查询暂不可用", raw);
+            if (response == null || response.getJSONObject("Error") != null)
+                return unknown(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                        raw);
             JSONObject workflow = response.getJSONObject("WorkflowTask");
-            if (workflow == null || !taskId.equals(workflow.getString("TaskId"))) return unknown("上游任务详情不匹配", raw);
+            if (workflow == null || !taskId.equals(workflow.getString("TaskId")))
+                return unknown(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.26"),
+                        raw);
             String workflowStatus = workflow.getString("Status");
             if ("PROCESSING".equals(workflowStatus)) return processing(raw, null);
-            if (!"FINISH".equals(workflowStatus)) return unknown("上游任务状态未知", raw);
+            if (!"FINISH".equals(workflowStatus))
+                return unknown(
+                        Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.5"), raw);
             JSONObject result = workflow.getJSONObject("SmartEraseTaskResult");
-            if (result == null) return unknown("去字幕子任务结果未就绪", raw);
+            if (result == null)
+                return unknown(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.27"),
+                        raw);
             String status = result.getString("Status");
             if ("PROCESSING".equals(status)) return processing(raw, result.getInteger("Progress"));
             if ("FAIL".equals(status) || workflow.getIntValue("ErrCode") != 0) {
                 return ProviderTaskResult.builder()
                         .status("FAILED")
                         .providerStatus(status)
-                        .errorMessage("腾讯云去字幕处理失败")
+                        .errorMessage(
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.28"))
                         .rawErrorMessage(result.getString("Message"))
                         .rawResponse(raw)
                         .querySuccessful(true)
                         .terminalConfirmed(true)
                         .build();
             }
-            if (!"SUCCESS".equals(status)) return unknown("去字幕子任务状态未知", raw);
+            if (!"SUCCESS".equals(status))
+                return unknown(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.29"),
+                        raw);
             JSONObject output = result.getJSONObject("Output");
             String url = outputUrl(output);
-            if (url == null) return unknown("去字幕结果尚未就绪或输出桶不匹配", raw);
+            if (url == null)
+                return unknown(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.30"),
+                        raw);
             TencentCiCosMediaGateway.PersistedResult stored;
             try (TencentCiCosMediaGateway.Session session = mediaGateway.openForMps()) {
                 String objectKey = URI.create(url).getPath().substring(1);
@@ -215,10 +247,10 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                 if (existing == null)
                     taskFiles.storedOutput(token, "OUTPUT_0", stored.url(), stored.contentType(), stored.fileSize());
             } catch (RuntimeException ex) {
-                log.warn(
-                        "腾讯云去字幕结果永久存储待重试, taskId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.2",
                         taskId,
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
                 return processing(raw, null);
             }
             return ProviderTaskResult.builder()
@@ -234,26 +266,36 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                     .terminalConfirmed(true)
                     .build();
         } catch (Exception ex) {
-            log.warn("腾讯云去字幕查询暂不可用, errorType={}", ex.getClass().getSimpleName());
-            return unknown("上游查询暂不可用", null);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.3",
+                    ex.getClass().getSimpleName()));
+            return unknown(
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
     }
 
     JSONObject buildPayload(AiModelConfigVo model, MediaVideoGenerateRequest request) {
-        if (!serviceSettings.enabled("subtitle")) throw new ServiceException("腾讯云去字幕未启用");
+        if (!serviceSettings.enabled("subtitle"))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.3"));
         if (model == null || !"SmartEraseSubtitle".equals(model.getRealModelCode())) {
-            throw new ServiceException("腾讯云去字幕模型配置不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.4"));
         }
         if (request == null
                 || request.getReferenceVideoRecordIds() == null
                 || request.getReferenceVideoRecordIds().size() != 1) {
-            throw new ServiceException("请选择一条有权访问的源视频");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.5"));
         }
         if (StrUtil.isNotBlank(request.getPrompt())
                 || StrUtil.isNotBlank(request.getImageUrl())
                 || request.getReferenceAudios() != null
                         && !request.getReferenceAudios().isEmpty()) {
-            throw new ServiceException("去字幕仅支持一条源视频，不接受提示词、图片或音频");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.6"));
         }
         ReferenceVideoInput source = source(request);
         if (source == null
@@ -264,48 +306,64 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                 || source.getDurationMs() > 300_000L
                 || source.getWidth() == null
                 || source.getHeight() == null) {
-            throw new ServiceException("源视频未鉴权或缺少可信时长与尺寸");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.7"));
         }
         Map<String, Object> options = request.getOptions() == null ? Map.of() : request.getOptions();
         if (options.keySet().stream().anyMatch(key -> !ALLOWED_OPTIONS.contains(key))) {
-            throw new ServiceException("去字幕包含不支持的参数");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.8"));
         }
         Object inputSeconds = options.get("inputVideoSeconds");
         if (inputSeconds != null) {
             try {
                 BigDecimal trustedSeconds = BigDecimal.valueOf(source.getDurationMs(), 3);
                 if (new BigDecimal(String.valueOf(inputSeconds)).compareTo(trustedSeconds) != 0) {
-                    throw new ServiceException("源视频计费时长与已校验素材不一致");
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.9"));
                 }
             } catch (NumberFormatException ex) {
-                throw new ServiceException("源视频计费时长格式错误");
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.10"));
             }
         }
         String mode = options.get("eraseMode") == null ? null : String.valueOf(options.get("eraseMode"));
         if (StrUtil.isBlank(mode)) mode = "AUTO";
-        if (!Set.of("AUTO", "CUSTOM").contains(mode)) throw new ServiceException("eraseMode 仅支持 AUTO 或 CUSTOM");
+        if (!Set.of("AUTO", "CUSTOM").contains(mode))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.11"));
         String subtitleModel =
                 options.get("subtitleModel") == null ? null : String.valueOf(options.get("subtitleModel"));
         if (StrUtil.isBlank(subtitleModel)) subtitleModel = "standard";
         if (!Set.of("standard", "area").contains(subtitleModel)) {
-            throw new ServiceException("subtitleModel 仅支持 standard 或 area");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.12"));
         }
         if (request.getDurationSeconds() == null
                 || request.getDurationSeconds() != (int) ((source.getDurationMs() + 999L) / 1000L)) {
-            throw new ServiceException("处理时长必须与源视频一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.13"));
         }
         int shortSide = Math.min(source.getWidth(), source.getHeight());
-        if (shortSide < 1 || shortSide > 2160) throw new ServiceException("源视频分辨率不受当前去字幕模型支持");
+        if (shortSide < 1 || shortSide > 2160)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.14"));
         String expectedResolution =
                 shortSide <= 720 ? "720p" : shortSide <= 1080 ? "1080p" : shortSide <= 1440 ? "2K" : "4K";
-        if (!expectedResolution.equals(options.get("resolution"))) throw new ServiceException("源视频分辨率计费档位不一致");
+        if (!expectedResolution.equals(options.get("resolution")))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.15"));
 
         JSONObject config = new JSONObject();
         config.put("SubtitleEraseMethod", "AUTO".equals(mode) ? "auto" : "custom");
         config.put("SubtitleModel", subtitleModel);
         Object areas = options.get("areas");
         if ("CUSTOM".equals(mode)) config.put("CustomAreas", validateAreas(areas, source.getDurationMs()));
-        else if (areas != null) throw new ServiceException("自动去字幕不接受框选区域");
+        else if (areas != null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.16"));
         JSONObject raw = new JSONObject();
         raw.put("EraseType", "subtitle");
         raw.put("EraseSubtitleConfig", config);
@@ -317,7 +375,8 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                 || StrUtil.isBlank(credentials.secretKey())
                 || StrUtil.isBlank(credentials.bucketName())
                 || StrUtil.isBlank(credentials.region())) {
-            throw new ServiceException("腾讯云媒体处理凭证与 COS 输出桶未配置");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.17"));
         }
         JSONObject input = sourceInput(source.getVideoUrl(), credentials);
         JSONObject outputCos = new JSONObject();
@@ -338,7 +397,8 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                 || list.isEmpty()
                 || list.size() > 32
                 || JSON.toJSONString(value).length() > 65_536) {
-            throw new ServiceException("框选去字幕须提供 1 至 32 个时间区域");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.18"));
         }
         JSONArray result = new JSONArray();
         for (Object item : list) {
@@ -349,7 +409,9 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
             long end = integralMilliseconds(endValue);
             JSONArray boxes = area == null ? null : area.getJSONArray("boxes");
             if (begin < 0 || end <= begin || end > durationMs || boxes == null || boxes.isEmpty() || boxes.size() > 8) {
-                throw new ServiceException("框选去字幕的时间段或区域数量无效");
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.19"));
             }
             JSONArray mappedBoxes = new JSONArray();
             for (Object boxValue : boxes) {
@@ -358,7 +420,10 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                 double y1 = ratio(box, "y1");
                 double x2 = ratio(box, "x2");
                 double y2 = ratio(box, "y2");
-                if (x2 <= x1 || y2 <= y1) throw new ServiceException("框选去字幕坐标无效");
+                if (x2 <= x1 || y2 <= y1)
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.20"));
                 JSONObject mapped = new JSONObject();
                 mapped.put("LeftTopX", x1);
                 mapped.put("LeftTopY", y1);
@@ -377,11 +442,17 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
     }
 
     private double ratio(JSONObject box, String key) {
-        if (box == null || !box.containsKey(key)) throw new ServiceException("框选去字幕坐标缺失");
+        if (box == null || !box.containsKey(key))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.21"));
         Object raw = box.get(key);
-        if (!(raw instanceof Number number)) throw new ServiceException("框选去字幕坐标必须是数字");
+        if (!(raw instanceof Number number))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.22"));
         double value = number.doubleValue();
-        if (!Double.isFinite(value) || value < 0 || value > 1) throw new ServiceException("框选去字幕坐标须在 0 至 1 之间");
+        if (!Double.isFinite(value) || value < 0 || value > 1)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.23"));
         return value;
     }
 
@@ -447,15 +518,21 @@ public class TencentMpsSubtitleEraseVideoProviderClient implements VideoProvider
                 .execute()) {
             if (response.getStatus() >= 500 || response.getStatus() == 408 || response.getStatus() == 429) {
                 if (submission) throw new ProviderSubmissionOutcomeUnknownException();
-                throw new ServiceException("腾讯云查询暂不可用");
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.24"));
             }
-            if (response.getStatus() != 200) throw new ServiceException("腾讯云媒体处理请求失败：HTTP " + response.getStatus());
+            if (response.getStatus() != 200)
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.25"));
             return response.body();
         } catch (ServiceException | ProviderSubmissionOutcomeUnknownException ex) {
             throw ex;
         } catch (Exception ex) {
             if (submission) throw new ProviderSubmissionOutcomeUnknownException();
-            throw new ServiceException("腾讯云查询暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.24"));
         }
     }
 

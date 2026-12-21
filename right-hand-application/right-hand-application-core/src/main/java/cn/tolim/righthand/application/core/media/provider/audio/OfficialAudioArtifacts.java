@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.media.provider.AudioOutputItem;
 import cn.tolim.righthand.application.core.media.service.VerifiedMediaMetadataService;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -24,12 +25,14 @@ public final class OfficialAudioArtifacts {
 
     public AudioOutputItem store(byte[] bytes, String format, String role, int variant, Map<String, Object> details) {
         if (bytes == null || bytes.length == 0 || bytes.length > OfficialAudioTransport.MAX_RESPONSE_BYTES)
-            throw new ServiceException("音频产物为空或过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.1"));
         format = format == null ? "mp3" : format.toLowerCase(Locale.ROOT);
         if (format.equals("ogg_opus")) format = "ogg";
         if (!format.matches(
                 "mp3|wav|pcm|m4a|flac|ogg|opus|aac|ulaw|alaw|mp4|mov|webm|jpg|jpeg|png|webp|gif|zip|json|xml|pls|srt|jsonl|vtt|txt"))
-            throw new ServiceException("音频产物格式未支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.2"));
         String mime = switch (format) {
             case "mp3" -> "audio/mpeg";
             case "m4a" -> "audio/mp4";
@@ -62,7 +65,8 @@ public final class OfficialAudioArtifacts {
                     : "VIDEO".equals(result.getMediaType()) ? "video" : "audio";
             var actual = metadata.inspectUpload(new InMemoryFile(bytes, "output." + format, mime), kind);
             if (!kind.equals("image") && actual.durationSeconds().signum() <= 0)
-                throw new ServiceException("音频产物没有有效时长");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.3"));
             if (!kind.equals("image"))
                 result.setDurationMs(actual.durationSeconds().movePointRight(3).longValue());
         }
@@ -71,9 +75,12 @@ public final class OfficialAudioArtifacts {
                     .uploadSuffix(bytes, "." + format, mime)
                     .getUrl());
         } catch (IOException ex) {
-            throw new ServiceException("音频产物保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.4"));
         }
-        if (result.getUrl() == null || result.getUrl().isBlank()) throw new ServiceException("音频产物保存失败");
+        if (result.getUrl() == null || result.getUrl().isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.4"));
         return result;
     }
 
@@ -82,11 +89,14 @@ public final class OfficialAudioArtifacts {
         try {
             uri = java.net.URI.create(url);
         } catch (Exception ex) {
-            throw new ServiceException("音频产物地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.5"));
         }
         if (!java.util.Set.of("http", "https").contains(uri.getScheme())
                 || uri.getHost() == null
-                || uri.getUserInfo() != null) throw new ServiceException("音频产物地址无效");
+                || uri.getUserInfo() != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.5"));
         AudioOutputItem result = new AudioOutputItem();
         result.setUrl(url);
         result.setRole(role);
@@ -126,15 +136,19 @@ public final class OfficialAudioArtifacts {
     private static final int MAX_ARTIFACT_BYTES = 320 * 1024 * 1024;
 
     public String stageReference(String encoded, boolean image) {
-        if (encoded == null || encoded.length() > 14 * 1024 * 1024) throw new ServiceException("参考素材体积超过10MB");
+        if (encoded == null || encoded.length() > 14 * 1024 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.6"));
         byte[] bytes;
         try {
             bytes = java.util.Base64.getDecoder().decode(encoded);
         } catch (IllegalArgumentException invalid) {
-            throw new ServiceException("参考素材Base64无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.7"));
         }
         if (bytes.length == 0 || bytes.length > 10 * 1024 * 1024 || image && bytes.length < 1024)
-            throw new ServiceException("参考素材体积不符合要求");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.8"));
         var actual = metadata.inspectUpload(
                 new InMemoryFile(bytes, "reference.bin", "application/octet-stream"), image ? "image" : "audio");
         String format = actual.format();
@@ -142,13 +156,15 @@ public final class OfficialAudioArtifacts {
                 ? !Set.of("jpg", "jpeg", "png", "webp").contains(format)
                 : !Set.of("wav", "mp3", "ogg", "opus", "ogg_opus").contains(format)
                         || actual.durationSeconds().compareTo(java.math.BigDecimal.valueOf(30)) > 0)
-            throw new ServiceException("参考素材格式或时长不符合要求");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.9"));
         try {
             return urls.toFullUrl(OssFactory.instance()
                     .uploadSuffix(bytes, "." + format, image ? "image/" + format : "audio/" + format)
                     .getUrl());
         } catch (IOException ex) {
-            throw new ServiceException("参考素材保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.10"));
         }
     }
 
@@ -156,16 +172,22 @@ public final class OfficialAudioArtifacts {
         if (value == null
                 || value.length() > 14 * 1024 * 1024
                 || !value.matches("^data:audio/(mp3|mpeg|mp4|m4a|x-m4a);base64,[A-Za-z0-9+/=]+$"))
-            throw new ServiceException("分轨音频Data URL无效或过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.11"));
         byte[] bytes;
         try {
             bytes = java.util.Base64.getDecoder().decode(value.substring(value.indexOf(',') + 1));
         } catch (Exception invalid) {
-            throw new ServiceException("分轨音频Base64无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.12"));
         }
-        if (bytes.length == 0 || bytes.length > 10 * 1024 * 1024) throw new ServiceException("分轨内嵌音频不得超过10MB");
+        if (bytes.length == 0 || bytes.length > 10 * 1024 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.13"));
         var actual = metadata.inspectUpload(new InMemoryFile(bytes, "input.bin", "application/octet-stream"), "audio");
-        if (!Set.of("mp3", "m4a").contains(actual.format())) throw new ServiceException("分轨音频格式仅支持mp3或m4a");
+        if (!Set.of("mp3", "m4a").contains(actual.format()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_artifacts.14"));
         var output = store(bytes, actual.format(), "reference", 0, Map.of());
         return urls.toFullUrl(output.getUrl());
     }

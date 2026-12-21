@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.billing.dto.BillingBudgetViews;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeApproval;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeBudgetPolicy;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 
 public interface AssistantBudgetPolicyService {
@@ -30,7 +31,9 @@ public interface AssistantBudgetPolicyService {
             AssistantExecutionRequests.RunBudgetPolicy requested,
             boolean confirmRenewedExecution,
             String operator) {
-        if (confirmRenewedExecution) throw new UnsupportedOperationException("续授权确认不可用");
+        if (confirmRenewedExecution)
+            throw new UnsupportedOperationException(
+                    Messages.get("error.application_core.assistant.service.assistant_budget_policy_service.1"));
         return confirmCall(userId, run, approval, requested, operator);
     }
 
@@ -63,7 +66,8 @@ public interface AssistantBudgetPolicyService {
 
     default AssistantBudgetOperationAdmission assertOperationQuotable(
             Long runId, AssistantBudgetOperationScope operationScope) {
-        throw new UnsupportedOperationException("操作报价不可用");
+        throw new UnsupportedOperationException(
+                Messages.get("error.application_core.assistant.service.assistant_budget_policy_service.2"));
     }
 
     default AssistantBudgetOperationAdmission admitScheduledOperation(
@@ -71,7 +75,9 @@ public interface AssistantBudgetPolicyService {
             AssistantBudgetOperationScope operationScope,
             String operator,
             boolean confirmRenewedExecution) {
-        if (confirmRenewedExecution) throw new UnsupportedOperationException("续授权确认不可用");
+        if (confirmRenewedExecution)
+            throw new UnsupportedOperationException(
+                    Messages.get("error.application_core.assistant.service.assistant_budget_policy_service.1"));
         return admitScheduledOperation(runId, operationScope, operator);
     }
 

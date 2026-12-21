@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.director;
 import cn.tolim.righthand.application.core.director.domain.DirectorEntities.Camera;
 import cn.tolim.righthand.application.core.director.domain.DirectorEntities.Scene;
 import cn.tolim.righthand.application.core.director.dto.DirectorRequests;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.net.URI;
 import java.util.Objects;
@@ -81,11 +82,15 @@ public class DirectorSessionService {
             writable(room);
             long now = System.currentTimeMillis();
             if (room.getGuestId() != null && (room.getGuestConnection() != null || room.getGuestReservedUntil() > now))
-                throw new DirectorException("GUEST_FULL", 409, "已有手机连接");
+                throw new DirectorException(
+                        "GUEST_FULL", 409, Messages.get("error.application_core.director.director_session_service.1"));
             if (room.getPairingHash() == null
                     || now > room.getPairingUntil()
                     || !room.getPairingHash().equals(DirectorIds.hash(request.getPairingCode())))
-                throw new DirectorException("INVALID_PAIRING", 401, "配对码已失效");
+                throw new DirectorException(
+                        "INVALID_PAIRING",
+                        401,
+                        Messages.get("error.application_core.director.director_session_service.2"));
             String grant = DirectorIds.token();
             room.setGuestId("gd_" + DirectorIds.token());
             room.setGrantHash(DirectorIds.hash(grant));
@@ -116,7 +121,8 @@ public class DirectorSessionService {
         store.rate("ticket:" + id + ":" + (user == null ? "guest" : "host"), 12, 60);
         if (user != null) writable(room);
         else if (room.getGuestConnection() == null && room.getGuestReservedUntil() < System.currentTimeMillis())
-            throw new DirectorException("INVALID_GRANT", 401, "配对凭证已失效");
+            throw new DirectorException(
+                    "INVALID_GRANT", 401, Messages.get("error.application_core.director.director_session_service.3"));
         return JSONObject.of(
                 "wsTicket",
                 issueTicket(room, user != null),
@@ -326,15 +332,21 @@ public class DirectorSessionService {
             if (grant == null
                     || room.getGrantHash() == null
                     || !room.getGrantHash().equals(DirectorIds.hash(grant)))
-                throw new DirectorException("INVALID_GRANT", 401, "配对凭证已失效");
+                throw new DirectorException(
+                        "INVALID_GRANT",
+                        401,
+                        Messages.get("error.application_core.director.director_session_service.3"));
         }
         return room;
     }
 
     public static void live(DirectorRoom room) {
         if (room.getExpiresAt() <= System.currentTimeMillis())
-            throw new DirectorException("SESSION_EXPIRED", 410, "连接已到期");
-        if (TERMINAL.contains(room.getState())) throw new DirectorException("SESSION_UNAVAILABLE", 404, "会话不可用");
+            throw new DirectorException(
+                    "SESSION_EXPIRED", 410, Messages.get("error.application_core.director.director_session_service.4"));
+        if (TERMINAL.contains(room.getState()))
+            throw new DirectorException(
+                    "SESSION_UNAVAILABLE", 404, Messages.get("error.application_core.director.director_room_store.1"));
     }
 
     public static void assertHost(DirectorRoom room, Long user) {

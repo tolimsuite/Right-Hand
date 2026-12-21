@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.dto.ReferenceVideoInput;
 import cn.tolim.righthand.application.core.media.service.VerifiedMediaMetadataService;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -70,7 +71,8 @@ public final class ModelMaterialValidator {
                     && (hasFormats || hasSizeLimit || hasDurationLimit || field.getClipDurationSeconds() != null)) {
                 Set<String> urls = new LinkedHashSet<>();
                 collect(urls, value);
-                if (urls.isEmpty() && !(value instanceof List<?> list && list.isEmpty())) fail(field, "无法解析素材地址");
+                if (urls.isEmpty() && !(value instanceof List<?> list && list.isEmpty()))
+                    fail(field, Messages.get("error.application_core.model.definition.model_material_validator.1"));
                 String type =
                         "reference_video".equals(role) ? "video" : "reference_audio".equals(role) ? "audio" : "image";
                 BigDecimal total = BigDecimal.ZERO;
@@ -82,30 +84,48 @@ public final class ModelMaterialValidator {
                     String format = inspected == null ? video.getFormat() : inspected.format();
                     Long bytes = inspected == null ? video.getFileSizeBytes() : Long.valueOf(inspected.sizeBytes());
                     if (hasFormats && field.getFormats().stream().noneMatch(allowed -> equivalent(allowed, format)))
-                        fail(field, "素材格式不支持");
+                        fail(
+                                field,
+                                Messages.get("error.application_core.media.service.verified_media_input_service.9"));
                     if (field.getMaxFileSizeMb() != null
                             && BigDecimal.valueOf(bytes)
                                             .compareTo(field.getMaxFileSizeMb().multiply(BigDecimal.valueOf(1048576)))
-                                    > 0) fail(field, "素材文件过大");
+                                    > 0)
+                        fail(
+                                field,
+                                Messages.get("error.application_core.media.service.verified_media_metadata_service.6"));
                     if (field.getMaxFileSizeBytes() != null && bytes > field.getMaxFileSizeBytes())
-                        fail(field, "素材文件过大");
+                        fail(
+                                field,
+                                Messages.get("error.application_core.media.service.verified_media_metadata_service.6"));
                     if (hasDurationLimit) {
                         BigDecimal seconds = inspected == null
                                 ? BigDecimal.valueOf(video.getDurationMs()).movePointLeft(3)
                                 : inspected.durationSeconds();
-                        if (seconds == null) fail(field, "素材缺少可信时长");
+                        if (seconds == null)
+                            fail(
+                                    field,
+                                    Messages.get(
+                                            "error.application_core.model.definition.model_material_statistics.1"));
                         if (field.getMinDurationSeconds() != null
-                                && seconds.compareTo(field.getMinDurationSeconds()) < 0) fail(field, "素材时长过短");
+                                && seconds.compareTo(field.getMinDurationSeconds()) < 0)
+                            fail(
+                                    field,
+                                    Messages.get("error.application_core.model.definition.model_material_validator.2"));
                         BigDecimal counted = field.getClipDurationSeconds() == null
                                 ? seconds
                                 : seconds.min(field.getClipDurationSeconds());
                         if (field.getMaxDurationSeconds() != null
-                                && counted.compareTo(field.getMaxDurationSeconds()) > 0) fail(field, "素材时长过长");
+                                && counted.compareTo(field.getMaxDurationSeconds()) > 0)
+                            fail(
+                                    field,
+                                    Messages.get("error.application_core.model.definition.model_material_validator.3"));
                         total = total.add(counted);
                     }
                 }
                 if (field.getMaxTotalDurationSeconds() != null
-                        && total.compareTo(field.getMaxTotalDurationSeconds()) > 0) fail(field, "素材总时长超过上限");
+                        && total.compareTo(field.getMaxTotalDurationSeconds()) > 0)
+                    fail(field, Messages.get("error.application_core.model.definition.model_material_validator.4"));
             }
             if (value instanceof Map<?, ?> nested) walk(field.getProperties(), nested, metadata, resolvedVideos);
             if (value instanceof List<?> list && field.getItems() != null)

@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.provider.OpenAiCompatiblePayloa
 import cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol;
 import cn.tolim.righthand.application.core.media.provider.SubmitTimeoutResolver;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -78,7 +79,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
             int maxResponseBytes)
             throws IOException {
         if (maxResponseBytes <= 0 || maxResponseBytes > MAX_LARGE_RESPONSE_BYTES) {
-            throw new IllegalArgumentException("响应上限无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.1"));
         }
         return execute(method, config, relativePath, body, protocolHeaders, null, null, maxResponseBytes);
     }
@@ -87,12 +89,14 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
     public TokenDanceHttpResponse exchangeMultipart(
             AiModelConfigVo config, String relativePath, byte[] body, String boundary) throws IOException {
         if (body == null || body.length == 0 || body.length > MAX_MULTIPART_BODY_BYTES) {
-            throw new IllegalArgumentException("上传内容大小无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.2"));
         }
         String normalizedBoundary = StrUtil.trimToNull(boundary);
         if (normalizedBoundary == null
                 || !MULTIPART_BOUNDARY.matcher(normalizedBoundary).matches()) {
-            throw new IllegalArgumentException("上传边界无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.3"));
         }
         return execute(
                 "POST",
@@ -115,7 +119,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
             TokenDanceStreamHandler handler)
             throws IOException {
         if (handler == null) {
-            throw new IllegalArgumentException("流处理器不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.4"));
         }
         return execute(method, config, relativePath, body, protocolHeaders, handler, null, MAX_BUFFERED_RESPONSE_BYTES);
     }
@@ -151,7 +156,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
                     "Accept", streamHandler == null ? "application/json" : "text/event-stream, application/json");
             if (body != null && body.length > 0) {
                 if (!"POST".equals(normalizedMethod)) {
-                    throw new IllegalArgumentException("仅POST允许请求体");
+                    throw new IllegalArgumentException(Messages.get(
+                            "error.application_core.tokendance.provider.common.default_token_dance_transport.5"));
                 }
                 connection.setDoOutput(true);
                 connection.setRequestProperty(
@@ -218,11 +224,13 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
                 headers == null ? Collections.<String, String>emptyMap().entrySet() : headers.entrySet()) {
             String name = normalizeHeaderName(entry.getKey());
             if (!PROTOCOL_HEADERS.contains(name.toLowerCase(Locale.ROOT))) {
-                throw new IllegalArgumentException("协议请求头不支持");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.tokendance.provider.common.default_token_dance_transport.6"));
             }
             String value = requireHeaderValue(entry.getValue());
             if ("x-control-require-usage-tokens-return".equals(name.toLowerCase(Locale.ROOT)) && !"*".equals(value)) {
-                throw new IllegalArgumentException("用量请求头无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.tokendance.provider.common.default_token_dance_transport.7"));
             }
         }
     }
@@ -232,11 +240,13 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
                 headers == null ? Collections.<String, String>emptyMap().entrySet() : headers.entrySet()) {
             String name = normalizeHeaderName(entry.getKey());
             if (!PROTOCOL_HEADERS.contains(name.toLowerCase(Locale.ROOT))) {
-                throw new IllegalArgumentException("协议请求头不支持");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.tokendance.provider.common.default_token_dance_transport.6"));
             }
             String value = requireHeaderValue(entry.getValue());
             if ("x-control-require-usage-tokens-return".equals(name.toLowerCase(Locale.ROOT)) && !"*".equals(value)) {
-                throw new IllegalArgumentException("用量请求头无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.tokendance.provider.common.default_token_dance_transport.7"));
             }
             connection.setRequestProperty(name, value);
         }
@@ -245,7 +255,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
     private String normalizeHeaderName(String value) {
         String name = StrUtil.trimToNull(value);
         if (name == null || !HEADER_NAME.matcher(name).matches()) {
-            throw new IllegalArgumentException("请求头名称无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.8"));
         }
         return name;
     }
@@ -256,7 +267,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
                 || normalized.length() > MAX_HEADER_VALUE_LENGTH
                 || normalized.indexOf('\r') >= 0
                 || normalized.indexOf('\n') >= 0) {
-            throw new IllegalArgumentException("请求头内容无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.9"));
         }
         return normalized;
     }
@@ -264,7 +276,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
     private String requireAuthorizationValue(String apiKey) {
         String normalized = StrUtil.trimToNull(apiKey);
         if (normalized == null || normalized.indexOf('\r') >= 0 || normalized.indexOf('\n') >= 0) {
-            throw new IllegalArgumentException("API Key 无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.10"));
         }
         return normalized;
     }
@@ -289,7 +302,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
                 continue;
             }
             if (read > limit - output.size()) {
-                throw new IOException("上游响应过大");
+                throw new IOException(Messages.get(
+                        "error.application_core.tokendance.provider.common.default_token_dance_transport.11"));
             }
             output.write(buffer, 0, read);
         }
@@ -299,7 +313,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
     private String normalizeMethod(String method) {
         String normalized = StrUtil.blankToDefault(method, "GET").trim().toUpperCase(Locale.ROOT);
         if (!"GET".equals(normalized) && !"POST".equals(normalized)) {
-            throw new IllegalArgumentException("请求方法不支持");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.12"));
         }
         return normalized;
     }
@@ -310,7 +325,8 @@ public class DefaultTokenDanceTransport implements TokenDanceTransport {
                         && !OpenAiResponsesProtocol.isOfficialRoute(config))
                 || StrUtil.isBlank(config.getBaseUrl())
                 || StrUtil.isBlank(config.getApiKey())) {
-            throw new IllegalArgumentException("模型配置不完整");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.13"));
         }
     }
 }

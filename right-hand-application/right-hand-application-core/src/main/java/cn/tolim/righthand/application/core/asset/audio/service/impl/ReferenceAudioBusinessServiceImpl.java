@@ -28,6 +28,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRoleVoiceB
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -110,40 +111,52 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
     @Override
     public ReferenceAudioVO upload(ReferenceAudioUploadRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(userId) || userId <= 0) {
-            log.info("参考音频登记参数无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.1", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         Long episodeId = resolveOwnedEpisodeId(request.getProjectId(), request.getEpisodeId(), userId);
 
         String audioName = StrUtil.trim(request.getAudioName());
         if (StrUtil.isBlank(audioName)) {
-            log.info("参考音频登记失败，名称为空, userId={}, projectId={}", userId, request.getProjectId());
-            throw new ServiceException("名称不能空");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2",
+                    userId,
+                    request.getProjectId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.1"));
         }
         if (audioName.length() > AUDIO_NAME_MAX_LEN) {
-            log.info("参考音频登记失败，名称过长, userId={}, len={}", userId, audioName.length());
-            throw new ServiceException("名称过长");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.3",
+                    userId,
+                    audioName.length()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2"));
         }
 
         String relativeUrl = StrUtil.trim(request.getAudioUrl());
         if (!UploadedMediaPathValidator.isLegalRelativePath(relativeUrl)) {
-            log.error(
-                    "参考音频路径非法(非本站相对路径/疑似穿越), userId={}, projectId={}, audioUrl={}",
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.4",
                     userId,
                     request.getProjectId(),
-                    relativeUrl);
-            throw new ServiceException("音频格式有误");
+                    relativeUrl));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.3"));
         }
 
         String audioFormat = MediaFormatResolver.resolveFormat(relativeUrl);
         if (!ReferenceAudioLimiter.isProbeableFormat(audioFormat)) {
-            log.info(
-                    "参考音频格式不可解析时长, userId={}, audioUrl={}, format={}, probeable={}",
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.5",
                     userId,
                     relativeUrl,
                     audioFormat,
-                    ReferenceAudioLimiter.probeableFormats());
-            throw new ServiceException("格式不支持");
+                    ReferenceAudioLimiter.probeableFormats()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.4"));
         }
 
         validateQuota(request.getProjectId(), userId);
@@ -153,13 +166,22 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
         String fullUrl = mediaUrlResolver.toFullUrl(relativeUrl);
         MediaBytesFetcher.Content content = MediaBytesFetcher.fetch(fullUrl, resolveProbeMaxBytes(maxSeconds));
         if (content.isEmpty()) {
-            log.error("参考音频下载为空, userId={}, url={}", userId, fullUrl);
-            throw new ServiceException("音频不可用");
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.6",
+                    userId,
+                    fullUrl));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.5"));
         }
         Integer durationMs = AudioDurationProber.probeDurationMs(content.bytes(), content.truncated());
         if (Objects.isNull(durationMs) || durationMs <= 0) {
-            log.error("参考音频时长探测失败, userId={}, url={}, format={}", userId, fullUrl, audioFormat);
-            throw new ServiceException("音频不可用");
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.7",
+                    userId,
+                    fullUrl,
+                    audioFormat));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.5"));
         }
         validateDuration(durationMs, minSeconds, maxSeconds, userId, fullUrl);
 
@@ -174,22 +196,26 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
         String fileName = Objects.toString(file.getOriginalFilename(), "");
         String audioFormat = FileUtil.extName(fileName).toLowerCase(Locale.ROOT);
         if (!ReferenceAudioLimiter.isProbeableFormat(audioFormat)) {
-            throw new ServiceException("录音格式不支持，可用格式：" + String.join("、", ReferenceAudioLimiter.probeableFormats()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.6"));
         }
         validateQuota(projectId, userId);
         int minSeconds = readConfigInt(CFG_MIN_DURATION_SECONDS, DEFAULT_MIN_DURATION_SECONDS);
         int maxSeconds = readConfigInt(CFG_MAX_DURATION_SECONDS, DEFAULT_MAX_DURATION_SECONDS);
         if (file.isEmpty() || file.getSize() > MAX_PROBE_BYTES) {
-            throw new ServiceException("录音文件为空或超过 32 MB");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.7"));
         }
         Integer durationMs;
         try {
             durationMs = AudioDurationProber.probeDurationMs(file.getBytes(), false);
         } catch (IOException e) {
-            throw new ServiceException("录音读取失败，请重新上传");
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.4"));
         }
         if (durationMs == null || durationMs <= 0) {
-            throw new ServiceException("无法读取录音时长，请检查文件");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.8"));
         }
         validateDuration(durationMs, minSeconds, maxSeconds, userId, null);
         String audioName = FileUtil.mainName(fileName);
@@ -243,29 +269,42 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
         try {
             ok = referenceAudioService.save(entity);
         } catch (Exception ex) {
-            log.error("参考音频落库异常, userId={}, projectId={}, err={}", userId, projectId, ex.getMessage(), ex);
-            throw new ServiceException("保存失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.8",
+                            userId,
+                            projectId,
+                            ex.getMessage()),
+                    ex);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.9"));
         }
         if (!ok) {
-            log.error("参考音频落库失败, userId={}, projectId={}", userId, projectId);
-            throw new ServiceException("保存失败");
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.9",
+                    userId,
+                    projectId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.9"));
         }
-        log.info(
-                "参考音频登记成功, id={}, userId={}, projectId={}, episodeId={}, format={}, durationMs={}",
+        log.info(Messages.get(
+                "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.10",
                 entity.getId(),
                 userId,
                 projectId,
                 episodeId,
                 audioFormat,
-                durationMs);
+                durationMs));
         return toVO(entity);
     }
 
     @Override
     public IPage<ReferenceAudioVO> list(ReferenceAudioListRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(userId) || userId <= 0) {
-            log.info("参考音频列表参数无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.11", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         Long episodeId = resolveOwnedEpisodeId(request.getProjectId(), request.getEpisodeId(), userId);
 
@@ -313,17 +352,27 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
     @Transactional(rollbackFor = Exception.class)
     public void rename(ReferenceAudioRenameRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId()) || Objects.isNull(userId) || userId <= 0) {
-            log.info("参考音频重命名参数无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         String audioName = StrUtil.trim(request.getAudioName());
         if (StrUtil.isBlank(audioName)) {
-            log.info("参考音频重命名失败，名称为空, id={}, userId={}", request.getId(), userId);
-            throw new ServiceException("名称不能空");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.13",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.1"));
         }
         if (audioName.length() > AUDIO_NAME_MAX_LEN) {
-            log.info("参考音频重命名失败，名称过长, id={}, len={}", request.getId(), audioName.length());
-            throw new ServiceException("名称过长");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.14",
+                    request.getId(),
+                    audioName.length()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2"));
         }
         RightHandReferenceAudio entity = loadOwned(request.getId(), userId);
 
@@ -334,18 +383,27 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
         update.setUpdateBy(String.valueOf(userId));
         update.setUpdateTime(now);
         if (!referenceAudioService.updateById(update)) {
-            log.error("参考音频重命名写库失败, id={}, userId={}", request.getId(), userId);
-            throw new ServiceException("保存失败");
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.15",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.9"));
         }
-        log.info("参考音频重命名成功, id={}, userId={}", entity.getId(), userId);
+        log.info(Messages.get(
+                "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.16",
+                entity.getId(),
+                userId));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(ReferenceAudioDeleteRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId()) || Objects.isNull(userId) || userId <= 0) {
-            log.info("参考音频删除参数无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.17", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandReferenceAudio entity = loadOwned(request.getId(), userId);
 
@@ -357,11 +415,18 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
         update.setUpdateBy(operator);
         update.setUpdateTime(now);
         if (!referenceAudioService.updateById(update)) {
-            log.error("参考音频删除写库失败, id={}, userId={}", request.getId(), userId);
-            throw new ServiceException("保存失败");
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.18",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.9"));
         }
         clearBindingReference(entity.getId(), userId, operator, now);
-        log.info("参考音频删除成功, id={}, userId={}", entity.getId(), userId);
+        log.info(Messages.get(
+                "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.19",
+                entity.getId(),
+                userId));
     }
 
     private void clearBindingReference(Long referenceAudioId, Long userId, String operator, Date now) {
@@ -378,20 +443,33 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
     private RightHandReferenceAudio loadOwned(Long id, Long userId) {
         RightHandReferenceAudio entity = referenceAudioService.getById(id);
         if (Objects.isNull(entity) || Objects.equals(DEL_FLAG_DELETED, entity.getDelFlag())) {
-            log.info("参考音频不存在, id={}, userId={}", id, userId);
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.20",
+                    id,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(userId, entity.getUserId())) {
-            log.info("参考音频无权访问, id={}, owner={}, userId={}", id, entity.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.21",
+                    id,
+                    entity.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return entity;
     }
 
     private Long resolveOwnedEpisodeId(Long projectId, Long episodeId, Long userId) {
         if (Objects.isNull(projectId) || projectId <= 0) {
-            log.info("参考音频项目参数无效, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不能空");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.22",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.10"));
         }
         RightHandComicProject project = comicProjectService.getOne(
                 Wrappers.<RightHandComicProject>lambdaQuery()
@@ -402,15 +480,22 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(project)) {
-            log.info("参考音频项目不存在或不属于当前用户, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.23",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (ProjectTypeEnum.MOVIE.getValue().equals(project.getProjectType())) {
             return EPISODE_ID_NONE;
         }
         if (Objects.isNull(episodeId) || episodeId <= 0) {
-            log.info("参考音频剧集为空, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("剧集不能空");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.24",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.11"));
         }
         RightHandComicEpisode episode = comicEpisodeService.getOne(
                 Wrappers.<RightHandComicEpisode>lambdaQuery()
@@ -421,8 +506,13 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(episode)) {
-            log.info("参考音频剧集不存在或不属于该项目, projectId={}, episodeId={}, userId={}", projectId, episodeId, userId);
-            throw new ServiceException("剧集不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.25",
+                    projectId,
+                    episodeId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
         }
         return episodeId;
     }
@@ -434,14 +524,15 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
 
     private void validateDuration(Integer durationMs, int minSeconds, int maxSeconds, Long userId, String fullUrl) {
         if (durationMs < minSeconds * MILLIS_PER_SECOND || durationMs > maxSeconds * MILLIS_PER_SECOND) {
-            log.info(
-                    "参考音频时长越界, userId={}, url={}, durationMs={}, min={}s, max={}s",
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.26",
                     userId,
                     fullUrl,
                     durationMs,
                     minSeconds,
-                    maxSeconds);
-            throw new ServiceException("时长超限");
+                    maxSeconds));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.13"));
         }
     }
 
@@ -452,8 +543,14 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
                 .eq(RightHandReferenceAudio::getProjectId, projectId)
                 .eq(RightHandReferenceAudio::getDelFlag, DEL_FLAG_NORMAL));
         if (used >= maxPerProject) {
-            log.info("参考音频数量超限, userId={}, projectId={}, used={}, max={}", userId, projectId, used, maxPerProject);
-            throw new ServiceException("数量超限");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.27",
+                    userId,
+                    projectId,
+                    used,
+                    maxPerProject));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.14"));
         }
     }
 
@@ -471,7 +568,11 @@ public class ReferenceAudioBusinessServiceImpl implements IReferenceAudioBusines
                 return value > 0 ? value : defaultValue;
             }
         } catch (Exception ex) {
-            log.warn("读取参考音频配置失败, configName={}, 用默认值 {}: {}", configName, defaultValue, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.asset.audio.service.impl.reference_audio_business_service_impl.28",
+                    configName,
+                    defaultValue,
+                    ex.getMessage()));
         }
         return defaultValue;
     }

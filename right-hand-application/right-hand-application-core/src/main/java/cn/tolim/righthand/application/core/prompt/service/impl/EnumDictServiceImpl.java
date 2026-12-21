@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.prompt.service.IEnumDictService;
 import cn.tolim.righthand.application.core.prompt.vo.EnumDictGroupVO;
 import cn.tolim.righthand.application.core.prompt.vo.EnumDictItemVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -24,8 +25,9 @@ public class EnumDictServiceImpl implements IEnumDictService {
     @Override
     public List<EnumDictGroupVO> listEnums(EnumDictListRequest request) {
         if (Objects.isNull(request) || CollectionUtil.isEmpty(request.getEnumTypes())) {
-            log.error("枚举字典查询入参为空");
-            throw new ServiceException("类型不能为空");
+            log.error(Messages.get("log.application_core.prompt.service.impl.enum_dict_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.4"));
         }
 
         Set<String> types = new LinkedHashSet<>();
@@ -37,8 +39,9 @@ public class EnumDictServiceImpl implements IEnumDictService {
 
         for (String type : types) {
             if (!EnumDictRegistry.contains(type)) {
-                log.error("枚举字典类型非法: {}", type);
-                throw new ServiceException("类型错误");
+                log.error(Messages.get("log.application_core.prompt.service.impl.enum_dict_service_impl.2", type));
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.1"));
             }
         }
 
@@ -71,8 +74,14 @@ public class EnumDictServiceImpl implements IEnumDictService {
                         .desc(descObj == null ? null : String.valueOf(descObj))
                         .build());
             } catch (Exception e) {
-                log.error("读取枚举字段失败: class={}, name={}", clazz.getSimpleName(), v.name(), e);
-                throw new ServiceException("类型错误");
+                log.error(
+                        Messages.get(
+                                "log.application_core.prompt.service.impl.enum_dict_service_impl.3",
+                                clazz.getSimpleName(),
+                                v.name()),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.1"));
             }
         }
         return items;

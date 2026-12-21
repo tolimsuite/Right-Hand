@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.skill.listener;
 
 import cn.tolim.righthand.application.core.media.event.MediaTaskCompletedEvent;
 import cn.tolim.righthand.application.core.skill.service.ISkillInvocationService;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -23,9 +24,10 @@ public class SkillMediaTaskCompletedListener {
             skillInvocationService.reconcileMediaTask(event.getTaskId());
         } catch (Exception e) {
             log.error(
-                    "Skill Runtime任务终态回写失败, taskId={}, errorType={}",
-                    event.getTaskId(),
-                    e.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.listener.skill_media_task_completed_listener.1",
+                            event.getTaskId(),
+                            e.getClass().getSimpleName()),
                     e);
         }
     }

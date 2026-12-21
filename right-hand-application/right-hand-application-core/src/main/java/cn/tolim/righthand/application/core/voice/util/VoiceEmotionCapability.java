@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.voice.util;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -77,10 +78,10 @@ public final class VoiceEmotionCapability {
                 }
             }
         } catch (Exception e) {
-            log.warn(
-                    "parseModelEmotions 解析失败: capabilityJson={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.voice.util.voice_emotion_capability.1",
                     StrUtil.brief(capabilityJson, 80),
-                    e.getMessage());
+                    e.getMessage()));
         }
         return list;
     }

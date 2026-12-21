@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.service;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.tolim.righthand.application.core.media.dto.MinimaxMusicGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -115,7 +116,8 @@ public final class MusicInputContract {
     public static Map<String, Object> normalize(MinimaxMusicGenerateRequest input, String operation) {
         Map<String, String> mapping = FIELDS.get(operation);
         if (mapping == null || "minimax.post.music_generation".equals(operation))
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("当前音乐工具不支持所选模型能力");
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                    Messages.get("error.application_core.media.service.music_input_contract.1"));
         Map<String, Object> result = new LinkedHashMap<>();
         for (String field : List.of(
                 "prompt",
@@ -133,11 +135,14 @@ public final class MusicInputContract {
             if ("instrumental".equals(field) && operation.startsWith("mureka.")) {
                 boolean instrumental = "mureka.post.instrumental_generate".equals(operation);
                 if (!Boolean.valueOf(instrumental).equals(value))
-                    throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("instrumental与所选音乐能力不一致");
+                    throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                            Messages.get("error.application_core.media.service.music_input_contract.2"));
                 continue;
             }
             String path = mapping.get(field);
-            if (path == null) throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("所选音乐能力不支持参数：" + field);
+            if (path == null)
+                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                        Messages.get("error.application_core.media.service.music_input_contract.3", field));
             put(result, path, value);
         }
         return result;

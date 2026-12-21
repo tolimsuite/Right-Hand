@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -42,7 +43,9 @@ public class TextFailureRefundService {
         RightHandMediaTask task = tasks.selectById(taskId);
         eligible(task);
         IAccountUpdateService.WalletLedgerEvidence ledger = ledger(task.getBillingTraceId());
-        if (ledger == null) throw new ServiceException("原消费流水不可核验");
+        if (ledger == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.1"));
         validateLedger(task, ledger, ledger.grossConsumedAmount());
         return view(task, ledger);
     }
@@ -57,7 +60,8 @@ public class TextFailureRefundService {
                 || expectedAmount == null
                 || expectedAmount.signum() <= 0
                 || expectedAmount.scale() > 4) {
-            throw new ServiceException("原消费流水或退款金额不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.2"));
         }
         IAccountUpdateService.WalletLedgerEvidence before = ledger(expectedTrace);
         validateLedger(task, before, expectedAmount);
@@ -72,13 +76,16 @@ public class TextFailureRefundService {
             return view(task, before);
         }
         if (task.getActualCost() == null || task.getActualCost().compareTo(expectedAmount) != 0) {
-            throw new ServiceException("任务原结算金额与消费流水不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.3"));
         }
         accounts.settleRefund(
                 task.getUserId(), expectedAmount, expectedTrace, "text_failed_no_usage_refund", "文本明确失败无用量按原消费流水退回");
         IAccountUpdateService.WalletLedgerEvidence after = ledger(expectedTrace);
         validateLedger(task, after, expectedAmount);
-        if (after.netConsumedAmount().signum() != 0) throw new ServiceException("原流水退回尚未核实");
+        if (after.netConsumedAmount().signum() != 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.4"));
         budgets.correctSettledTextRefund(task, expectedAmount, after, operator);
         snapshot.setFailedTextRefundOriginalAmount(expectedAmount);
         snapshot.setFailedTextRefundOperator(operator);
@@ -103,7 +110,8 @@ public class TextFailureRefundService {
                 || task.getUserId() == null
                 || task.getUserId() <= 0
                 || task.getBillingTraceId() == null) {
-            throw new ServiceException("仅支持已结算的文本明确失败任务");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.5"));
         }
         try {
             BillingSnapshot snapshot = JSONUtil.toBean(task.getBillingSnapshotJson(), BillingSnapshot.class);
@@ -126,13 +134,15 @@ public class TextFailureRefundService {
                     || task.getResponseJson() != null
                             && ProviderUsageSupport.hasAnyProviderUsage(
                                     TokenDanceResponseMapper.usage(JSON.readTree(task.getResponseJson())))) {
-                throw new ServiceException("缺少明确失败证据或存在真实用量，不能全额退回");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.text_failure_refund_service.6"));
             }
             return snapshot;
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("失败或计费证据不可核验");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.7"));
         }
     }
 
@@ -159,7 +169,8 @@ public class TextFailureRefundService {
                 || ledger.settleUnfrozenAmount().signum() != 0
                 || !(ledger.settleRefundedAmount().signum() == 0
                         || ledger.settleRefundedAmount().compareTo(amount) == 0)) {
-            throw new ServiceException("原账本金额、归属或退回状态不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.text_failure_refund_service.8"));
         }
     }
 

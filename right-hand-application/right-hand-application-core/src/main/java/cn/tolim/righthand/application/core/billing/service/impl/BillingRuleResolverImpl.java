@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.billing.model.BillingSku;
 import cn.tolim.righthand.application.core.billing.service.BillingRuleResolver;
 import cn.tolim.righthand.application.core.billing.util.SkuMatchUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Comparator;
@@ -32,7 +33,9 @@ public class BillingRuleResolverImpl implements BillingRuleResolver {
         }
         String json = modelConfig.getBillingRuleJson();
         if (CharSequenceUtil.isBlank(json)) {
-            log.warn("SKU模式但规则JSON为空, modelCode={}", modelConfig.getModelCode());
+            log.warn(Messages.get(
+                    "log.application_core.billing.service.impl.billing_rule_resolver_impl.1",
+                    modelConfig.getModelCode()));
             return null;
         }
         try {
@@ -41,15 +44,18 @@ public class BillingRuleResolverImpl implements BillingRuleResolver {
                     .without(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                     .readValue(json);
             if (CollectionUtil.isEmpty(rule.getSkus())) {
-                log.error("计费规则SKU列表为空, modelCode={}", modelConfig.getModelCode());
+                log.error(Messages.get(
+                        "log.application_core.billing.service.impl.billing_rule_resolver_impl.2",
+                        modelConfig.getModelCode()));
                 return null;
             }
             return rule;
         } catch (JsonProcessingException e) {
             log.error(
-                    "计费规则JSON解析失败, modelCode={}, jsonLen={}",
-                    modelConfig.getModelCode(),
-                    CharSequenceUtil.length(json),
+                    Messages.get(
+                            "log.application_core.billing.service.impl.billing_rule_resolver_impl.3",
+                            modelConfig.getModelCode(),
+                            CharSequenceUtil.length(json)),
                     e);
             return null;
         }

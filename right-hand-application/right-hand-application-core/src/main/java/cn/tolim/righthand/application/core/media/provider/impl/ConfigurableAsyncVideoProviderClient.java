@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -106,23 +107,24 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
                         cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody.apply(
                                 modelConfig, body, request)));
         if (!isSuccess(response.statusCode())) {
-            log.error(
-                    "可配置异步视频提交失败, modelCode={}, upstreamModel={}, detail={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.1",
                     modelConfig.getModelCode(),
                     upstreamModel,
-                    ProviderErrorSanitizer.fromHttp(response.statusCode(), response.body()));
+                    ProviderErrorSanitizer.fromHttp(response.statusCode(), response.body())));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.httpResponse(
                     response.statusCode(), response.body(), modelConfig.getModelCode());
         }
         JsonNode root = ProviderResponseHelper.readTree(response.body());
         String taskId = ProviderResponseHelper.readText(root, "task_id", "id", "data.task_id", "data.id");
         if (StrUtil.isBlank(taskId)) {
-            log.error(
-                    "可配置异步视频提交响应缺少任务编号, modelCode={}, upstreamModel={}, responseLength={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.2",
                     modelConfig.getModelCode(),
                     upstreamModel,
-                    StrUtil.length(response.body()));
-            throw new ServiceException("上游提交失败");
+                    StrUtil.length(response.body())));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
         }
         return ProviderSubmitResult.builder()
                 .providerTaskId(taskId)
@@ -134,32 +136,51 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         requireConfig(modelConfig);
         if (StrUtil.isBlank(providerTaskId)) {
-            return queryAnomaly(null, null, "任务编号为空");
+            return queryAnomaly(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.8"));
         }
         HttpResult response;
         try {
             response = executeGet(buildQueryUrl(modelConfig, providerTaskId), modelConfig);
         } catch (Exception ex) {
-            log.warn(
-                    "可配置异步视频查询不可用, taskId={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.3",
                     providerTaskId,
-                    ex.getClass().getSimpleName());
-            return queryAnomaly(null, null, "上游查询暂不可用");
+                    ex.getClass().getSimpleName()));
+            return queryAnomaly(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"));
         }
         if (!isSuccess(response.statusCode())) {
-            log.warn(
-                    "可配置异步视频查询异常, taskId={}, httpStatus={}, responseLength={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.4",
                     providerTaskId,
                     response.statusCode(),
-                    StrUtil.length(response.body()));
-            return queryAnomaly(response.body(), null, "上游查询暂不可用");
+                    StrUtil.length(response.body())));
+            return queryAnomaly(
+                    response.body(),
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"));
         }
         JsonNode root = ProviderResponseHelper.readTree(response.body());
         String providerStatus = ProviderResponseHelper.readText(root, "status", "data.status");
         String normalizedStatus = normalizeStatus(providerStatus);
         if (normalizedStatus == null) {
-            log.warn("可配置异步视频返回未知任务状态, taskId={}, status={}", providerTaskId, providerStatus);
-            return queryAnomaly(response.body(), providerStatus, "上游返回未知状态");
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.5",
+                    providerTaskId,
+                    providerStatus));
+            return queryAnomaly(
+                    response.body(),
+                    providerStatus,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.10"));
         }
         if (ConfigurableAsyncMediaConstants.STATUS_PROCESSING.equals(normalizedStatus)) {
             return ProviderTaskResult.builder()
@@ -176,8 +197,13 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
                     root, "error.message", "message", "detail", "error", "data.error.message", "data.message");
             return ProviderTaskResult.builder()
                     .status(normalizedStatus)
-                    .errorMessage("上游任务执行失败")
-                    .rawErrorMessage(ProviderErrorSanitizer.safeMessage(rawError, "上游任务执行失败"))
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.11"))
+                    .rawErrorMessage(
+                            ProviderErrorSanitizer.safeMessage(
+                                    rawError,
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.11")))
                     .rawResponse(response.body())
                     .querySuccessful(Boolean.TRUE)
                     .providerStatus(providerStatus)
@@ -186,8 +212,14 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
         }
         String resultUrl = ProviderResponseHelper.readText(root, "url", "data.url");
         if (StrUtil.isBlank(resultUrl)) {
-            log.warn("可配置异步视频成功响应缺少产物地址, taskId={}", providerTaskId);
-            return queryAnomaly(response.body(), providerStatus, "上游产物尚未就绪");
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.6",
+                    providerTaskId));
+            return queryAnomaly(
+                    response.body(),
+                    providerStatus,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"));
         }
         return ProviderTaskResult.builder()
                 .status(normalizedStatus)
@@ -206,12 +238,14 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
                 capabilityInteger(modelConfig, ConfigurableAsyncMediaConstants.CAPABILITY_MAX_PROMPT_CHARACTERS, -1);
         String prompt = request == null ? null : request.getPrompt();
         if (maxPromptLength >= 0 && StrUtil.length(prompt) > maxPromptLength) {
-            log.error(
-                    "可配置异步视频提示词超过上限, modelCode={}, max={}, actual={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.7",
                     modelConfig == null ? null : modelConfig.getModelCode(),
                     maxPromptLength,
-                    StrUtil.length(prompt));
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+                    StrUtil.length(prompt)));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
     }
 
@@ -248,18 +282,23 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
         int max = capabilityInteger(modelConfig, ConfigurableAsyncMediaConstants.CAPABILITY_MAX_REFERENCE_VIDEOS, 0);
         if (max == 0) {
             if (!result.isEmpty()) {
-                log.info("可配置异步视频模型禁止参考视频, modelCode={}, actual={}", modelConfig.getModelCode(), result.size());
-                throw new ServiceException("模型不支持参考视频");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.configurable_async_video_provider_client.8",
+                        modelConfig.getModelCode(),
+                        result.size()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_video_provider_client.1"));
             }
             return result;
         }
         if (max > 0 && result.size() > max) {
-            log.info(
-                    "可配置异步视频参考视频数量不符合模型限制, modelCode={}, max={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.9",
                     modelConfig.getModelCode(),
                     max,
-                    result.size());
-            throw new ServiceException("参考视频数量超限");
+                    result.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_video_provider_client.2"));
         }
         return result;
     }
@@ -271,11 +310,15 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
             if (request != null
                     && request.getReferenceAudios() != null
                     && !request.getReferenceAudios().isEmpty()) {
-                log.info(
-                        "可配置异步视频模型禁止或未完整配置参考音频, modelCode={}, actual={}",
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.configurable_async_video_provider_client.10",
                         modelConfig.getModelCode(),
-                        request.getReferenceAudios().size());
-                throw new ServiceException(capability.isIncomplete() ? "参考音频配置不全" : "模型不支持参考音频");
+                        request.getReferenceAudios().size()));
+                throw new ServiceException(
+                        capability.isIncomplete()
+                                ? Messages.get(
+                                        "error.application_core.media.provider.impl.configurable_async_video_provider_client.3")
+                                : Messages.get("error.application_core.media.service.verified_media_input_service.4"));
             }
             return new ArrayList<>();
         }
@@ -312,8 +355,11 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
             return null;
         }
         if (!mapping.isObject()) {
-            log.error("可配置异步视频映射配置非法, modelCode={}, key={}", modelConfig.getModelCode(), key);
-            throw new ServiceException("模型配置错误");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.11",
+                    modelConfig.getModelCode(),
+                    key));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         }
         var fields = mapping.fields();
         while (fields.hasNext()) {
@@ -324,8 +370,12 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
             String target =
                     entry.getValue().isTextual() ? StrUtil.trim(entry.getValue().asText()) : null;
             if (StrUtil.isBlank(target)) {
-                log.error("可配置异步视频映射值非法, modelCode={}, key={}, source={}", modelConfig.getModelCode(), key, source);
-                throw new ServiceException("模型配置错误");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.configurable_async_video_provider_client.12",
+                        modelConfig.getModelCode(),
+                        key,
+                        source));
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
             }
             return target;
         }
@@ -368,11 +418,11 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
                 || ConfigurableAsyncMediaConstants.UPSTREAM_AUDIO_FIELD_NONE.equals(configured)) {
             return configured;
         }
-        log.error(
-                "可配置异步视频音频字段非法, modelCode={}, field={}",
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.configurable_async_video_provider_client.13",
                 modelConfig == null ? null : modelConfig.getModelCode(),
-                configured);
-        throw new ServiceException("模型配置错误");
+                configured));
+        throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
     }
 
     private static Boolean booleanOption(MediaVideoGenerateRequest request, String key) {
@@ -524,11 +574,12 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
                 .execute()) {
             return new HttpResult(response.getStatus(), response.body());
         } catch (Exception ex) {
-            log.error(
-                    "可配置异步视频提交网络异常, modelCode={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.14",
                     modelConfig.getModelCode(),
-                    ex.getClass().getSimpleName());
-            throw new ServiceException("上游提交失败");
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
         }
     }
 
@@ -552,8 +603,11 @@ public class ConfigurableAsyncVideoProviderClient implements VideoProviderClient
         if (modelConfig == null
                 || StrUtil.isBlank(modelConfig.getBaseUrl())
                 || StrUtil.isBlank(modelConfig.getApiKey())) {
-            log.error("可配置异步视频配置不完整, modelCode={}", modelConfig == null ? null : modelConfig.getModelCode());
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("模型地址或密钥未配置");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_video_provider_client.15",
+                    modelConfig == null ? null : modelConfig.getModelCode()));
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.14"));
         }
     }
 

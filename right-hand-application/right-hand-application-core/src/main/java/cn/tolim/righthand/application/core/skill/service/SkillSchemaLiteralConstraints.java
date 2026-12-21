@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.skill.service;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.schema.JSONSchema;
@@ -30,11 +31,13 @@ final class SkillSchemaLiteralConstraints {
         JSONSchema shape = JSONSchema.of(structural(schema));
         if (schema.containsKey("const")
                 && !(shape.validate(schema.get("const")).isSuccess() && literalsMatch(schema, schema.get("const"))))
-            throw new IllegalArgumentException("outputSchemaJson " + path + ".const 与类型或约束冲突");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_schema_literal_constraints.1"));
         if (schema.get("enum") instanceof List<?> values
                 && values.stream()
                         .noneMatch(value -> shape.validate(value).isSuccess() && literalsMatch(schema, value)))
-            throw new IllegalArgumentException("outputSchemaJson " + path + ".enum 没有满足声明约束的值");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_schema_literal_constraints.2"));
     }
 
     static boolean matches(JSONObject schema, Object value) {

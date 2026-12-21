@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.runtime;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -35,7 +36,8 @@ final class CanvasComposeClipDurations {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("视频取用时长必须与素材一一对应，并且不超过实际源视频时长")
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_compose_clip_durations.1"))
                 .setDetailMessage("CANVAS_COMPOSE_CLIP_DURATION_INVALID");
     }
 }

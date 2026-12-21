@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -333,6 +334,9 @@ public final class AssistantMainInputContract {
         String code = schema ? "ASSISTANT_MAIN_INPUT_SCHEMA_INVALID" : "ASSISTANT_MAIN_INPUT_INVALID";
         LOG.info("Assistant MAIN input rejected: code={}, reason={}", code, reason);
         return new AssistantServiceException(
-                422, code, "助手输入暂不可用", Map.of("reason", reason, "planningSubmitted", false, "retryMessage", false));
+                422,
+                code,
+                Messages.get("error.application_core.runtime.assistant.assistant_main_input_contract.1"),
+                Map.of("reason", reason, "planningSubmitted", false, "retryMessage", false));
     }
 }

@@ -7,6 +7,6 @@ import lombok.Data;
 @Data
 public class EnumDictListRequest {
 
-    @NotEmpty(message = "类型不能为空")
+    @NotEmpty(message = "{validation.application_core.prompt.dto.enum_dict_list_request.1}")
     private List<String> enumTypes;
 }

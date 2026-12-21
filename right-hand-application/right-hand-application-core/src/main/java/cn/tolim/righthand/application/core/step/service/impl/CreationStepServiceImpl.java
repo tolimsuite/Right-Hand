@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.step.service.ICreationStepService;
 import cn.tolim.righthand.application.core.step.vo.StepStatusVO;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -83,13 +84,14 @@ public class CreationStepServiceImpl implements ICreationStepService {
             String stepName = (required != null) ? required.getDesc() : ("步骤" + requiredStep);
             CreationStepEnum prev = CreationStepEnum.getByValue(requiredStep - 1);
             String prevName = (prev != null) ? prev.getDesc() : ("步骤" + (requiredStep - 1));
-            log.info(
-                    "步骤未解锁, projectId={}, episodeId={}, current={}, required={}",
+            log.info(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.1",
                     projectId,
                     episodeId,
                     currentStep,
-                    requiredStep);
-            throw new ServiceException("请先完成" + prevName);
+                    requiredStep));
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.1"));
         }
     }
 
@@ -98,12 +100,12 @@ public class CreationStepServiceImpl implements ICreationStepService {
         try {
             tryAdvanceStep(projectId, episodeId, userId, completedStep);
         } catch (ServiceException e) {
-            log.info(
-                    "静默推进步骤跳过, projectId={}, episodeId={}, completedStep={}, reason={}",
+            log.info(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.2",
                     projectId,
                     episodeId,
                     completedStep,
-                    e.getMessage());
+                    e.getMessage()));
         }
     }
 
@@ -121,8 +123,9 @@ public class CreationStepServiceImpl implements ICreationStepService {
 
     private void tryAdvanceSeriesStep(Long projectId, Long episodeId, Long userId, int completedStep) {
         if (Objects.isNull(episodeId) || episodeId <= 0) {
-            log.error("剧集模式缺少episodeId, projectId={}", projectId);
-            throw new ServiceException("请选择集数");
+            log.error(Messages.get("log.application_core.step.service.impl.creation_step_service_impl.3", projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.2"));
         }
 
         RightHandComicEpisode episode = getEpisodeWithCheck(episodeId, projectId, userId);
@@ -130,23 +133,25 @@ public class CreationStepServiceImpl implements ICreationStepService {
         currentStep = Math.max(currentStep, 1);
 
         if (currentStep > completedStep) {
-            log.info(
-                    "剧集-该步骤已推进, projectId={}, episodeId={}, currentStep={}, completedStep={}",
+            log.info(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.4",
                     projectId,
                     episodeId,
                     currentStep,
-                    completedStep);
-            throw new ServiceException("该步骤已推进");
+                    completedStep));
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.3"));
         }
 
         if (currentStep != completedStep) {
-            log.info(
-                    "剧集-步骤状态不一致, projectId={}, episodeId={}, currentStep={}, completedStep={}",
+            log.info(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.5",
                     projectId,
                     episodeId,
                     currentStep,
-                    completedStep);
-            throw new ServiceException("请先完成第" + currentStep + "步");
+                    completedStep));
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.4"));
         }
 
         checkSeriesStepCompletionOrThrow(projectId, episodeId, userId, completedStep);
@@ -154,8 +159,12 @@ public class CreationStepServiceImpl implements ICreationStepService {
         episode.setCurrentStep(nextStep);
         episode.setUpdateTime(DateUtils.getNowDate());
         rightHandComicEpisodeService.updateById(episode);
-        log.info(
-                "剧集-步骤推进成功, projectId={}, episodeId={}, from={}, to={}", projectId, episodeId, completedStep, nextStep);
+        log.info(Messages.get(
+                "log.application_core.step.service.impl.creation_step_service_impl.6",
+                projectId,
+                episodeId,
+                completedStep,
+                nextStep));
     }
 
     private void tryAdvanceMovieStep(Long projectId, Long userId, int completedStep) {
@@ -164,18 +173,23 @@ public class CreationStepServiceImpl implements ICreationStepService {
         currentStep = Math.max(currentStep, 1);
 
         if (currentStep > completedStep) {
-            log.info(
-                    "电影-该步骤已推进, projectId={}, currentStep={}, completedStep={}", projectId, currentStep, completedStep);
-            throw new ServiceException("该步骤已推进");
+            log.info(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.7",
+                    projectId,
+                    currentStep,
+                    completedStep));
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.3"));
         }
 
         if (currentStep != completedStep) {
-            log.info(
-                    "电影-步骤状态不一致, projectId={}, currentStep={}, completedStep={}",
+            log.info(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.8",
                     projectId,
                     currentStep,
-                    completedStep);
-            throw new ServiceException("请先完成第" + currentStep + "步");
+                    completedStep));
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.4"));
         }
 
         checkMovieStepCompletionOrThrow(projectId, userId, completedStep);
@@ -183,7 +197,11 @@ public class CreationStepServiceImpl implements ICreationStepService {
         project.setCurrentStep(nextStep);
         project.setUpdateTime(DateUtils.getNowDate());
         rightHandComicProjectService.updateById(project);
-        log.info("电影-步骤推进成功, projectId={}, from={}, to={}", projectId, completedStep, nextStep);
+        log.info(Messages.get(
+                "log.application_core.step.service.impl.creation_step_service_impl.9",
+                projectId,
+                completedStep,
+                nextStep));
     }
 
     private int getCurrentStep(Long projectId, Long episodeId, Long userId) {
@@ -195,8 +213,10 @@ public class CreationStepServiceImpl implements ICreationStepService {
             return Math.max(step, 1);
         } else {
             if (Objects.isNull(episodeId) || episodeId <= 0) {
-                log.error("剧集模式缺少episodeId, projectId={}", projectId);
-                throw new ServiceException("请选择集数");
+                log.error(
+                        Messages.get("log.application_core.step.service.impl.creation_step_service_impl.3", projectId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.step.service.impl.creation_step_service_impl.2"));
             }
             RightHandComicEpisode episode = getEpisodeWithCheck(episodeId, projectId, userId);
             int step = episode.getCurrentStep() != null ? episode.getCurrentStep() : 1;
@@ -227,23 +247,27 @@ public class CreationStepServiceImpl implements ICreationStepService {
             case 7:
                 break;
             default:
-                throw new ServiceException("无效的步骤编号：" + step);
+                throw new ServiceException(
+                        Messages.get("error.application_core.step.service.impl.creation_step_service_impl.5"));
         }
     }
 
     private void checkSeriesGlobalSettingOrThrow(Long projectId) {
         RightHandComicProject project = rightHandComicProjectService.getById(projectId);
         if (Objects.isNull(project)) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (StrUtil.isBlank(project.getAspectRatio())) {
-            throw new ServiceException("请先设置画面比例");
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.6"));
         }
         if (StrUtil.isBlank(project.getScriptType())) {
-            throw new ServiceException("请先设置剧本类型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.7"));
         }
         if (StrUtil.isBlank(project.getVideoStyleType())) {
-            throw new ServiceException("请先设置视频风格");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.6"));
         }
     }
 
@@ -257,7 +281,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .ne(RightHandComicScript::getOriginalText, "")
                 .last("LIMIT 1");
         if (rightHandComicScriptService.count(wrapper) == 0) {
-            throw new ServiceException("请先编写或上传剧本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.7"));
         }
     }
 
@@ -269,7 +294,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
                 .eq(RightHandRolePropScene::getAssetType, "character")
                 .last("LIMIT 1")))) {
-            throw new ServiceException("请至少创建一个角色");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.8"));
         }
         boolean hasProjectScene = Objects.nonNull(rpsService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
                 .select(RightHandRolePropScene::getId)
@@ -279,7 +305,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandRolePropScene::getAssetType, "scene")
                 .last("LIMIT 1")));
         if (!hasProjectScene) {
-            throw new ServiceException("请至少创建一个场景");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.9"));
         }
     }
 
@@ -292,7 +319,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL);
         long total = rightHandStoryboardService.count(totalWrapper);
         if (total == 0) {
-            throw new ServiceException("请至少创建一条分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.10"));
         }
     }
 
@@ -305,7 +333,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL);
         long total = rightHandStoryboardService.count(totalWrapper);
         if (total == 0) {
-            throw new ServiceException("请至少创建一条分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.10"));
         }
     }
 
@@ -318,7 +347,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL);
         long total = rightHandStoryboardService.count(totalWrapper);
         if (total == 0) {
-            throw new ServiceException("请至少创建一条分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.10"));
         }
     }
 
@@ -345,20 +375,23 @@ public class CreationStepServiceImpl implements ICreationStepService {
             case 7:
                 break;
             default:
-                throw new ServiceException("无效的步骤编号：" + step);
+                throw new ServiceException(
+                        Messages.get("error.application_core.step.service.impl.creation_step_service_impl.5"));
         }
     }
 
     private void checkMovieGlobalSettingOrThrow(Long projectId) {
         RightHandComicProject project = rightHandComicProjectService.getById(projectId);
         if (Objects.isNull(project)) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (StrUtil.isBlank(project.getAspectRatio())) {
-            throw new ServiceException("请先设置画面比例");
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.6"));
         }
         if (StrUtil.isBlank(project.getScriptType())) {
-            throw new ServiceException("请先设置剧本类型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.7"));
         }
     }
 
@@ -372,7 +405,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .ne(RightHandComicScript::getOriginalText, "")
                 .last("LIMIT 1");
         if (rightHandComicScriptService.count(wrapper) == 0) {
-            throw new ServiceException("请先编写或上传剧本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.7"));
         }
     }
 
@@ -385,7 +419,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
                 .eq(RightHandRolePropScene::getAssetType, "character")
                 .last("LIMIT 1")))) {
-            throw new ServiceException("请至少创建一个角色");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.8"));
         }
         if (Objects.isNull(rpsService.getOne(Wrappers.<RightHandRolePropScene>lambdaQuery()
                 .select(RightHandRolePropScene::getId)
@@ -395,7 +430,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
                 .eq(RightHandRolePropScene::getAssetType, "scene")
                 .last("LIMIT 1")))) {
-            throw new ServiceException("请至少创建一个场景");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.9"));
         }
     }
 
@@ -408,7 +444,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL);
         long total = rightHandStoryboardService.count(totalWrapper);
         if (total == 0) {
-            throw new ServiceException("请至少创建一条分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.10"));
         }
     }
 
@@ -421,7 +458,8 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL);
         long total = rightHandStoryboardService.count(totalWrapper);
         if (total == 0) {
-            throw new ServiceException("请至少创建一条分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.10"));
         }
     }
 
@@ -434,19 +472,22 @@ public class CreationStepServiceImpl implements ICreationStepService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL);
         long total = rightHandStoryboardService.count(totalWrapper);
         if (total == 0) {
-            throw new ServiceException("请至少创建一条分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.step.service.impl.creation_step_service_impl.10"));
         }
     }
 
     private RightHandComicProject getProjectWithCheck(Long projectId, Long userId) {
         RightHandComicProject project = rightHandComicProjectService.getById(projectId);
         if (Objects.isNull(project) || !Objects.equals(DEL_FLAG_NORMAL, project.getDelFlag())) {
-            log.error("项目不存在, projectId={}", projectId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get("log.application_core.step.service.impl.creation_step_service_impl.10", projectId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(project.getUserId(), userId)) {
-            log.error("无权操作项目, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("无权操作");
+            log.error(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.11", projectId, userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         return project;
     }
@@ -459,8 +500,13 @@ public class CreationStepServiceImpl implements ICreationStepService {
         wrapper.eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL);
         RightHandComicEpisode episode = rightHandComicEpisodeService.getOne(wrapper);
         if (Objects.isNull(episode)) {
-            log.error("剧集不存在或不属于当前用户, episodeId={}, projectId={}, userId={}", episodeId, projectId, userId);
-            throw new ServiceException("剧集不存在");
+            log.error(Messages.get(
+                    "log.application_core.step.service.impl.creation_step_service_impl.12",
+                    episodeId,
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
         }
         return episode;
     }

@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillDraftMappe
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillMapper;
 import cn.tolim.righthand.application.core.skill.vo.SkillPackageAdminVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -51,7 +52,8 @@ public class SkillAuthoringStorageService {
             if (!Objects.equals(existing.getOwnerUserId(), command.ownerUserId())
                     || !Objects.equals(existing.getCreatorRunId(), command.creatorRunId())
                     || !Objects.equals(existing.getCreatorStepId(), command.creatorStepId())) {
-                throw new ServiceException("创建请求归属冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.1"));
             }
             return immutableProposalReceipt(existing);
         }
@@ -68,7 +70,8 @@ public class SkillAuthoringStorageService {
                     .limit(8)
                     .map(error -> error.getField() + ": " + error.getMessage())
                     .collect(java.util.stream.Collectors.joining("；"));
-            throw new ServiceException("创建Skill草稿校验失败，请修正后重新保存：" + problems);
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.2"));
         }
         SkillPackageAdminVO.DraftDetail draft =
                 packageAdminService.saveDraft(payload, command.ownerUserId(), command.operatorName());
@@ -109,9 +112,12 @@ public class SkillAuthoringStorageService {
                             .eq(RightHandSkillDraft::getId, draft.getDraftId())
                             .eq(RightHandSkillDraft::getOwnerUserId, command.ownerUserId())
                             .isNull(RightHandSkillDraft::getCreatorRequestKey));
-            if (changed != 1) throw new ServiceException("创建草稿已变化");
+            if (changed != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.3"));
         } catch (DuplicateKeyException error) {
-            throw new ServiceException("创建请求已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.4"));
         }
         return immutableProposalReceipt(skill.getId(), draft.getDraftId(), provenanceJson);
     }
@@ -126,7 +132,8 @@ public class SkillAuthoringStorageService {
                 || creatorRunId <= 0
                 || creatorStepId == null
                 || creatorStepId <= 0) {
-            throw new ServiceException("创建草稿回执身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.5"));
         }
         RightHandSkillDraft existing = draftMapper.selectOne(Wrappers.<RightHandSkillDraft>lambdaQuery()
                 .eq(RightHandSkillDraft::getCreatorRequestKey, creatorRequestKey)
@@ -135,7 +142,8 @@ public class SkillAuthoringStorageService {
         if (!Objects.equals(existing.getOwnerUserId(), ownerUserId)
                 || !Objects.equals(existing.getCreatorRunId(), creatorRunId)
                 || !Objects.equals(existing.getCreatorStepId(), creatorStepId)) {
-            throw new ServiceException("创建草稿回执归属冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.6"));
         }
         return immutableProposalReceipt(existing);
     }
@@ -203,7 +211,9 @@ public class SkillAuthoringStorageService {
     }
 
     private static AuthoringDraftReceipt immutableProposalReceipt(RightHandSkillDraft draft) {
-        if (draft == null) throw new ServiceException("创建草稿回执无效");
+        if (draft == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.7"));
         return immutableProposalReceipt(draft.getSkillId(), draft.getId(), draft.getProvenanceJson());
     }
 
@@ -229,13 +239,15 @@ public class SkillAuthoringStorageService {
                     || !"PRIVATE".equals(receipt.getString("visibility"))
                     || !"DRAFT".equals(receipt.getString("status"))
                     || !Boolean.FALSE.equals(published)) {
-                throw new ServiceException("创建草稿回执无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.7"));
             }
             return new AuthoringDraftReceipt(skillId, draftId, draftDigest, provenanceJson);
         } catch (ServiceException error) {
             throw error;
         } catch (RuntimeException error) {
-            throw new ServiceException("创建草稿回执无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.7"));
         }
     }
 
@@ -258,7 +270,8 @@ public class SkillAuthoringStorageService {
                 || !Objects.equals(step.getRunId(), run.getId())
                 || !cn.tolim.righthand.application.core.runtime.assistant.NativeSkillAuthoringContract.isProposalTool(
                         step.getToolCode())) {
-            throw new ServiceException("可信Skill创建执行不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.8"));
         }
     }
 
@@ -267,7 +280,8 @@ public class SkillAuthoringStorageService {
         if (StrUtil.isBlank(request.getSkillCode())
                 || !SKILL_CODE.matcher(request.getSkillCode()).matches()
                 || StrUtil.isBlank(request.getName())) {
-            throw new ServiceException("Skill身份参数错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.9"));
         }
         Date now = new Date();
         String operator = StrUtil.blankToDefault(StrUtil.trim(operatorName), String.valueOf(ownerUserId));
@@ -302,9 +316,12 @@ public class SkillAuthoringStorageService {
         skill.setUpdateBy(operator);
         skill.setUpdateTime(now);
         try {
-            if (skillMapper.insert(skill) != 1) throw new ServiceException("Skill创建失败");
+            if (skillMapper.insert(skill) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.10"));
         } catch (DuplicateKeyException error) {
-            throw new ServiceException("Skill编码已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.11"));
         }
         return skill;
     }
@@ -324,7 +341,8 @@ public class SkillAuthoringStorageService {
                 || !Set.of("SCRATCH", "CONVERSATION", "CANVAS").contains(command.sourceMode())
                 || command.authorizedSources() == null
                 || command.authorizedSources().size() > 32) {
-            throw new ServiceException("创建草稿参数错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.12"));
         }
         for (AuthoringSourceSnapshot source : command.authorizedSources()) {
             if (source == null
@@ -334,14 +352,17 @@ public class SkillAuthoringStorageService {
                     || source.canonicalRefJson().length() > 4096
                     || StrUtil.isBlank(source.contentRefDigest())
                     || !source.contentRefDigest().matches("[0-9a-f]{64}")) {
-                throw new ServiceException("创建草稿来源无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.13"));
             }
             try {
                 if (JSON.parseObject(source.canonicalRefJson()) == null) {
-                    throw new ServiceException("创建草稿来源无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_authoring_storage_service.13"));
                 }
             } catch (RuntimeException error) {
-                throw new ServiceException("创建草稿来源无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.13"));
             }
         }
     }

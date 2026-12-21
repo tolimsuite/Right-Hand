@@ -20,6 +20,7 @@ import cn.tolim.righthand.communal.oss.entity.UploadResult;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedOutputStream;
@@ -104,14 +105,16 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
     public ProviderSubmitResult submit(AiModelConfigVo modelConfig, MediaImageGenerateRequest request) {
         String apiKey = modelConfig != null ? modelConfig.getApiKey() : null;
         if (StringUtils.isBlank(apiKey)) {
-            log.error(
-                    "OpenAI 图片提交失败: apiKey 为空, modelCode={}", modelConfig == null ? null : modelConfig.getModelCode());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.1",
+                    modelConfig == null ? null : modelConfig.getModelCode()));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures
                     .localPreparationFailure(
                             cn.tolim.righthand.application.core.common.error.TaskErrorPresentation.fromCode(
                                     cn.tolim.righthand.application.core.common.error.TaskErrorCode
                                             .MODEL_ACCOUNT_UNAVAILABLE,
-                                    "模型鉴权未配置"));
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.open_ai_image_provider_client.15")));
         }
         String model = resolveEffectiveModel(modelConfig, request);
         List<String> images = resolveReferenceImages(request, modelConfig);
@@ -125,7 +128,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         try {
             json = MAPPER.writeValueAsString(body);
         } catch (Exception e) {
-            log.error("OpenAI 图片请求体序列化失败, model={}", model, e);
+            log.error(
+                    Messages.get("log.application_core.media.provider.impl.open_ai_image_provider_client.2", model), e);
             return ProviderSubmitResult.builder()
                     .rawResponse(OpenAiImageConstants.ERROR_SERIALIZE)
                     .build();
@@ -135,11 +139,17 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         try {
             url = buildApiUrl(modelConfig, edit);
         } catch (IllegalArgumentException e) {
-            log.error("OpenAI 图片路径无效, modelCode={}, reason={}", modelConfig.getModelCode(), e.getMessage());
-            return ProviderSubmitResult.builder().rawResponse("模型路径无效").build();
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.3",
+                    modelConfig.getModelCode(),
+                    e.getMessage()));
+            return ProviderSubmitResult.builder()
+                    .rawResponse(Messages.get(
+                            "error.application_core.media.provider.impl.minimax_h3_video_provider_client.1"))
+                    .build();
         }
-        log.info(
-                "OpenAI 图片提交, url={}, model={}, edit={}, refImageCount={}, n={}, size={}, quality={}, promptLen={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.open_ai_image_provider_client.4",
                 url,
                 model,
                 edit,
@@ -147,7 +157,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                 body.get(OpenAiImageConstants.JSON_N),
                 body.get(OpenAiImageConstants.JSON_SIZE),
                 body.get(OpenAiImageConstants.JSON_QUALITY),
-                StringUtils.length(request == null ? null : request.getPrompt()));
+                StringUtils.length(request == null ? null : request.getPrompt())));
 
         String respBody;
         try {
@@ -184,7 +194,12 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures
                     .localPreparationFailure(e.getCause());
         } catch (Exception e) {
-            log.error("OpenAI 图片提交网络异常, model={}, error={}", model, e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.open_ai_image_provider_client.5",
+                            model,
+                            e.getMessage()),
+                    e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     e.getMessage());
         }
@@ -193,7 +208,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
             String outputFormat = getStringOption(request == null ? null : request.getOptions(), "output_format");
             return parseImageResponse(respBody, model, outputFormat, request);
         } catch (Exception e) {
-            log.error("OpenAI 图片响应解析失败, model={}", model, e);
+            log.error(
+                    Messages.get("log.application_core.media.provider.impl.open_ai_image_provider_client.6", model), e);
             return ProviderSubmitResult.builder()
                     .rawResponse(StringUtils.abbreviate(respBody, OpenAiImageConstants.LOG_RESPONSE_SNIPPET_MAX))
                     .build();
@@ -204,7 +220,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无上游查询状态")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.3"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -250,7 +266,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         if (isGpt26(model) && StringUtils.isNotBlank(complexity)) {
             String normalized = complexity.trim().toLowerCase(java.util.Locale.ROOT);
             if (!java.util.Set.of("low", "medium", "high").contains(normalized)) {
-                throw new ServiceException("图片构图复杂度无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.1"));
             }
             body.put("complexity", normalized);
         }
@@ -258,7 +275,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         if (StringUtils.isNotBlank(background)) {
             String normalizedBackground = background.trim().toLowerCase();
             if (!java.util.Set.of("auto", "opaque", "transparent").contains(normalizedBackground)) {
-                throw new ServiceException("图片背景参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.2"));
             }
             body.put(OpenAiImageConstants.JSON_BACKGROUND, normalizedBackground);
             background = normalizedBackground;
@@ -273,14 +291,16 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                     || OpenAiImageConstants.OUTPUT_FORMAT_WEBP.equals(fmt)) {
                 body.put(OpenAiImageConstants.JSON_OUTPUT_FORMAT, fmt);
             } else {
-                throw new ServiceException("图片输出格式无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.3"));
             }
         }
         Integer outputCompression = getIntegerOption(
                 request == null ? null : request.getOptions(), OpenAiImageConstants.JSON_OUTPUT_COMPRESSION);
         if (outputCompression != null) {
             if (outputCompression < 0 || outputCompression > 100) {
-                throw new ServiceException("输出压缩参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.4"));
             }
             body.put(OpenAiImageConstants.JSON_OUTPUT_COMPRESSION, outputCompression);
         }
@@ -289,7 +309,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         if (StringUtils.isNotBlank(moderation)) {
             String normalizedModeration = moderation.trim().toLowerCase();
             if (!java.util.Set.of("auto", "low").contains(normalizedModeration)) {
-                throw new ServiceException("内容审核参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.5"));
             }
             body.put(OpenAiImageConstants.JSON_MODERATION, normalizedModeration);
         }
@@ -300,11 +321,13 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         Object effectiveFormat = body.get(OpenAiImageConstants.JSON_OUTPUT_FORMAT);
         if (body.containsKey(OpenAiImageConstants.JSON_OUTPUT_COMPRESSION)
                 && (effectiveFormat == null || OpenAiImageConstants.OUTPUT_FORMAT_PNG.equals(effectiveFormat))) {
-            throw new ServiceException("PNG 不支持输出压缩参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.6"));
         }
         if ("transparent".equalsIgnoreCase(background)
                 && OpenAiImageConstants.OUTPUT_FORMAT_JPEG.equals(effectiveFormat)) {
-            throw new ServiceException("透明背景不支持JPEG");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.7"));
         }
 
         if (edit) {
@@ -314,7 +337,10 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                 effectiveImages =
                         cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toDataUris(
                                 images);
-                log.info("gpt-image 参考图按 base64 内联下发, model={}, count={}", model, effectiveImages.size());
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.open_ai_image_provider_client.7",
+                        model,
+                        effectiveImages.size()));
             }
             List<Map<String, Object>> imageRefs = new ArrayList<>();
             for (String imgUrl : effectiveImages) {
@@ -360,13 +386,21 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         Integer configuredMax = modelConfig == null ? null : modelConfig.getMaxOutputCount();
         if (configuredMax != null && configuredMax > 0) {
             if (count > configuredMax) {
-                log.info("OpenAI 图片输出数量超过模型配置: max={}, actual={}", configuredMax, count);
-                throw new ServiceException("生成图片数量超限");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.open_ai_image_provider_client.8",
+                        configuredMax,
+                        count));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.7"));
             }
         }
         if (count > OpenAiImageConstants.MAX_IMAGE_COUNT) {
-            log.info("OpenAI 图片输出数量超过协议上限: max={}, actual={}", OpenAiImageConstants.MAX_IMAGE_COUNT, count);
-            throw new ServiceException("生成图片数量超限");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.9",
+                    OpenAiImageConstants.MAX_IMAGE_COUNT,
+                    count));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.7"));
         }
         return count;
     }
@@ -385,19 +419,22 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
             String target = request.getTargetWidth() + "x" + request.getTargetHeight();
             String explicit = normalizeSize(optSize);
             if (StringUtils.isNotBlank(optSize) && explicit == null) {
-                throw new ServiceException("图片尺寸无效");
+                throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
             }
             if (explicit != null && !target.equals(explicit)) {
-                throw new ServiceException("扩图目标尺寸与输出尺寸冲突");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.36"));
             }
             if (explicit == null) {
                 explicit = normalizeSize(request.getSize());
                 if (StringUtils.isNotBlank(request.getSize()) && explicit == null) {
-                    throw new ServiceException("图片尺寸无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.enums.billing_constants.1"));
                 }
             }
             if (StringUtils.isNotBlank(ratio) && !matchesAspectRatio(target, ratio)) {
-                throw new ServiceException("扩图目标尺寸与画幅比例冲突");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.37"));
             }
             return explicit != null ? explicit : target;
         }
@@ -407,7 +444,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                 && StringUtils.isNotBlank(optSize)
                 && !"auto".equalsIgnoreCase(optSize.trim())
                 && normalized == null) {
-            throw new ServiceException("图片尺寸无效");
+            throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
         }
         if (normalized == null) {
             normalized = normalizeSize(request.getSize());
@@ -415,7 +452,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                     && StringUtils.isNotBlank(request.getSize())
                     && !"auto".equalsIgnoreCase(request.getSize().trim())
                     && normalized == null) {
-                throw new ServiceException("图片尺寸无效");
+                throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
             }
         }
         if (byRatio != null) {
@@ -494,7 +531,7 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
     private ProviderSubmitResult parseImageResponse(
             String respBody, String model, String outputFormat, MediaImageGenerateRequest request) throws Exception {
         if (StringUtils.isBlank(respBody)) {
-            log.error("OpenAI 图片响应为空, model={}", model);
+            log.error(Messages.get("log.application_core.media.provider.impl.open_ai_image_provider_client.10", model));
             return ProviderSubmitResult.builder()
                     .rawResponse(OpenAiImageConstants.ERROR_NO_IMAGE)
                     .build();
@@ -504,18 +541,22 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         JsonNode errorNode = root.path(OpenAiImageConstants.JSON_ERROR);
         if (errorNode.isObject() && !errorNode.isNull()) {
             String errMsg = errorNode.path(OpenAiImageConstants.JSON_MESSAGE).asText("未知错误");
-            log.error("OpenAI 图片上游错误, model={}, error={}", model, errMsg);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.11", model, errMsg));
             JsonNode outputs = root.path(OpenAiImageConstants.JSON_DATA);
             if (outputs.isArray() && !outputs.isEmpty())
                 return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                        "上游同时返回错误和图片数据，需核实结果");
+                        Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.4"));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.reportedFailure(
                     respBody, model);
         }
 
         JsonNode data = root.path(OpenAiImageConstants.JSON_DATA);
         if (!data.isArray() || data.isEmpty()) {
-            log.error("OpenAI 图片未返回 data, model={}, responseLen={}", model, respBody.length());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.12",
+                    model,
+                    respBody.length()));
             return ProviderSubmitResult.builder()
                     .rawResponse(OpenAiImageConstants.ERROR_NO_IMAGE)
                     .build();
@@ -566,12 +607,12 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         }
 
         if (!ossUrls.isEmpty()) {
-            log.info(
-                    "OpenAI 图片生成成功(b64→OSS), model={}, imageCount={}, input_tokens={}, output_tokens={}",
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.13",
                     model,
                     ossUrls.size(),
                     usage.get("input_tokens"),
-                    usage.get("output_tokens"));
+                    usage.get("output_tokens")));
             return ProviderSubmitResult.builder()
                     .ossUrl(ossUrls.get(0))
                     .resultUrls(ossUrls)
@@ -581,12 +622,12 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                     .build();
         }
         if (!directUrls.isEmpty()) {
-            log.info(
-                    "OpenAI 图片生成成功(url兜底), model={}, imageCount={}, input_tokens={}, output_tokens={}",
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.open_ai_image_provider_client.14",
                     model,
                     directUrls.size(),
                     usage.get("input_tokens"),
-                    usage.get("output_tokens"));
+                    usage.get("output_tokens")));
             return ProviderSubmitResult.builder()
                     .directUrl(directUrls.get(0))
                     .resultUrls(directUrls)
@@ -596,7 +637,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                     .build();
         }
 
-        log.error("OpenAI 图片生成未返回图片, model={}, responseLen={}", model, respBody.length());
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.open_ai_image_provider_client.15", model, respBody.length()));
         return ProviderSubmitResult.builder()
                 .rawResponse(OpenAiImageConstants.ERROR_NO_IMAGE)
                 .build();
@@ -659,7 +701,11 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
             UploadResult uploadResult = OssFactory.instance().uploadSuffix(imageBytes, suffix, contentType);
             return uploadResult.getUrl();
         } catch (Exception e) {
-            log.error("OpenAI 图片 OSS 上传失败, error={}", e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.open_ai_image_provider_client.16",
+                            e.getMessage()),
+                    e);
             return null;
         }
     }
@@ -703,11 +749,14 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                         response.headers().firstValue("Content-Type").orElse("");
                 if (contentType.toLowerCase(java.util.Locale.ROOT).startsWith("text/event-stream")) {
                     String result = MiniMaxH3ImageStream.read(body, count, edit);
-                    log.info("MiniMax H3 图片流已接收终态, edit={}, requestedImages={}", edit, count);
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.impl.open_ai_image_provider_client.17", edit, count));
                     return new HttpReply(response.statusCode(), result);
                 }
                 byte[] bytes = body.readNBytes(1_048_577);
-                if (bytes.length > 1_048_576) throw new java.io.IOException("MiniMax 图片响应过大");
+                if (bytes.length > 1_048_576)
+                    throw new java.io.IOException(
+                            Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.8"));
                 return new HttpReply(response.statusCode(), new String(bytes, StandardCharsets.UTF_8));
             }
         }
@@ -719,7 +768,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
     private void validateGpt25Size(String model, String size) {
         if ((!isGpt25(model) && !isGpt26(model)) || StringUtils.isBlank(size) || "auto".equalsIgnoreCase(size)) return;
         String[] parts = size.split("x");
-        if (parts.length != 2) throw new ServiceException("图片尺寸无效");
+        if (parts.length != 2)
+            throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
         try {
             int width = Integer.parseInt(parts[0]);
             int height = Integer.parseInt(parts[1]);
@@ -735,10 +785,10 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                     || pixels > 8_294_400L
                     || ratio < 1D / 3D
                     || ratio > 3D) {
-                throw new ServiceException("图片尺寸无效");
+                throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
             }
         } catch (NumberFormatException ex) {
-            throw new ServiceException("图片尺寸无效");
+            throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
         }
     }
 
@@ -746,7 +796,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         if ((!isGpt25(model) && !isGpt26(model)) || StringUtils.isBlank(quality)) return;
         String normalized = quality.trim().toLowerCase();
         if (!java.util.Set.of("auto", "low", "medium", "high", "xhigh", "max").contains(normalized)) {
-            throw new ServiceException("图片质量无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.9"));
         }
     }
 
@@ -766,7 +817,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                     .path("openAiMultipartEdits")
                     .asBoolean(false);
         } catch (Exception ex) {
-            throw new ServiceException("模型能力配置无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.dashscope_image_provider_client.4"));
         }
     }
 
@@ -817,7 +869,9 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
                                     output, boundary, "image[]", "image-" + (++index) + ".png", binary.image(), image);
                         }
                         if (ImageEditAssetSupport.isInpainting(request)) {
-                            if (primaryImage == null) throw new ServiceException("蒙版编辑缺少原图");
+                            if (primaryImage == null)
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.provider.impl.open_ai_image_provider_client.10"));
                             writeFile(
                                     output,
                                     boundary,
@@ -846,7 +900,9 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
             try {
                 if (multipartFile != null) Files.deleteIfExists(multipartFile);
             } catch (Exception cleanupFailure) {
-                log.warn("OpenAI 图片临时请求体清理失败, file={}", multipartFile == null ? null : multipartFile.getFileName());
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.open_ai_image_provider_client.18",
+                        multipartFile == null ? null : multipartFile.getFileName()));
             }
         }
     }
@@ -867,7 +923,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
             OutputStream output, String boundary, String name, String filename, String contentType, byte[] bytes)
             throws Exception {
         if (bytes == null || bytes.length == 0 || bytes.length > ImageEditAssetSupport.MAX_INPUT_BYTES) {
-            throw new ServiceException("单张图片素材大小超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.11"));
         }
         output.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name
                         + "\"; filename=\"" + filename + "\"\r\nContent-Type: " + contentType
@@ -891,7 +948,9 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         var digest = java.security.MessageDigest.getInstance("SHA-256");
         LimitedOutputStream imageOutput = new LimitedOutputStream(
                 new java.security.DigestOutputStream(output, digest), ImageEditAssetSupport.MAX_INPUT_BYTES);
-        if (!ManagedImageIO.write(image, "png", imageOutput)) throw new ServiceException("图片编码失败");
+        if (!ManagedImageIO.write(image, "png", imageOutput))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.23"));
         imageOutput.flush();
         var scope = cn.tolim.righthand.application.core.media.provider.ImageInputExecutionScope.current();
         if (scope != null)
@@ -929,7 +988,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
 
         private void ensureCapacity(int length) {
             if (length < 0 || written + length > limit) {
-                throw new ServiceException("图片素材总大小超限");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.12"));
             }
         }
     }
@@ -941,7 +1001,8 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
         try {
             return Integer.parseInt(String.valueOf(value));
         } catch (NumberFormatException ex) {
-            throw new ServiceException("图片参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.13"));
         }
     }
 
@@ -953,16 +1014,18 @@ public class OpenAiImageProviderClient implements ImageProviderClient {
 
     static String buildApiUrl(AiModelConfigVo modelConfig, boolean edit) {
         if (modelConfig == null) {
-            log.warn("OpenAI 图片端点校验失败, reason=modelConfig");
-            throw new IllegalArgumentException("模型配置无效");
+            log.warn(Messages.get("log.application_core.media.provider.impl.open_ai_image_provider_client.19"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
         }
         String suffix = ProviderEndpointUtils.normalizeSubmitPath(modelConfig.getApiSuffix());
         String operation = edit ? OPERATION_EDITS : OPERATION_GENERATIONS;
         int placeholderIndex = suffix.indexOf(OPERATION_PLACEHOLDER);
         if (placeholderIndex >= 0) {
             if (placeholderIndex != suffix.lastIndexOf(OPERATION_PLACEHOLDER)) {
-                log.warn("OpenAI 图片端点校验失败, reason=operationTemplate");
-                throw new IllegalArgumentException("模型路径模板无效");
+                log.warn(Messages.get("log.application_core.media.provider.impl.open_ai_image_provider_client.20"));
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.2"));
             }
             suffix = suffix.replace(OPERATION_PLACEHOLDER, operation);
         } else if (edit && suffix.endsWith('/' + OPERATION_GENERATIONS)) {

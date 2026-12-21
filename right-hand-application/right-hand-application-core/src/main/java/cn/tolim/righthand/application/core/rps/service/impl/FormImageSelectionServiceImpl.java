@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSc
 import cn.tolim.righthand.application.core.rps.service.IFormImageSelectionService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
@@ -51,7 +52,11 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
         if (!Objects.equals(image.getIsUse(), 1)) {
             setImageSelection(imageId, form.getId(), userId, 1, now);
         }
-        log.info("形态图片设为使用中: imageId={}, formId={}, assetType={}", imageId, form.getId(), asset.getAssetType());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.form_image_selection_service_impl.1",
+                imageId,
+                form.getId(),
+                asset.getAssetType()));
     }
 
     @Override
@@ -61,7 +66,10 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
         RightHandRolePropSceneForm form = lockForm(probe.getFormId(), userId);
         RightHandRolePropSceneFormImage image = requireImageInForm(imageId, form.getId(), userId);
         if (!Objects.equals(image.getIsUse(), 1)) {
-            log.info("形态图片已非使用中: imageId={}, formId={}", imageId, form.getId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.2",
+                    imageId,
+                    form.getId()));
             return;
         }
 
@@ -72,20 +80,28 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                 .eq(RightHandRolePropSceneFormImage::getIsUse, 1)
                 .eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL));
         if (selectedCount <= 1L) {
-            log.info("取消形态主图失败，必须保留一张: imageId={}, formId={}", imageId, form.getId());
-            throw new ServiceException("必须保留一张主图");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.3",
+                    imageId,
+                    form.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.form_image_selection_service_impl.1"));
         }
 
         setImageSelection(imageId, form.getId(), userId, 0, DateUtils.getNowDate());
-        log.info("形态图片取消使用: imageId={}, formId={}", imageId, form.getId());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.form_image_selection_service_impl.4", imageId, form.getId()));
     }
 
     @Override
     @Transactional
     public void saveGeneratedImage(RightHandRolePropSceneFormImage image, Long userId, boolean sceneSelectedByDefault) {
         if (Objects.isNull(image) || Objects.isNull(image.getFormId()) || Objects.isNull(userId)) {
-            log.info("生成图片落库失败，参数缺失: formId={}, userId={}", Objects.nonNull(image) ? image.getFormId() : null, userId);
-            throw new ServiceException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.5",
+                    Objects.nonNull(image) ? image.getFormId() : null,
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
 
         RightHandRolePropSceneForm form = lockForm(image.getFormId(), userId);
@@ -102,21 +118,27 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
 
         image.setIsUse(selected ? 1 : 0);
         if (!formImageService.save(image)) {
-            log.error("生成图片落库失败: formId={}, userId={}, assetType={}", form.getId(), userId, asset.getAssetType());
-            throw new ServiceException("图片保存失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.6",
+                    form.getId(),
+                    userId,
+                    asset.getAssetType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.form_image_selection_service_impl.2"));
         }
-        log.info(
-                "生成图片已落库并应用使用规则: imageId={}, formId={}, assetType={}, isUse={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.form_image_selection_service_impl.7",
                 image.getId(),
                 form.getId(),
                 asset.getAssetType(),
-                image.getIsUse());
+                image.getIsUse()));
     }
 
     private RightHandRolePropSceneFormImage requireImage(Long imageId, Long userId) {
         if (Objects.isNull(imageId) || Objects.isNull(userId)) {
-            log.info("形态图片状态处理失败，参数缺失: imageId={}, userId={}", imageId, userId);
-            throw new ServiceException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.8", imageId, userId));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         RightHandRolePropSceneFormImage image = formImageService.getOne(
                 Wrappers.<RightHandRolePropSceneFormImage>lambdaQuery()
@@ -130,8 +152,10 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(image)) {
-            log.info("形态图片不存在: imageId={}, userId={}", imageId, userId);
-            throw new ServiceException("图片不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.9", imageId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
         return image;
     }
@@ -151,8 +175,10 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                         .last("LIMIT 1 FOR UPDATE"),
                 false);
         if (Objects.isNull(form)) {
-            log.info("形态不存在或无权操作: formId={}, userId={}", formId, userId);
-            throw new ServiceException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.10", formId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         return form;
     }
@@ -168,8 +194,13 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(image)) {
-            log.info("形态图片状态已变化: imageId={}, formId={}, userId={}", imageId, formId, userId);
-            throw new ServiceException("图片不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.11",
+                    imageId,
+                    formId,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
         return image;
     }
@@ -184,8 +215,13 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(asset)) {
-            log.info("形态资产不存在或无权操作: formId={}, assetId={}, userId={}", form.getId(), form.getAssetId(), userId);
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.12",
+                    form.getId(),
+                    form.getAssetId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         return asset;
     }
@@ -196,13 +232,14 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
                 || !Objects.equals(image.getProjectId(), form.getProjectId())
                 || !Objects.equals(image.getEpisodeId(), form.getEpisodeId())
                 || !Objects.equals(image.getUserId(), userId)) {
-            log.error(
-                    "生成图片归属不一致: formId={}, imageAssetId={}, formAssetId={}, userId={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.13",
                     form.getId(),
                     image.getAssetId(),
                     form.getAssetId(),
-                    userId);
-            throw new ServiceException("图片归属异常");
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.form_image_selection_service_impl.3"));
         }
     }
 
@@ -214,8 +251,10 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
         if (!ASSET_TYPE_CHARACTER.equals(assetType)
                 && !ASSET_TYPE_SCENE.equals(assetType)
                 && !ASSET_TYPE_PROP.equals(assetType)) {
-            log.error("形态资产类型异常: formId={}, assetType={}", formId, assetType);
-            throw new ServiceException("资产类型异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.14", formId, assetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.form_image_selection_service_impl.4"));
         }
     }
 
@@ -244,8 +283,14 @@ public class FormImageSelectionServiceImpl implements IFormImageSelectionService
         update.set(RightHandRolePropSceneFormImage::getUpdateTime, now);
         update.set(RightHandRolePropSceneFormImage::getUpdateBy, String.valueOf(userId));
         if (!formImageService.update(update)) {
-            log.error("形态图片状态更新失败: imageId={}, formId={}, userId={}, isUse={}", imageId, formId, userId, isUse);
-            throw new ServiceException("图片状态更新失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_image_selection_service_impl.15",
+                    imageId,
+                    formId,
+                    userId,
+                    isUse));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.form_image_selection_service_impl.5"));
         }
     }
 }

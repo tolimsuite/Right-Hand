@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Collections;
 import java.util.Objects;
@@ -70,12 +71,12 @@ public class ProjectGenerateLockGuard {
         }
 
         if (hasActiveTaskInDb(taskType, projectId, episodeId)) {
-            log.info(
-                    "项目级锁占用拦截(DB有活跃任务): lockKey={}, taskType={}, projectId={}, episodeId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.helper.project_generate_lock_guard.1",
                     lockKey,
                     taskType,
                     projectId,
-                    episodeId);
+                    episodeId));
             return AcquireResult.busy();
         }
 
@@ -86,7 +87,7 @@ public class ProjectGenerateLockGuard {
                     .opsForValue()
                     .setIfAbsent(lockKey, lockToken, ttlSeconds, TimeUnit.SECONDS);
             if (!Boolean.TRUE.equals(reLockedAfterExpire)) {
-                log.info("[CX6] 项目级锁过期后重抢被同瞬抢占, lockKey={}", lockKey);
+                log.info(Messages.get("log.application_core.rps.helper.project_generate_lock_guard.2", lockKey));
                 return AcquireResult.busy();
             }
             return AcquireResult.success(lockToken);
@@ -94,24 +95,21 @@ public class ProjectGenerateLockGuard {
 
         String existingToken = String.valueOf(existing);
         if (!isStaleByAge(existingToken)) {
-            log.info(
-                    "[CX6] 项目级抢锁失败但锁年龄未过宽限期, 视为真并发: lockKey={}, projectId={}, episodeId={}",
-                    lockKey,
-                    projectId,
-                    episodeId);
+            log.info(Messages.get(
+                    "log.application_core.rps.helper.project_generate_lock_guard.3", lockKey, projectId, episodeId));
             return AcquireResult.busy();
         }
 
-        log.warn("[CX6] 检测到项目级锁泄漏(年龄超限+DB无活跃任务), CAS清理: lockKey={}, taskType={}", lockKey, taskType);
+        log.warn(Messages.get("log.application_core.rps.helper.project_generate_lock_guard.4", lockKey, taskType));
         if (!casDeleteIfMatch(lockKey, existingToken)) {
-            log.info("[CX6] 项目级僵尸锁CAS清理失败(锁已变化), 视为真并发: lockKey={}", lockKey);
+            log.info(Messages.get("log.application_core.rps.helper.project_generate_lock_guard.5", lockKey));
             return AcquireResult.busy();
         }
 
         Boolean reLocked =
                 redisCache.redisTemplate.opsForValue().setIfAbsent(lockKey, lockToken, ttlSeconds, TimeUnit.SECONDS);
         if (!Boolean.TRUE.equals(reLocked)) {
-            log.info("[CX6] 项目级僵尸锁清理后再次被抢占, lockKey={}", lockKey);
+            log.info(Messages.get("log.application_core.rps.helper.project_generate_lock_guard.6", lockKey));
             return AcquireResult.busy();
         }
         return AcquireResult.success(lockToken);
@@ -128,10 +126,11 @@ public class ProjectGenerateLockGuard {
                     > 0;
         } catch (Exception e) {
             log.warn(
-                    "项目级锁DB活跃任务复核异常, 保守按真并发处理: taskType={}, projectId={}, episodeId={}",
-                    taskType,
-                    projectId,
-                    episodeId,
+                    Messages.get(
+                            "log.application_core.rps.helper.project_generate_lock_guard.7",
+                            taskType,
+                            projectId,
+                            episodeId),
                     e);
             return true;
         }
@@ -161,7 +160,8 @@ public class ProjectGenerateLockGuard {
                     redisCache.redisTemplate.execute(CAS_DEL_SCRIPT, Collections.singletonList(key), existingToken);
             return Objects.nonNull(ret) && ((Number) ret).longValue() > 0L;
         } catch (Exception e) {
-            log.warn("项目级僵尸锁CAS清理异常: key={}, msg={}", key, e.getMessage());
+            log.warn(
+                    Messages.get("log.application_core.rps.helper.project_generate_lock_guard.8", key, e.getMessage()));
             return false;
         }
     }
@@ -171,7 +171,7 @@ public class ProjectGenerateLockGuard {
             return;
         }
         if (StrUtil.isBlank(token)) {
-            log.warn("项目级锁缺少持锁令牌，已拒绝释放: key={}", lockKey);
+            log.warn(Messages.get("log.application_core.rps.helper.project_generate_lock_guard.9", lockKey));
             return;
         }
         casDeleteIfMatch(lockKey, token);

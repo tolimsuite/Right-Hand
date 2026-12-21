@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -27,14 +28,16 @@ public final class CanvasPlainText {
     private CanvasPlainText() {}
 
     public static String normalize(String source, String format) {
-        if (source == null) throw new ServiceException("文本正文不能为空");
+        if (source == null)
+            throw new ServiceException(Messages.get("error.application_core.canvas.service.canvas_plain_text.1"));
         String value = lineFeeds(source);
         String kind = format == null ? "TEXT" : format.toUpperCase(Locale.ROOT);
         return switch (kind) {
             case "TEXT" -> value;
             case "HTML" -> fromHtml(value);
             case "MARKDOWN" -> fromMarkdown(value);
-            default -> throw new ServiceException("文本格式只支持 TEXT、MARKDOWN 或 HTML");
+            default ->
+                throw new ServiceException(Messages.get("error.application_core.canvas.service.canvas_plain_text.2"));
         };
     }
 

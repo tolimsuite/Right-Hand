@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.canvas.publication.service;
 
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -62,9 +63,13 @@ public class CanvasPublicationBundleService {
             boolean sceneAsset)
             throws Exception {
         CanvasPublicationPort port = ports.getIfAvailable();
-        if (port == null) throw new ServiceException("模型资源登记未启用");
+        if (port == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.publication.service.canvas_publication_bundle_service.1"));
         port.requireBundleEditor(workspace, user);
-        if (!uploadSlots.tryAcquire()) throw new ServiceException("模型资源准备繁忙，请稍后使用原operationId重试");
+        if (!uploadSlots.tryAcquire())
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.publication.service.canvas_publication_bundle_service.2"));
         try {
             return uploadBounded(port, workspace, user, operation, mediaType, root, paths, parts, sceneAsset);
         } finally {
@@ -89,22 +94,33 @@ public class CanvasPublicationBundleService {
                 || paths == null
                 || parts == null
                 || paths.size() != parts.size()
-                || parts.size() > 256) throw new ServiceException("模型上传参数无效");
+                || parts.size() > 256)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.publication.service.canvas_publication_bundle_service.3"));
         Map<String, byte[]> input = new TreeMap<>();
         long total = 0;
         for (int i = 0; i < parts.size(); i++) {
             MultipartFile f = parts.get(i);
-            if (f == null || f.isEmpty() || f.getSize() > 67108864) throw new ServiceException("模型文件为空或超过64MiB");
+            if (f == null || f.isEmpty() || f.getSize() > 67108864)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_bundle_service.4"));
             total += f.getSize();
-            if (total > 268435456) throw new ServiceException("模型包总量超过256MiB");
-            if (input.putIfAbsent(paths.get(i), f.getBytes()) != null) throw new ServiceException("模型路径重复");
+            if (total > 268435456)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_bundle_service.5"));
+            if (input.putIfAbsent(paths.get(i), f.getBytes()) != null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_bundle_service.6"));
         }
         CanvasModelBundleInspector.Bundle bundle = inspector.inspect(root, input);
         JSONObject catalog =
                 sceneAsset ? CanvasSceneGlbCatalog.fromDocument(CanvasModelBundleInspector.glb(input.get(root))) : null;
-        if (sceneAsset && catalog == null) throw new ServiceException("GLB 内部对象超过预演编辑限制");
+        if (sceneAsset && catalog == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.publication.service.canvas_publication_bundle_service.7"));
         if ("SCENE_PACKAGE".equals(mediaType) && !Set.of("glb", "gltf").contains(bundle.format()))
-            throw new ServiceException("场景包必须为GLB/GLTF");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.publication.service.canvas_publication_bundle_service.8"));
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         digest.update((mediaType + ":" + root).getBytes(StandardCharsets.UTF_8));
         if (sceneAsset) digest.update((byte) 1);
@@ -125,7 +141,9 @@ public class CanvasPublicationBundleService {
                 String ext = CanvasModelBundleInspector.extension(entry.getKey()),
                         location = ledger.upload(scope, entry.getValue(), ext),
                         full = urls.toFullUrl(location);
-                if (full == null || !urls.isSiteMediaUrl(full)) throw new ServiceException("模型存储地址未受信任");
+                if (full == null || !urls.isSiteMediaUrl(full))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_bundle_service.9"));
                 files.add(JSONObject.of(
                         "path",
                         entry.getKey(),

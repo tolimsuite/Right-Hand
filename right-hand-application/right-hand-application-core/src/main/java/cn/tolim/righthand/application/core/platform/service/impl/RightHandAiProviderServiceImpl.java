@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.GatewayUrlUtils;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -84,7 +85,8 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
                                 .eq(RightHandAiModel::getProviderId, before.getId())
                                 .eq(RightHandAiModel::getDelFlag, "0"))
                         > 0) {
-            throw new ServiceException("此供应商已有模型，变更接入方式请新建供应商");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.1"));
         }
         if (before != null
                 && "NEW_API".equals(before.getIntegrationType())
@@ -93,7 +95,8 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
                                 .eq(RightHandAiModel::getProviderId, before.getId())
                                 .eq(RightHandAiModel::getDelFlag, "0"))
                         > 0) {
-            throw new ServiceException("此站点已有模型，变更地址请新建供应商并重新验证模型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.2"));
         }
         normalizeIntegration(rightHandAiProvider, before);
         validateKlingConfiguration(mergeProviderForValidation(before, rightHandAiProvider));
@@ -104,12 +107,15 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
     @Override
     public int updateRightHandAiProviderStatus(Long id, String status, String updateBy) {
         if (Objects.isNull(id)) {
-            log.error("修改服务商状态失败, 服务商主键为空");
-            throw new ServiceException("主键不能为空");
+            log.error(Messages.get("log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.3"));
         }
         if (!Objects.equals(STATUS_ENABLED, status) && !Objects.equals(STATUS_DISABLED, status)) {
-            log.error("修改服务商状态失败, 状态非法, id={}, status={}", id, status);
-            throw new ServiceException("状态参数错误");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.2", id, status));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.4"));
         }
         RightHandAiProvider updateProvider = new RightHandAiProvider();
         updateProvider.setId(id);
@@ -137,13 +143,16 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
 
     private void validateAndNormalizeBaseUrl(RightHandAiProvider rightHandAiProvider) {
         if (Objects.isNull(rightHandAiProvider) || StrUtil.isBlank(rightHandAiProvider.getBaseUrl())) {
-            log.error("保存服务商失败, API基础网关为空");
-            throw new ServiceException("网关地址不能为空");
+            log.error(Messages.get("log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.3"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.5"));
         }
         String baseUrl = rightHandAiProvider.getBaseUrl().trim();
         if (!GatewayUrlUtils.isBaseGatewayUrl(baseUrl)) {
-            log.error("保存服务商失败, API网关不是基础地址, baseUrl={}", baseUrl);
-            throw new ServiceException("请填写基础网关");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.4", baseUrl));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.6"));
         }
         rightHandAiProvider.setBaseUrl(GatewayUrlUtils.normalizeBaseGatewayUrl(baseUrl));
     }
@@ -156,11 +165,12 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
             rightHandAiProvider.setTaskQuerySuffix(
                     ProviderEndpointUtils.normalizeTaskQueryTemplate(rightHandAiProvider.getTaskQuerySuffix()));
         } catch (IllegalArgumentException ex) {
-            log.error(
-                    "保存服务商失败, 查询路径无效, providerCode={}, reason={}",
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.5",
                     rightHandAiProvider.getProviderCode(),
-                    ex.getMessage());
-            throw new ServiceException("查询路径无效");
+                    ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.2"));
         }
     }
 
@@ -170,8 +180,11 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
                 : before == null ? "NATIVE" : before.getIntegrationType();
         if (type == null) type = "NATIVE";
         if (!"NATIVE".equals(type) && !"NEW_API".equals(type)) {
-            log.info("供应商接入方式无效, providerId={}", provider.getId());
-            throw new ServiceException("接入方式无效");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.6",
+                    provider.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.7"));
         }
         provider.setIntegrationType(type);
         boolean accountEnabled = "NEW_API".equals(type)
@@ -187,7 +200,8 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
             if ("NEW_API".equals(type)
                     && StrUtil.isBlank(provider.getApiKey())
                     && (before == null || StrUtil.isBlank(before.getApiKey()))) {
-                throw new ServiceException("关闭账户授权时请填写模型调用 Key");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.8"));
             }
             provider.setNewApiAccessToken("");
             provider.setNewApiUserId(0L);
@@ -197,8 +211,11 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
                     ? provider.getNewApiAccessToken().trim()
                     : changedOrigin || before == null ? null : before.getNewApiAccessToken();
             if (StrUtil.isBlank(token) || token.length() > 4096 || token.contains("\r") || token.contains("\n")) {
-                log.info("New API 缺少有效账户授权, providerId={}", provider.getId());
-                throw new ServiceException("请填写访问令牌");
+                log.info(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.7",
+                        provider.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.9"));
             }
             provider.setNewApiAccessToken(token);
         }
@@ -224,7 +241,8 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
             }
             provider.setAccountOperationsJson(paths.toJSONString());
         } catch (Exception invalid) {
-            throw new ServiceException("官方账户查询路径配置无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.10"));
         }
     }
 
@@ -232,14 +250,20 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
         if (creating && provider.getProviderCategory() == null) provider.setProviderCategory("AGGREGATOR");
         String category = provider.getProviderCategory();
         if (category != null && !Objects.equals(category, "AGGREGATOR") && !Objects.equals(category, "OFFICIAL")) {
-            log.info("供应商展示分类无效, providerId={}", provider.getId());
-            throw new ServiceException("供应商分类无效");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.8",
+                    provider.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.11"));
         }
         if (creating && provider.getDisplayOrder() == null) provider.setDisplayOrder(100);
         if (provider.getDisplayOrder() != null
                 && (provider.getDisplayOrder() < 0 || provider.getDisplayOrder() > 9999)) {
-            log.info("供应商展示排序无效, providerId={}", provider.getId());
-            throw new ServiceException("展示排序超出范围");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_provider_service_impl.9",
+                    provider.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.12"));
         }
     }
 
@@ -280,7 +304,8 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
             strategy = JSONUtil.parseObj(provider.getScheduleStrategyJson());
         } catch (Exception ex) {
             log.warn("Kling provider rejected: invalid schedule strategy JSON, providerId={}", provider.getId());
-            throw new ServiceException("调度策略格式无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.13"));
         }
         boolean callbackFirst = "CALLBACK_FIRST".equalsIgnoreCase(strategy.getStr("dispatchMode"));
         boolean callbackEnabled =
@@ -291,11 +316,13 @@ public class RightHandAiProviderServiceImpl extends ServiceImpl<RightHandAiProvi
         String callbackUrl = strategy.getStr("callbackBaseUrl");
         if (!isValidKlingCallbackUrl(callbackUrl)) {
             log.warn("Kling provider rejected: invalid callback route, providerId={}", provider.getId());
-            throw new ServiceException("回调地址无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.14"));
         }
         if (!hasValidWebhookSecret(provider.getApiSecret())) {
             log.warn("Kling provider rejected: invalid webhook secret, providerId={}", provider.getId());
-            throw new ServiceException("回调密钥无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.15"));
         }
     }
 

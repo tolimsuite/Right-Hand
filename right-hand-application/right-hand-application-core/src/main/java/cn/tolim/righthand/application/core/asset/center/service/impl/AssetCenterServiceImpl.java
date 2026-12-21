@@ -33,6 +33,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSc
 import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSceneService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandStoryboardService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -235,8 +236,12 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
 
         if (StrUtil.isNotBlank(categoryCode)) {
             if (!AssetCenterCategoryEnum.isValid(categoryCode)) {
-                log.error("资产中心列表-分类编码非法: userId={}, categoryCode={}", userId, categoryCode);
-                throw new ServiceException("分类不支持");
+                log.error(Messages.get(
+                        "log.application_core.asset.center.service.impl.asset_center_service_impl.1",
+                        userId,
+                        categoryCode));
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.center.service.impl.asset_center_service_impl.1"));
             }
             Map<String, List<Long>> mainIdCache = new HashMap<>();
             long total = countByCategory(categoryCode, projectId, episodeId, userId, mainIdCache);
@@ -774,14 +779,18 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
     @Override
     public AssetCenterDetailVO detail(AssetCenterDetailRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId()) || StrUtil.isBlank(request.getCategoryCode())) {
-            log.error("资产中心明细-参数缺失: userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.error(
+                    Messages.get("log.application_core.asset.center.service.impl.asset_center_service_impl.2", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         String code = request.getCategoryCode().trim();
         AssetCenterCategoryEnum cat = AssetCenterCategoryEnum.getByCode(code);
         if (Objects.isNull(cat)) {
-            log.error("资产中心明细-分类编码非法: userId={}, categoryCode={}", userId, code);
-            throw new ServiceException("分类不支持");
+            log.error(Messages.get(
+                    "log.application_core.asset.center.service.impl.asset_center_service_impl.3", userId, code));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.center.service.impl.asset_center_service_impl.1"));
         }
         Long id = request.getId();
         switch (cat) {
@@ -810,7 +819,8 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
             case PREVIEW_VIDEO:
                 return detailEditor(cat, id, userId);
             default:
-                throw new ServiceException("分类不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.center.service.impl.asset_center_service_impl.1"));
         }
     }
 
@@ -846,13 +856,14 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
         ensureExist(r, cat, id, userId);
         String expectType = expectedRpsType(cat);
         if (!Objects.equals(expectType, r.getAssetType())) {
-            log.error(
-                    "资产中心明细-类型不匹配: userId={}, category={}, realType={}, id={}",
+            log.error(Messages.get(
+                    "log.application_core.asset.center.service.impl.asset_center_service_impl.4",
                     userId,
                     cat.getCode(),
                     r.getAssetType(),
-                    id);
-            throw new ServiceException("数据不存在");
+                    id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("assetType", r.getAssetType());
@@ -1036,8 +1047,13 @@ public class AssetCenterServiceImpl implements IAssetCenterService {
 
     private void ensureExist(Object entity, AssetCenterCategoryEnum cat, Long id, Long userId) {
         if (Objects.isNull(entity)) {
-            log.error("资产中心明细-不存在或越权: userId={}, category={}, id={}", userId, cat.getCode(), id);
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get(
+                    "log.application_core.asset.center.service.impl.asset_center_service_impl.5",
+                    userId,
+                    cat.getCode(),
+                    id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
     }
 

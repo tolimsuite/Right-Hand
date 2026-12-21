@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.TextOutputLimitResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,30 +55,38 @@ public class DeepSeekFimTextProviderClient extends GenericOpenAiCompatibleTextPr
 
     @Override
     public void validateRequest(AiModelConfigVo modelConfig, MediaTextGenerateRequest request) {
-        if (request == null) fail("请输入补全前缀");
+        if (request == null)
+            fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.1"));
         DeepSeekRequestOptions.validate(request.getOptions(), REQUEST_FIELDS);
         if (Boolean.TRUE.equals(request.getReasoningEnabled())
-                || request.getMessages() != null && !request.getMessages().isEmpty()) fail("补全输入组合不支持");
-        if (request.getPrompt() == null || request.getPrompt().isBlank()) fail("请输入补全前缀");
-        if (TextOutputLimitResolver.resolveProviderCap(modelConfig, request.getOptions()) > 4096) fail("补全输出长度超限");
+                || request.getMessages() != null && !request.getMessages().isEmpty())
+            fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.2"));
+        if (request.getPrompt() == null || request.getPrompt().isBlank())
+            fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.1"));
+        if (TextOutputLimitResolver.resolveProviderCap(modelConfig, request.getOptions()) > 4096)
+            fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.3"));
         if (request.getOptions() != null)
             for (var entry : request.getOptions().entrySet()) {
                 if (!DeepSeekRequestOptions.internal(entry.getKey())
                         && !FIELDS.contains(entry.getKey())
                         && !Set.of("max_completion_tokens", "maxOutputTokens").contains(entry.getKey()))
-                    fail("补全参数不支持");
+                    fail(Messages.get(
+                            "error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.4"));
             }
         Object suffix =
                 request.getOptions() == null ? null : request.getOptions().get("suffix");
-        if (suffix != null && !(suffix instanceof String)) fail("补全后缀格式错误");
+        if (suffix != null && !(suffix instanceof String))
+            fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.5"));
         if (request.getOptions() != null) {
             Map<String, Object> values = request.getOptions();
             DeepSeekRequestOptions.range(values, "temperature", 0, 2, false);
             DeepSeekRequestOptions.range(values, "top_p", Double.MIN_VALUE, 1, false);
             DeepSeekRequestOptions.range(values, "logprobs", 0, 20, true);
             Object echo = values.get("echo");
-            if (echo != null && !(echo instanceof Boolean)) fail("补全回显格式错误");
-            if (Boolean.TRUE.equals(echo) && (suffix != null || values.get("logprobs") != null)) fail("补全回显组合无效");
+            if (echo != null && !(echo instanceof Boolean))
+                fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.6"));
+            if (Boolean.TRUE.equals(echo) && (suffix != null || values.get("logprobs") != null))
+                fail(Messages.get("error.application_core.media.provider.impl.deep_seek_fim_text_provider_client.7"));
         }
     }
 
@@ -108,12 +117,14 @@ public class DeepSeekFimTextProviderClient extends GenericOpenAiCompatibleTextPr
         body.put("stream", stream);
         if (stream) body.put("stream_options", Map.of("include_usage", true));
         String json = cn.hutool.json.JSONUtil.toJsonStr(body);
-        if (json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 48 * 1024 * 1024) fail("请求内容大小超限");
+        if (json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 48 * 1024 * 1024)
+            fail(Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.10"));
         return json;
     }
 
     private static void fail(String message) {
-        log.info("DeepSeek 补全校验拒绝: {}", message);
+        log.info(
+                Messages.get("log.application_core.media.provider.impl.deep_seek_fim_text_provider_client.1", message));
         throw new ServiceException(message);
     }
 }

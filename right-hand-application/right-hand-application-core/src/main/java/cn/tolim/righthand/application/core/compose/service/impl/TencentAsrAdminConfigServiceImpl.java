@@ -17,6 +17,7 @@ import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.exception.OssException;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -81,8 +82,11 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("保存腾讯云语音识别配置失败", ex);
-            throw new ServiceException("保存配置失败");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.1"),
+                    ex);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.1"));
         }
     }
 
@@ -98,8 +102,11 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
             String providerUrl = mediaUrlResolver.toProviderUrl(fullUrl);
             String lowerProviderUrl = StrUtil.blankToDefault(providerUrl, "").toLowerCase(Locale.ROOT);
             if (!lowerProviderUrl.startsWith("http://") && !lowerProviderUrl.startsWith("https://")) {
-                log.error("腾讯云语音识别测试媒体地址不可公网访问, path={}", uploadedPath);
-                throw new ServiceException("视频地址不可用");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.2",
+                        uploadedPath));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.2"));
             }
 
             SpeechRecognitionResult recognition = recognitionClient.recognizeForTest(providerUrl);
@@ -107,8 +114,13 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
         } catch (ServiceException | OssException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("腾讯云语音识别测试失败, file={}", file.getOriginalFilename(), ex);
-            throw new ServiceException("识别测试失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.3",
+                            file.getOriginalFilename()),
+                    ex);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.3"));
         } finally {
             deleteTestFile(uploadedPath);
         }
@@ -120,8 +132,10 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
         if (Objects.isNull(properties)
                 || StrUtil.isBlank(properties.getSecretId())
                 || StrUtil.isBlank(properties.getSecretKey())) {
-            log.error("腾讯云语音识别测试凭证未配置");
-            throw new ServiceException("识别凭证未配置");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.4"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.4"));
         }
     }
 
@@ -129,19 +143,26 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
         if (Objects.isNull(request)
                 || Objects.isNull(request.getFile())
                 || request.getFile().isEmpty()) {
-            log.error("腾讯云语音识别测试文件为空");
-            throw new ServiceException("请选择测试视频");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.5"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.5"));
         }
         MultipartFile file = request.getFile();
         String extension = StrUtil.blankToDefault(FilenameUtils.getExtension(file.getOriginalFilename()), "")
                 .toLowerCase(Locale.ROOT);
         if (!SUPPORTED_TEST_VIDEO_EXTENSIONS.contains(extension)) {
-            log.error("腾讯云语音识别测试格式不支持, extension={}", extension);
-            throw new ServiceException("视频格式不支持");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.6", extension));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.6"));
         }
         if (file.getSize() > MAX_TEST_FILE_SIZE) {
-            log.error("腾讯云语音识别测试文件超限, size={}", file.getSize());
-            throw new ServiceException("视频不能超1GB");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.7",
+                    file.getSize()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.7"));
         }
         ossTemplate.validate(file);
         return file;
@@ -150,8 +171,10 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
     private TencentAsrTestResult buildTestResult(
             MultipartFile file, SpeechRecognitionResult recognition, long elapsedMs) {
         if (Objects.isNull(recognition)) {
-            log.error("腾讯云语音识别测试结果为空");
-            throw new ServiceException("识别结果为空");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.8"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.8"));
         }
         List<TimedSubtitleCue> cues = CollectionUtil.isEmpty(recognition.getCues()) ? List.of() : recognition.getCues();
         TencentAsrTestResult result = new TencentAsrTestResult();
@@ -175,17 +198,24 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
         }
         try {
             if (!ossTemplate.deleteByUrl(uploadedPath)) {
-                log.warn("腾讯云语音识别测试文件清理失败, path={}", uploadedPath);
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9",
+                        uploadedPath));
             }
         } catch (Exception ex) {
-            log.warn("腾讯云语音识别测试文件清理异常, path={}, error={}", uploadedPath, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.10",
+                    uploadedPath,
+                    ex.getMessage()));
         }
     }
 
     private void validate(TencentAsrConfigUpdateCommand command) {
         if (Objects.isNull(command)) {
-            log.error("腾讯云语音识别配置入参为空");
-            throw new ServiceException("参数不能为空");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.11"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         validateRange(command.getSentenceMaxLength(), MIN_SENTENCE_LENGTH, MAX_SENTENCE_LENGTH, "字幕字数无效");
         validateRange(command.getSpeakerDiarization(), 0, 1, "说话人配置错");
@@ -199,15 +229,21 @@ public class TencentAsrAdminConfigServiceImpl implements TencentAsrAdminConfigSe
                     || StrUtil.isBlank(secretKey)
                     || StrUtil.isBlank(command.getRegion())
                     || StrUtil.isBlank(command.getEngineModelType())) {
-                log.error("腾讯云语音识别开启时配置不完整");
-                throw new ServiceException("识别配置不全");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.12"));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.10"));
             }
         }
     }
 
     private void validateRange(Integer value, int min, int max, String errorMessage) {
         if (Objects.nonNull(value) && (value < min || value > max)) {
-            log.error("腾讯云语音识别配置超范围, value={}, min={}, max={}", value, min, max);
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.13",
+                    value,
+                    min,
+                    max));
             throw new ServiceException(errorMessage);
         }
     }

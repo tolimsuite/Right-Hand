@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.provider.audio;
 
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -308,7 +309,9 @@ public class OfficialAudioClientContract {
                 .getInputStream()) {
             return JSON.readTree(stream);
         } catch (Exception invalid) {
-            throw new IllegalStateException("音频模型资料缺失", invalid);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_client_contract.1"),
+                    invalid);
         }
     }
 }

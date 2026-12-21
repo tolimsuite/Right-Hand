@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.runtime.assistant.media.AssistantMedi
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.*;
@@ -337,7 +338,9 @@ public class CanvasAssistantComposeToolProvider implements RuntimeToolProvider {
                 prepared.getRunId(), prepared.getIdempotencyKey());
         var binding = canvas.selectTaskBindingByOperation(target.workspaceId(), operation);
         if (binding == null || binding.getTaskId() == null)
-            return RuntimeToolResult.unknown("CANVAS_COMPOSE_RECEIPT_PENDING", "合成提交回执待核实");
+            return RuntimeToolResult.unknown(
+                    "CANVAS_COMPOSE_RECEIPT_PENDING",
+                    Messages.get("error.application_core.canvas.runtime.canvas_assistant_compose_tool_provider.2"));
         if (!Objects.equals(binding.getActorUserId(), prepared.getUserId())
                 || !Objects.equals(binding.getCallId(), prepared.getIdempotencyKey())
                 || !Objects.equals(binding.getProjectId(), target.projectId())
@@ -604,6 +607,8 @@ public class CanvasAssistantComposeToolProvider implements RuntimeToolProvider {
     }
 
     private static ServiceException failure(String code) {
-        return new ServiceException("视频合成暂不可执行").setDetailMessage(code);
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_compose_tool_provider.1"))
+                .setDetailMessage(code);
     }
 }

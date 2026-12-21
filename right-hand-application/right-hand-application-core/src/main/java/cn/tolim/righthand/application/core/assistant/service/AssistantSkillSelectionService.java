@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkill;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillMapper;
 import cn.tolim.righthand.application.core.skill.service.SkillModelService;
 import cn.tolim.righthand.application.core.skill.service.SkillRuntimeEntrypointReadinessService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.annotation.Resource;
 import java.util.LinkedHashMap;
@@ -94,7 +95,7 @@ public class AssistantSkillSelectionService {
                 throw new AssistantServiceException(
                         HttpStatus.CONFLICT.value(),
                         "ASSISTANT_USER_SKILL_CATALOG_TOO_LARGE",
-                        "个人Skill数量超过助手目录上限",
+                        Messages.get("error.application_core.assistant.service.assistant_skill_selection_service.1"),
                         Map.of("limit", 100));
             for (RightHandSkill identity : owned) {
                 if (result.containsKey(identity.getSkillCode())) continue;
@@ -194,15 +195,15 @@ public class AssistantSkillSelectionService {
                 }
             }
         }
-        log.warn(
-                "拒绝不可用的助手 Skill 选择, agentVersionId={}, moduleCode={}, skillCode={}",
+        log.warn(Messages.get(
+                "log.application_core.assistant.service.assistant_skill_selection_service.1",
                 binding.getAgentVersionId(),
                 binding.getModuleCode(),
-                code);
+                code));
         throw new AssistantServiceException(
                 HttpStatus.UNPROCESSABLE_ENTITY.value(),
                 "ASSISTANT_SKILL_UNAVAILABLE",
-                "Skill当前不可用",
+                Messages.get("error.application_core.assistant.service.assistant_skill_selection_service.2"),
                 Map.of("skillCode", code));
     }
 }

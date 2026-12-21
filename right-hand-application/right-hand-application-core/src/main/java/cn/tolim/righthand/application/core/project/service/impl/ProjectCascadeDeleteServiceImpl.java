@@ -29,6 +29,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandStoryboard
 import cn.tolim.righthand.application.core.project.service.IProjectCascadeDeleteService;
 import cn.tolim.righthand.application.core.projectgenconfig.service.IProjectGenConfigService;
 import cn.tolim.righthand.communal.event.ProjectCascadeDeletingEvent;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
 import java.util.List;
@@ -181,6 +182,7 @@ public class ProjectCascadeDeleteServiceImpl implements IProjectCascadeDeleteSer
 
         mediaOssCleanupService.cleanupFiles(filesToClean);
 
-        log.info("项目级联硬删除完成, projectId={}, userId={}", projectId, userId);
+        log.info(Messages.get(
+                "log.application_core.project.service.impl.project_cascade_delete_service_impl.1", projectId, userId));
     }
 }

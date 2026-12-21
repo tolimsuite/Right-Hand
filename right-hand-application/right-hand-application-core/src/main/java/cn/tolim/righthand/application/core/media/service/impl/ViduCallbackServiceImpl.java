@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.service.IRightHandMediaTaskService;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.ZonedDateTime;
@@ -52,14 +53,14 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
         try {
             handleCallback(rawBody, context);
         } catch (Exception ex) {
-            log.error("Vidu 回调处理异常，交轮询兜底", ex);
+            log.error(Messages.get("log.application_core.media.service.impl.vidu_callback_service_impl.1"), ex);
         }
     }
 
     private void handleCallback(String rawBody, ViduCallbackContext context) {
         JsonNode root = ProviderResponseHelper.readTree(rawBody);
         if (root == null) {
-            log.warn("Vidu 回调体为空或非法 JSON");
+            log.warn(Messages.get("log.application_core.media.service.impl.vidu_callback_service_impl.2"));
             return;
         }
         String providerTaskId = ProviderResponseHelper.readText(
@@ -70,28 +71,36 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
                 ViduConstants.JSON_PATH_DATA_TASK_ID,
                 ViduConstants.JSON_PATH_OUTPUT_TASK_ID);
         if (StrUtil.isBlank(providerTaskId)) {
-            log.warn("Vidu 回调缺少任务ID");
+            log.warn(Messages.get("log.application_core.media.service.impl.vidu_callback_service_impl.3"));
             return;
         }
 
         RightHandMediaTask task = findActiveTask(providerTaskId);
         if (task == null) {
-            log.info("Vidu 回调未命中待处理任务, providerTaskId={}", providerTaskId);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.4", providerTaskId));
             return;
         }
         AiModelConfigVo modelConfig = resolveModelConfig(task.getModelName(), task.getUserId());
         if (!isExpectedProvider(modelConfig) || StrUtil.isBlank(modelConfig.getApiKey())) {
-            log.warn("Vidu 回调模型配置无效, taskId={}, modelName={}", task.getId(), task.getModelName());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.5",
+                    task.getId(),
+                    task.getModelName()));
             return;
         }
 
         String callbackUrl = ViduCallbackSupport.resolveCallbackUrlForSubmission(modelConfig);
         if (StrUtil.isBlank(callbackUrl)) {
-            log.warn("Vidu 回调调度未开启或地址无效, taskId={}", task.getId());
+            log.warn(
+                    Messages.get("log.application_core.media.service.impl.vidu_callback_service_impl.6", task.getId()));
             return;
         }
         if (!verifySignature(context, callbackUrl, modelConfig.getApiKey())) {
-            log.warn("Vidu 回调验签失败, taskId={}, providerTaskId={}", task.getId(), providerTaskId);
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.7",
+                    task.getId(),
+                    providerTaskId));
             return;
         }
 
@@ -107,25 +116,29 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
         String errCode = ProviderResponseHelper.readText(
                 root, ViduConstants.JSON_ERR_CODE, ViduConstants.JSON_PATH_DATA_ERR_CODE);
         if (!ViduStatusMapper.isKnownState(state)) {
-            log.warn("Vidu 回调返回文档外状态，保留任务等待轮询, taskId={}, state={}", task.getId(), state);
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.8", task.getId(), state));
             return;
         }
         String normalized = ViduStatusMapper.normalizeStatus(state);
         if (!isTerminal(normalized)) {
             taskDispatchService.markUpstreamProgress(task);
-            log.info("Vidu 回调任务仍在处理中, taskId={}, state={}", task.getId(), state);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.9", task.getId(), state));
             return;
         }
 
         String resultUrl = ViduResultUrlResolver.resolve(root);
         if (MediaTaskStatus.SUCCEEDED.name().equals(normalized) && StrUtil.isBlank(resultUrl)) {
-            log.warn("Vidu 成功回调缺少有效输出，交轮询复查, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.10", task.getId()));
             return;
         }
 
         String nonce = context == null ? null : context.getHeader(ViduConstants.HDR_REQUEST_NONCE);
         if (!checkAndStoreNonce(nonce)) {
-            log.info("Vidu 回调 nonce 重复或缺失, taskId={}", task.getId());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.11", task.getId()));
             return;
         }
 
@@ -150,7 +163,11 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
                 .terminalConfirmed(Boolean.TRUE)
                 .build();
         boolean completed = taskCompletionService.completeTask(task.getId(), taskResult);
-        log.info("Vidu 回调收口完成, taskId={}, status={}, completed={}", task.getId(), normalized, completed);
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.vidu_callback_service_impl.12",
+                task.getId(),
+                normalized,
+                completed));
     }
 
     private RightHandMediaTask findActiveTask(String providerTaskId) {
@@ -180,7 +197,11 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
         try {
             return aiModelConfigService.selectByModelCodeForUser(modelCode, userId);
         } catch (Exception ex) {
-            log.warn("Vidu 回调解析模型配置异常, modelCode={}, userId={}, error={}", modelCode, userId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.13",
+                    modelCode,
+                    userId,
+                    ex.getMessage()));
             return null;
         }
     }
@@ -246,7 +267,7 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
                     .toEpochMilli();
             return Math.abs(System.currentTimeMillis() - requestMillis) <= SIGNATURE_DATE_SKEW_MS;
         } catch (Exception ex) {
-            log.warn("Vidu 回调 Date 解析失败, date={}", date);
+            log.warn(Messages.get("log.application_core.media.service.impl.vidu_callback_service_impl.14", date));
             return false;
         }
     }
@@ -264,7 +285,8 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
         try {
             return redisCache.setCacheObjectIfAbsent(key, "1", NONCE_TTL_MINUTES, TimeUnit.MINUTES);
         } catch (Exception ex) {
-            log.warn("Vidu 回调 nonce 缓存异常, error={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.vidu_callback_service_impl.15", ex.getMessage()));
             return false;
         }
     }

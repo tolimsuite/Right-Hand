@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandStoryboard
 import cn.tolim.righthand.application.core.rps.helper.StoryboardResumeBillingExecutor;
 import cn.tolim.righthand.application.core.rps.service.IExtractBillingService;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
@@ -145,7 +146,9 @@ public class StoryboardScriptRestartRecovery implements BatchTaskRestartRecovery
                 billingSucceeded = extractBillingService.refundBilling(taskId, userId, task.getBillingTraceId());
             }
         } catch (Exception billingEx) {
-            log.error("[RESTART-RECOVER] 分镜脚本任务回收计费异常: taskId={}", taskId, billingEx);
+            log.error(
+                    Messages.get("log.application_core.rps.queue.storyboard_script_restart_recovery.1", taskId),
+                    billingEx);
         }
         if (billingSucceeded && !isResume) {
             markAllBatchesRefunded(allBatches);
@@ -164,13 +167,23 @@ public class StoryboardScriptRestartRecovery implements BatchTaskRestartRecovery
             taskUpd.set(RightHandExtractTask::getErrorMessage, billingSucceeded ? "服务重启中断，部分已完成，可继续生成" : "服务重启中断，计费处理中")
                     .set(
                             RightHandExtractTask::getErrorDetailJson,
-                            TaskErrorSnapshot.fromMessage(billingSucceeded ? "服务重启中断，部分已完成，可继续生成" : "服务重启中断，计费处理中"));
+                            TaskErrorSnapshot.fromMessage(
+                                    billingSucceeded
+                                            ? Messages.get(
+                                                    "error.application_core.rps.queue.storyboard_image_prompt_restart_recovery.1")
+                                            : Messages.get(
+                                                    "error.application_core.rps.queue.storyboard_script_restart_recovery.1")));
         } else {
             taskUpd.set(RightHandExtractTask::getStatus, TASK_STATUS_FAILED);
             taskUpd.set(RightHandExtractTask::getErrorMessage, billingSucceeded ? "服务重启中断，已退回" : "服务重启中断，计费处理中")
                     .set(
                             RightHandExtractTask::getErrorDetailJson,
-                            TaskErrorSnapshot.fromMessage(billingSucceeded ? "服务重启中断，已退回" : "服务重启中断，计费处理中"));
+                            TaskErrorSnapshot.fromMessage(
+                                    billingSucceeded
+                                            ? Messages.get(
+                                                    "error.application_core.rps.queue.storyboard_image_prompt_restart_recovery.2")
+                                            : Messages.get(
+                                                    "error.application_core.rps.queue.storyboard_script_restart_recovery.1")));
         }
         if (billingSucceeded && isResume) {
             taskUpd.set(RightHandExtractTask::getRemark, null);
@@ -178,12 +191,12 @@ public class StoryboardScriptRestartRecovery implements BatchTaskRestartRecovery
         taskUpd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         boolean updated = extractTaskService.update(taskUpd);
 
-        log.warn(
-                "[RESTART-RECOVER] 分镜脚本任务重启回收完成: taskId={}, 在途批次={}, 成功批次={}, 续生轮={}",
+        log.warn(Messages.get(
+                "log.application_core.rps.queue.storyboard_script_restart_recovery.2",
                 taskId,
                 inflightBatches.size(),
                 succeededCount,
-                isResume);
+                isResume));
         return updated;
     }
 
@@ -193,7 +206,9 @@ public class StoryboardScriptRestartRecovery implements BatchTaskRestartRecovery
         try {
             resumeMarker = StoryboardResumeBillingExecutor.parseMarker(marker);
         } catch (Exception e) {
-            log.error("[RESTART-RECOVER] 解析 RESUME_TRACE 失败，跳过续生结算（交统一补偿兜底）: taskId={}, remark={}", taskId, marker, e);
+            log.error(
+                    Messages.get("log.application_core.rps.queue.storyboard_script_restart_recovery.3", taskId, marker),
+                    e);
             return false;
         }
         List<RightHandStoryboardBatch> thisRound = allBatches.stream()
@@ -226,20 +241,21 @@ public class StoryboardScriptRestartRecovery implements BatchTaskRestartRecovery
                 });
         if (!result.succeeded()) {
             log.error(
-                    "[RESTART-RECOVER] 分镜脚本续生轮结算失败: taskId={}, traceId={}",
-                    taskId,
-                    resumeMarker.traceId(),
+                    Messages.get(
+                            "log.application_core.rps.queue.storyboard_script_restart_recovery.4",
+                            taskId,
+                            resumeMarker.traceId()),
                     result.error());
             return false;
         }
         markResumeRoundBillingTerminal(thisRound);
-        log.info(
-                "[RESTART-RECOVER] 分镜脚本续生轮结算完成: taskId={}, traceId={}, round={}, settled={}, refunded={}",
+        log.info(Messages.get(
+                "log.application_core.rps.queue.storyboard_script_restart_recovery.5",
                 taskId,
                 resumeMarker.traceId(),
                 resumeMarker.retryRound(),
                 succeededAmount,
-                unsuccessAmount);
+                unsuccessAmount));
         return true;
     }
 

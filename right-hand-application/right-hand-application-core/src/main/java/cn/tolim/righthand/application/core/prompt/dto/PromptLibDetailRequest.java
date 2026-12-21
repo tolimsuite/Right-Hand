@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class PromptLibDetailRequest {
 
-    @NotNull(message = "提示词ID不能为空")
+    @NotNull(message = "{validation.application_core.prompt.dto.prompt_lib_delete_request.1}")
     private Long id;
 }

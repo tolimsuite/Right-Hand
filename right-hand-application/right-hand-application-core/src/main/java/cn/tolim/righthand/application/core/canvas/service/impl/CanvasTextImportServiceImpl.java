@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.canvas.service.CanvasAccessService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasPlainText;
 import cn.tolim.righthand.application.core.canvas.service.CanvasTextImportService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -48,51 +49,69 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
     @Override
     public Map<String, Object> parse(Long workspaceId, MultipartFile file, Long userId) {
         accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR");
-        if (file == null || file.isEmpty()) throw new ServiceException("导入文件不能为空");
-        if (maxFileBytes <= 0 || maxPages <= 0 || maxContentChars <= 0) throw new ServiceException("文本导入限制配置无效");
-        if (file.getSize() > maxFileBytes) throw new ServiceException("导入文件超过大小限制");
+        if (file == null || file.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.1"));
+        if (maxFileBytes <= 0 || maxPages <= 0 || maxContentChars <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.2"));
+        if (file.getSize() > maxFileBytes)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.3"));
         String name = file.getOriginalFilename();
         String suffix = name == null || !name.contains(".")
                 ? ""
                 : name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         if (!"txt".equals(suffix) && !"md".equals(suffix) && !"pdf".equals(suffix) && !"docx".equals(suffix)) {
-            throw new ServiceException("只支持 TXT、MD、文本型 PDF 和 DOCX；不支持 DOC/OCR");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.4"));
         }
         try {
             byte[] bytes = file.getBytes();
-            if (bytes.length > maxFileBytes) throw new ServiceException("导入文件超过大小限制");
+            if (bytes.length > maxFileBytes)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.3"));
             String text = switch (suffix) {
                 case "txt", "md" -> strictUtf8(bytes);
                 case "pdf" -> extractPdf(bytes);
                 case "docx" -> extractDocx(bytes);
-                default -> throw new ServiceException("文件格式不支持");
+                default ->
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_text_import_service_impl.5"));
             };
             String result = CanvasPlainText.normalize(text, "md".equals(suffix) ? "MARKDOWN" : "TEXT");
-            if (result.isBlank()) throw new ServiceException("文件不包含可导入文字；不支持 OCR");
+            if (result.isBlank())
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.6"));
             if (result.length() > maxContentChars || result.getBytes(StandardCharsets.UTF_8).length > 128 * 1024) {
-                throw new ServiceException("导入文字超过节点正文限制");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.7"));
             }
             return Map.of("textContent", result, "textFormat", "TEXT", "characterCount", result.length());
         } catch (ServiceException error) {
             throw error;
         } catch (Exception error) {
-            throw new ServiceException("文件解析失败或内容不受支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.8"));
         }
     }
 
     private String extractPdf(byte[] bytes) throws IOException {
         if (bytes.length < 5 || !new String(bytes, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
-            throw new ServiceException("PDF 文件内容无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.44"));
         }
         try (PDDocument document = Loader.loadPDF(bytes)) {
             if (document.getNumberOfPages() < 1 || document.getNumberOfPages() > maxPages) {
-                throw new ServiceException("PDF 页数超过限制");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.9"));
             }
             LimitedTextWriter writer = new LimitedTextWriter(maxContentChars);
             try {
                 new PDFTextStripper().writeText(document, writer);
             } catch (TextLimitExceeded tooLarge) {
-                throw new ServiceException("导入文字超过节点正文限制");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.7"));
             }
             return writer.toString();
         }
@@ -100,16 +119,22 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
 
     private String extractDocx(byte[] bytes) throws IOException {
         DocxParts parts = inspectZip(bytes);
-        if (parts.document() == null) throw new ServiceException("DOCX 缺少正文");
+        if (parts.document() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.10"));
         Integer pages = declaredPages(parts.appProperties());
-        if (pages != null && pages > maxPages) throw new ServiceException("DOCX 页数超过限制");
+        if (pages != null && pages > maxPages)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.11"));
         DocxTextHandler handler = new DocxTextHandler(maxContentChars, maxPages);
         parseXml(parts.document(), handler);
         return handler.text();
     }
 
     private DocxParts inspectZip(byte[] bytes) throws IOException {
-        if (bytes.length < 4 || bytes[0] != 'P' || bytes[1] != 'K') throw new ServiceException("DOCX 文件内容无效");
+        if (bytes.length < 4 || bytes[0] != 'P' || bytes[1] != 'K')
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.12"));
         long expanded = 0;
         int count = 0;
         byte[] document = null;
@@ -118,7 +143,9 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
             ZipEntry entry;
             byte[] buffer = new byte[8192];
             while ((entry = zip.getNextEntry()) != null) {
-                if (++count > 1000) throw new ServiceException("DOCX 压缩条目过多");
+                if (++count > 1000)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_text_import_service_impl.13"));
                 String name = entry.getName();
                 boolean main = "word/document.xml".equals(name);
                 boolean app = "docProps/app.xml".equals(name);
@@ -129,11 +156,13 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
                     expanded += read;
                     entryBytes += read;
                     if (expanded > 16L * 1024 * 1024 || entryBytes > 8L * 1024 * 1024) {
-                        throw new ServiceException("DOCX 解压内容超过限制");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_text_import_service_impl.14"));
                     }
                     if (selected != null) {
                         if (entryBytes > (main ? 4L * 1024 * 1024 : 64L * 1024)) {
-                            throw new ServiceException("DOCX 正文结构超过限制");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_text_import_service_impl.15"));
                         }
                         selected.write(buffer, 0, read);
                     }
@@ -143,7 +172,9 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
                 zip.closeEntry();
             }
         }
-        if (count == 0) throw new ServiceException("DOCX 文件内容无效");
+        if (count == 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.12"));
         return new DocxParts(document, properties);
     }
 
@@ -174,7 +205,8 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
                     ? null
                     : Integer.parseInt(pageText.toString().trim());
         } catch (NumberFormatException invalid) {
-            throw new ServiceException("DOCX 页数元数据无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.16"));
         }
     }
 
@@ -190,11 +222,13 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
             factory.newSAXParser().parse(new ByteArrayInputStream(xml), handler);
         } catch (SAXException error) {
             if (error.getCause() instanceof ServiceException serviceError) throw serviceError;
-            throw new ServiceException("DOCX XML 内容无效或超过限制");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.17"));
         } catch (ServiceException error) {
             throw error;
         } catch (Exception error) {
-            throw new ServiceException("DOCX XML 内容无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.18"));
         }
     }
 
@@ -234,17 +268,23 @@ public class CanvasTextImportServiceImpl implements CanvasTextImportService {
         public void endElement(String uri, String localName, String qName) {
             if ("t".equals(localName)) inText = false;
             else if ("p".equals(localName)) {
-                if (++paragraphs > maxPages * 100) throw new ServiceException("DOCX 内容结构超过限制");
+                if (++paragraphs > maxPages * 100)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_text_import_service_impl.19"));
                 append("\n");
             } else if ("tc".equals(localName)) append("\t");
         }
 
         private void pageBreak() {
-            if (++pageBreaks >= maxPages) throw new ServiceException("DOCX 页数超过限制");
+            if (++pageBreaks >= maxPages)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.11"));
         }
 
         private void append(String value) {
-            if ((long) out.length() + value.length() > maxChars) throw new ServiceException("导入文字超过节点正文限制");
+            if ((long) out.length() + value.length() > maxChars)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_text_import_service_impl.7"));
             out.append(value);
         }
 

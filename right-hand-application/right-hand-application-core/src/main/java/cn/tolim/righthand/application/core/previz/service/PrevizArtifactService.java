@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.previz.service;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -25,9 +26,11 @@ public class PrevizArtifactService {
                 || !"0".equals(step.getDelFlag())
                 || !"SUCCEEDED".equals(step.getStatus())
                 || !java.util.Set.of(PrevizRuntimeToolProvider.PREVIEW, PrevizRuntimeToolProvider.RENDER_PREVIEW)
-                        .contains(step.getToolCode())) throw new ServiceException("预览尚未完成");
+                        .contains(step.getToolCode()))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.1"));
         JSONObject receipt = JSON.parseObject(step.getOutputJson());
-        if (receipt == null || !projectId.equals(receipt.getString("projectId"))) throw new ServiceException("预览项目不一致");
+        if (receipt == null || !projectId.equals(receipt.getString("projectId")))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.2"));
         JSONObject result = new JSONObject();
         for (String key : java.util.List.of(
                 "projectId",
@@ -54,11 +57,13 @@ public class PrevizArtifactService {
         if (step == null
                 || !"0".equals(step.getDelFlag())
                 || !"SUCCEEDED".equals(step.getStatus())
-                || !PrevizRuntimeToolProvider.isBuild(step.getToolCode())) throw new ServiceException("构建结果尚未确认");
+                || !PrevizRuntimeToolProvider.isBuild(step.getToolCode()))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.3"));
         JSONObject receipt = JSON.parseObject(step.getOutputJson());
         if (receipt == null
                 || !projectId.equals(receipt.getString("projectId"))
-                || !"BUILT".equals(receipt.getString("state"))) throw new ServiceException("构建结果与工程不一致");
+                || !"BUILT".equals(receipt.getString("state")))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.4"));
         JSONObject result = new JSONObject();
         for (String key : java.util.List.of(
                 "engine",
@@ -83,19 +88,22 @@ public class PrevizArtifactService {
                 || !"0".equals(step.getDelFlag())
                 || !"SUCCEEDED".equals(step.getStatus())
                 || !PrevizRuntimeToolProvider.isBuild(step.getToolCode())
-                || step.getIdempotencyKey() == null) throw new ServiceException("构建结果尚未确认或无权读取");
+                || step.getIdempotencyKey() == null)
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.5"));
         JSONObject receipt = JSON.parseObject(step.getOutputJson());
         if (receipt == null
                 || !projectId.equals(receipt.getString("projectId"))
-                || !"BUILT".equals(receipt.getString("state"))) throw new ServiceException("构建结果与工程不一致");
+                || !"BUILT".equals(receipt.getString("state")))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.4"));
         var worker = workers.getIfAvailable();
-        if (worker == null) throw new ServiceException("原生工程读取节点不可用");
+        if (worker == null)
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.6"));
         var file = worker.nativeArtifact(actor, projectId, "runtime-" + SecureUtil.sha256(step.getIdempotencyKey()));
         var metadata = receipt.getJSONArray("nativeArtifacts");
         if (metadata == null
                 || metadata.size() != 1
                 || !file.sha256().equals(metadata.getJSONObject(0).getString("sha256")))
-            throw new ServiceException("原生工程与归档回执不一致");
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.7"));
         return file;
     }
 
@@ -107,17 +115,21 @@ public class PrevizArtifactService {
                 || !"SUCCEEDED".equals(step.getStatus())
                 || !PrevizRuntimeToolProvider.isBuild(step.getToolCode())
                 || step.getIdempotencyKey() == null
-                || step.getIdempotencyKey().isBlank()) throw new ServiceException("构建结果尚未确认或无权读取");
+                || step.getIdempotencyKey().isBlank())
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.5"));
         JSONObject receipt = JSON.parseObject(step.getOutputJson());
         if (receipt == null
                 || !projectId.equals(receipt.getString("projectId"))
-                || !"BUILT".equals(receipt.getString("state"))) throw new ServiceException("构建结果与当前工程不一致");
+                || !"BUILT".equals(receipt.getString("state")))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.8"));
         PrevizLocalBuildService worker = workers.getIfAvailable();
-        if (worker == null) throw new ServiceException("当前计算节点尚未配置产物读取");
+        if (worker == null)
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_artifact_service.9"));
         String jobId = "runtime-" + SecureUtil.sha256(step.getIdempotencyKey());
         JSONObject result = worker.artifact(actor, projectId, jobId);
         if (!java.util.Objects.equals(receipt.getString("sourceSha256"), result.getString("sourceSha256")))
-            throw new ServiceException("构建产物版本不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_artifact_service.10"));
         result.put("runtimeStepId", String.valueOf(stepId));
         result.put("runtimeRunId", String.valueOf(step.getRunId()));
         addApprovedEntry(result, stepId, step.getRunId());
@@ -128,7 +140,9 @@ public class PrevizArtifactService {
     private void addApprovedEntry(JSONObject result, Long stepId, Long runId) {
         String payload = approvals.approvedBuildPayload(stepId, runId);
         if (payload == null) return;
-        if (payload.length() > 2 * 1024 * 1024) throw new ServiceException("构建来源回执无效");
+        if (payload.length() > 2 * 1024 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_artifact_service.11"));
         JSONObject prepared = JSON.parseObject(payload);
         String entry = prepared.getString("entry");
         if (entry == null) return;
@@ -139,10 +153,12 @@ public class PrevizArtifactService {
                 || entry.contains(":")
                 || java.util.Arrays.stream(entry.split("/", -1))
                         .anyMatch(p -> p.isEmpty() || p.equals(".") || p.equals("..")))
-            throw new ServiceException("构建入口来源无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_artifact_service.12"));
         if (!java.util.Objects.equals(prepared.getString("engine"), result.getString("engine"))
                 || !java.util.Objects.equals(prepared.getString("sourceVersion"), result.getString("sourceVersionId")))
-            throw new ServiceException("构建入口与源码回执不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_artifact_service.13"));
         result.put("entry", entry);
         if (prepared.get("operation") instanceof JSONObject operation) result.put("operation", operation);
     }

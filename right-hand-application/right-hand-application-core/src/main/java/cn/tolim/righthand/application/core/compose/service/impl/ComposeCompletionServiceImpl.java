@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandEpisodeEdito
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandEpisodeEditorMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.math.BigDecimal;
@@ -53,7 +54,8 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
             task.setOutputDurationSeconds(seconds);
             if (!runtimeBilling.settleBilling(
                     task, seconds > 0 ? java.util.Map.of("actualDuration", seconds) : java.util.Map.of())) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("合成计费收口待恢复");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.compose_completion_service_impl.1"));
             }
             persistRuntimeBilling(task);
             return;
@@ -63,7 +65,8 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
         if (Objects.nonNull(snapshot)) {
             composeBillingService.settle(task.getUserId(), actualSeconds, snapshot, task.getBillingTraceId());
         } else {
-            log.warn("合成成功但计费快照缺失, 跳过结算, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.compose_completion_service_impl.1", task.getId()));
         }
         LambdaUpdateWrapper<RightHandMediaTask> update = new LambdaUpdateWrapper<>();
         update.eq(RightHandMediaTask::getId, task.getId());
@@ -78,7 +81,10 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
         } else if (StrUtil.isNotBlank(task.getComposeBatchId())) {
             composeBatchSlotCoordinator.releaseVoiceover(task.getComposeBatchId());
         }
-        log.info("合成成功收口完成, taskId={}, actualSeconds={}", task.getId(), actualSeconds);
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.compose_completion_service_impl.2",
+                task.getId(),
+                actualSeconds));
     }
 
     @Override
@@ -86,7 +92,8 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
         if (cn.tolim.righthand.application.core.billing.dto.BillingBudgetContext.isBudgetManagedBizTaskType(
                 task.getBizTaskType())) {
             if (!runtimeBilling.refundBilling(task)) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("合成退款收口待恢复");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.compose_completion_service_impl.2"));
             }
             persistRuntimeBilling(task);
             return;
@@ -95,7 +102,8 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
         if (Objects.nonNull(snapshot)) {
             composeBillingService.refund(task.getUserId(), snapshot, task.getBillingTraceId());
         } else {
-            log.warn("合成失败但计费快照缺失, 跳过退款, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.compose_completion_service_impl.3", task.getId()));
         }
         LambdaUpdateWrapper<RightHandMediaTask> update = new LambdaUpdateWrapper<>();
         update.eq(RightHandMediaTask::getId, task.getId());
@@ -110,7 +118,8 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
         } else if (StrUtil.isNotBlank(task.getComposeBatchId())) {
             composeBatchSlotCoordinator.releaseVoiceover(task.getComposeBatchId());
         }
-        log.info("合成失败收口完成, taskId={}", task.getId());
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.compose_completion_service_impl.4", task.getId()));
     }
 
     private void persistRuntimeBilling(RightHandMediaTask task) {
@@ -124,7 +133,8 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
             update.set(RightHandMediaTask::getOutputDurationSeconds, task.getOutputDurationSeconds());
         update.set(RightHandMediaTask::getUpdateTime, new Date());
         if (rightHandMediaTaskMapper.update(null, update) != 1)
-            throw new cn.tolim.righthand.support.exception.ServiceException("合成账务状态保存失败");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.compose_completion_service_impl.3"));
     }
 
     @Override
@@ -148,10 +158,11 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
             rightHandEpisodeEditorMapper.update(null, update);
         } catch (Exception ex) {
             log.warn(
-                    "合成进度回写失败, taskId={}, episodeEditorId={}, progress={}",
-                    task.getId(),
-                    task.getCallbackRecordId(),
-                    progress,
+                    Messages.get(
+                            "log.application_core.compose.service.impl.compose_completion_service_impl.5",
+                            task.getId(),
+                            task.getCallbackRecordId(),
+                            progress),
                     ex);
         }
     }
@@ -177,7 +188,11 @@ public class ComposeCompletionServiceImpl implements ComposeCompletionService {
         try {
             return JSON.parseObject(task.getBillingSnapshotJson(), ComposeBillingSnapshot.class);
         } catch (Exception e) {
-            log.error("合成计费快照解析失败, taskId={}", task.getId(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.compose_completion_service_impl.6",
+                            task.getId()),
+                    e);
             return null;
         }
     }

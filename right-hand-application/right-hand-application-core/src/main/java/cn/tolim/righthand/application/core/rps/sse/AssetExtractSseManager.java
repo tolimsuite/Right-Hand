@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTas
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.oss.util.MediaPayloadUrlNormalizer;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -56,7 +57,7 @@ public class AssetExtractSseManager {
             }
         }
         lastLocalPushMillis.remove(taskId);
-        log.info("SSE注册成功: taskId={}", taskId);
+        log.info(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.1", taskId));
     }
 
     public void unregister(Long taskId) {
@@ -99,7 +100,7 @@ public class AssetExtractSseManager {
                     SseEmitter.event().name("progress").data(normalizePayload(snapshot), MediaType.APPLICATION_JSON));
             lastLocalPushMillis.put(taskId, (Long) snapshot.get("updateMillis"));
         } catch (Exception e) {
-            log.warn("SSE推送进度失败: taskId={}, stage={}", taskId, stage);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.2", taskId, stage));
             emitters.remove(taskId, emitter);
         }
     }
@@ -136,7 +137,7 @@ public class AssetExtractSseManager {
                     SseEmitter.event().name("progress").data(normalizePayload(snapshot), MediaType.APPLICATION_JSON));
             lastLocalPushMillis.put(taskId, (Long) snapshot.get("updateMillis"));
         } catch (Exception e) {
-            log.warn("SSE推送准备开始事件失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.3", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -173,7 +174,7 @@ public class AssetExtractSseManager {
                     SseEmitter.event().name("progress").data(normalizePayload(snapshot), MediaType.APPLICATION_JSON));
             lastLocalPushMillis.put(taskId, (Long) snapshot.get("updateMillis"));
         } catch (Exception e) {
-            log.warn("SSE推送步骤进度失败: taskId={}, stage={}", taskId, stage);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.4", taskId, stage));
             emitters.remove(taskId, emitter);
         }
     }
@@ -214,7 +215,7 @@ public class AssetExtractSseManager {
                     SseEmitter.event().name("progress").data(normalizePayload(snapshot), MediaType.APPLICATION_JSON));
             lastLocalPushMillis.put(taskId, (Long) snapshot.get("updateMillis"));
         } catch (Exception e) {
-            log.warn("SSE推送步骤进度(带data)失败: taskId={}, stage={}", taskId, stage);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.5", taskId, stage));
             emitters.remove(taskId, emitter);
         }
     }
@@ -240,9 +241,10 @@ public class AssetExtractSseManager {
             emitter.send(
                     SseEmitter.event().name("complete").data(normalizePayload(payload), MediaType.APPLICATION_JSON));
             emitter.complete();
-            log.info("SSE推送完成: taskId={}, chainChildTaskId={}", taskId, chainChildTaskId);
+            log.info(
+                    Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.6", taskId, chainChildTaskId));
         } catch (Exception e) {
-            log.warn("SSE推送完成失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.7", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -260,7 +262,11 @@ public class AssetExtractSseManager {
             Long taskId, Object data, String message, List<Long> chainChildTaskIds, String chainChildTaskType) {
         Long chainChildTaskId = firstTaskId(chainChildTaskIds);
         saveTerminalSnapshot(
-                taskId, "PARTIAL_FAILED", blankToDefault(message, "部分完成"), chainChildTaskIds, chainChildTaskType);
+                taskId,
+                "PARTIAL_FAILED",
+                blankToDefault(message, Messages.get("error.application_core.rps.sse.asset_extract_sse_manager.1")),
+                chainChildTaskIds,
+                chainChildTaskType);
 
         SseEmitter emitter = emitters.get(taskId);
         if (Objects.isNull(emitter)) {
@@ -272,9 +278,10 @@ public class AssetExtractSseManager {
                     .name("partial_failed")
                     .data(normalizePayload(payload), MediaType.APPLICATION_JSON));
             emitter.complete();
-            log.info("SSE推送部分失败终态: taskId={}, chainChildTaskId={}", taskId, chainChildTaskId);
+            log.info(
+                    Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.8", taskId, chainChildTaskId));
         } catch (Exception e) {
-            log.warn("SSE推送部分失败终态失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.9", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -310,7 +317,7 @@ public class AssetExtractSseManager {
                     .name("warning")
                     .data(Map.of("taskId", taskId, "message", message), MediaType.APPLICATION_JSON));
         } catch (Exception e) {
-            log.warn("SSE推送警告失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.10", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -327,9 +334,9 @@ public class AssetExtractSseManager {
                     .name("cancelled")
                     .data(Map.of("taskId", taskId, "message", message), MediaType.APPLICATION_JSON));
             emitter.complete();
-            log.info("SSE推送取消: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.11", taskId));
         } catch (Exception e) {
-            log.warn("SSE推送取消失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.12", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -356,9 +363,10 @@ public class AssetExtractSseManager {
         try {
             emitter.send(SseEmitter.event().name("error").data(payload, MediaType.APPLICATION_JSON));
             emitter.complete();
-            log.info("SSE推送结构化错误: taskId={}, errorCode={}", taskId, errorResult.getErrorCode());
+            log.info(Messages.get(
+                    "log.application_core.rps.sse.asset_extract_sse_manager.13", taskId, errorResult.getErrorCode()));
         } catch (Exception e) {
-            log.warn("SSE推送结构化错误失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.14", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -418,7 +426,7 @@ public class AssetExtractSseManager {
             String key = buildProgressKey(taskId);
             redisCache.setCacheObject(key, snapshot, PROGRESS_TTL_MINUTES, TimeUnit.MINUTES);
         } catch (Exception e) {
-            log.warn("写入Redis进度快照失败: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.15", taskId), e);
         }
     }
 
@@ -448,7 +456,7 @@ public class AssetExtractSseManager {
             emitter.send(SseEmitter.event().name("queued").data(snapshot, MediaType.APPLICATION_JSON));
             lastLocalPushMillis.put(taskId, (Long) snapshot.get("updateMillis"));
         } catch (Exception e) {
-            log.warn("SSE推送排队事件失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.16", taskId));
             emitters.remove(taskId, emitter);
         }
     }
@@ -476,7 +484,8 @@ public class AssetExtractSseManager {
                 snapshot.put("eta", eta);
             }
         } catch (Exception e) {
-            log.debug("SSE ETA 补充失败: taskId={}, err={}", task.getId(), e.getMessage());
+            log.debug(Messages.get(
+                    "log.application_core.rps.sse.asset_extract_sse_manager.17", task.getId(), e.getMessage()));
         }
         if (prefixMessage) {
             Object message = snapshot.get("message");
@@ -495,7 +504,7 @@ public class AssetExtractSseManager {
         try {
             return extractTaskService.getById(taskId);
         } catch (Exception e) {
-            log.warn("SSE任务上下文加载失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.18", taskId));
             return null;
         }
     }
@@ -564,7 +573,7 @@ public class AssetExtractSseManager {
             String key = buildProgressKey(taskId);
             redisCache.setCacheObject(key, snapshot, 5, TimeUnit.MINUTES);
         } catch (Exception e) {
-            log.warn("写入Redis终态快照失败: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.19", taskId), e);
         }
     }
 
@@ -612,7 +621,7 @@ public class AssetExtractSseManager {
             String key = buildProgressKey(taskId);
             redisCache.setCacheObject(key, snapshot, 5, TimeUnit.MINUTES);
         } catch (Exception e) {
-            log.warn("写入Redis结构化终态快照失败: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.sse.asset_extract_sse_manager.20", taskId), e);
         }
     }
 

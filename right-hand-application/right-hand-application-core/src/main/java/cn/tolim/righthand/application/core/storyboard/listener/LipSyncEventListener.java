@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAudioRecor
 import cn.tolim.righthand.application.core.rps.queue.BatchParentSubmissionGuard;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskExecutionRejectedException;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import jakarta.annotation.Resource;
@@ -58,20 +59,20 @@ public class LipSyncEventListener {
             return;
         }
         if (MediaTaskStatus.FAILED.name().equals(mediaTask.getStatus())) {
-            log.info(
-                    "LipSyncEventListener 对口型任务失败, audioRecordId={}, mediaTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.1",
                     mediaTask.getBizTaskId(),
-                    mediaTask.getId());
+                    mediaTask.getId()));
             return;
         }
         if (!MediaTaskStatus.SUCCEEDED.name().equals(mediaTask.getStatus())) {
             return;
         }
         if (StrUtil.isBlank(mediaTask.getOssUrl())) {
-            log.info(
-                    "LipSyncEventListener 任务 SUCCEEDED 但 ossUrl 未就绪, 等待 OSS 事件, audioRecordId={}, mediaTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.2",
                     mediaTask.getBizTaskId(),
-                    mediaTask.getId());
+                    mediaTask.getId()));
             return;
         }
         fillSyncVideoUrl(mediaTask);
@@ -88,7 +89,8 @@ public class LipSyncEventListener {
             return;
         }
         if (StrUtil.isBlank(mediaTask.getOssUrl())) {
-            log.warn("LipSyncEventListener ossPersisted 事件 ossUrl 仍为空, mediaTaskId={}", mediaTask.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.3", mediaTask.getId()));
             return;
         }
         fillSyncVideoUrl(mediaTask);
@@ -106,10 +108,10 @@ public class LipSyncEventListener {
                         return null;
                     });
         } catch (BatchTaskExecutionRejectedException rejected) {
-            log.info(
-                    "对口型事件执行周期已变化，跳过业务回写: mediaTaskId={}, parentTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.4",
                     mediaTask.getId(),
-                    mediaTask.getParentTaskId());
+                    mediaTask.getParentTaskId()));
         }
     }
 
@@ -126,16 +128,19 @@ public class LipSyncEventListener {
             update.set(RightHandAudioRecord::getSyncMediaTaskId, mediaTask.getId());
             update.set(RightHandAudioRecord::getUpdateTime, DateUtils.getNowDate());
             updated = rightHandAudioRecordService.update(update);
-            log.info(
-                    "LipSyncEventListener 对口型视频回填{}, audioRecordId={}, mediaTaskId={}",
-                    updated ? "成功" : "跳过(记录不存在或已关联新任务)",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.5",
+                    updated
+                            ? Messages.get("error.application_core.storyboard.listener.lip_sync_event_listener.1")
+                            : Messages.get("error.application_core.storyboard.listener.lip_sync_event_listener.2"),
                     mediaTask.getBizTaskId(),
-                    mediaTask.getId());
+                    mediaTask.getId()));
         } catch (Exception ex) {
             log.error(
-                    "LipSyncEventListener 对口型视频回填异常, audioRecordId={}, mediaTaskId={}",
-                    mediaTask.getBizTaskId(),
-                    mediaTask.getId(),
+                    Messages.get(
+                            "log.application_core.storyboard.listener.lip_sync_event_listener.6",
+                            mediaTask.getBizTaskId(),
+                            mediaTask.getId()),
                     ex);
             return;
         }
@@ -154,7 +159,8 @@ public class LipSyncEventListener {
             com.alibaba.fastjson2.JSONObject options = request.getJSONObject("options");
             return Objects.isNull(options) ? null : options.getString("parentExecutionTraceId");
         } catch (Exception ex) {
-            log.warn("对口型事件解析父执行周期失败: mediaTaskId={}", mediaTask.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.7", mediaTask.getId()));
             return null;
         }
     }
@@ -170,10 +176,10 @@ public class LipSyncEventListener {
                             .last("LIMIT 1"),
                     false);
             if (Objects.isNull(audioRecord) || Objects.isNull(audioRecord.getStoryboardId())) {
-                log.warn(
-                        "LipSyncEventListener 配音记录缺失或无分镜归属,跳过落生成记录, audioRecordId={}, mediaTaskId={}",
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.listener.lip_sync_event_listener.8",
                         mediaTask.getBizTaskId(),
-                        mediaTask.getId());
+                        mediaTask.getId()));
                 return;
             }
             Long existed = rightHandGenRecordMapper.selectCount(new LambdaQueryWrapper<RightHandGenRecord>()
@@ -201,16 +207,17 @@ public class LipSyncEventListener {
             record.setCreateTime(new Date());
             record.setCreateBy(Objects.isNull(mediaTask.getUserId()) ? "" : String.valueOf(mediaTask.getUserId()));
             rightHandGenRecordMapper.insert(record);
-            log.info(
-                    "LipSyncEventListener 对口型成片落配音生成记录, genRecordId={}, storyboardId={}, mediaTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.lip_sync_event_listener.9",
                     record.getId(),
                     audioRecord.getStoryboardId(),
-                    mediaTask.getId());
+                    mediaTask.getId()));
         } catch (Exception ex) {
             log.error(
-                    "LipSyncEventListener 对口型成片落生成记录异常, audioRecordId={}, mediaTaskId={}",
-                    mediaTask.getBizTaskId(),
-                    mediaTask.getId(),
+                    Messages.get(
+                            "log.application_core.storyboard.listener.lip_sync_event_listener.10",
+                            mediaTask.getBizTaskId(),
+                            mediaTask.getId()),
                     ex);
         }
     }

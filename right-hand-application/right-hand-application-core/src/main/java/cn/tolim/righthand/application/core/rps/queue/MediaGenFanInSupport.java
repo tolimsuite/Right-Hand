@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.storyboard.service.IStoryboardImageGe
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardVideoGenerationService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -117,7 +118,7 @@ public class MediaGenFanInSupport {
         try {
             leaseManager.touchLease(decodeParentTaskId(bizTaskId));
         } catch (Exception e) {
-            log.warn("媒体扇入父任务续租异常(不阻断): bizTaskId={}", bizTaskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.1", bizTaskId), e);
         }
     }
 
@@ -149,7 +150,7 @@ public class MediaGenFanInSupport {
                     .eq(RightHandMediaTask::getOssUrl, ""));
             return mediaTaskService.count(w) > 0;
         } catch (Exception e) {
-            log.warn("媒体扇入在途子任务查询异常(保守按在途处理,不回收): parentTaskId={}", parentTaskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.2", parentTaskId), e);
             return true;
         }
     }
@@ -161,7 +162,7 @@ public class MediaGenFanInSupport {
         try {
             leaseManager.touchLease(parentTaskId);
         } catch (Exception e) {
-            log.warn("媒体扇入父任务续租异常(不阻断): parentTaskId={}", parentTaskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.3", parentTaskId), e);
         }
     }
 
@@ -183,7 +184,7 @@ public class MediaGenFanInSupport {
             w.in(RightHandMediaTask::getBizTaskType, ENCODED_FANIN_BIZ_TASK_TYPES);
             subs = mediaTaskService.list(w);
         } catch (Exception e) {
-            log.warn("扇入对账查询子任务异常(放弃对账): parentTaskId={}", parentTaskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.4", parentTaskId), e);
             return;
         }
         if (Objects.isNull(subs) || subs.isEmpty()) {
@@ -208,10 +209,14 @@ public class MediaGenFanInSupport {
                             mt.getId(), succeeded, succeeded ? mt.getOssUrl() : null);
                 }
             } catch (Exception e) {
-                log.warn("扇入对账重放子任务事件异常(忽略单条): parentTaskId={}, mediaTaskId={}", parentTaskId, mt.getId(), e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.queue.media_gen_fan_in_support.5", parentTaskId, mt.getId()),
+                        e);
             }
         }
-        log.warn("扇入孤儿对账收尾已执行: parentTaskId={}, taskType={}, 子任务数={}", parentTaskId, taskType, subs.size());
+        log.warn(Messages.get(
+                "log.application_core.rps.queue.media_gen_fan_in_support.6", parentTaskId, taskType, subs.size()));
     }
 
     public void incrFail(Long taskId) {
@@ -225,7 +230,7 @@ public class MediaGenFanInSupport {
                 redisCache.redisTemplate.expire(key, FANIN_TTL_SECONDS, TimeUnit.SECONDS);
             }
         } catch (Exception e) {
-            log.warn("媒体扇入失败计数异常(不阻断): taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.7", taskId), e);
         }
     }
 
@@ -273,7 +278,8 @@ public class MediaGenFanInSupport {
         } catch (BatchTaskExecutionRejectedException rejected) {
             throw rejected;
         } catch (Exception ex) {
-            throw new IllegalStateException("任务失败明细保存失败", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.rps.queue.media_gen_fan_in_support.1"), ex);
         }
         recordFirstFailureMessage(taskId, error.getUserMessage());
     }
@@ -341,8 +347,9 @@ public class MediaGenFanInSupport {
             }
             return new ArrayList<>(items.values());
         } catch (Exception ex) {
-            log.error("批量任务失败明细读取异常, taskId={}", parent.getId(), ex);
-            throw new IllegalStateException("任务失败明细读取失败", ex);
+            log.error(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.8", parent.getId()), ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.rps.queue.media_gen_fan_in_support.2"), ex);
         }
     }
 
@@ -355,7 +362,8 @@ public class MediaGenFanInSupport {
                             .path("runNo")
                             .asInt(0);
         } catch (Exception ex) {
-            throw new IllegalStateException("任务执行快照无效", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.rps.queue.media_gen_fan_in_support.3"), ex);
         }
     }
 
@@ -388,7 +396,7 @@ public class MediaGenFanInSupport {
                     message,
                     String.valueOf(FANIN_TTL_SECONDS));
         } catch (Exception e) {
-            log.warn("媒体扇入失败原因记录异常(不阻断): taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.9", taskId), e);
         }
     }
 
@@ -411,7 +419,7 @@ public class MediaGenFanInSupport {
             }
             return stored;
         } catch (Exception e) {
-            log.warn("媒体扇入失败原因读取异常(不阻断): taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.10", taskId), e);
             return null;
         }
     }
@@ -424,7 +432,7 @@ public class MediaGenFanInSupport {
             Object v = redisCache.redisTemplate.opsForValue().get(REDIS_FAIL_PREFIX + taskId);
             return (Objects.isNull(v) ? 0 : Integer.parseInt(String.valueOf(v))) + submissionFailureCount(taskId);
         } catch (Exception e) {
-            log.warn("媒体扇入失败计数读取异常: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.11", taskId), e);
             return submissionFailureCount(taskId);
         }
     }
@@ -445,7 +453,8 @@ public class MediaGenFanInSupport {
             }
             return count;
         } catch (Exception ex) {
-            throw new IllegalStateException("任务失败计数读取失败", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.rps.queue.media_gen_fan_in_support.4"), ex);
         }
     }
 
@@ -503,7 +512,7 @@ public class MediaGenFanInSupport {
                 }
             }
         } catch (Exception e) {
-            log.error("媒体扇入读取失败根因异常: parentTaskId={}", parentTaskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.12", parentTaskId), e);
         }
         String submittedFailureMessage = getFirstFailureMessage(parentTaskId);
         if (StrUtil.isNotBlank(submittedFailureMessage)) {
@@ -526,7 +535,8 @@ public class MediaGenFanInSupport {
         try {
             return OBJECT_MAPPER.writeValueAsString(item);
         } catch (Exception ex) {
-            throw new IllegalArgumentException("任务错误无效", ex);
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.rps.queue.media_gen_fan_in_support.5"), ex);
         }
     }
 
@@ -538,7 +548,7 @@ public class MediaGenFanInSupport {
                     .setIfAbsent(REDIS_FINAL_PREFIX + taskId, "1", FANIN_TTL_SECONDS, TimeUnit.SECONDS);
             return Boolean.TRUE.equals(won);
         } catch (Exception e) {
-            log.warn("媒体扇入收尾CAS异常(按未抢到): taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.13", taskId), e);
             return false;
         }
     }
@@ -573,7 +583,7 @@ public class MediaGenFanInSupport {
                 appendStoryboardIds(snapshot.path("storyboardIds"), ids);
             }
         } catch (Exception e) {
-            log.warn("媒体扇入解析批次镜头范围失败: {}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.14", e.getMessage()));
         }
         return new ArrayList<>(ids);
     }
@@ -619,7 +629,7 @@ public class MediaGenFanInSupport {
                 }
             }
         } catch (Exception e) {
-            log.warn("媒体扇入解析 shots 镜头锁失败: {}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.media_gen_fan_in_support.15", e.getMessage()));
         }
         return refs;
     }

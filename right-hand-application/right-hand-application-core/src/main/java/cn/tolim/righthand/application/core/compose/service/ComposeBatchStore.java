@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.compose.service;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.compose.domain.ComposePendingContext;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskSlotReservation;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +64,7 @@ public class ComposeBatchStore {
         try {
             return JSON.parseObject(raw, ComposePendingContext.class);
         } catch (Exception e) {
-            log.error("合成待触发上下文解析失败, batchId={}", batchId, e);
+            log.error(Messages.get("log.application_core.compose.service.compose_batch_store.1", batchId), e);
             return null;
         }
     }
@@ -87,7 +88,7 @@ public class ComposeBatchStore {
         try {
             stringRedisTemplate.delete(CTX_PREFIX + batchId);
         } catch (Exception e) {
-            log.warn("清理合成上下文异常, batchId={}", batchId, e);
+            log.warn(Messages.get("log.application_core.compose.service.compose_batch_store.2", batchId), e);
         }
     }
 
@@ -130,7 +131,7 @@ public class ComposeBatchStore {
         try {
             return JSON.parseObject(raw, BatchTaskSlotReservation.class);
         } catch (Exception ex) {
-            log.error("合成逻辑槽凭证解析失败, key={}", key, ex);
+            log.error(Messages.get("log.application_core.compose.service.compose_batch_store.3", key), ex);
             throw ex;
         }
     }
@@ -142,7 +143,7 @@ public class ComposeBatchStore {
         try {
             stringRedisTemplate.execute(DELETE_SLOT_SCRIPT, java.util.List.of(key), JSON.toJSONString(reservation));
         } catch (Exception ex) {
-            log.warn("清理合成逻辑槽凭证异常, key={}", key, ex);
+            log.warn(Messages.get("log.application_core.compose.service.compose_batch_store.4", key), ex);
         }
     }
 
@@ -157,7 +158,7 @@ public class ComposeBatchStore {
         try {
             stringRedisTemplate.delete(EXPORT_LOCK_PREFIX + episodeEditorId);
         } catch (Exception e) {
-            log.warn("释放导出受理锁异常, episodeEditorId={}", episodeEditorId, e);
+            log.warn(Messages.get("log.application_core.compose.service.compose_batch_store.5", episodeEditorId), e);
         }
     }
 }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +43,7 @@ public class SandAiProbe extends AbstractReadOnlyProbe {
         var root = ProbeHttpSupport.parseObject(response.body());
         String code = root == null ? null : root.getString("code");
         if (response.status() == 404 && "generation_not_found".equals(code)) {
-            return ProbeResult.ok("鉴权查询正常，余额和生成权限未验证");
+            return ProbeResult.ok(Messages.get("message.application_core.model.probe.impl.sand_ai_probe.1"));
         }
         return ProbeHttpSupport.unexpected(response);
     }

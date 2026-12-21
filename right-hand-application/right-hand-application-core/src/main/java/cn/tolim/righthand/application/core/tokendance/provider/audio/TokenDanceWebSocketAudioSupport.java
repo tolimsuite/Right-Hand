@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -82,27 +83,49 @@ public final class TokenDanceWebSocketAudioSupport {
 
     public static void validate(AiModelConfigVo config, MediaAudioGenerateRequest request) {
         if (config == null || request == null || !PROTOCOLS.contains(trim(config.getProtocol()))) {
-            fail("protocol or request missing", "配音协议未核验");
+            fail(
+                    "protocol or request missing",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.2"));
         }
         TokenDancePayloadSupport.requireModel(
                 config, Set.of(config.getProtocol().trim()));
         if (request.isPreviewMode()) {
-            fail("preview bypasses task", "请创建试听任务");
+            fail(
+                    "preview bypasses task",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.1"));
         }
         if (StrUtil.isBlank(request.getTtsText()) || StrUtil.isBlank(request.getVoiceCode())) {
-            fail("text or voice missing", "配音参数不完整");
+            fail(
+                    "text or voice missing",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.4"));
         }
-        range(request.getSpeechRate(), -50, 100, "语速无效");
-        range(request.getLoudnessRate(), -50, 100, "音量无效");
-        range(request.getPitch(), -12, 12, "音调无效");
+        range(
+                request.getSpeechRate(),
+                -50,
+                100,
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.15"));
+        range(
+                request.getLoudnessRate(),
+                -50,
+                100,
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.16"));
+        range(
+                request.getPitch(),
+                -12,
+                12,
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.17"));
         validateArk(config, request);
         try {
             ModelConfiguredRequestBody.apply(config, arkStart(request), request);
         } catch (ServiceException exception) {
             throw exception;
         } catch (Exception exception) {
-            log.info("配音协议参数无法生成", exception);
-            throw new ServiceException("配音参数无效");
+            log.info(
+                    Messages.get(
+                            "log.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.1"),
+                    exception);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.1"));
         }
     }
 
@@ -114,7 +137,8 @@ public final class TokenDanceWebSocketAudioSupport {
             AiModelConfigVo config, MediaAudioGenerateRequest request, TokenDanceAudioRecoveryStore recoveryStore) {
         validate(config, request);
         if (recoveryStore == null) {
-            throw new ServiceException("配音恢复服务未就绪");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.2"));
         }
         Deadline deadline = new Deadline(SubmitTimeoutResolver.resolveMs(config, DEFAULT_TIMEOUT_MS));
         return recoveryStore.recoverOrGenerate(config, request, null, () -> {
@@ -130,11 +154,11 @@ public final class TokenDanceWebSocketAudioSupport {
             } catch (ServiceException exception) {
                 throw exception;
             } catch (Exception exception) {
-                log.warn(
-                        "TokenDance WebSocket 配音结果未知, protocol={}, model={}, error={}",
+                log.warn(Messages.get(
+                        "log.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.2",
                         trim(config.getProtocol()),
                         config.getModelCode(),
-                        exception.getClass().getSimpleName());
+                        exception.getClass().getSimpleName()));
                 throw exception;
             }
         });
@@ -175,7 +199,9 @@ public final class TokenDanceWebSocketAudioSupport {
             sendBinary(session.socket(), encodeArkClient(ARK_FINISH_SESSION, sessionId, Map.of()), deadline);
             waitArkEvent(session, ARK_SESSION_FINISHED, collector, deadline);
             if (collector.size() == 0) {
-                fail("ark empty audio", "音频响应未完成");
+                fail(
+                        "ark empty audio",
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.10"));
             }
             audio = collector.finish();
             String format = format(request, "mp3");
@@ -250,10 +276,15 @@ public final class TokenDanceWebSocketAudioSupport {
                 throw new ExecutionException(inbound.error());
             }
             if (inbound.closed()) {
-                fail("ark closed before terminal", "配音结果待确认");
+                fail(
+                        "ark closed before terminal",
+                        Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.2"));
             }
             if (inbound.binary() == null) {
-                fail("ark text response", "音频响应无效");
+                fail(
+                        "ark text response",
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
             }
             ArkFrame frame = decodeArkServer(inbound.binary());
             if (frame.messageType() == ARK_ERROR_RESPONSE) {
@@ -262,7 +293,9 @@ public final class TokenDanceWebSocketAudioSupport {
             if (frame.messageType() == ARK_AUDIO_ONLY_RESPONSE) {
                 collector.appendAudio(frame.payload());
             } else if (frame.messageType() != ARK_FULL_SERVER_RESPONSE) {
-                fail("ark message type invalid", "音频响应无效");
+                fail(
+                        "ark message type invalid",
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
             }
             collector.capture(frame);
             if (frame.event() == ARK_CONNECTION_FAILED || frame.event() == ARK_SESSION_FAILED) {
@@ -272,14 +305,19 @@ public final class TokenDanceWebSocketAudioSupport {
                 return;
             }
         }
-        fail("ark expected event missing", "音频响应过多");
+        fail(
+                "ark expected event missing",
+                Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.6"));
     }
 
     private static byte[] encodeArkClient(int event, String sessionId, Object payload) throws Exception {
         byte[] session = sessionId == null ? null : sessionId.getBytes(StandardCharsets.UTF_8);
         byte[] json = MAPPER.writeValueAsBytes(payload == null ? Map.of() : payload);
         if (json.length > MAX_JSON_REQUEST_BYTES) {
-            fail("ark request too large", "配音文本过长");
+            fail(
+                    "ark request too large",
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.6"));
         }
         int size = 4
                 + Integer.BYTES
@@ -302,7 +340,9 @@ public final class TokenDanceWebSocketAudioSupport {
 
     private static ArkFrame decodeArkServer(byte[] bytes) {
         if (bytes == null || bytes.length < 4) {
-            fail("ark frame too short", "音频响应无效");
+            fail(
+                    "ark frame too short",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
         int headerBytes = (bytes[0] & 0x0f) * 4;
         int version = (bytes[0] >>> 4) & 0x0f;
@@ -310,7 +350,9 @@ public final class TokenDanceWebSocketAudioSupport {
         int flags = bytes[1] & 0x0f;
         int compression = bytes[2] & 0x0f;
         if (version != 1 || headerBytes < 4 || headerBytes > bytes.length || compression != 0) {
-            fail("ark frame header invalid", "音频响应无效");
+            fail(
+                    "ark frame header invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
         ByteBuffer buffer = ByteBuffer.wrap(bytes);
         buffer.position(headerBytes);
@@ -333,7 +375,9 @@ public final class TokenDanceWebSocketAudioSupport {
         }
         byte[] payload = buffer.hasRemaining() ? takeBlob(buffer) : new byte[0];
         if (buffer.hasRemaining()) {
-            fail("ark frame trailing bytes", "音频响应无效");
+            fail(
+                    "ark frame trailing bytes",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
         return new ArkFrame(type, flags, sequence, event, errorCode, scopeId, payload, (bytes[2] >>> 4) & 0x0f);
     }
@@ -367,21 +411,31 @@ public final class TokenDanceWebSocketAudioSupport {
 
     private static void validateArk(AiModelConfigVo config, MediaAudioGenerateRequest request) {
         if (!ARK_FORMATS.contains(format(request, "mp3"))) {
-            fail("ark format unsupported", "音频格式不支持");
+            fail(
+                    "ark format unsupported",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.3"));
         }
         if (request.getSampleRate() != null && !ARK_SAMPLE_RATES.contains(request.getSampleRate())) {
-            fail("ark sample rate unsupported", "采样率不支持");
+            fail(
+                    "ark sample rate unsupported",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.6"));
         }
         if (StrUtil.isNotBlank(request.getEmotion()) || request.getEmotionScale() != null) {
-            fail("ark emotion unverified", "音色情感未核验");
+            fail(
+                    "ark emotion unverified",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.5"));
         }
         if (Boolean.TRUE.equals(request.getEnableTimestamp())) {
-            fail("ark timestamps unimplemented", "字幕回传尚未接通");
+            fail(
+                    "ark timestamps unimplemented",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.7"));
         }
         rejectUnknownOptions(config, request, ARK_OPTION_KEYS);
         Integer silence = optionIntegerNullable(request, "silenceDurationMs");
         if (silence != null && (silence < 0 || silence > 30_000)) {
-            fail("ark silence invalid", "静音时长无效");
+            fail(
+                    "ark silence invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.8"));
         }
     }
 
@@ -396,12 +450,14 @@ public final class TokenDanceWebSocketAudioSupport {
             String scheme = switch (http.getScheme().toLowerCase(Locale.ROOT)) {
                 case "https" -> "wss";
                 case "http" -> "ws";
-                default -> throw new IllegalArgumentException("基础网关无效");
+                default ->
+                    throw new IllegalArgumentException(Messages.get(
+                            "error.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.3"));
             };
             return new URI(
                     scheme, http.getUserInfo(), http.getHost(), http.getPort(), http.getPath(), http.getQuery(), null);
         } catch (URISyntaxException | IllegalArgumentException exception) {
-            fail("websocket endpoint invalid", "模型配置错误");
+            fail("websocket endpoint invalid", Messages.get("error.application_core.agent.agent_model_resolver.4"));
             return null;
         }
     }
@@ -440,7 +496,9 @@ public final class TokenDanceWebSocketAudioSupport {
             default -> false;
         };
         if (!valid) {
-            fail("audio signature mismatch", "音频响应无效");
+            fail(
+                    "audio signature mismatch",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
     }
 
@@ -473,13 +531,17 @@ public final class TokenDanceWebSocketAudioSupport {
             return null;
         }
         if (!(raw instanceof Number)) {
-            fail("integer option invalid", "音频参数无效");
+            fail(
+                    "integer option invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.12"));
         }
         Number number = (Number) raw;
         if (number.doubleValue() != Math.rint(number.doubleValue())
                 || number.longValue() < Integer.MIN_VALUE
                 || number.longValue() > Integer.MAX_VALUE) {
-            fail("integer option invalid", "音频参数无效");
+            fail(
+                    "integer option invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.12"));
         }
         return number.intValue();
     }
@@ -519,7 +581,8 @@ public final class TokenDanceWebSocketAudioSupport {
         try {
             return MAPPER.writeValueAsString(value);
         } catch (Exception exception) {
-            throw new ServiceException("音频响应无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
     }
 
@@ -530,7 +593,9 @@ public final class TokenDanceWebSocketAudioSupport {
 
     private static int takeInt(ByteBuffer buffer) {
         if (buffer.remaining() < Integer.BYTES) {
-            fail("ark integer truncated", "音频响应无效");
+            fail(
+                    "ark integer truncated",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
         return buffer.getInt();
     }
@@ -538,7 +603,9 @@ public final class TokenDanceWebSocketAudioSupport {
     private static byte[] takeBlob(ByteBuffer buffer) {
         int size = takeInt(buffer);
         if (size < 0 || size > buffer.remaining()) {
-            fail("ark blob size invalid", "音频响应无效");
+            fail(
+                    "ark blob size invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
         byte[] value = new byte[size];
         buffer.get(value);
@@ -574,7 +641,8 @@ public final class TokenDanceWebSocketAudioSupport {
     }
 
     private static void fail(String reason, String message) {
-        log.info("TokenDance WebSocket 配音请求拒绝: {}", reason);
+        log.info(Messages.get(
+                "log.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.3", reason));
         throw new ServiceException(message);
     }
 
@@ -613,7 +681,8 @@ public final class TokenDanceWebSocketAudioSupport {
         @Override
         public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
             if ((long) text.length() + data.length() > MAX_CONTROL_MESSAGE_CHARS) {
-                reject(new IllegalArgumentException("上游文本帧过大"));
+                reject(new IllegalArgumentException(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.4")));
                 return CompletableFuture.completedFuture(null);
             }
             text.append(data);
@@ -629,7 +698,8 @@ public final class TokenDanceWebSocketAudioSupport {
         public CompletionStage<?> onBinary(WebSocket webSocket, ByteBuffer data, boolean last) {
             int length = data.remaining();
             if ((long) binary.size() + length > MAX_BINARY_MESSAGE_BYTES) {
-                reject(new IllegalArgumentException("上游二进制帧过大"));
+                reject(new IllegalArgumentException(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_web_socket_audio_support.5")));
                 return CompletableFuture.completedFuture(null);
             }
             byte[] part = new byte[length];
@@ -716,7 +786,9 @@ public final class TokenDanceWebSocketAudioSupport {
             try {
                 return MAPPER.readTree(payload);
             } catch (Exception exception) {
-                fail("ark json payload invalid", "音频响应无效");
+                fail(
+                        "ark json payload invalid",
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
                 return null;
             }
         }
@@ -739,7 +811,9 @@ public final class TokenDanceWebSocketAudioSupport {
                 return;
             }
             if (chunk.length > MAX_AUDIO_BYTES - size()) {
-                fail("ark audio too large", "音频响应过大");
+                fail(
+                        "ark audio too large",
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.4"));
             }
             if (wave != null) {
                 wave.append(chunk);

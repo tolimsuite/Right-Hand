@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.provider.ReferenceAudioLimiter;
 import cn.tolim.righthand.application.core.media.provider.ReferenceAudioLimiter.ReferenceAudioCapability;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -63,13 +64,15 @@ public final class ModelCapabilityValidator {
         }
         int max = (int) Math.floor(maxNode.doubleValue());
         if (max >= 0 && prompt.length() > max) {
-            log.info(
-                    "提示词超过模型能力上限: modelCode={}, cjk={}, max={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_validator.1",
                     modelConfig.getModelCode(),
                     cjk,
                     max,
-                    prompt.length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "提示词过长，请精简");
+                    prompt.length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
     }
 
@@ -154,15 +157,24 @@ public final class ModelCapabilityValidator {
             height = Long.parseLong(dimensions[1]);
             pixels = Math.multiplyExact(width, height);
         } catch (NumberFormatException | ArithmeticException exception) {
-            log.info("图片输出尺寸解析失败: modelCode={}, size={}", modelCode, size);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "图片尺寸无效");
+            log.info(Messages.get("log.application_core.media.util.model_capability_validator.2", modelCode, size));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.billing.enums.billing_constants.1"));
         }
         BigDecimal minimum = scopedNumber(sceneCapability, capability, "minOutputPixels");
         BigDecimal maximum = scopedNumber(sceneCapability, capability, "maxOutputPixels");
         BigDecimal actual = BigDecimal.valueOf(pixels);
         if ((minimum != null && actual.compareTo(minimum) < 0) || (maximum != null && actual.compareTo(maximum) > 0)) {
-            log.info("图片输出像素超出模型能力: modelCode={}, min={}, max={}, actual={}", modelCode, minimum, maximum, pixels);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "图片尺寸超限");
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_validator.3",
+                    modelCode,
+                    minimum,
+                    maximum,
+                    pixels));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.16"));
         }
         BigDecimal minimumRatio = scopedNumber(sceneCapability, capability, "minOutputAspectRatio");
         BigDecimal maximumRatio = scopedNumber(sceneCapability, capability, "maxOutputAspectRatio");
@@ -176,7 +188,9 @@ public final class ModelCapabilityValidator {
                     minimumRatio,
                     maximumRatio,
                     actualRatio);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "图片宽高比超限");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.util.model_capability_validator.1"));
         }
     }
 
@@ -201,7 +215,10 @@ public final class ModelCapabilityValidator {
         request.setOptions(options);
         Object removed = removeAspectRatioOptions(options);
         if (Objects.nonNull(removed)) {
-            log.warn("模型未声明画面比例能力已剔除图片比例参数: modelCode={}, aspectRatio={}", modelConfig.getModelCode(), removed);
+            log.warn(Messages.get(
+                    "log.application_core.media.util.model_capability_validator.4",
+                    modelConfig.getModelCode(),
+                    removed));
         }
     }
 
@@ -225,10 +242,10 @@ public final class ModelCapabilityValidator {
         }
         if (Boolean.FALSE.equals(modelConfig.getSupportsAspectRatio())
                 && (StrUtil.isNotBlank(request.getAspectRatio()) || Objects.nonNull(removed))) {
-            log.info(
-                    "视频模型禁止显式画面比例参数: modelCode={}, aspectRatio={}",
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_validator.5",
                     modelConfig.getModelCode(),
-                    StrUtil.blankToDefault(request.getAspectRatio(), Objects.toString(removed, null)));
+                    StrUtil.blankToDefault(request.getAspectRatio(), Objects.toString(removed, null))));
             throw new ServiceException(ModelCapabilityResolver.MSG_ASPECT_RATIO_UNSUPPORTED);
         }
         if (StrUtil.isNotBlank(request.getAspectRatio())) {
@@ -236,7 +253,10 @@ public final class ModelCapabilityValidator {
             request.setAspectRatio(null);
         }
         if (Objects.nonNull(removed)) {
-            log.warn("模型未声明画面比例能力已剔除视频比例参数: modelCode={}, aspectRatio={}", modelConfig.getModelCode(), removed);
+            log.warn(Messages.get(
+                    "log.application_core.media.util.model_capability_validator.6",
+                    modelConfig.getModelCode(),
+                    removed));
         }
     }
 
@@ -322,8 +342,14 @@ public final class ModelCapabilityValidator {
 
         if (!supportsAudio) {
             if (Boolean.TRUE.equals(audio)) {
-                log.info("模型不支持音画同出: modelCode={}, audio={}", modelConfig.getModelCode(), audio);
-                throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "模型不支持音频");
+                log.info(Messages.get(
+                        "log.application_core.media.util.model_capability_validator.7",
+                        modelConfig.getModelCode(),
+                        audio));
+                throw TaskErrorPresentation.fromCode(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.19"));
             }
             request.setAudio(null);
             options.remove(OPTION_GENERATE_AUDIO);
@@ -341,11 +367,11 @@ public final class ModelCapabilityValidator {
         }
         ReferenceAudioCapability capability = ReferenceAudioLimiter.readCapability(modelConfig);
         if (capability.isIncomplete()) {
-            log.warn(
-                    "参考音频能力配置不完整按未开启处理: modelCode={}, maxCount={}, formats={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.util.model_capability_validator.8",
                     modelConfig.getModelCode(),
                     capability.getMaxCount(),
-                    capability.getFormats());
+                    capability.getFormats()));
         }
         if (!capability.isUsable()) {
             dropAllReferenceAudios(modelConfig, request, "模型不支持参考音频", "能力未开启");
@@ -362,7 +388,9 @@ public final class ModelCapabilityValidator {
         List<ReferenceAudioInput> accepted = new ArrayList<>();
         for (ReferenceAudioInput audio : audios) {
             if (Objects.isNull(audio)) {
-                throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "参考音频无效");
+                throw TaskErrorPresentation.fromCode(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.16"));
             }
             String reason = resolveRejectReason(capability, audio);
             if (StrUtil.isNotBlank(reason)) {
@@ -370,7 +398,10 @@ public final class ModelCapabilityValidator {
                 continue;
             }
             if (!seenUrls.add(audio.getSampleUrl())) {
-                log.warn("参考音频重复引用已合并: modelCode={}, name={}", modelConfig.getModelCode(), audio.getName());
+                log.warn(Messages.get(
+                        "log.application_core.media.util.model_capability_validator.9",
+                        modelConfig.getModelCode(),
+                        audio.getName()));
                 continue;
             }
             long effectiveMs =
@@ -380,7 +411,10 @@ public final class ModelCapabilityValidator {
                                     .compareTo(maxTotalDurationMs)
                             > 0) {
                 seenUrls.remove(audio.getSampleUrl());
-                rejectReferenceAudio(modelConfig, audio, "总时长超限");
+                rejectReferenceAudio(
+                        modelConfig,
+                        audio,
+                        Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.7"));
                 continue;
             }
             totalDurationMs += effectiveMs;
@@ -406,20 +440,24 @@ public final class ModelCapabilityValidator {
         String message = reason.startsWith("格式")
                 ? "参考音频格式不符"
                 : (reason.startsWith("时长") || reason.startsWith("总时长")) ? "参考音频时长不符" : "参考音频不可用";
-        log.info(
-                "视频参考音频校验失败: modelCode={}, reason={}, sourceType={}, audioRecordId={}," + " referenceAudioId={}",
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_validator.10",
                 modelConfig.getModelCode(),
                 reason,
                 audio.getSourceType(),
                 audio.getAudioRecordId(),
-                audio.getReferenceAudioId());
+                audio.getReferenceAudioId()));
         throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, message);
     }
 
     private static void dropAllReferenceAudios(
             AiModelConfigVo modelConfig, MediaVideoGenerateRequest request, String message, String reason) {
         List<ReferenceAudioInput> audios = request.getReferenceAudios();
-        log.info("视频参考音频校验失败: modelCode={}, reason={}, count={}", modelConfig.getModelCode(), reason, audios.size());
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_validator.11",
+                modelConfig.getModelCode(),
+                reason,
+                audios.size()));
         throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, message);
     }
 
@@ -482,7 +520,12 @@ public final class ModelCapabilityValidator {
         if (Objects.nonNull(ModelCapabilityResolver.matchOption(whitelist, value))) {
             return;
         }
-        log.info("模型能力校验未命中: modelCode={}, key={}, value={}, whitelist={}", modelCode, whitelistKey, value, whitelist);
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_validator.12",
+                modelCode,
+                whitelistKey,
+                value,
+                whitelist));
         throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, errorMessage);
     }
 
@@ -507,13 +550,13 @@ public final class ModelCapabilityValidator {
                 || Objects.nonNull(ModelCapabilityResolver.matchOption(whitelist, value))) {
             return;
         }
-        log.info(
-                "模型场景能力校验未命中: modelCode={}, scene={}, key={}, value={}, whitelist={}",
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_validator.13",
                 modelCode,
                 sceneCode,
                 whitelistKey,
                 value,
-                whitelist);
+                whitelist));
         throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, errorMessage);
     }
 
@@ -554,8 +597,11 @@ public final class ModelCapabilityValidator {
                 return;
             }
         }
-        log.info("模型时长校验未命中: modelCode={}, duration={}, whitelist={}", modelCode, durationSeconds, node);
-        throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "时长不支持");
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_validator.14", modelCode, durationSeconds, node));
+        throw TaskErrorPresentation.fromCode(
+                TaskErrorCode.USER_INPUT_INVALID,
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.4"));
     }
 
     private static String readFirstText(Map<String, Object> options, String[] keys) {

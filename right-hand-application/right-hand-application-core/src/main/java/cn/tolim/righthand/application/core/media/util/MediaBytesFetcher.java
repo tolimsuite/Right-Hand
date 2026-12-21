@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -64,7 +65,9 @@ public final class MediaBytesFetcher {
                 return readLimited(response.getEntity().getContent(), maxBytes);
             });
         } catch (Exception ex) {
-            log.warn("媒体字节下载异常, errorType={}", ex.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.util.media_bytes_fetcher.1",
+                    ex.getClass().getSimpleName()));
             return failed(null, ex.getClass().getSimpleName());
         }
     }
@@ -92,7 +95,7 @@ public final class MediaBytesFetcher {
                     || path.contains("..")
                     || path.contains("\\")
                     || StrUtil.isBlank(RightHandAppConfig.getProfile())) {
-                log.warn("本地媒体路径校验失败");
+                log.warn(Messages.get("log.application_core.media.util.media_bytes_fetcher.2"));
                 return EMPTY;
             }
             Path base = Path.of(RightHandAppConfig.getProfile()).toRealPath();
@@ -100,14 +103,16 @@ public final class MediaBytesFetcher {
                     .normalize()
                     .toRealPath();
             if (!file.startsWith(base.resolve("upload")) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-                log.warn("本地媒体路径越界或文件不可用");
+                log.warn(Messages.get("log.application_core.media.util.media_bytes_fetcher.3"));
                 return EMPTY;
             }
             try (InputStream stream = Files.newInputStream(file)) {
                 return readLimited(stream, maxBytes);
             }
         } catch (IOException | IllegalArgumentException ex) {
-            log.warn("本地媒体读取失败, errorType={}", ex.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.util.media_bytes_fetcher.4",
+                    ex.getClass().getSimpleName()));
             return EMPTY;
         }
     }

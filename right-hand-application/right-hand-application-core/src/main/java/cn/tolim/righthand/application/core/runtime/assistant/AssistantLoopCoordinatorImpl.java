@@ -59,6 +59,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunSte
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -1242,7 +1243,8 @@ public class AssistantLoopCoordinatorImpl implements AssistantLoopCoordinator {
                             task,
                             lease,
                             "AUTO_INPUT_UNRESOLVED",
-                            new ServiceException("自动执行未能确定可行参数"),
+                            new ServiceException(Messages.get(
+                                    "error.application_core.runtime.assistant.assistant_loop_coordinator_impl.1")),
                             null);
                 return;
             }

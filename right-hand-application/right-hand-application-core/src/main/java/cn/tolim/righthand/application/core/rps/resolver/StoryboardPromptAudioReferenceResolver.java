@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSc
 import cn.tolim.righthand.application.core.platform.service.IRightHandRoleVoiceBindingService;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
@@ -245,7 +246,10 @@ public class StoryboardPromptAudioReferenceResolver {
             update.setUpdateBy(BACKFILL_OPERATOR);
             roleVoiceBindingService.updateById(update);
         } catch (Exception ex) {
-            log.warn("试听时长回写失败, bindingId={}, err={}", bindingId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.resolver.storyboard_prompt_audio_reference_resolver.1",
+                    bindingId,
+                    ex.getMessage()));
         }
     }
 

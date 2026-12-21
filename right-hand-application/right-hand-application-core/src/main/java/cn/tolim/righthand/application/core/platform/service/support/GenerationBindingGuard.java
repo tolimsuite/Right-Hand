@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandAgentMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelAliasMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -36,7 +37,10 @@ public class GenerationBindingGuard {
             Set<String> found =
                     selected.stream().map(RightHandAiModel::getModelCode).collect(Collectors.toSet());
             legacy.forEach(row -> found.add(row.getLegacyModelCode()));
-            if (!found.containsAll(requested)) throw new ServiceException("绑定模型不存在", 400);
+            if (!found.containsAll(requested))
+                throw new ServiceException(
+                        Messages.get("error.application_core.platform.service.support.generation_binding_guard.1"),
+                        400);
             Set<Long> ids =
                     selected.stream().map(RightHandAiModel::getId).collect(Collectors.toCollection(LinkedHashSet::new));
             legacy.forEach(row -> ids.add(row.getModelId()));
@@ -50,12 +54,16 @@ public class GenerationBindingGuard {
                     .orderByAsc(RightHandAgent::getId)
                     .last("FOR UPDATE"));
             if (rows.size() != selectedAgents.size() || rows.stream().anyMatch(row -> !"0".equals(row.getDelFlag())))
-                throw new ServiceException("绑定智能体不存在", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.platform.service.support.generation_binding_guard.2"),
+                        400);
         }
     }
 
     private Set<String> codes(Collection<String> values) {
-        if (values == null || values.size() > 100) throw new ServiceException("绑定数量无效", 400);
+        if (values == null || values.size() > 100)
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.generation_binding_guard.3"), 400);
         return values.stream()
                 .filter(value -> value != null && !value.isBlank())
                 .collect(Collectors.toSet());

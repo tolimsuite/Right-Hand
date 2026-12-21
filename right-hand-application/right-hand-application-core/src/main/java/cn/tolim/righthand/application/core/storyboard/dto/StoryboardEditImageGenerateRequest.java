@@ -10,27 +10,27 @@ import lombok.Data;
 
 @Data
 public class StoryboardEditImageGenerateRequest {
-    @NotNull(message = "分镜不存在")
+    @NotNull(message = "{validation.application_core.storyboard.dto.delete_gen_record_request.1}")
     private Long storyboardId;
 
-    @NotBlank(message = "参考图不能为空")
+    @NotBlank(message = "{validation.application_core.storyboard.dto.storyboard_edit_image_generate_request.1}")
     private String referenceImage;
 
-    @NotBlank(message = "提示词为空")
+    @NotBlank(message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.3}")
     private String prompt;
 
-    @NotBlank(message = "模型不能空")
+    @NotBlank(message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.4}")
     private String modelCode;
 
-    @NotBlank(message = "比例不能空")
+    @NotBlank(message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.5}")
     private String aspectRatio;
 
-    @NotBlank(message = "清晰度为空")
+    @NotBlank(message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.6}")
     private String size;
 
-    @NotNull(message = "张数不能空")
-    @Min(value = 1, message = "张数不合法")
-    @Max(value = 4, message = "张数不合法")
+    @NotNull(message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.7}")
+    @Min(value = 1, message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.8}")
+    @Max(value = 4, message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.8}")
     private Integer imageCount;
 
     public List<String> referenceImagesAsList() {

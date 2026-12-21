@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceEndpoints;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,17 +37,27 @@ final class TokenDanceKlingImageVideoStrategy implements TokenDanceVideoProtocol
     public Map<String, Object> buildBody(AiModelConfigVo modelConfig, MediaVideoGenerateRequest request) {
         TokenDanceVideoInputs.rejectUnknownRequestOptions(modelConfig, request, Set.of());
         TokenDanceVideoInputs inputs = TokenDanceVideoInputs.from(modelConfig, request);
-        TokenDanceVideoBodySupport.require(StrUtil.isNotBlank(inputs.firstFrame), "请选择首帧");
-        TokenDanceVideoBodySupport.require(StrUtil.isBlank(inputs.prompt) || inputs.prompt.length() <= 2500, "视频描述过长");
+        TokenDanceVideoBodySupport.require(
+                StrUtil.isNotBlank(inputs.firstFrame),
+                Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.18"));
+        TokenDanceVideoBodySupport.require(
+                StrUtil.isBlank(inputs.prompt) || inputs.prompt.length() <= 2500,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_image_video_strategy.1"));
         TokenDanceVideoBodySupport.reject(
                 TokenDanceVideoBodySupport.hasAny(
                         inputs.referenceImages, inputs.referenceVideos, inputs.referenceAudios),
-                "输入组合不支持");
-        TokenDanceVideoBodySupport.reject(Boolean.TRUE.equals(inputs.generateAudio), "该协议不支持音频");
+                Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
+        TokenDanceVideoBodySupport.reject(
+                Boolean.TRUE.equals(inputs.generateAudio),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_image_video_strategy.2"));
         TokenDanceVideoBodySupport.reject(
                 StrUtil.isNotBlank(inputs.lastFrame)
                         && inputs.model.toLowerCase(java.util.Locale.ROOT).contains("turbo"),
-                "Turbo 模型不支持尾帧");
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_image_video_strategy.3"));
 
         List<Map<String, Object>> contents = new ArrayList<>();
         if (StrUtil.isNotBlank(inputs.prompt)) {

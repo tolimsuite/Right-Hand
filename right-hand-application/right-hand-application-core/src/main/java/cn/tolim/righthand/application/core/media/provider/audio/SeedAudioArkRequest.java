@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.provider.audio;
 
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
 import cn.tolim.righthand.application.core.media.service.VerifiedMediaMetadataService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -69,13 +70,16 @@ final class SeedAudioArkRequest {
 
     static void validateOptions(JsonNode options) {
         int count = options.path("reference_audio").size();
-        if (count > 6) reject("参考音频和音色共 " + count + " 项，最多 6 项");
+        if (count > 6)
+            reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.1", count));
         var audio = options.path("audio_config");
         if ("ogg_opus".equals(options.path("output_format").asText())
                 && audio.has("sample_rate")
-                && audio.path("sample_rate").asInt() != 48000) reject("Ogg Opus 输出的采样率必须为 48000 Hz");
+                && audio.path("sample_rate").asInt() != 48000)
+            reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.2"));
         String prompt = options.path("prompt").asText();
-        if (options.has("prompt") && prompt.isBlank()) reject("请输入提示词");
+        if (options.has("prompt") && prompt.isBlank())
+            reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.3"));
     }
 
     static Map<String, Object> billing(
@@ -88,7 +92,9 @@ final class SeedAudioArkRequest {
         boolean separates = plan.operation().endsWith(".separation");
         boolean dubs = plan.operation().endsWith("dubbing");
         Object raw = plan.body().get("content");
-        if (!(raw instanceof List<?> items)) throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("缺少内容");
+        if (!(raw instanceof List<?> items))
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.4"));
         for (Object value : items) {
             if (!(value instanceof Map<?, ?> item) || !(item.get("role") instanceof String role)) continue;
             String field = (String) item.get("type");
@@ -104,28 +110,44 @@ final class SeedAudioArkRequest {
             VerifiedMediaMetadataService.Metadata data = metadata.inspect(url, kind);
             switch (kind) {
                 case "audio" -> {
-                    requireFile(data, AUDIO_FORMATS, separates ? 90 : 15, "音频", 2, separates ? MAX_SECONDS : 30);
+                    requireFile(
+                            data,
+                            AUDIO_FORMATS,
+                            separates ? 90 : 15,
+                            Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.5"),
+                            2,
+                            separates ? MAX_SECONDS : 30);
                     if (reference) totalReferences = totalReferences.add(data.durationSeconds());
                     if (separates) soundtrackSeconds = data.durationSeconds().multiply(BigDecimal.valueOf(6));
                 }
                 case "image" -> {
-                    if (!IMAGE_FORMATS.contains(data.format()) || data.sizeBytes() > 10 * MB) reject("参考图片格式或大小不符合要求");
-                    requireDimensions(data, "参考图片");
+                    if (!IMAGE_FORMATS.contains(data.format()) || data.sizeBytes() > 10 * MB)
+                        reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.6"));
+                    requireDimensions(
+                            data, Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.7"));
                 }
                 case "video" -> {
                     requireFile(
-                            data, VIDEO_FORMATS, "tos".equals(address.getScheme()) ? 1024 : 200, "源视频", 4, MAX_SECONDS);
-                    requireDimensions(data, "源视频");
+                            data,
+                            VIDEO_FORMATS,
+                            "tos".equals(address.getScheme()) ? 1024 : 200,
+                            Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.8"),
+                            4,
+                            MAX_SECONDS);
+                    requireDimensions(
+                            data, Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.8"));
                     long pixels = (long) data.width() * data.height();
                     if (pixels < 172800
                             || pixels > 2086876
                             || data.fps() == null
                             || data.fps().compareTo(BigDecimal.valueOf(12)) < 0
-                            || data.fps().compareTo(BigDecimal.valueOf(60)) > 0) reject("源视频像素数或帧率超出支持范围");
+                            || data.fps().compareTo(BigDecimal.valueOf(60)) > 0)
+                        reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.9"));
                     sourceVideoSeconds = data.durationSeconds();
                     if (dubs) soundtrackSeconds = sourceVideoSeconds;
                 }
-                default -> reject("不支持此素材类型");
+                default ->
+                    reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.10"));
             }
         }
         if (plan.body().get("dubbing_config") instanceof JsonNode config && config.hasNonNull("custom_subtitle")) {
@@ -133,7 +155,8 @@ final class SeedAudioArkRequest {
             requireMediaAddress(url, true);
             if (verify) verifySubtitles(metadata.readTrustedBytes(url, 1024 * 1024), sourceVideoSeconds);
         }
-        if (totalReferences.compareTo(BigDecimal.valueOf(180)) > 0) reject("参考音频总时长最多 180 秒");
+        if (totalReferences.compareTo(BigDecimal.valueOf(180)) > 0)
+            reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.11"));
         if (separates && !verify) soundtrackSeconds = BigDecimal.valueOf(6L * MAX_SECONDS);
         return Map.of(
                 "operation",
@@ -165,20 +188,24 @@ final class SeedAudioArkRequest {
                     .decode(java.nio.ByteBuffer.wrap(bytes))
                     .toString();
         } catch (java.nio.charset.CharacterCodingException invalid) {
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("SRT 字幕必须使用 UTF-8 编码");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.12"));
         }
         content = content.replaceFirst("^\uFEFF", "").replace("\r\n", "\n").strip();
-        if (content.isEmpty()) reject("SRT 字幕为空");
+        if (content.isEmpty())
+            reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.13"));
         long previousEnd = 0;
         long durationMs = duration.movePointRight(3).longValue();
         for (String cue : content.split("\\n[ \\t]*\\n+")) {
             String[] lines = cue.split("\n", 3);
-            if (lines.length != 3 || !lines[0].matches("[0-9]+") || lines[2].isBlank()) reject("SRT 字幕序号或内容无效");
+            if (lines.length != 3 || !lines[0].matches("[0-9]+") || lines[2].isBlank())
+                reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.14"));
             var times = CUE.matcher(lines[1].strip());
-            if (!times.matches()) reject("SRT 字幕时间轴格式无效");
+            if (!times.matches())
+                reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.15"));
             long start = milliseconds(times.group(1)), end = milliseconds(times.group(2));
             if (start < previousEnd || start >= end || end > durationMs || end - start > 15000) {
-                reject("SRT 字幕时间轴重叠、超出视频或分句超过 15 秒");
+                reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.16"));
             }
             previousEnd = end;
         }
@@ -204,7 +231,8 @@ final class SeedAudioArkRequest {
                 return uri;
         } catch (IllegalArgumentException ignored) {
         }
-        throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("请上传可访问的素材文件");
+        throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.17"));
     }
 
     private static void requireFile(
@@ -215,18 +243,23 @@ final class SeedAudioArkRequest {
             int minSeconds,
             int maxSeconds) {
         if (!formats.contains(data.format()) || data.sizeBytes() > maxMb * MB)
-            reject(subject + "格式不支持或超过 " + maxMb + " MB");
+            reject(Messages.get(
+                    "error.application_core.media.provider.audio.seed_audio_ark_request.18", subject, maxMb));
         if (data.durationSeconds() == null
                 || data.durationSeconds().compareTo(BigDecimal.valueOf(minSeconds)) < 0
                 || data.durationSeconds().compareTo(BigDecimal.valueOf(maxSeconds)) > 0) {
-            reject(subject + "时长须为 " + minSeconds + " 至 " + maxSeconds + " 秒");
+            reject(Messages.get(
+                    "error.application_core.media.provider.audio.seed_audio_ark_request.19",
+                    subject,
+                    minSeconds,
+                    maxSeconds));
         }
     }
 
     private static void requireDimensions(VerifiedMediaMetadataService.Metadata data, String label) {
         int w = data.width(), h = data.height();
         if (w < 300 || h < 300 || w > 6000 || h > 6000 || w * 5 < h * 2 || w * 2 > h * 5)
-            reject(label + "尺寸须为 300 至 6000 像素，宽高比须在 0.4 至 2.5");
+            reject(Messages.get("error.application_core.media.provider.audio.seed_audio_ark_request.20", label));
     }
 
     private static void reject(String message) {

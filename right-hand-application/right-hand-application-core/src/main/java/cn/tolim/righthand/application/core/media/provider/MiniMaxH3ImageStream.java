@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -60,6 +61,6 @@ public final class MiniMaxH3ImageStream {
     }
 
     private static IOException incomplete() {
-        return new IOException("MiniMax 图片流未返回可信终态");
+        return new IOException(Messages.get("error.application_core.media.provider.mini_max_h3_image_stream.1"));
     }
 }

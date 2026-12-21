@@ -9,20 +9,22 @@ import lombok.Data;
 @Data
 public class UploadStoryboardImageRequest {
 
-    @NotNull(message = "项目不能为空")
+    @NotNull(message = "{validation.application_core.storyboard.dto.upload_storyboard_image_request.1}")
     private Long projectId;
 
-    @NotNull(message = "剧集不能为空")
+    @NotNull(message = "{validation.application_core.storyboard.dto.upload_storyboard_image_request.2}")
     private Long episodeId;
 
-    @NotNull(message = "分镜不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.storyboard_image_prompt_batch_request.1}")
     private Long storyboardId;
 
-    @NotBlank(message = "文件不能为空")
+    @NotBlank(message = "{validation.application_core.storyboard.dto.upload_storyboard_image_request.3}")
     @MediaUrl
     private String imageUrl;
 
-    @Pattern(regexp = "image|video", message = "媒体类型有误")
+    @Pattern(
+            regexp = "image|video",
+            message = "{validation.application_core.storyboard.dto.upload_storyboard_image_request.4}")
     private String mediaType = "image";
 
     private Integer videoDuration;

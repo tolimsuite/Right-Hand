@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaR
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaResultMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.util.Date;
@@ -33,7 +34,8 @@ public class RuntimeComposeResultArchive {
                 || stored.contains("..")
                 || stored.contains("\\")
                 || StrUtil.isBlank(task.getOriginUrl())) {
-            throw new ServiceException("合成结果存储凭证无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_result_archive.1"));
         }
         var manifest = results.selectList(new LambdaQueryWrapper<RightHandMediaResult>()
                 .select(
@@ -45,7 +47,9 @@ public class RuntimeComposeResultArchive {
                         RightHandMediaResult::getOssUrl)
                 .eq(RightHandMediaResult::getTaskId, task.getId())
                 .last("LIMIT 2"));
-        if (manifest == null || manifest.size() != 1) throw new ServiceException("合成结果清单不完整");
+        if (manifest == null || manifest.size() != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_result_archive.2"));
         RightHandMediaResult result = manifest.get(0);
         if (result == null
                 || result.getId() == null
@@ -54,7 +58,8 @@ public class RuntimeComposeResultArchive {
                 || !"VIDEO".equals(result.getMediaType())
                 || !Objects.equals(result.getOriginUrl(), task.getOriginUrl())
                 || StrUtil.isNotBlank(result.getOssUrl()) && !stored.equals(result.getOssUrl())) {
-            throw new ServiceException("合成结果清单身份不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_result_archive.3"));
         }
         if (stored.equals(result.getOssUrl())) return;
         var update = new LambdaUpdateWrapper<RightHandMediaResult>()

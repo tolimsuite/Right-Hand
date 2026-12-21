@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.model.ModelCapability
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameterRule;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -71,7 +72,9 @@ public final class ModelMaterialStatistics {
             BigDecimal seconds = BigDecimal.ZERO;
             for (String url : entry.getValue()) {
                 BigDecimal duration = metadata.inspect(url, entry.getKey()).durationSeconds();
-                if (duration == null) throw new ServiceException("素材缺少可信时长");
+                if (duration == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.model.definition.model_material_statistics.1"));
                 seconds = seconds.add(duration);
             }
             result.put(entry.getKey() + "DurationSeconds", seconds);
@@ -122,7 +125,9 @@ public final class ModelMaterialStatistics {
         Map<String, BigDecimal> videos = new LinkedHashMap<>();
         if (request.getResolvedReferenceVideos() != null)
             for (var video : request.getResolvedReferenceVideos()) {
-                if (video.getDurationMs() == null) throw new ServiceException("参考视频缺少可信时长");
+                if (video.getDurationMs() == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.model.definition.model_material_statistics.2"));
                 videos.put(
                         video.getVideoUrl(),
                         BigDecimal.valueOf(video.getDurationMs()).movePointLeft(3));
@@ -130,7 +135,9 @@ public final class ModelMaterialStatistics {
         Map<String, BigDecimal> audios = new LinkedHashMap<>();
         if (request.getReferenceAudios() != null)
             for (var audio : request.getReferenceAudios()) {
-                if (audio.getDurationMs() == null) throw new ServiceException("参考音频缺少可信时长");
+                if (audio.getDurationMs() == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.model.definition.model_material_statistics.3"));
                 audios.put(
                         audio.getSampleUrl(),
                         BigDecimal.valueOf(audio.getDurationMs()).movePointLeft(3));

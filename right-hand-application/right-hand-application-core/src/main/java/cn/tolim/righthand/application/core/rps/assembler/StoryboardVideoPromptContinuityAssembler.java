@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandStoryboard
 import cn.tolim.righthand.application.core.rps.enums.VideoPromptContinuityMode;
 import cn.tolim.righthand.application.core.rps.resolver.StoryboardPromptBatchAligner;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -50,8 +51,13 @@ public class StoryboardVideoPromptContinuityAssembler {
             return ContinuityContext.disabled();
         }
         if (CollectionUtil.isEmpty(targets)) {
-            log.error("视频提示词连续性目标为空: projectId={}, episodeId={}, userId={}", projectId, episodeId, userId);
-            throw new ServiceException("分镜不能为空");
+            log.error(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1",
+                    projectId,
+                    episodeId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
 
         List<RightHandStoryboard> episodeStoryboards =
@@ -70,23 +76,24 @@ public class StoryboardVideoPromptContinuityAssembler {
             validateSingleSelection(
                     targets.get(0), previousStoryboardId, episodeStoryboards, positionById, imagePromptColumn);
         } else if (Objects.nonNull(previousStoryboardId)) {
-            log.info(
-                    "批量视频提示词忽略 previousStoryboardId: projectId={}, episodeId={}, previousStoryboardId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.2",
                     projectId,
                     episodeId,
-                    previousStoryboardId);
+                    previousStoryboardId));
         }
 
         List<ContinuityLink> links = new ArrayList<>(targets.size());
         for (RightHandStoryboard target : targets) {
             Integer position = positionById.get(target.getId());
             if (Objects.isNull(position)) {
-                log.error(
-                        "连续性分镜不在权威序列: projectId={}, episodeId={}, storyboardId={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.3",
                         projectId,
                         episodeId,
-                        target.getId());
-                throw new ServiceException("分镜已变更");
+                        target.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.2"));
             }
             String targetShotKey = StoryboardPromptBatchAligner.buildShotKey(target.getId());
             if (position == 0) {
@@ -103,14 +110,15 @@ public class StoryboardVideoPromptContinuityAssembler {
 
             String previousPrompt = effectivePrompt(previous, imagePromptColumn);
             if (StrUtil.isBlank(previousPrompt)) {
-                log.error(
-                        "视频提示词前镜缺失: projectId={}, episodeId={}, targetId={}, previousId={}, promptColumn={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.4",
                         projectId,
                         episodeId,
                         target.getId(),
                         previous.getId(),
-                        imagePromptColumn ? "video_prompt_image" : "video_prompt");
-                throw new ServiceException("前镜提示词缺失");
+                        imagePromptColumn ? "video_prompt_image" : "video_prompt"));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.3"));
             }
             links.add(new ContinuityLink(targetShotKey, SOURCE_EXTERNAL_PREVIOUS, previousShotKey, previousPrompt));
         }
@@ -123,28 +131,35 @@ public class StoryboardVideoPromptContinuityAssembler {
             return ContinuityContext.disabled();
         }
         if (Objects.isNull(snapshotValue) || CollectionUtil.isEmpty(targets)) {
-            log.error("视频提示词连续性快照缺失: targetCount={}", CollectionUtil.isEmpty(targets) ? 0 : targets.size());
-            throw new ServiceException("连续上下文异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.5",
+                    CollectionUtil.isEmpty(targets) ? 0 : targets.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.4"));
         }
 
         ContinuityContext context;
         try {
             context = objectMapper.convertValue(snapshotValue, ContinuityContext.class);
         } catch (IllegalArgumentException e) {
-            log.error("视频提示词连续性快照解析失败", e);
-            throw new ServiceException("连续上下文异常");
+            log.error(
+                    Messages.get("log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.6"),
+                    e);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.4"));
         }
         if (!Objects.equals(CONTEXT_SCHEMA, context.schema())
                 || !context.enabled()
                 || Objects.isNull(context.links())
                 || context.links().size() != targets.size()) {
-            log.error(
-                    "视频提示词连续性快照结构无效: schema={}, enabled={}, linkCount={}, targetCount={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.7",
                     context.schema(),
                     context.enabled(),
                     Objects.isNull(context.links()) ? 0 : context.links().size(),
-                    targets.size());
-            throw new ServiceException("连续上下文异常");
+                    targets.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.4"));
         }
 
         Set<String> expectedTargetShotKeys = new LinkedHashSet<>();
@@ -160,14 +175,15 @@ public class StoryboardVideoPromptContinuityAssembler {
                     || !Objects.equals(expectedTargetKey, link.targetShotKey())
                     || !restoredTargetShotKeys.add(link.targetShotKey())
                     || !isLinkValid(link, context.links(), expectedTargetShotKeys, i)) {
-                log.error(
-                        "视频提示词连续性快照关系无效: index={}, expectedTargetKey={}, actualTargetKey={}, source={}, previousShotKey={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.8",
                         i,
                         expectedTargetKey,
                         Objects.isNull(link) ? null : link.targetShotKey(),
                         Objects.isNull(link) ? null : link.source(),
-                        Objects.isNull(link) ? null : link.previousShotKey());
-                throw new ServiceException("连续上下文异常");
+                        Objects.isNull(link) ? null : link.previousShotKey()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.4"));
             }
         }
         return new ContinuityContext(CONTEXT_SCHEMA, true, List.copyOf(context.links()));
@@ -180,15 +196,21 @@ public class StoryboardVideoPromptContinuityAssembler {
         try {
             return userContent + CONTEXT_TITLE + objectMapper.writeValueAsString(context) + '\n';
         } catch (JsonProcessingException e) {
-            log.error("视频提示词连续性上下文序列化失败", e);
-            throw new ServiceException("连续上下文异常");
+            log.error(
+                    Messages.get("log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.9"),
+                    e);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.4"));
         }
     }
 
     private VideoPromptContinuityMode parseMode(String modeValue) {
         return VideoPromptContinuityMode.fromValue(modeValue).orElseThrow(() -> {
-            log.error("视频提示词连续性模式无效: continuityMode={}", StrUtil.sub(StrUtil.nullToEmpty(modeValue), 0, 64));
-            return new ServiceException("连续模式无效");
+            log.error(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.10",
+                    StrUtil.sub(StrUtil.nullToEmpty(modeValue), 0, 64)));
+            return new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.5"));
         });
     }
 
@@ -218,34 +240,45 @@ public class StoryboardVideoPromptContinuityAssembler {
             boolean imagePromptColumn) {
         Integer position = positionById.get(target.getId());
         if (Objects.isNull(position)) {
-            log.error("单镜连续性分镜不在权威序列: storyboardId={}", target.getId());
-            throw new ServiceException("分镜已变更");
+            log.error(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.11",
+                    target.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.2"));
         }
         if (position == 0) {
-            log.info("单镜连续性拒绝首镜: storyboardId={}", target.getId());
-            throw new ServiceException("首镜无上一镜");
+            log.info(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.12",
+                    target.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.6"));
         }
         if (Objects.isNull(previousStoryboardId)) {
-            log.info("单镜连续性缺少上一镜: storyboardId={}", target.getId());
-            throw new ServiceException("请选择上一镜");
+            log.info(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.13",
+                    target.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.7"));
         }
 
         RightHandStoryboard previous = episodeStoryboards.get(position - 1);
         if (!Objects.equals(previous.getId(), previousStoryboardId)) {
-            log.info(
-                    "单镜连续性上一镜不匹配: storyboardId={}, expectedPreviousId={}, actualPreviousId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.14",
                     target.getId(),
                     previous.getId(),
-                    previousStoryboardId);
-            throw new ServiceException("上一镜不匹配");
+                    previousStoryboardId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.8"));
         }
         if (StrUtil.isBlank(effectivePrompt(previous, imagePromptColumn))) {
-            log.info(
-                    "单镜连续性上一镜提示词缺失: storyboardId={}, previousStoryboardId={}, promptColumn={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.15",
                     target.getId(),
                     previousStoryboardId,
-                    imagePromptColumn ? "video_prompt_image" : "video_prompt");
-            throw new ServiceException("前镜提示词缺失");
+                    imagePromptColumn ? "video_prompt_image" : "video_prompt"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.3"));
         }
     }
 

@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.assistant.service;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.runtime.domain.RuntimeRunLifecycle;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.*;
 import java.io.*;
 import java.nio.channels.FileChannel;
@@ -71,13 +72,18 @@ public class AssistantSessionDeletionService {
             throw missing;
         }
         if (!Objects.equals(session.getStateRevision(), expectedRevision))
-            throw failure("ASSISTANT_SESSION_REVISION_CONFLICT", "会话已变化，请刷新后再删除");
+            throw failure(
+                    "ASSISTANT_SESSION_REVISION_CONFLICT",
+                    Messages.get("error.application_core.assistant.service.assistant_session_deletion_service.3"));
         Integer running = new NamedParameterJdbcTemplate(jdbc)
                 .queryForObject(
                         "select count(*) from right_hand_runtime_run where session_id=:sessionId and (status not in (:terminalStatuses) or lease_until>now(3))",
                         Map.of("sessionId", sessionId, "terminalStatuses", RuntimeRunLifecycle.TERMINAL_STATUSES),
                         Integer.class);
-        if (running != null && running > 0) throw failure("ASSISTANT_SESSION_DELETE_BUSY", "请先结束正在执行或待核实的任务，再删除对话");
+        if (running != null && running > 0)
+            throw failure(
+                    "ASSISTANT_SESSION_DELETE_BUSY",
+                    Messages.get("error.application_core.assistant.service.assistant_session_deletion_service.4"));
         Integer pending = jdbc.queryForObject(
                 "select count(*) from right_hand_media_task where status not in ('SUCCEEDED','FAILED','CANCELLED') and (biz_task_type='ASSISTANT_RUNTIME_STEP' and biz_task_id in (select id from right_hand_runtime_run_step where run_id in ("
                         + RUNS
@@ -86,12 +92,16 @@ public class AssistantSessionDeletionService {
                 Integer.class,
                 sessionId,
                 sessionId);
-        if (pending != null && pending > 0) throw failure("ASSISTANT_SESSION_DELETE_BUSY", "仍有未核实的模型任务，暂不能删除对话");
+        if (pending != null && pending > 0)
+            throw failure(
+                    "ASSISTANT_SESSION_DELETE_BUSY",
+                    Messages.get("error.application_core.assistant.service.assistant_session_deletion_service.5"));
         try {
             cn.tolim.righthand.communal.storage.LocalStorageMigration.validateRoot(directory.toString());
             if (directory.startsWith(
                     Path.of(RightHandAppConfig.getProfile()).toAbsolutePath().normalize()))
-                throw new IOException("对话归档必须位于私有目录");
+                throw new IOException(
+                        Messages.get("error.application_core.assistant.service.assistant_session_deletion_service.1"));
             Files.createDirectories(directory);
             if (Files.getFileStore(directory).supportsFileAttributeView("posix"))
                 Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"));
@@ -99,7 +109,11 @@ public class AssistantSessionDeletionService {
                 writeArchive(directory, archive, userId, sessionId, expectedRevision);
         } catch (IOException | UncheckedIOException failure) {
             log.warn("Assistant session archive failed, session={}, owner={}", sessionId, userId, failure);
-            throw new AssistantServiceException(500, "ASSISTANT_SESSION_ARCHIVE_FAILED", "对话归档失败，未删除对话，请稍后重试", null);
+            throw new AssistantServiceException(
+                    500,
+                    "ASSISTANT_SESSION_ARCHIVE_FAILED",
+                    Messages.get("error.application_core.assistant.service.assistant_session_deletion_service.2"),
+                    null);
         }
         for (String table : List.of(
                 "right_hand_chat_message_part",

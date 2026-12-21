@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.runtime.assistant.AssistantAgentModel
 import cn.tolim.righthand.application.core.runtime.assistant.AssistantLoopBinding;
 import cn.tolim.righthand.application.core.runtime.assistant.AssistantModuleAgentResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.LinkedHashMap;
@@ -34,7 +35,9 @@ public class PrevizModelService {
     }
 
     public Map<String, Object> catalog(Long userId) {
-        if (userId == null || userId <= 0) throw new ServiceException("请先登录", 401);
+        if (userId == null || userId <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"), 401);
         return resolveOptions(null);
     }
 
@@ -47,7 +50,8 @@ public class PrevizModelService {
                 ? verified.verifiedDefaultModel().getModelCode()
                 : preferredModelCode;
         String selected = projectModelCode == null ? fallback : projectModelCode;
-        if (!verified.verifiedModels().containsKey(selected)) throw new ServiceException("工程文本模型未包含在当前Agent的可用模型配置中");
+        if (!verified.verifiedModels().containsKey(selected))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_model_service.1"));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("agentVersionId", String.valueOf(binding.getAgentVersionId()));
         result.put("modelCode", selected);
@@ -94,7 +98,7 @@ public class PrevizModelService {
                 || config == null
                 || config.getList("selectableModelCodes", String.class) == null
                 || !config.getList("selectableModelCodes", String.class).contains(modelCode))
-            throw new ServiceException("请选择当前Agent已授权的文本模型");
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_model_service.2"));
         config.put("defaultModelCode", modelCode);
         AssistantAgentModelReadinessService.Verification verified =
                 readiness.verifyFrozen(config.toJSONString(), binding.getDefinitionJson());

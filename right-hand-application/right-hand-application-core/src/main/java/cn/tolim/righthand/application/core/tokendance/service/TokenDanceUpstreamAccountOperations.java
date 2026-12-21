@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.platform.service.spi.ProviderUpstream
 import cn.tolim.righthand.application.core.tokendance.client.TokenDancePortalClient;
 import cn.tolim.righthand.application.core.tokendance.model.TokenDanceAccountModels;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,8 +60,11 @@ public class TokenDanceUpstreamAccountOperations implements ProviderUpstreamAcco
     public Map<String, Object> balance(
             RightHandAiProvider provider, Long startTime, Long endTime, String resourcePackName) {
         if (startTime != null || endTime != null || StrUtil.isNotBlank(resourcePackName)) {
-            log.info("TokenDance 余额查询不支持筛选参数，providerId={}", provider.getId());
-            throw new ServiceException("不支持余额筛选");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.token_dance_upstream_account_operations.1",
+                    provider.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.service.token_dance_upstream_account_operations.1"));
         }
         TokenDanceAccountModels.BalanceView balance = accountService.queryBalance(provider.getId(), false);
         Map<String, Object> result = new LinkedHashMap<>();

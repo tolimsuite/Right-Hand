@@ -6,9 +6,9 @@ import lombok.Data;
 @Data
 public class DeleteGenRecordRequest {
 
-    @NotNull(message = "分镜不存在")
+    @NotNull(message = "{validation.application_core.storyboard.dto.delete_gen_record_request.1}")
     private Long storyboardId;
 
-    @NotNull(message = "记录不存在")
+    @NotNull(message = "{validation.application_core.storyboard.dto.delete_gen_record_request.2}")
     private Long recordId;
 }

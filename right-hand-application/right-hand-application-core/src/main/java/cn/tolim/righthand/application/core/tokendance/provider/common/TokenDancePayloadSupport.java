@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.provider.ModelCodeResolver;
 import cn.tolim.righthand.application.core.media.provider.OpenAiCompatiblePayloadResolver;
 import cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -25,10 +26,11 @@ public final class TokenDancePayloadSupport {
                 || protocols == null
                 || protocols.stream()
                         .noneMatch(value -> TokenDanceProtocols.matches(value, modelConfig.getProtocol()))) {
-            throw new ServiceException("模型配置错误");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         }
         if (StrUtil.isBlank(modelConfig.getBaseUrl()) || StrUtil.isBlank(modelConfig.getApiKey())) {
-            throw new ServiceException("模型配置不完整");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.common.default_token_dance_transport.13"));
         }
     }
 
@@ -37,11 +39,12 @@ public final class TokenDancePayloadSupport {
                 && config != null
                 && !requested.trim().equalsIgnoreCase(StrUtil.blankToDefault(config.getModelCode(), ""))
                 && !requested.trim().equalsIgnoreCase(StrUtil.blankToDefault(config.getRealModelCode(), ""))) {
-            throw new ServiceException("请求模型不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.common.token_dance_payload_support.1"));
         }
         String model = ModelCodeResolver.resolveUpstreamModel(config, requested);
         if (StrUtil.isBlank(model)) {
-            throw new ServiceException("模型配置错误");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         }
         return model;
     }
@@ -110,7 +113,8 @@ public final class TokenDancePayloadSupport {
                             || !allowed.contains(key)
                                     && !MediaInternalOptionKeys.isInternal(key)
                                     && !"payloadSnapshot".equals(key))) {
-                throw new ServiceException("参数尚未适配");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.common.token_dance_payload_support.2"));
             }
         }
     }
@@ -120,22 +124,26 @@ public final class TokenDancePayloadSupport {
             return;
         }
         if (!(raw instanceof Iterable<?> tools)) {
-            throw new ServiceException("工具参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.common.token_dance_payload_support.3"));
         }
         for (Object value : tools) {
             if (!(value instanceof Map<?, ?> tool)) {
-                throw new ServiceException("工具参数无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.common.token_dance_payload_support.3"));
             }
             Object type = tool.get("type");
             if (type == null) {
                 continue;
             }
             if (!(type instanceof CharSequence sequence)) {
-                throw new ServiceException("工具参数无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.common.token_dance_payload_support.3"));
             }
             String normalized = sequence.toString().trim().toLowerCase(java.util.Locale.ROOT);
             if (!Set.of("function", "custom").contains(normalized)) {
-                throw new ServiceException("PRICING_COVERAGE_REQUIRED: 托管工具计费未覆盖");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.common.token_dance_payload_support.4"));
             }
         }
     }
@@ -165,7 +173,8 @@ public final class TokenDancePayloadSupport {
         if ("false".equalsIgnoreCase(value) || "0".equals(value)) {
             return Boolean.FALSE;
         }
-        throw new ServiceException("布尔参数错误");
+        throw new ServiceException(
+                Messages.get("error.application_core.tokendance.provider.common.token_dance_payload_support.5"));
     }
 
     public static List<String> urls(Object raw) {
@@ -194,7 +203,8 @@ public final class TokenDancePayloadSupport {
                     return;
                 }
             }
-            throw new cn.tolim.righthand.support.exception.ServiceException("素材地址错误");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.common.token_dance_payload_support.6"));
         }
         if (raw instanceof CharSequence sequence) {
             String value = StrUtil.trimToNull(sequence.toString());
@@ -204,7 +214,8 @@ public final class TokenDancePayloadSupport {
             return;
         }
         if (raw != null) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("素材地址错误");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.common.token_dance_payload_support.6"));
         }
     }
 
@@ -222,7 +233,8 @@ public final class TokenDancePayloadSupport {
     }
 
     public static void rejectUnknownProtocol(String protocol) {
-        throw new ServiceException("协议暂不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.tokendance.provider.common.token_dance_payload_support.7"));
     }
 
     public static boolean sameProtocol(String left, String right) {

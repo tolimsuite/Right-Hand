@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -185,7 +186,11 @@ public class DirectorSignalingService {
                 case "ICE_END" -> {
                     if (!payload.isEmpty()) throw DirectorException.invalid();
                 }
-                default -> throw new DirectorException("INVALID_MESSAGE", 400, "消息类型不允许");
+                default ->
+                    throw new DirectorException(
+                            "INVALID_MESSAGE",
+                            400,
+                            Messages.get("error.application_core.director.director_signaling_service.1"));
             }
             if (previous == null && room.getSignalHashes().size() >= 132) throw DirectorException.invalid();
             room.getSignalHashes().put(messageId, hash);

@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,30 +37,41 @@ public class DmcH3VideoReferenceStrategy extends AbstractVideoReferenceStrategy 
         String last = StrUtil.trimToNull(context.getLastFrameImageUrl());
         return switch (capability == null ? "" : capability) {
             case "text_to_video" -> {
-                if (base != null || last != null || !references.isEmpty()) throw new ServiceException("文生视频不支持素材");
+                if (base != null || last != null || !references.isEmpty())
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.9"));
                 yield VideoReferencePlan.of(prompt(context, Map.of()), List.of(), null);
             }
             case "image_to_video", "last_frame_to_video" -> {
                 Map<String, Integer> images = imageIndexes(base, references);
-                if (last != null || images.size() != 1) throw new ServiceException("单帧图片不匹配");
+                if (last != null || images.size() != 1)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.video.impl.dmc_h3_video_reference_strategy.1"));
                 yield VideoReferencePlan.of(
                         prompt(context, referenceIndexes(references, images)),
                         List.of(),
                         images.keySet().iterator().next());
             }
             case "start_end_to_video" -> {
-                if (base == null || last == null || !references.isEmpty()) throw new ServiceException("首尾帧图片不匹配");
+                if (base == null || last == null || !references.isEmpty())
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.video.impl.dmc_h3_video_reference_strategy.2"));
                 yield VideoReferencePlan.of(prompt(context, Map.of()), List.of(), base);
             }
             case "reference_to_video" -> {
-                if (last != null) throw new ServiceException("参考素材不能混用帧");
+                if (last != null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.13"));
                 Map<String, Integer> images = imageIndexes(base, references);
                 if (context.getMaxReferenceImages() >= 0 && images.size() > context.getMaxReferenceImages())
-                    throw new ServiceException("参考图数量超限");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.11"));
                 yield VideoReferencePlan.of(
                         prompt(context, referenceIndexes(references, images)), new ArrayList<>(images.keySet()), null);
             }
-            default -> throw new ServiceException("模型场景配置无效");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
         };
     }
 
@@ -86,10 +98,13 @@ public class DmcH3VideoReferenceStrategy extends AbstractVideoReferenceStrategy 
             try {
                 original = Integer.parseInt(matcher.group(1));
             } catch (NumberFormatException exception) {
-                throw new ServiceException("参考图编号无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.dmc_h3_video_reference_strategy.3"));
             }
             Integer compact = indexes.get(original);
-            if (compact == null) throw new ServiceException("参考图编号无效");
+            if (compact == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.dmc_h3_video_reference_strategy.3"));
             matcher.appendReplacement(
                     rewritten, Matcher.quoteReplacement("@图片" + compact + "[" + matcher.group(2) + "]"));
         }

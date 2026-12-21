@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.HashSet;
 import java.util.Locale;
@@ -26,10 +27,16 @@ public final class AudioModelCapabilityValidator {
         if (capability == null) return;
 
         if (capability.path("ttsTextRequired").asBoolean(false) && StrUtil.isBlank(request.getTtsText())) {
-            reject(config, "缺少配音文本", "配音文本不能为空");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.1"),
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.60"));
         }
         if (capability.path("ttsVoiceRequired").asBoolean(false) && StrUtil.isBlank(request.getVoiceCode())) {
-            reject(config, "缺少必选音色", "音色不可用");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.2"),
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
         }
 
         String format = StrUtil.trimToNull(request.getAudioFormat());
@@ -38,7 +45,10 @@ public final class AudioModelCapabilityValidator {
             if (format != null) request.setAudioFormat(format.toLowerCase(Locale.ROOT));
         }
         if (format != null && !allowedText(capability.path("audioFormatOptions"), format)) {
-            reject(config, "音频格式不在允许范围", "音频格式不支持");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.3"),
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.3"));
         }
 
         Integer sampleRate = request.getSampleRate();
@@ -47,31 +57,61 @@ public final class AudioModelCapabilityValidator {
             request.setSampleRate(sampleRate);
         }
         if (sampleRate != null && !allowedInteger(capability.path("audioSampleRateOptions"), sampleRate)) {
-            reject(config, "采样率不在允许范围", "采样率不支持");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.4"),
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.6"));
         }
 
-        range(request.getSpeechRate(), capability, "speechRateMin", "speechRateMax", "语速无效");
-        range(request.getLoudnessRate(), capability, "loudnessRateMin", "loudnessRateMax", "音量无效");
-        range(request.getPitch(), capability, "pitchMin", "pitchMax", "音调无效");
+        range(
+                request.getSpeechRate(),
+                capability,
+                "speechRateMin",
+                "speechRateMax",
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.15"));
+        range(
+                request.getLoudnessRate(),
+                capability,
+                "loudnessRateMin",
+                "loudnessRateMax",
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.16"));
+        range(
+                request.getPitch(),
+                capability,
+                "pitchMin",
+                "pitchMax",
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.17"));
         if (Boolean.TRUE.equals(request.getEnableTimestamp())
                 && capability.has("supportsTimestamp")
                 && !capability.path("supportsTimestamp").asBoolean()) {
-            reject(config, "时间戳能力未启用", "该模型不支持时间戳");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.5"),
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.6"));
         }
         if (StrUtil.isNotBlank(request.getEmotion())
                 && !allowedText(capability.path("emotionOptions"), request.getEmotion())) {
-            reject(config, "情感不在允许范围", "音色情感不支持");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.7"),
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.8"));
         }
         if (request.getEmotionScale() != null
                 && capability.has("supportsEmotionScale")
                 && !capability.path("supportsEmotionScale").asBoolean()) {
-            reject(config, "情感强度能力未启用", "该模型不支持情感强度");
+            reject(
+                    config,
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.9"),
+                    Messages.get("error.application_core.media.util.audio_model_capability_validator.10"));
         }
         if (capability.path("voiceSampleRequired").asBoolean(false)) {
             Object sample =
                     request.getOptions() == null ? null : request.getOptions().get("referenceSampleUrl");
             if (!(sample instanceof String value) || StrUtil.isBlank(value)) {
-                reject(config, "缺少参考音色样本", "参考音色样本不可用");
+                reject(
+                        config,
+                        Messages.get("error.application_core.media.util.audio_model_capability_validator.11"),
+                        Messages.get("error.application_core.media.util.audio_model_capability_validator.12"));
             }
         }
     }
@@ -110,19 +150,22 @@ public final class AudioModelCapabilityValidator {
         JsonNode maximum = capability.get(maxField);
         if (minimum != null && minimum.isNumber() && actual < minimum.intValue()
                 || maximum != null && maximum.isNumber() && actual > maximum.intValue()) {
-            log.info(
-                    "音频模型能力范围校验拒绝: field={}/{}, actual={}, min={}, max={}",
+            log.info(Messages.get(
+                    "log.application_core.media.util.audio_model_capability_validator.1",
                     minField,
                     maxField,
                     actual,
                     minimum,
-                    maximum);
+                    maximum));
             throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(message);
         }
     }
 
     private static void reject(AiModelConfigVo config, String reason, String message) {
-        log.info("音频模型能力校验拒绝: modelCode={}, reason={}", config == null ? null : config.getModelCode(), reason);
+        log.info(Messages.get(
+                "log.application_core.media.util.audio_model_capability_validator.2",
+                config == null ? null : config.getModelCode(),
+                reason));
         throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(message);
     }
 }

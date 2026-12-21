@@ -21,6 +21,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvoc
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.schema.JSONSchema;
@@ -103,7 +104,8 @@ public class RuntimeToolRegistry {
 
     public Set<String> decisionBusinessPromptTextFields(String toolCode, String contractVersion) {
         Descriptor descriptor = require(toolCode);
-        if (!descriptor.contractVersion().equals(contractVersion)) throw new ServiceException("Tool契约冲突");
+        if (!descriptor.contractVersion().equals(contractVersion))
+            throw new ServiceException(Messages.get("error.application_core.runtime.service.runtime_tool_registry.1"));
         return businessPromptTextFields.getOrDefault(toolCode, Set.of());
     }
 
@@ -267,10 +269,12 @@ public class RuntimeToolRegistry {
                 if (!pinnedCodes.add(pin.code())
                         || !SpatialPrevisGuidancePolicy.allowsReadTool(
                                 descriptor.code(), descriptor.sideEffectLevel(), descriptor.billable()))
-                    throw new ServiceException("空间预演方案助手工具范围无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.runtime_tool_registry.2"));
             }
             if (!SpatialPrevisGuidancePolicy.READ_TOOL_CODES.equals(pinnedCodes))
-                throw new ServiceException("空间预演方案助手工具范围无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_tool_registry.2"));
         }
         List<Descriptor> result = new ArrayList<>();
         for (PinnedTool pin : pinnedTools) {
@@ -343,11 +347,14 @@ public class RuntimeToolRegistry {
         Map<List<String>, RuntimeToolBudgetOffer.ModelChoice> normalized = new LinkedHashMap<>();
         for (RuntimeToolBudgetOffer.ModelChoice choice : choices) {
             if (choice == null || StrUtil.isBlank(choice.modelCode()) || StrUtil.isBlank(choice.capabilityCode()))
-                throw new ServiceException("Tool模型参数目录无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_tool_registry.3"));
             String model = choice.modelCode().trim();
             String capability = choice.capabilityCode().trim();
             if (!offer.getModelCodes().contains(model)
-                    || !offer.getCapabilityCodes().contains(capability)) throw new ServiceException("Tool模型参数目录无效");
+                    || !offer.getCapabilityCodes().contains(capability))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_tool_registry.3"));
             normalized.putIfAbsent(
                     List.of(model, capability),
                     new RuntimeToolBudgetOffer.ModelChoice(
@@ -522,7 +529,7 @@ public class RuntimeToolRegistry {
                 result = new RuntimeToolResult();
                 result.setStatus("FAILED");
                 result.setErrorCode(denied.getErrorCode());
-                result.setSafeSummary("当前请求未获准读取该来源；请重新选择可访问的既有来源后继续，原文与历史记录保留。");
+                result.setSafeSummary(Messages.get("error.application_core.runtime.service.runtime_tool_registry.4"));
                 result.setRetryable(false);
             }
         }

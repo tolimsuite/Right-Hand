@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -90,11 +91,15 @@ public class VerifiedMediaMetadataService {
         Path file = null;
         HttpURLConnection connection = null;
         try {
-            if (!urls.isSiteImageUrl(source)) throw new ServiceException("请使用本站素材");
+            if (!urls.isSiteImageUrl(source))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.1"));
             Path managedLocal = managedLocalPath(source);
             if (managedLocal != null) {
                 long size = Files.size(managedLocal);
-                if (size <= 0 || size > MAX_BYTES) throw new ServiceException("素材文件无效或过大");
+                if (size <= 0 || size > MAX_BYTES)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_metadata_service.2"));
                 return probe(managedLocal, kind, size);
             }
             String originalAddress = urls.toFullUrl(source);
@@ -112,7 +117,8 @@ public class VerifiedMediaMetadataService {
                                 || uri.getHost() == null
                                 || uri.getUserInfo() != null
                                 || uri.getFragment() != null) {
-                            throw new ServiceException("素材地址不可用");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.service.verified_media_metadata_service.3"));
                         }
                         connection = (HttpURLConnection) uri.toURL().openConnection();
                         connection.setInstanceFollowRedirects(false);
@@ -123,7 +129,9 @@ public class VerifiedMediaMetadataService {
                             String location = connection.getHeaderField("Location");
                             connection.disconnect();
                             connection = null;
-                            if (location == null || hop >= 3) throw new ServiceException("素材跳转无效");
+                            if (location == null || hop >= 3)
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.service.verified_media_metadata_service.4"));
                             address = uri.resolve(location).toString();
                             continue;
                         }
@@ -131,11 +139,14 @@ public class VerifiedMediaMetadataService {
                             if (signedCosHop && attempt < DOWNLOAD_ATTEMPTS) {
                                 throw new java.io.IOException("signed COS read unavailable");
                             }
-                            throw new ServiceException("素材文件不可用");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.service.verified_media_metadata_service.5"));
                         }
                         break;
                     }
-                    if (connection.getContentLengthLong() > MAX_BYTES) throw new ServiceException("素材文件过大");
+                    if (connection.getContentLengthLong() > MAX_BYTES)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.media.service.verified_media_metadata_service.6"));
                     file = Files.createTempFile(
                             cn.tolim.righthand.communal.config.RightHandAppConfig.getTemporaryDirectory(),
                             "right-hand-input-metadata-",
@@ -148,13 +159,17 @@ public class VerifiedMediaMetadataService {
                         int count;
                         while ((count = input.read(buffer)) != -1) {
                             size += count;
-                            if (size > MAX_BYTES) throw new ServiceException("素材文件过大");
+                            if (size > MAX_BYTES)
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.service.verified_media_metadata_service.6"));
                             if (System.nanoTime() > deadline)
                                 throw new SocketTimeoutException("media download deadline exceeded");
                             output.write(buffer, 0, count);
                         }
                     }
-                    if (size == 0) throw new ServiceException("素材文件为空");
+                    if (size == 0)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.media.service.verified_media_metadata_service.7"));
                     break;
                 } catch (java.io.IOException ex) {
                     if (connection != null) {
@@ -165,39 +180,47 @@ public class VerifiedMediaMetadataService {
                         try {
                             Files.deleteIfExists(file);
                         } catch (Exception cleanupError) {
-                            log.warn("输入素材读取重试前临时文件待清理: {}", file);
+                            log.warn(Messages.get(
+                                    "log.application_core.media.service.verified_media_metadata_service.1", file));
                         }
                         file = null;
                     }
                     if (attempt >= DOWNLOAD_ATTEMPTS) throw ex;
-                    log.warn(
-                            "输入素材读取失败，改由本站资源地址有限重试: host={}, kind={}, attempt={}/{}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.service.verified_media_metadata_service.2",
                             safeHost(address),
                             kind,
                             attempt,
-                            DOWNLOAD_ATTEMPTS);
+                            DOWNLOAD_ATTEMPTS));
                 }
             }
             return probe(file, kind, size);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("素材解析中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.8"));
         } catch (java.io.IOException ex) {
             throw TaskErrorPresentation.fromCode(
                     TaskErrorCode.USER_FILE_DOWNLOAD_FAILED,
-                    ex instanceof SocketTimeoutException ? "素材读取超时，请重试" : "素材读取失败，请重试");
+                    ex instanceof SocketTimeoutException
+                            ? Messages.get("error.application_core.media.service.verified_media_metadata_service.21")
+                            : Messages.get("error.application_core.media.service.verified_media_metadata_service.22"));
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.info("输入素材元数据不可用: {}", ex.getClass().getSimpleName());
-            throw new ServiceException("素材元数据不可用");
+            log.info(Messages.get(
+                    "log.application_core.media.service.verified_media_metadata_service.3",
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_input_service.11"));
         } finally {
             if (connection != null) connection.disconnect();
             if (file != null) {
                 try {
                     Files.deleteIfExists(file);
                 } catch (Exception ex) {
-                    log.warn("输入素材探测临时文件待清理: {}", file);
+                    log.warn(
+                            Messages.get("log.application_core.media.service.verified_media_metadata_service.4", file));
                 }
             }
         }
@@ -205,21 +228,27 @@ public class VerifiedMediaMetadataService {
 
     public byte[] readTrustedBytes(String source, int maxBytes) {
         if (!urls.isSiteImageUrl(source) || maxBytes <= 0 || maxBytes > 384 * 1024 * 1024)
-            throw new ServiceException("本站素材地址或体积限制无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.9"));
         try {
             Path local = managedLocalPath(source);
             if (local != null) {
                 long length = Files.size(local);
-                if (length <= 0 || length > maxBytes) throw new ServiceException("素材为空或过大");
+                if (length <= 0 || length > maxBytes)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_metadata_service.10"));
                 return Files.readAllBytes(local);
             }
             var managed = managedStorageReader.read(source, maxBytes, CONNECT_TIMEOUT_MILLIS);
-            if (managed.truncated()) throw new ServiceException("素材文件过大");
+            if (managed.truncated())
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.6"));
             if (managed.bytes().length > 0) return managed.bytes();
             return cn.tolim.righthand.application.core.tokendance.security.TokenDancePublicMediaDownloader.download(
                     urls.toFullUrl(source), CONNECT_TIMEOUT_MILLIS, 180000, maxBytes);
         } catch (java.io.IOException invalid) {
-            throw new ServiceException("本站素材读取失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.11"));
         }
     }
 
@@ -254,7 +283,8 @@ public class VerifiedMediaMetadataService {
                 || relative.contains("\\")
                 || RightHandAppConfig.getProfile() == null
                 || RightHandAppConfig.getProfile().isBlank()) {
-            throw new ServiceException("素材地址不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.3"));
         }
         Path configuredRoot = Path.of(RightHandAppConfig.getProfile());
         if (!localStorage && !Files.isDirectory(configuredRoot)) return null;
@@ -263,7 +293,8 @@ public class VerifiedMediaMetadataService {
         if (!localStorage && !Files.exists(candidate, LinkOption.NOFOLLOW_LINKS)) return null;
         Path file = candidate.toRealPath();
         if (!file.startsWith(root) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ServiceException("素材文件不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.5"));
         }
         return file;
     }
@@ -273,7 +304,8 @@ public class VerifiedMediaMetadataService {
                 || upload.isEmpty()
                 || upload.getSize() > MAX_BYTES
                 || !Set.of("image", "video", "audio").contains(kind)) {
-            throw new ServiceException("媒体上传文件无效或过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.12"));
         }
         Path file = null;
         try {
@@ -288,25 +320,32 @@ public class VerifiedMediaMetadataService {
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     size += count;
-                    if (size > MAX_BYTES) throw new ServiceException("素材文件过大");
+                    if (size > MAX_BYTES)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.media.service.verified_media_metadata_service.6"));
                     output.write(buffer, 0, count);
                 }
             }
-            if (size == 0 || size != upload.getSize()) throw new ServiceException("上传文件大小不一致");
+            if (size == 0 || size != upload.getSize())
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.13"));
             return probe(file, kind, size);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("素材解析中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.8"));
         } catch (ServiceException invalid) {
             throw invalid;
         } catch (Exception invalid) {
-            throw new ServiceException("图片或视频元数据解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.14"));
         } finally {
             if (file != null) {
                 try {
                     Files.deleteIfExists(file);
                 } catch (Exception cleanup) {
-                    log.warn("上传素材探测临时文件待清理: {}", file);
+                    log.warn(
+                            Messages.get("log.application_core.media.service.verified_media_metadata_service.5", file));
                 }
             }
         }
@@ -316,8 +355,11 @@ public class VerifiedMediaMetadataService {
         try {
             return new ProcessBuilder(command).redirectErrorStream(true).start();
         } catch (java.io.IOException unavailable) {
-            log.warn("媒体探测程序无法启动，请检查媒体处理运行配置: cause={}", unavailable.getClass().getSimpleName());
-            ServiceException rejected = MediaPreparationErrorCode.QUOTE_UNAVAILABLE.reject("素材检测程序不可用，请检查媒体处理配置");
+            log.warn(Messages.get(
+                    "log.application_core.media.service.verified_media_metadata_service.6",
+                    unavailable.getClass().getSimpleName()));
+            ServiceException rejected = MediaPreparationErrorCode.QUOTE_UNAVAILABLE.reject(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.20"));
             rejected.initCause(unavailable);
             throw rejected;
         }
@@ -347,20 +389,27 @@ public class VerifiedMediaMetadataService {
                     "json",
                     file.toString()));
             process = startProbe(command);
-            if (!process.waitFor(8, TimeUnit.SECONDS) || process.exitValue() != 0) throw new ServiceException("素材解析失败");
+            if (!process.waitFor(8, TimeUnit.SECONDS) || process.exitValue() != 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.15"));
             byte[] response = process.getInputStream().readNBytes(65537);
-            if (response.length > 65536) throw new ServiceException("素材解析失败");
+            if (response.length > 65536)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.15"));
             JsonNode root = JSON.readTree(response);
             JsonNode stream = root.path("streams").path(0);
             if (!stream.isObject() && !mp3Hint && "audio".equals(kind) && hasId3Tag(file)) {
                 return probe(file, kind, size, true);
             }
-            if (!stream.isObject()) throw new ServiceException("素材类型不匹配");
+            if (!stream.isObject())
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.16"));
             BigDecimal duration = positiveDecimal(stream.path("duration").asText());
             if (duration == null)
                 duration = positiveDecimal(root.path("format").path("duration").asText());
             if (!"image".equals(kind) && (duration == null || duration.signum() <= 0))
-                throw new ServiceException("素材时长不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.17"));
             BigDecimal fps = null;
             String[] fraction = stream.path("avg_frame_rate").asText().split("/");
             if (fraction.length == 2 && !"0".equals(fraction[1])) {
@@ -400,13 +449,17 @@ public class VerifiedMediaMetadataService {
                 return new Dimensions(width, height);
             }
             int orientation = directory.getInt(ExifIFD0Directory.TAG_ORIENTATION);
-            if (orientation > 8) throw new ServiceException("图片方向信息无效");
+            if (orientation > 8)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.18"));
             if (orientation <= 1) return new Dimensions(width, height);
             return orientation >= 5 ? new Dimensions(height, width) : new Dimensions(width, height);
         } catch (ServiceException invalid) {
             throw invalid;
         } catch (Exception unreadable) {
-            log.debug("图片方向元数据读取失败，按标准方向登记, errorType={}", unreadable.getClass().getSimpleName());
+            log.debug(Messages.get(
+                    "log.application_core.media.service.verified_media_metadata_service.7",
+                    unreadable.getClass().getSimpleName()));
             return new Dimensions(width, height);
         }
     }
@@ -440,7 +493,9 @@ public class VerifiedMediaMetadataService {
                     || signed.getPort() != -1) return null;
             return signed;
         } catch (RuntimeException ex) {
-            log.warn("本站 COS 素材签名直读不可用，回退资源地址: errorType={}", ex.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.verified_media_metadata_service.8",
+                    ex.getClass().getSimpleName()));
             return null;
         }
     }
@@ -537,25 +592,31 @@ public class VerifiedMediaMetadataService {
                         || format.contains("matroska")
                         || format.contains("mpegts")
                         || format.contains("flv"))) {
-            throw new ServiceException("素材类型不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.16"));
         }
         if ("image".equals(kind))
             return switch (codec) {
                 case "mjpeg" -> {
-                    if (format.contains("mov") || format.contains("avi")) throw new ServiceException("素材类型不匹配");
+                    if (format.contains("mov") || format.contains("avi"))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.verified_media_metadata_service.16"));
                     yield "jpeg";
                 }
                 case "jpeg2000" -> "jp2";
                 case "tiff" -> "tiff";
                 case "png", "webp", "bmp", "gif", "apng" -> codec;
-                default -> throw new ServiceException("素材格式未识别");
+                default ->
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_metadata_service.19"));
             };
         if (format.contains("mov")) return "audio".equals(kind) ? "m4a" : "qt".equals(brand) ? "mov" : "mp4";
         if (format.contains("matroska") || format.contains("webm")) {
             String docType = detectEbmlDocType(file);
             if ("webm".equals(docType)) return "webm";
             if ("matroska".equals(docType)) return "mkv";
-            throw new ServiceException("素材格式未识别");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_metadata_service.19"));
         }
         if (format.contains("mp3")) return "mp3";
         return format.split(",")[0];

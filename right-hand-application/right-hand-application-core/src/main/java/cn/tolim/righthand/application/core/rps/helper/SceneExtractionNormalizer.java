@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.rps.helper;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.LinkedHashMap;
@@ -24,7 +25,8 @@ public final class SceneExtractionNormalizer {
 
     public static NormalizedScene normalize(JsonNode item) {
         if (!(item instanceof ObjectNode objectNode)) {
-            throw new IllegalArgumentException("场景结构无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.rps.helper.scene_extraction_normalizer.1"));
         }
 
         String rawName = readText(item, "name");
@@ -34,7 +36,8 @@ public final class SceneExtractionNormalizer {
             specificLocation = cleanLocation(extractLocationFromName(rawName));
         }
         if (isInvalidLocation(specificLocation)) {
-            throw new IllegalArgumentException("场景地点缺失");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.rps.helper.scene_extraction_normalizer.2"));
         }
 
         ResolvedTime resolvedTime = resolveTime(item, rawName);

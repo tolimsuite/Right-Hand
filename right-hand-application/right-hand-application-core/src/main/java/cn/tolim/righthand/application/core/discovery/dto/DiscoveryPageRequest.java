@@ -8,18 +8,20 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
-@Schema(description = "发现内容公开分页请求")
+@Schema(description = "Public discovery content pagination request")
 public class DiscoveryPageRequest {
-    @Min(value = 1, message = "页码必须大于0")
+    @Min(value = 1, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.1}")
     private Integer pageNum = 1;
 
-    @Min(value = 1, message = "每页条数必须大于0")
-    @Max(value = 100, message = "每页最多查询100条")
+    @Min(value = 1, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.2}")
+    @Max(value = 100, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.3}")
     private Integer pageSize = 24;
 
-    @Size(max = 100, message = "搜索名称最多100个字符")
+    @Size(max = 100, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.4}")
     private String name;
 
-    @Pattern(regexp = "^(video|image)?$", message = "媒体类型不正确")
+    @Pattern(
+            regexp = "^(video|image)?$",
+            message = "{validation.application_core.discovery.dto.admin_discovery_page_request.5}")
     private String mediaType;
 }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -69,8 +70,9 @@ public final class ModelTaskRouteSnapshot {
             snapshot.put(field, BeanUtil.getProperty(config, field));
         String json = JSON.toJSONString(snapshot, JSONWriter.Feature.WriteMapNullValue);
         if (json.length() > 100000) {
-            log.info("任务模型配置超过限制: modelId={}", config.getId());
-            throw new ServiceException("模型配置过大");
+            log.info(Messages.get("log.application_core.model.definition.model_task_route_snapshot.1", config.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_task_route_snapshot.1"));
         }
         return json;
     }
@@ -82,16 +84,22 @@ public final class ModelTaskRouteSnapshot {
     }
 
     public static AiModelConfigVo restore(String json, AiModelConfigVo credentials) {
-        if (credentials == null) throw new ServiceException("任务模型不可用");
+        if (credentials == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_task_route_snapshot.2"));
         JSONObject snapshot = JSON.parseObject(json);
         if (snapshot.containsKey("baseUrl")
                 && !Objects.equals(snapshot.getString("baseUrl"), credentials.getBaseUrl())) {
-            log.info("任务原供应商网关已变更，当前凭证不能用于历史网关: modelId={}", credentials.getId());
-            throw new ServiceException("请恢复任务原供应商配置");
+            log.info(Messages.get(
+                    "log.application_core.model.definition.model_task_route_snapshot.2", credentials.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_task_route_snapshot.3"));
         }
         if (!Objects.equals(snapshot.getLong("providerId"), credentials.getProviderId())) {
-            log.info("任务路由供应商不一致: modelId={}", credentials.getId());
-            throw new ServiceException("任务路由不一致");
+            log.info(Messages.get(
+                    "log.application_core.model.definition.model_task_route_snapshot.3", credentials.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_task_route_snapshot.4"));
         }
         for (String field : FIELDS)
             if (!"requestMappings".equals(field) && snapshot.containsKey(field))

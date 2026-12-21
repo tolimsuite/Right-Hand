@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.MapperFeature;
@@ -109,7 +110,8 @@ public class TokenDanceAudioRecoveryStore {
         try {
             locked = lock.tryLock(LOCK_WAIT_SECONDS, TimeUnit.SECONDS);
             if (!locked) {
-                throw pending("相同配音请求正在处理中，请稍后重试转存");
+                throw pending(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.3"));
             }
             Path directory = prepareDirectory();
             RBucket<String> markerBucket = redissonClient.getBucket(MARKER_PREFIX + key);
@@ -128,7 +130,8 @@ public class TokenDanceAudioRecoveryStore {
             }
             if (generated == null) {
                 writeMarker(markerBucket, Marker.uncertain(instanceId));
-                throw pending("配音提交结果待人工确认，已阻止自动重发");
+                throw pending(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.4"));
             }
             if (generated.definitiveFailure() != null) {
                 markerBucket.delete();
@@ -151,16 +154,19 @@ public class TokenDanceAudioRecoveryStore {
                     writeMarker(markerBucket, Marker.uncertain(instanceId));
                 } catch (Exception ignored) {
                 }
-                throw pending("配音已提交但本地恢复文件写入失败，已阻止再次生成");
+                throw pending(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.5"));
             }
             return uploadStaged(artifact, audio, markerBucket);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw pending("配音恢复锁等待中断，请稍后重试");
+            throw pending(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.6"));
         } catch (ServiceException exception) {
             throw exception;
         } catch (Exception exception) {
-            throw pending("配音结果待确认，已阻止自动重发");
+            throw pending(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.3"));
         } finally {
             if (locked) {
                 try {
@@ -168,10 +174,10 @@ public class TokenDanceAudioRecoveryStore {
                         lock.unlock();
                     }
                 } catch (Exception exception) {
-                    log.warn(
-                            "TokenDance 音频恢复锁释放失败, keyPrefix={}, errorType={}",
+                    log.warn(Messages.get(
+                            "log.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.1",
                             key.substring(0, 12),
-                            exception.getClass().getSimpleName());
+                            exception.getClass().getSimpleName()));
                 }
             }
         }
@@ -199,9 +205,11 @@ public class TokenDanceAudioRecoveryStore {
             return null;
         }
         if ("STAGED".equals(marker.state)) {
-            throw pending("配音恢复文件位于其他节点或已损坏，请在原节点检查转存，已阻止再次生成");
+            throw pending(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.7"));
         }
-        throw pending("配音上游提交状态待人工确认，已阻止再次生成");
+        throw pending(
+                Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.8"));
     }
 
     private ProviderSubmitResult uploadStaged(Path artifact, GeneratedAudio audio, RBucket<String> markerBucket) {
@@ -217,7 +225,8 @@ public class TokenDanceAudioRecoveryStore {
             Files.deleteIfExists(artifact);
             return result;
         } catch (Exception exception) {
-            throw pending("配音已生成，转存失败；重试将仅恢复转存，不会再次生成");
+            throw pending(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.9"));
         } finally {
             Arrays.fill(audio.bytes(), (byte) 0);
         }
@@ -238,7 +247,8 @@ public class TokenDanceAudioRecoveryStore {
                 || audio.bytes() == null
                 || audio.bytes().length == 0
                 || audio.bytes().length > MAX_AUDIO_BYTES) {
-            throw new ServiceException("音频响应无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
         String format = normalizeFormat(audio.format());
         String raw = StrUtil.subWithLength(audio.rawResponse(), 0, MAX_METADATA_BYTES / 2);
@@ -256,7 +266,8 @@ public class TokenDanceAudioRecoveryStore {
                 || config.getCredentialVersion() == null
                 || config.getCredentialVersion() <= 0
                 || StrUtil.isBlank(config.getProtocol())) {
-            throw new ServiceException("配音恢复身份或凭证版本缺失");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.1"));
         }
         try {
             ObjectNode root = MAPPER.createObjectNode();
@@ -274,7 +285,8 @@ public class TokenDanceAudioRecoveryStore {
             root.put("trustedSampleSha256", trustedSample == null ? "" : sha256(trustedSample));
             return sha256(MAPPER.writeValueAsBytes(root));
         } catch (Exception exception) {
-            throw new ServiceException("配音恢复键生成失败");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.2"));
         }
     }
 
@@ -329,10 +341,10 @@ public class TokenDanceAudioRecoveryStore {
                         Files.deleteIfExists(path);
                     }
                 } catch (IOException exception) {
-                    log.warn(
-                            "TokenDance 过期音频恢复文件清理失败, file={}, errorType={}",
+                    log.warn(Messages.get(
+                            "log.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.2",
                             name,
-                            exception.getClass().getSimpleName());
+                            exception.getClass().getSimpleName()));
                 }
             }
         }
@@ -453,7 +465,8 @@ public class TokenDanceAudioRecoveryStore {
                 bucket.set(json);
             }
         } catch (Exception exception) {
-            throw pending("配音恢复状态持久化失败，已阻止调用上游");
+            throw pending(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.10"));
         }
     }
 
@@ -501,7 +514,9 @@ public class TokenDanceAudioRecoveryStore {
         }
 
         ProviderSubmitResult toSubmitResult() {
-            if (StrUtil.isBlank(ossUrl)) throw pending("配音恢复完成标记无效，已阻止再次生成");
+            if (StrUtil.isBlank(ossUrl))
+                throw pending(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_audio_recovery_store.11"));
             return ProviderSubmitResult.builder()
                     .ossUrl(ossUrl)
                     .audioDurationMs(durationMs)
@@ -514,7 +529,9 @@ public class TokenDanceAudioRecoveryStore {
 
     private static String normalizeFormat(String value) {
         String format = StrUtil.blankToDefault(value, "mp3").trim().toLowerCase();
-        if (!FORMATS.contains(format)) throw new ServiceException("音频格式无效");
+        if (!FORMATS.contains(format))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.18"));
         return format;
     }
 

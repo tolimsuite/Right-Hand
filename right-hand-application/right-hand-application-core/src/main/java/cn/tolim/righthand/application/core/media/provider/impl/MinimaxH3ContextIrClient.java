@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.media.provider.TextProviderClient;
 import cn.tolim.righthand.application.core.media.provider.TextStreamCallbacks;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -58,7 +59,9 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
 
     @Override
     public void validateProviderConfiguration(AiModelConfigVo config, MediaTextGenerateRequest request) {
-        if (config.getApiKey() == null || config.getApiKey().isBlank()) throw new ServiceException("MiniMax 密钥未配置");
+        if (config.getApiKey() == null || config.getApiKey().isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.1"));
         ProviderEndpointUtils.buildSubmitUrl(config.getBaseUrl(), config.getApiSuffix());
         if (!isImage(config)) ProviderEndpointUtils.normalizeTaskQueryTemplate(config.getTaskQuerySuffix());
     }
@@ -81,28 +84,34 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
             String raw = reply.body().body();
             if (reply.statusCode() < 200 || reply.statusCode() >= 300)
                 return ProviderSubmissionFailures.httpResponse(reply.statusCode(), raw, config.getModelCode());
-            if (!reply.body().complete()) return ProviderSubmissionFailures.unknownResponse("MiniMax 提示词响应超限");
+            if (!reply.body().complete())
+                return ProviderSubmissionFailures.unknownResponse(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.14"));
             if (!isImage(config)) return MinimaxH3VideoProviderClient.parseSubmitResponse(reply.statusCode(), raw);
             var result = imageResult(JSON.readTree(raw));
             if (result.getDirectText() != null && textObserver != null) textObserver.accept(result.getDirectText());
             return result;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            return ProviderSubmissionFailures.unknownResponse("MiniMax 提示词请求已中断");
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.15"));
         } catch (IOException ex) {
-            return ProviderSubmissionFailures.unknownResponse("MiniMax 提示词请求结果待确认");
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.16"));
         }
     }
 
     @Override
     public void streamChat(AiModelConfigVo config, MediaTextGenerateRequest request, TextStreamCallbacks callbacks) {
         if (!isImage(config)) {
-            callbacks.onError("视频提示词增强请使用异步文本生成接口", null);
+            callbacks.onError(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.17"), null);
             return;
         }
         var result = submit(config, request);
         if (result.getDirectText() == null) {
-            callbacks.onError("MiniMax 图片提示词增强未返回结果", null);
+            callbacks.onError(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.18"), null);
             return;
         }
         callbacks.onUsage(result.getUsage());
@@ -139,13 +148,15 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
 
     static ProviderSubmitResult imageResult(JsonNode result) {
         if (result == null || !result.isObject())
-            return ProviderSubmissionFailures.unknownResponse("MiniMax 图片提示词响应无效");
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.19"));
         if (result.path("error").isObject())
             return ProviderSubmissionFailures.reportedFailure(result.toString(), "MiniMax-H3-Image");
         JsonNode input = result.path("usage").path("input_tokens");
         String prompt = result.path("revised_prompt").asText("");
         if (prompt.isBlank() || !validTokens(input))
-            return ProviderSubmissionFailures.unknownResponse("MiniMax 未返回完整提示词或用量");
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.20"));
         return ProviderSubmitResult.builder()
                 .directText(prompt)
                 .rawResponse(compactResultMetadata(result.toString()))
@@ -204,7 +215,8 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
                             "total_tokens",
                             (long) input.intValue() + output.intValue()));
         } else if (MinimaxH3StatusMapper.isTerminal(status)) {
-            reply.errorMessage("MiniMax 提示词增强失败");
+            reply.errorMessage(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.21"));
         }
         return reply.build();
     }
@@ -228,13 +240,15 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
     static Map<String, Object> buildBody(AiModelConfigVo config, MediaTextGenerateRequest request) {
         boolean image = isImage(config);
         if (!image && !MinimaxH3Constants.REAL_MODEL_CODE.equals(config.getRealModelCode()))
-            throw new ServiceException("MiniMax 提示词增强模型无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.2"));
         String prompt = request.getPrompt() == null ? "" : request.getPrompt().strip();
         List<TextContentPart> materials = new ArrayList<>();
         List<MediaTextGenerateRequest.TextMessageItem> messages = request.getMessages();
         if (messages != null && !messages.isEmpty()) {
             if (messages.size() != 1 || !"user".equals(messages.get(0).getRole()) || !prompt.isEmpty())
-                throw new ServiceException("提示词增强需要单条用户输入");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.3"));
             var message = messages.get(0);
             prompt = message.getContent() == null ? "" : message.getContent().strip();
             if (message.getParts() != null) {
@@ -246,14 +260,16 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
             }
         }
         if (prompt.isBlank() || prompt.codePointCount(0, prompt.length()) > (image ? 32000 : 7000))
-            throw new ServiceException("提示词长度超出 MiniMax 增强接口限制");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.4"));
         Map<String, Object> options = request.getOptions() == null ? Map.of() : request.getOptions();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", config.getRealModelCode());
         if (image) {
             body.put("prompt", prompt);
             if (materials.size() > 16 || materials.stream().anyMatch(part -> !"image".equals(part.getType())))
-                throw new ServiceException("图片提示词增强最多支持 16 张参考图");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.5"));
             if (!materials.isEmpty())
                 body.put(
                         "images",
@@ -276,12 +292,14 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
         body.put("content", videoContent(prompt, materials, options));
         Object seconds = options.getOrDefault("duration", 5);
         if (!(seconds instanceof Number n) || n.doubleValue() != n.intValue() || n.intValue() < 4 || n.intValue() > 15)
-            throw new ServiceException("视频提示词增强时长须为 4 至 15 秒的整数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.6"));
         body.put("duration", seconds);
         boolean frames = !"reference".equals(options.getOrDefault("frameMode", "reference"));
         Object ratio = options.getOrDefault("ratio", materials.isEmpty() ? "16:9" : "adaptive");
         if (!MinimaxH3Constants.RATIOS.contains(ratio) || (materials.isEmpty() && "adaptive".equals(ratio)))
-            throw new ServiceException("视频提示词增强比例不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.7"));
         body.put("ratio", frames ? "adaptive" : ratio);
         return body;
     }
@@ -294,13 +312,16 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
             case "last" -> List.of("last_frame");
             case "first_last" -> List.of("first_frame", "last_frame");
             case "reference" -> List.of();
-            default -> throw new ServiceException("首尾帧模式无效");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.8"));
         };
         if ((!frames.isEmpty()
                         && (media.size() != frames.size()
                                 || media.stream().anyMatch(item -> !"image".equals(item.getType()))))
                 || media.size() > 12) {
-            throw new ServiceException("首尾帧或参考素材数量无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.9"));
         }
         var content = new ArrayList<Map<String, Object>>();
         content.add(Map.of("type", "text", "text", prompt));
@@ -309,14 +330,19 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
         for (int index = 0; index < media.size(); index++) {
             var part = media.get(index);
             String kind = part.getType();
-            if (!Set.of("image", "video", "audio").contains(kind)) throw new ServiceException("视频提示词增强仅支持图片、视频或音频");
+            if (!Set.of("image", "video", "audio").contains(kind))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.10"));
             int count = counts.merge(kind, 1, Integer::sum);
-            if (count > ("image".equals(kind) ? 9 : 3)) throw new ServiceException("视频提示词增强素材数量超限");
+            if (count > ("image".equals(kind) ? 9 : 3))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.11"));
             Double seconds = part.getDurationSeconds();
             if (!"image".equals(kind)
                     && seconds != null
                     && (!Double.isFinite(seconds) || seconds < 2 || durations.merge(kind, seconds, Double::sum) > 15)) {
-                throw new ServiceException("参考音视频时长须为 2 至 15 秒，同类总时长不超过 15 秒");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.12"));
             }
             String field = kind + "_url";
             String role = frames.isEmpty() ? "reference_" + kind : frames.get(index);
@@ -327,7 +353,9 @@ public class MinimaxH3ContextIrClient implements TextProviderClient {
 
     private static String assetUrl(TextContentPart part) {
         String url = part.getUrl();
-        if (url == null || !url.startsWith("https://")) throw new ServiceException("请使用已登记的 HTTPS 素材");
+        if (url == null || !url.startsWith("https://"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_context_ir_client.13"));
         return url;
     }
 }

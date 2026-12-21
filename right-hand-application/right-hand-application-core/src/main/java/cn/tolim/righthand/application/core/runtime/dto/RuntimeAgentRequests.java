@@ -280,12 +280,12 @@ public final class RuntimeAgentRequests {
 
         @NotNull
         @Valid
-        @Size(max = MAX_SKILL_BINDINGS, message = "Skill绑定最多64项")
+        @Size(max = MAX_SKILL_BINDINGS, message = "{validation.application_core.runtime.dto.runtime_agent_requests.1}")
         private List<@NotNull SkillBinding> skillBindings = new ArrayList<>();
 
         @NotNull
         @Valid
-        @Size(max = MAX_TOOL_BINDINGS, message = "Tool绑定最多65项（含通用历史读取）")
+        @Size(max = MAX_TOOL_BINDINGS, message = "{validation.application_core.runtime.dto.runtime_agent_requests.2}")
         private List<@NotNull ToolBinding> toolBindings = new ArrayList<>();
 
         @Pattern(regexp = PACKAGE_VERSION_PATTERN, message = PACKAGE_VERSION_FORMAT_MESSAGE)
@@ -312,7 +312,7 @@ public final class RuntimeAgentRequests {
         @Pattern(regexp = "[0-9a-f]{64}")
         private String draftDigest;
 
-        @NotBlank(message = "请输入 Agent 版本号")
+        @NotBlank(message = "{validation.application_core.runtime.dto.runtime_agent_requests.3}")
         @Pattern(regexp = PACKAGE_VERSION_PATTERN, message = PACKAGE_VERSION_FORMAT_MESSAGE)
         private String versionCode;
     }

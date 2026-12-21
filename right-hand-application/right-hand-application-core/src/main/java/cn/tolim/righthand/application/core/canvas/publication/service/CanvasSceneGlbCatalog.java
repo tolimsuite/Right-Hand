@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.publication.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.*;
@@ -28,7 +29,9 @@ final class CanvasSceneGlbCatalog {
         Set<Integer> seen = new HashSet<>();
         while (!pending.isEmpty()) {
             Visit visit = pending.removeLast();
-            if (!seen.add(visit.index())) throw new ServiceException("GLB 内部对象不能循环或重复挂载");
+            if (!seen.add(visit.index()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.publication.service.canvas_scene_glb_catalog.1"));
             JSONObject node = nodes.getJSONObject(visit.index());
             String id = id(node);
             String parent = visit.parent();
@@ -63,7 +66,9 @@ final class CanvasSceneGlbCatalog {
         if (!(raw instanceof Number value)
                 || value.doubleValue() != value.intValue()
                 || value.intValue() < 0
-                || value.intValue() >= size) throw new ServiceException("GLB 内部对象索引无效");
+                || value.intValue() >= size)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_scene_glb_catalog.2"));
         return value.intValue();
     }
 

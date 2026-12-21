@@ -36,6 +36,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMap
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -486,7 +487,11 @@ public class AssistantArtifactServiceImpl implements AssistantArtifactService {
                             || !positiveId(version)
                             || hash == null
                             || !hash.matches("[0-9a-f]{64}"))
-                        fail(HttpStatus.CONFLICT, "ASSISTANT_CONTEXT_STALE", "文档上下文已变更", request.getRunId());
+                        fail(
+                                HttpStatus.CONFLICT,
+                                "ASSISTANT_CONTEXT_STALE",
+                                Messages.get("error.application_core.assistant.scope.document_runtime_scope_access.1"),
+                                request.getRunId());
                     RightHandRuntimeSourceRevision source = sourceRevisionMapper.selectImmutable(
                             userId,
                             "DOCUMENT",
@@ -494,7 +499,12 @@ public class AssistantArtifactServiceImpl implements AssistantArtifactService {
                             storedSourceRevision("DOCUMENT", documentId, version, hash),
                             hash);
                     if (source == null || !"ACTIVE".equals(source.getStatus()))
-                        fail(HttpStatus.CONFLICT, "ASSISTANT_CONTEXT_STALE", "文档版本不可用", request.getRunId());
+                        fail(
+                                HttpStatus.CONFLICT,
+                                "ASSISTANT_CONTEXT_STALE",
+                                Messages.get(
+                                        "error.application_core.assistant.artifact.service.impl.assistant_artifact_service_impl.1"),
+                                request.getRunId());
                     ArtifactViews.SourceManifestItem item = new ArtifactViews.SourceManifestItem();
                     item.setKind("DOCUMENT");
                     item.setDocumentId(documentId);
@@ -591,14 +601,29 @@ public class AssistantArtifactServiceImpl implements AssistantArtifactService {
         if (requestedKind != null) requestedKind = requestedKind.toUpperCase(Locale.ROOT);
         if (requestedKind == null
                 && (request.getWorkspaceId() != null || StrUtil.isNotBlank(request.getTargetObjectId()))) {
-            fail(HttpStatus.UNPROCESSABLE_ENTITY, "ARTIFACT_ADOPTION_TARGET_KIND_REQUIRED", "选择具体采纳目标时必须提供目标类型", null);
+            fail(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ARTIFACT_ADOPTION_TARGET_KIND_REQUIRED",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.assistant_artifact_service_impl.2"),
+                    null);
         }
         if (requestedKind != null && !List.of("SCRIPT", "FREE_CANVAS").contains(requestedKind)) {
-            fail(HttpStatus.UNPROCESSABLE_ENTITY, "ARTIFACT_ADOPTION_TARGET_INVALID", "采纳目标类型无效", requestedKind);
+            fail(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ARTIFACT_ADOPTION_TARGET_INVALID",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.assistant_artifact_service_impl.3"),
+                    requestedKind);
         }
         if ("FREE_CANVAS".equals(requestedKind)
                 && (request.getWorkspaceId() == null || StrUtil.isBlank(request.getTargetObjectId()))) {
-            fail(HttpStatus.UNPROCESSABLE_ENTITY, "FREE_CANVAS_TARGET_REQUIRED", "画布采纳需要工作区和当前选中对象", null);
+            fail(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "FREE_CANVAS_TARGET_REQUIRED",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.assistant_artifact_service_impl.4"),
+                    null);
         }
         ArtifactViews.AdoptionCapabilities result = new ArtifactViews.AdoptionCapabilities();
         result.setArtifactId(String.valueOf(artifact.getId()));

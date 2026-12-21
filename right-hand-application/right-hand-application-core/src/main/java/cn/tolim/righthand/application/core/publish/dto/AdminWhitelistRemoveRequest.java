@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class AdminWhitelistRemoveRequest {
 
-    @NotNull(message = "记录ID不能为空")
+    @NotNull(message = "{validation.application_core.publish.dto.admin_whitelist_remove_request.1}")
     private Long id;
 }

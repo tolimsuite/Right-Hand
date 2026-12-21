@@ -68,6 +68,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.application.core.skill.dto.SkillInvocationRequests;
 import cn.tolim.righthand.application.core.skill.vo.SkillInvocationVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -692,13 +693,18 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && Objects.equals(snapshot.getUserId(), command.userId()),
                 404,
                 "RUNTIME_RUN_NOT_FOUND",
-                "运行记录不存在或不可访问",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.8"),
                 confirmDetails(command, null, null, null, null));
         AssistantPlanExecutionConfirmation result = tx().execute(status -> confirmLocked(command, snapshot));
         if (result == null) throw new ServiceException("OPERATION_CONFIRMATION_FAILED");
         if ("EXPIRED".equals(result.status()))
             throw new AssistantServiceException(
-                    422, "OPERATION_QUOTE_EXPIRED", "操作报价已过期，请重新发起", confirmationDetails(result));
+                    422,
+                    "OPERATION_QUOTE_EXPIRED",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.1"),
+                    confirmationDetails(result));
         return result;
     }
 
@@ -714,7 +720,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && Objects.equals(session.getActiveRuntimeRunId(), run.getId()),
                 404,
                 "RUNTIME_RUN_NOT_FOUND",
-                "运行记录不存在或不可访问",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.8"),
                 confirmDetails(request, run, session, null, null));
 
         RightHandRuntimeCommand replay = findCommand(request.userId(), session.getId(), request.clientRequestId());
@@ -731,20 +738,23 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                                 && Objects.equals(replay.getPayloadDigest(), payloadDigest),
                 409,
                 "IDEMPOTENCY_KEY_REUSED",
-                "请求标识已用于其他确认内容",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.9"),
                 confirmDetails(request, run, session, approvalSnapshot, null));
         if (replay != null) return confirmation(replay);
         confirmReject(
                 Objects.equals(run.getStateRevision(), request.expectedRunRevision()),
                 409,
                 "RUNTIME_REVISION_CONFLICT",
-                "运行状态已变化，请刷新后重试",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.10"),
                 confirmDetails(request, run, session, approvalSnapshot, null));
         confirmReject(
                 "WAITING_APPROVAL".equals(run.getStatus()) && !Boolean.TRUE.equals(run.getStopRequested()),
                 409,
                 "OPERATION_APPROVAL_STATE_CHANGED",
-                "操作审批状态已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.11"),
                 confirmDetails(request, run, session, approvalSnapshot, null));
 
         RightHandRuntimeBudgetPolicy policy = policies.selectOne(new LambdaQueryWrapper<RightHandRuntimeBudgetPolicy>()
@@ -758,7 +768,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && policy.getExpiresAt().after(now),
                 422,
                 "BUDGET_POLICY_INACTIVE",
-                "预算策略已失效，请重新确认预算",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.12"),
                 confirmDetails(request, run, session, approvalSnapshot, null));
         RightHandRuntimeApproval approval = approvals.selectOne(new LambdaQueryWrapper<RightHandRuntimeApproval>()
                 .eq(RightHandRuntimeApproval::getId, request.approvalId())
@@ -770,7 +781,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 approval != null && "PLAN_EXECUTION".equals(approval.getScopeKind()),
                 404,
                 "OPERATION_APPROVAL_NOT_FOUND",
-                "操作审批不存在或不可访问",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.13"),
                 confirmDetails(request, run, session, approval, null));
         Persisted persisted = decodeConfirmationScope(request, run, session, approval);
         Long mainStepId = persisted.decision().getLong("mainAgentStepId");
@@ -778,7 +790,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 mainStepId != null,
                 409,
                 "OPERATION_SCOPE_INVALID",
-                "操作审批范围已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.3"),
                 confirmDetails(request, run, session, approval, null));
         RightHandRuntimeRunStep main = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
                 .eq(RightHandRuntimeRunStep::getId, mainStepId)
@@ -793,7 +806,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && StrUtil.isNotBlank(main.getOutputJson()),
                 409,
                 "MAIN_STEP_CHANGED",
-                "主助手步骤已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.14"),
                 confirmDetails(request, run, session, approval, null));
         AssistantPlanExecutionDecision decision = decisionForApproval(main.getOutputJson(), persisted);
         RightHandRuntimePlan plan = requirePlan(run.getId(), decision.observedPlanRevision(), true);
@@ -803,7 +817,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 Objects.equals(approval.getAnswerDigest(), decisionDigest(decision)),
                 409,
                 "OPERATION_APPROVAL_CHANGED",
-                "操作审批内容已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.15"),
                 confirmDetails(request, run, session, approval, null));
         RightHandRuntimeRunStep child = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
                 .eq(RightHandRuntimeRunStep::getRunId, run.getId())
@@ -817,7 +832,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                                 child.getStableStepId(), persisted.plan().getString("stableStepId")),
                 409,
                 "OPERATION_STEP_CHANGED",
-                "操作步骤已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.16"),
                 confirmDetails(request, run, session, approval, child));
 
         RightHandRuntimeCommand receipt =
@@ -827,7 +843,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                     "READY".equals(child.getStatus()) && (!persisted.billable() || child.getReservationId() != null),
                     422,
                     "OPERATION_APPROVAL_NOT_SCHEDULED",
-                    "操作审批尚未完成调度",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.17"),
                     confirmDetails(request, run, session, approval, child));
             AssistantPlanExecutionConfirmation accepted = confirmation(run, session, approval, child);
             completeCommand(receipt, accepted, operator, now);
@@ -841,7 +858,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && Objects.equals(approval.getStateRevision(), request.expectedApprovalRevision()),
                 409,
                 "OPERATION_APPROVAL_STATE_CHANGED",
-                "操作审批状态已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.11"),
                 confirmDetails(request, run, session, approval, child));
         if (approval.getExpiresAt() == null
                 || !approval.getExpiresAt().after(now)
@@ -861,7 +879,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                                 policy.getAuthorizationRevision(), approval.getBillingAuthorizationRevision()),
                 409,
                 "OPERATION_APPROVAL_CHANGED",
-                "操作审批内容已变化",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.15"),
                 confirmDetails(request, run, session, approval, child));
 
         operationQuoteLineage.requireApprovalKey(run, child, approval, decision.invocationId(), true);
@@ -884,7 +903,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                                 admission.scopeDigest(), persisted.policy().getString("scopeDigest")),
                 409,
                 "BUDGET_POLICY_CHANGED",
-                "预算策略已变化，请刷新后重试",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.18"),
                 confirmDetails(request, run, session, approval, child));
         if (persisted.billable()) {
             BillingBudgetViews.ReservationView reserved =
@@ -1112,7 +1132,11 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 && !manifests.matchesExpectedRevisions(
                         run.getUserId(), session, run, decision.expectedContextRevisions(), manifest)) {
             throw new cn.tolim.righthand.application.core.assistant.error.AssistantServiceException(
-                    409, "ASSISTANT_CONTEXT_STALE", "操作上下文已变化，请重新核对后继续", "OPERATION_CONTEXT_REVISIONS_CHANGED");
+                    409,
+                    "ASSISTANT_CONTEXT_STALE",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.2"),
+                    "OPERATION_CONTEXT_REVISIONS_CHANGED");
         }
         BoundOperation bound;
         try {
@@ -1578,7 +1602,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
             RuntimeToolResult failure = new RuntimeToolResult();
             failure.setStatus("FAILED");
             failure.setErrorCode(RuntimeToolOutputValidationException.ERROR_CODE);
-            failure.setSafeSummary("只读工具输出不符合契约，请联系管理员修复后继续。");
+            failure.setSafeSummary(Messages.get(
+                    "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.7"));
             failure.setRetryable(false);
             try {
                 return finishTool(dispatch, failure);
@@ -3906,7 +3931,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                         && command.clientRequestId().length() <= 64,
                 422,
                 "OPERATION_CONFIRM_COMMAND_INVALID",
-                "操作确认请求无效",
+                Messages.get(
+                        "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.19"),
                 confirmDetails(command, null, null, null, null));
     }
 
@@ -4074,7 +4100,11 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
         } catch (ServiceException invalid) {
             if (!"OPERATION_SCOPE_INVALID".equals(invalid.getMessage())) throw invalid;
             throw new AssistantServiceException(
-                    409, "OPERATION_SCOPE_INVALID", "操作审批范围已变化", confirmDetails(request, run, session, approval, null));
+                    409,
+                    "OPERATION_SCOPE_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.3"),
+                    confirmDetails(request, run, session, approval, null));
         }
     }
 
@@ -4092,7 +4122,11 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
         } catch (ServiceException changed) {
             if (!"OPERATION_SCOPE_CHANGED".equals(changed.getMessage())) throw changed;
             throw new AssistantServiceException(
-                    409, "OPERATION_SCOPE_INVALID", "操作审批范围已变化", confirmDetails(request, run, session, approval, null));
+                    409,
+                    "OPERATION_SCOPE_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.3"),
+                    confirmDetails(request, run, session, approval, null));
         }
     }
 
@@ -4257,7 +4291,12 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
                 details.put("runId", String.valueOf(request.runId()));
                 details.put("approvalId", String.valueOf(request.approvalId()));
             }
-            throw new AssistantServiceException(status, code, "操作报价暂不可更新，请刷新状态核对", details);
+            throw new AssistantServiceException(
+                    status,
+                    code,
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.4"),
+                    details);
         }
     }
 
@@ -4888,7 +4927,8 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
             throw new AssistantServiceException(
                     "OPERATION_REFERENCE_ACCESS_DENIED".equals(code) ? 403 : 409,
                     "OPERATION_APPROVAL_CHANGED",
-                    "操作素材或访问范围已变化，请核对后重新报价",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.5"),
                     details);
         }
     }
@@ -4897,7 +4937,12 @@ public class AssistantPlanExecutionServiceImpl implements AssistantPlanExecution
 
     private void rejectReferenceChallenge(QuoteSource source) {
         if (source.challenge() != null)
-            throw new AssistantServiceException(409, REFERENCE_REQUIRED, "请核对当前素材后明确重新报价", source.challenge());
+            throw new AssistantServiceException(
+                    409,
+                    REFERENCE_REQUIRED,
+                    Messages.get(
+                            "error.application_core.runtime.assistant.execution.assistant_plan_execution_service_impl.6"),
+                    source.challenge());
     }
 
     private JSONObject recordReferenceChallenge(

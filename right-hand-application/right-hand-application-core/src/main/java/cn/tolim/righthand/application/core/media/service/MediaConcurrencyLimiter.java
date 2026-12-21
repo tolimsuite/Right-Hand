@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelSer
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.application.core.relay.OfficialRelayService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -375,7 +376,7 @@ public class MediaConcurrencyLimiter {
                     allowance >= 0 && allowance <= 20 ? allowance : DEFAULT_RECONCILIATION_ALLOWANCE;
             configCacheTime = now;
         } catch (Exception e) {
-            log.warn("媒体并发限流: 读取配置失败，使用缓存值", e);
+            log.warn(Messages.get("log.application_core.media.service.media_concurrency_limiter.1"), e);
         }
         return cachedGlobalLimit;
     }
@@ -432,7 +433,8 @@ public class MediaConcurrencyLimiter {
                 limit = parseModelConcurrency(model.getScheduleStrategyJson());
             }
         } catch (Exception e) {
-            log.warn("媒体并发限流: 读取模型上限失败, modelCode={}, 默认不限: {}", modelCode, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.media_concurrency_limiter.2", modelCode, e.getMessage()));
         }
         ModelMeta meta = new ModelMeta(limit, providerId, now + CONFIG_CACHE_TTL_SECONDS * 1000L);
         modelMetaCache.put(modelCode, meta);
@@ -460,7 +462,8 @@ public class MediaConcurrencyLimiter {
                 limit = parseProviderConcurrency(provider.getScheduleStrategyJson());
             }
         } catch (Exception e) {
-            log.warn("媒体并发限流: 读取供应商上限失败, providerId={}, 默认不限: {}", providerId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.media_concurrency_limiter.3", providerId, e.getMessage()));
         }
         providerLimitCache.put(providerId, new long[] {limit, now + CONFIG_CACHE_TTL_SECONDS * 1000L});
         return limit;
@@ -488,7 +491,10 @@ public class MediaConcurrencyLimiter {
             if ((field == null || !field.isNumber()) && StrUtil.isNotBlank(legacyFieldName)) {
                 field = node.get(legacyFieldName);
                 if (field != null && field.isNumber()) {
-                    log.warn("媒体并发限流: 检测到旧字段 {}，请迁移为 {}", legacyFieldName, FIELD_MAX_CONCURRENCY);
+                    log.warn(Messages.get(
+                            "log.application_core.media.service.media_concurrency_limiter.4",
+                            legacyFieldName,
+                            FIELD_MAX_CONCURRENCY));
                 }
             }
             if (field == null || !field.isNumber()) {
@@ -497,7 +503,10 @@ public class MediaConcurrencyLimiter {
             int v = field.asInt();
             return v > 0 ? v : UNLIMITED;
         } catch (Exception e) {
-            log.warn("媒体并发限流: 解析 schedule_strategy_json.{} 失败, 默认不限: {}", FIELD_MAX_CONCURRENCY, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.media_concurrency_limiter.5",
+                    FIELD_MAX_CONCURRENCY,
+                    e.getMessage()));
             return UNLIMITED;
         }
     }

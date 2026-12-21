@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,7 +50,9 @@ public class MinimaxH3VideoReferenceStrategy extends AbstractVideoReferenceStrat
         if (MinimaxH3Constants.MODEL_I2V_FIRST.equals(code)) {
             return firstFramePlan(context);
         }
-        throw rejected("unknown platform model code=" + code, "模型场景配置无效");
+        throw rejected(
+                "unknown platform model code=" + code,
+                Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
     }
 
     private String resolveScenario(AiModelConfigVo config) {
@@ -65,13 +68,19 @@ public class MinimaxH3VideoReferenceStrategy extends AbstractVideoReferenceStrat
                         case "first_last_frame", "start_end_to_video" -> MinimaxH3Constants.MODEL_I2V_FIRST_LAST;
                         case "multimodal_reference", "reference_to_video", "reference" ->
                             MinimaxH3Constants.MODEL_REFERENCE;
-                        default -> throw rejected("unknown configured videoScenario=" + scenario, "模型场景配置无效");
+                        default ->
+                            throw rejected(
+                                    "unknown configured videoScenario=" + scenario,
+                                    Messages.get(
+                                            "error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
                     };
                 }
             } catch (ServiceException ex) {
                 throw ex;
             } catch (Exception ex) {
-                throw rejected("invalid capabilityJson: " + ex.getClass().getSimpleName(), "模型场景配置无效");
+                throw rejected(
+                        "invalid capabilityJson: " + ex.getClass().getSimpleName(),
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
             }
         }
         return config == null ? null : config.getModelCode();
@@ -111,12 +120,17 @@ public class MinimaxH3VideoReferenceStrategy extends AbstractVideoReferenceStrat
             firstFrame = context.getBaseImageUrl();
             if (StrUtil.isNotBlank(context.getLastFrameImageUrl())) {
                 if (!available.isEmpty()) {
-                    throw rejected("first-last-frame scene has explicit tail and extra references", "首尾帧图片数量超限");
+                    throw rejected(
+                            "first-last-frame scene has explicit tail and extra references",
+                            Messages.get(
+                                    "error.application_core.storyboard.video.impl.agnes_video_reference_strategy.2"));
                 }
                 lastFrame = context.getLastFrameImageUrl();
                 picked = List.of();
             } else if (available.isEmpty()) {
-                throw rejected("first-last-frame scene has base image but no tail reference", "请提供尾帧图片");
+                throw rejected(
+                        "first-last-frame scene has base image but no tail reference",
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.3"));
             } else {
                 lastFrame = available.get(0).getUrl();
                 picked = List.of(available.get(0));
@@ -126,7 +140,7 @@ public class MinimaxH3VideoReferenceStrategy extends AbstractVideoReferenceStrat
                 throw rejected(
                         "first-last-frame scene with explicit tail requires one first reference, count="
                                 + available.size(),
-                        "请提供首尾帧图片");
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.4"));
             }
             firstFrame = available.get(0).getUrl();
             lastFrame = context.getLastFrameImageUrl();
@@ -136,14 +150,16 @@ public class MinimaxH3VideoReferenceStrategy extends AbstractVideoReferenceStrat
                 throw rejected(
                         "first-last-frame scene without base image has fewer than two references, count="
                                 + available.size(),
-                        "请提供首尾帧图片");
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.4"));
             }
             firstFrame = available.get(0).getUrl();
             lastFrame = available.get(1).getUrl();
             picked = List.of(available.get(0), available.get(1));
         }
         if (firstFrame.equals(lastFrame)) {
-            throw rejected("first and last frame URLs are identical", "首尾帧图片不能相同");
+            throw rejected(
+                    "first and last frame URLs are identical",
+                    Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.5"));
         }
         String prompt = composePrompt(
                 remapPromptForPicked(context.getVideoPrompt(), picked),
@@ -167,7 +183,10 @@ public class MinimaxH3VideoReferenceStrategy extends AbstractVideoReferenceStrat
             }
         }
         if (urls.size() > max) {
-            throw rejected("reference images exceed configured limit", "参考图片数量超限");
+            throw rejected(
+                    "reference images exceed configured limit",
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
         String prompt = composePrompt(
                 remapPromptForPicked(context.getVideoPrompt(), picked),

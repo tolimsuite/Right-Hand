@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillVersionMap
 import cn.tolim.righthand.application.core.skill.service.SkillModelService;
 import cn.tolim.righthand.application.core.skill.vo.SkillCatalogVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -105,7 +106,9 @@ public class RuntimeCatalogService {
         long memberCount = members.selectCount(Wrappers.<RightHandBusinessGroupMember>lambdaQuery()
                 .eq(RightHandBusinessGroupMember::getGroupId, group.getId())
                 .eq(RightHandBusinessGroupMember::getDelFlag, NORMAL));
-        if (memberCount > MAX_MODEL_UNION_MEMBERS) throw new ServiceException("分组成员超过模型并集查询上限，请拆分子分组", 409);
+        if (memberCount > MAX_MODEL_UNION_MEMBERS)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_catalog_service.1"), 409);
         List<JSONObject> visible = visibleMembers(group, userId);
         Map<String, JSONObject> union = new LinkedHashMap<>();
         for (JSONObject member : visible) {
@@ -133,7 +136,8 @@ public class RuntimeCatalogService {
                 .last("limit 1"));
         if (group == null
                 || !("PUBLIC".equals(group.getVisibility()) || Objects.equals(group.getOwnerUserId(), userId)))
-            throw new ServiceException("业务分组不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_catalog_service.2"));
         return group;
     }
 

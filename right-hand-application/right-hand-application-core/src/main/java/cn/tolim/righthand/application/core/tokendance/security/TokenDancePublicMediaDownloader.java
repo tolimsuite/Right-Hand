@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.tokendance.security;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Inet4Address;
@@ -32,14 +33,17 @@ public final class TokenDancePublicMediaDownloader {
     }
 
     public static byte[] download(String originUrl, int connectionTimeoutMs, int readTimeoutMs, int maxBytes) {
-        if (maxBytes <= 0 || maxBytes > 384 * 1024 * 1024) throw new ServiceException("文件体积上限无效");
+        if (maxBytes <= 0 || maxBytes > 384 * 1024 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.security.token_dance_public_media_downloader.1"));
         ValidatedTarget current = requirePublicHttpTarget(originUrl);
         Set<String> visited = new HashSet<>();
         int redirectCount = 0;
         while (true) {
             String requestUrl = current.uri().toASCIIString();
             if (!visited.add(requestUrl)) {
-                throw new ServiceException("产物重定向循环");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.24"));
             }
             RequestConfig requestConfig = RequestConfig.custom()
                     .setConnectTimeout(connectionTimeoutMs)
@@ -62,31 +66,39 @@ public final class TokenDancePublicMediaDownloader {
                 int status = response.getStatusLine().getStatusCode();
                 if (isRedirectStatus(status)) {
                     if (redirectCount >= MAX_REDIRECTS) {
-                        throw new ServiceException("产物重定向过多");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.25"));
                     }
                     Header location = response.getFirstHeader("Location");
                     if (location == null || StrUtil.isBlank(location.getValue())) {
-                        throw new ServiceException("产物重定向无地址");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.26"));
                     }
                     current = resolvePublicRedirect(current, location.getValue());
                     redirectCount++;
                     continue;
                 }
                 if (status < 200 || status >= 300) {
-                    throw new ServiceException("产物下载失败");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.security.token_dance_public_media_downloader.2"));
                 }
                 HttpEntity entity = response.getEntity();
                 if (entity == null) {
-                    throw new ServiceException("产物下载为空");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.security.token_dance_public_media_downloader.3"));
                 }
-                if (entity.getContentLength() > maxBytes) throw new ServiceException("音频产物过大");
+                if (entity.getContentLength() > maxBytes)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.security.token_dance_public_media_downloader.4"));
                 try (InputStream stream = entity.getContent()) {
                     return readBounded(stream, maxBytes);
                 } catch (IOException ex) {
-                    throw new ServiceException("产物下载失败");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.security.token_dance_public_media_downloader.2"));
                 }
             } catch (IOException ex) {
-                throw new ServiceException("产物下载失败");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.security.token_dance_public_media_downloader.2"));
             }
         }
     }
@@ -96,13 +108,15 @@ public final class TokenDancePublicMediaDownloader {
             return requirePublicHttpTarget(
                     current.uri().resolve(location.trim()).toString());
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("产物重定向无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.31"));
         }
     }
 
     static ValidatedTarget requirePublicHttpTarget(String value) {
         if (StrUtil.isBlank(value)) {
-            throw new ServiceException("产物地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.32"));
         }
         try {
             URI uri = URI.create(value.trim());
@@ -112,22 +126,27 @@ public final class TokenDancePublicMediaDownloader {
                     || uri.getUserInfo() != null
                     || uri.getFragment() != null
                     || uri.getPort() == 0) {
-                throw new ServiceException("产物地址无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.32"));
             }
             InetAddress[] addresses = InetAddress.getAllByName(uri.getHost());
             if (addresses.length == 0) {
-                throw new ServiceException("产物地址不可信");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.30"));
             }
             for (InetAddress address : addresses) {
                 if (!isPublicAddress(address)) {
-                    throw new ServiceException("产物地址不可信");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.30"));
                 }
             }
             return new ValidatedTarget(uri, addresses.clone());
         } catch (UnknownHostException ex) {
-            throw new ServiceException("产物地址不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.security.token_dance_public_media_downloader.5"));
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("产物地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.32"));
         }
     }
 
@@ -172,21 +191,25 @@ public final class TokenDancePublicMediaDownloader {
 
     static byte[] readBounded(InputStream stream, int maxBytes) throws IOException {
         if (stream == null || maxBytes <= 0) {
-            throw new ServiceException("产物下载失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.security.token_dance_public_media_downloader.2"));
         }
         byte[] bytes = stream.readNBytes(maxBytes + 1);
         if (bytes.length == 0) {
-            throw new ServiceException("产物下载为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.security.token_dance_public_media_downloader.3"));
         }
         if (bytes.length > maxBytes) {
-            throw new ServiceException("音频产物过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.security.token_dance_public_media_downloader.4"));
         }
         return bytes;
     }
 
     private static void rejectOversizedContentLength(long value) {
         if (value > MAX_AUDIO_BYTES) {
-            throw new ServiceException("音频产物过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.security.token_dance_public_media_downloader.4"));
         }
     }
 

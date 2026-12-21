@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.dto;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Locale;
 import java.util.Objects;
 import lombok.Data;
@@ -17,7 +18,8 @@ public class AuthorizedImageAssetSnapshot {
     private String resourceIdentityDigest;
 
     public void requireValid(String expectedLocator, String label) {
-        String name = StrUtil.blankToDefault(label, "图片素材");
+        String name = StrUtil.blankToDefault(
+                label, Messages.get("error.application_core.generation.service.generation_resource_resolver.31"));
         String normalizedMime = StrUtil.trimToEmpty(mimeType).toLowerCase(Locale.ROOT);
         if (resourceId == null
                 || resourceId <= 0
@@ -32,7 +34,8 @@ public class AuthorizedImageAssetSnapshot {
                 || !normalizedMime.startsWith("image/")
                 || StrUtil.isBlank(resourceIdentityDigest)
                 || !resourceIdentityDigest.matches("[0-9a-f]{64}")) {
-            throw MediaPreparationErrorCode.MEDIA_INPUT_METADATA_REQUIRED.reject(name + "可信元数据缺失或已变化");
+            throw MediaPreparationErrorCode.MEDIA_INPUT_METADATA_REQUIRED.reject(
+                    Messages.get("error.application_core.media.dto.authorized_image_asset_snapshot.1", name));
         }
     }
 }

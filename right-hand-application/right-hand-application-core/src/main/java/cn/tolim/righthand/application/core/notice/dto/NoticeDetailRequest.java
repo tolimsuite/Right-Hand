@@ -5,6 +5,6 @@ import lombok.Data;
 
 @Data
 public class NoticeDetailRequest {
-    @NotNull(message = "ID不能为空")
+    @NotNull(message = "{validation.application_core.faq.dto.faq_detail_request.1}")
     private Long id;
 }

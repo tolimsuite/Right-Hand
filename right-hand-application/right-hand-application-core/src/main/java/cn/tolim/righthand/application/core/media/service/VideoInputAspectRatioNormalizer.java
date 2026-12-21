@@ -13,6 +13,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.moderation.fetch.ImageBytesFetcher;
 import cn.tolim.righthand.communal.moderation.fetch.ImageBytesFetcher.FetchOutcome;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -133,12 +134,12 @@ public class VideoInputAspectRatioNormalizer {
             request.setOptions(options);
         }
         options.put(MediaInternalOptionKeys.NORMALIZED_VIDEO_INPUTS, normalizedToSource);
-        log.info(
-                "视频输入图比例已归一化: modelCode={}, aspectRatio={}, fitMode={}, imageCount={}",
+        log.info(Messages.get(
+                "log.application_core.media.service.video_input_aspect_ratio_normalizer.1",
                 modelConfig == null ? null : modelConfig.getModelCode(),
                 targetAspectRatio,
                 fitMode,
-                normalizedToSource.size());
+                normalizedToSource.size()));
         return true;
     }
 
@@ -262,8 +263,10 @@ public class VideoInputAspectRatioNormalizer {
             byte[] sourceBytes = readImageBytes(sourceUrl);
             BufferedImage source = decodeImage(sourceBytes, sourceUrl);
             if (source == null) {
-                log.error("视频输入图无法解码或像素超限: url={}", sourceUrl);
-                throw new ServiceException("图片处理失败");
+                log.error(Messages.get(
+                        "log.application_core.media.service.video_input_aspect_ratio_normalizer.2", sourceUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.1"));
             }
             double sourceRatio = (double) source.getWidth() / source.getHeight();
             if (Math.abs(sourceRatio - targetRatio) <= ASPECT_RATIO_TOLERANCE) {
@@ -272,8 +275,13 @@ public class VideoInputAspectRatioNormalizer {
             }
             int[] dimensions = resolveTargetDimensions(targetRatio, shortEdge);
             if (dimensions[0] <= 0 || dimensions[1] <= 0 || (long) dimensions[0] * dimensions[1] > MAX_IMAGE_PIXELS) {
-                log.error("视频目标画布像素超限: width={}, height={}, url={}", dimensions[0], dimensions[1], sourceUrl);
-                throw new ServiceException("画面比例不支持");
+                log.error(Messages.get(
+                        "log.application_core.media.service.video_input_aspect_ratio_normalizer.3",
+                        dimensions[0],
+                        dimensions[1],
+                        sourceUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
             }
             BufferedImage canvas = new BufferedImage(dimensions[0], dimensions[1], BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = canvas.createGraphics();
@@ -296,8 +304,10 @@ public class VideoInputAspectRatioNormalizer {
             }
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             if (!ManagedImageIO.write(canvas, "jpg", output)) {
-                log.error("视频输入图编码失败: url={}", sourceUrl);
-                throw new ServiceException("图片处理失败");
+                log.error(Messages.get(
+                        "log.application_core.media.service.video_input_aspect_ratio_normalizer.4", sourceUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.1"));
             }
             String stored = ossTemplate.uploadBytes(output.toByteArray(), "video-input.jpg", TEMP_IMAGE_DIR);
             String providerUrl = mediaUrlResolver.toProviderUrl(mediaUrlResolver.toFullUrl(stored));
@@ -307,8 +317,11 @@ public class VideoInputAspectRatioNormalizer {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("视频输入图比例归一化失败: url={}", sourceUrl, ex);
-            throw new ServiceException("图片处理失败");
+            log.error(
+                    Messages.get("log.application_core.media.service.video_input_aspect_ratio_normalizer.5", sourceUrl),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.1"));
         }
     }
 
@@ -322,8 +335,12 @@ public class VideoInputAspectRatioNormalizer {
         try (HttpResponse response =
                 HttpRequest.get(outcome.getUrl()).timeout(10_000).execute()) {
             if (response.getStatus() < 200 || response.getStatus() >= 300) {
-                log.error("视频输入图下载失败: status={}, url={}", response.getStatus(), outcome.getUrl());
-                throw new ServiceException("图片下载失败");
+                log.error(Messages.get(
+                        "log.application_core.media.service.video_input_aspect_ratio_normalizer.6",
+                        response.getStatus(),
+                        outcome.getUrl()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.3"));
             }
             return validateImageBytes(response.bodyBytes(), outcome.getUrl());
         }
@@ -344,8 +361,13 @@ public class VideoInputAspectRatioNormalizer {
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width <= 0 || height <= 0 || (long) width * height > MAX_IMAGE_PIXELS) {
-                    log.error("视频输入图像素超限: width={}, height={}, url={}", width, height, url);
-                    throw new ServiceException("图片处理失败");
+                    log.error(Messages.get(
+                            "log.application_core.media.service.video_input_aspect_ratio_normalizer.7",
+                            width,
+                            height,
+                            url));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.1"));
                 }
                 return reader.read(0);
             } finally {
@@ -356,8 +378,12 @@ public class VideoInputAspectRatioNormalizer {
 
     private byte[] validateImageBytes(byte[] bytes, String url) {
         if (bytes == null || bytes.length == 0 || bytes.length > MAX_IMAGE_BYTES) {
-            log.error("视频输入图字节为空或超限: size={}, url={}", bytes == null ? null : bytes.length, url);
-            throw new ServiceException("图片处理失败");
+            log.error(Messages.get(
+                    "log.application_core.media.service.video_input_aspect_ratio_normalizer.8",
+                    bytes == null ? null : bytes.length,
+                    url));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.1"));
         }
         return bytes;
     }
@@ -366,8 +392,9 @@ public class VideoInputAspectRatioNormalizer {
         String normalized = ModelCapabilityResolver.normalize(StrUtil.blankToDefault(value, ""));
         String[] parts = normalized.split(":");
         if (parts.length != 2) {
-            log.info("视频目标比例格式错误: aspectRatio={}", value);
-            throw new ServiceException("画面比例不支持");
+            log.info(Messages.get("log.application_core.media.service.video_input_aspect_ratio_normalizer.9", value));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
         }
         try {
             double width = Double.parseDouble(parts[0]);
@@ -377,8 +404,9 @@ public class VideoInputAspectRatioNormalizer {
             }
             return width / height;
         } catch (NumberFormatException ex) {
-            log.info("视频目标比例格式错误: aspectRatio={}", value);
-            throw new ServiceException("画面比例不支持");
+            log.info(Messages.get("log.application_core.media.service.video_input_aspect_ratio_normalizer.9", value));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
         }
     }
 
@@ -401,10 +429,10 @@ public class VideoInputAspectRatioNormalizer {
             return FIT_COVER;
         }
         if (StrUtil.isNotBlank(configured) && !FIT_CONTAIN.equalsIgnoreCase(configured)) {
-            log.warn(
-                    "视频输入图适配策略不支持已回退: modelCode={}, fitMode={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.service.video_input_aspect_ratio_normalizer.10",
                     modelConfig == null ? null : modelConfig.getModelCode(),
-                    configured);
+                    configured));
         }
         return FIT_CONTAIN;
     }
@@ -413,10 +441,15 @@ public class VideoInputAspectRatioNormalizer {
         for (String normalizedUrl : normalizedUrls) {
             try {
                 if (!ossTemplate.deleteByUrl(normalizedUrl)) {
-                    log.warn("视频输入图临时对象清理失败: url={}", normalizedUrl);
+                    log.warn(Messages.get(
+                            "log.application_core.media.service.video_input_aspect_ratio_normalizer.11",
+                            normalizedUrl));
                 }
             } catch (Exception ex) {
-                log.warn("视频输入图临时对象清理异常: url={}, error={}", normalizedUrl, ex.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.video_input_aspect_ratio_normalizer.12",
+                        normalizedUrl,
+                        ex.getMessage()));
             }
         }
     }

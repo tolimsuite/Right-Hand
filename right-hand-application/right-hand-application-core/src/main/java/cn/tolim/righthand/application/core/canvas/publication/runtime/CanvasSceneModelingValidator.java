@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.canvas.publication.runtime;
 
 import static cn.tolim.righthand.application.core.canvas.publication.runtime.CanvasPublicationSceneValidator.*;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.net.URLDecoder;
@@ -27,13 +28,16 @@ final class CanvasSceneModelingValidator {
             for (String version : List.of("source", "document", "editor")) {
                 if (adoption.get(version) != null
                         && !text(adoption.get(version), 64).matches("[a-f0-9]{64}")) {
-                    fail("AI 工作副本的修订无效");
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.1"));
                 }
             }
             Set<String> steps = new HashSet<>();
             for (Object step : array(adoption, "steps", 1000)) {
                 String id = text(step, 20);
-                if (!id.matches("[1-9][0-9]{0,19}") || !steps.add(id)) fail("建模采纳回执标识无效或重复");
+                if (!id.matches("[1-9][0-9]{0,19}") || !steps.add(id))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.2"));
             }
         }
         Map<String, String> resources = new LinkedHashMap<>();
@@ -50,7 +54,9 @@ final class CanvasSceneModelingValidator {
                     case "light" -> lights;
                     default -> objects;
                 };
-                if (!valid.contains(target) || !bound.add(kind + ":" + target)) fail("建模绑定目标不存在或重复");
+                if (!valid.contains(target) || !bound.add(kind + ":" + target))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.3"));
                 bindings.put(key(id), kind.toUpperCase(Locale.ROOT));
             });
         JSONObject current = object(document.get("scene"));
@@ -60,14 +66,17 @@ final class CanvasSceneModelingValidator {
         for (Object raw : array(document, "versions", 20)) {
             JSONObject version = object(raw);
             fieldsOnly(version, "id revision summary createdAt scene directorSnapshot directorBindings");
-            if (!versions.add(key(version.get("id")))) fail("建模修订标识重复");
+            if (!versions.add(key(version.get("id"))))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.4"));
             integer(version.get("revision"), 0, 9007199254740991L);
             text(version.get("summary"), 1000);
             text(version.get("createdAt"), 64);
             JSONObject versionGraph = object(version.get("scene"));
             Set<String> versionNodes = graph(versionGraph, Map.of(), resources);
             if (version.containsKey("directorSnapshot") != version.containsKey("directorBindings"))
-                fail("历史预演场景和绑定必须同时提供");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.5"));
             if (version.containsKey("directorSnapshot")) {
                 JSONObject snapshot = object(version.get("directorSnapshot"));
                 key(snapshot.get("id"));
@@ -90,7 +99,9 @@ final class CanvasSceneModelingValidator {
                     };
                     if (!versionNodes.contains(key(id))
                             || !candidates.contains(target)
-                            || !targets.add(kind + ":" + target)) fail("历史建模绑定不存在或重复");
+                            || !targets.add(kind + ":" + target))
+                        fail(Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.6"));
                 });
             }
         }
@@ -98,10 +109,15 @@ final class CanvasSceneModelingValidator {
         for (Object raw : array(document, "annotations", 1000)) {
             JSONObject row = object(raw);
             fieldsOnly(row, "id frame nodeIds resourceId note points");
-            if (!annotations.add(key(row.get("id")))) fail("标注标识重复");
+            if (!annotations.add(key(row.get("id"))))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.7"));
             integer(row.get("frame"), 0, frames - 1);
             text(row.get("note"), 1000);
-            for (Object id : array(row, "nodeIds", 1000)) if (!nodes.contains(key(id))) fail("标注引用不存在");
+            for (Object id : array(row, "nodeIds", 1000))
+                if (!nodes.contains(key(id)))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.8"));
             for (Object point : array(row, "points", 500)) tuple(point, 2, 0, 1);
             resource(resources, row.get("resourceId"), "IMAGE");
         }
@@ -116,7 +132,8 @@ final class CanvasSceneModelingValidator {
         if (!"meter".equals(graph.get("units"))
                 || !"Y".equals(graph.get("upAxis"))
                 || !(schema == 3 ? "right-hand-previz-web@1.0.0" : "right-hand-previz-web@1.1.0")
-                        .equals(graph.get("sdkVersion"))) fail("建模坐标或版本无效");
+                        .equals(graph.get("sdkVersion")))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.9"));
         choice(graph, "aspectRatio", "16:9 9:16 1:1 4:3 3:4 21:9");
         JSONObject environment = object(graph.get("environment"));
         fieldsOnly(environment, "presetCode background exposure");
@@ -128,7 +145,9 @@ final class CanvasSceneModelingValidator {
             JSONObject asset = object(raw);
             fieldsOnly(asset, "id name kind mime resourceId");
             String kind = choice(asset, "kind", "GLB IMAGE");
-            if (assets.putIfAbsent(key(asset.get("id")), kind) != null) fail("建模素材标识重复");
+            if (assets.putIfAbsent(key(asset.get("id")), kind) != null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.10"));
             text(asset.get("name"), 200);
             choice(asset, "mime", kind.equals("GLB") ? "model/gltf-binary" : "image/png image/jpeg image/webp");
             resource(resources, asset.get("resourceId"), kind.equals("GLB") ? "MODEL" : "IMAGE");
@@ -143,7 +162,9 @@ final class CanvasSceneModelingValidator {
             String id = key(node.get("id"));
             String kind =
                     choice(node, "kind", "ACTOR BOX SPHERE CONE PLANE TABLE CHAIR TREE ARCH WALL GLB CAMERA LIGHT");
-            if (owned.putIfAbsent(id, node) != null || nodes.putIfAbsent(id, kind) != null) fail("建模对象标识重复");
+            if (owned.putIfAbsent(id, node) != null || nodes.putIfAbsent(id, kind) != null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.11"));
             text(node.get("name"), 120);
             color(node.get("color"));
             bool(node.get("visible"));
@@ -161,18 +182,25 @@ final class CanvasSceneModelingValidator {
             while (parent != null) {
                 String parentId = key(parent);
                 JSONObject ancestor = owned.get(parentId);
-                if (ancestor == null || !visited.add(parentId)) fail("建模对象父级不存在或形成循环");
+                if (ancestor == null || !visited.add(parentId))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.12"));
                 parent = ancestor.get("parentId");
             }
             JSONObject camera = node.getJSONObject("camera");
             if (camera != null && camera.containsKey("followNodeId")) {
                 String target = key(camera.get("followNodeId"));
                 String kind = nodes.get(target);
-                if (kind == null || Set.of("CAMERA", "LIGHT", "PLANE").contains(kind)) fail("建模机位跟随目标无效");
+                if (kind == null || Set.of("CAMERA", "LIGHT", "PLANE").contains(kind))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.13"));
                 for (JSONObject candidate = owned.get(target);
                         candidate != null;
                         candidate = owned.get(candidate.getString("parentId"))) {
-                    if (id.equals(candidate.getString("id"))) fail("建模机位跟随形成循环");
+                    if (id.equals(candidate.getString("id")))
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.14"));
                 }
             }
         });
@@ -193,7 +221,9 @@ final class CanvasSceneModelingValidator {
                     || !channels.add(List.of(node, sub, channel))
                     || ("target".equals(channel) && !"CAMERA".equals(nodes.get(node)))
                     || (track.containsKey("objectId")
-                            && (sub.isBlank() || schema != 4 || !"GLB".equals(nodes.get(node))))) fail("建模轨道引用无效");
+                            && (sub.isBlank() || schema != 4 || !"GLB".equals(nodes.get(node)))))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.15"));
             choice(track, "interpolation", "linear step");
             int previous = -1;
             for (Object value : array(track, "keys", 1800)) {
@@ -202,7 +232,9 @@ final class CanvasSceneModelingValidator {
                 previous = integer(frame.get("frame"), previous + 1, frames - 1);
                 vector(frame.get("value"), "scale".equals(channel));
             }
-            if (previous < 0) fail("建模轨道缺少关键帧");
+            if (previous < 0)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.16"));
         }
         Set<String> shots = new HashSet<>();
         int end = 0;
@@ -210,12 +242,15 @@ final class CanvasSceneModelingValidator {
             JSONObject shot = object(raw);
             fieldsOnly(shot, "id name cameraId startFrame endFrameExclusive");
             String camera = text(shot.get("cameraId"), 500);
-            if (!shots.add(key(shot.get("id"))) || !validCamera(camera, nodes)) fail("建模分镜机位引用无效");
+            if (!shots.add(key(shot.get("id"))) || !validCamera(camera, nodes))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.17"));
             text(shot.get("name"), 120);
             integer(shot.get("startFrame"), end, end);
             end = integer(shot.get("endFrameExclusive"), end + 1, frames);
         }
-        if (end != frames) fail("分镜必须连续覆盖建模时间轴");
+        if (end != frames)
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.18"));
         return nodes.keySet();
     }
 
@@ -260,7 +295,8 @@ final class CanvasSceneModelingValidator {
             if (playback != null
                     && (catalog == null
                             || playback.getIntValue("clipIndex") >= catalog.getIntValue("animationCount"))) {
-                fail("GLB 动画片段不属于当前模型");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.19"));
             }
         }
         for (Object raw : graph.getJSONObject("timeline").getJSONArray("tracks")) {
@@ -278,13 +314,15 @@ final class CanvasSceneModelingValidator {
             try {
                 camera = URLDecoder.decode(parts[2], StandardCharsets.UTF_8);
             } catch (IllegalArgumentException error) {
-                fail("GLB 机位标识编码无效");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.20"));
                 return;
             }
             if (instance == null
                     || instance.catalog() == null
                     || !instance.catalog().getJSONArray("cameras").contains(camera)) {
-                fail("GLB 机位不属于当前模型");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.21"));
             }
             if (!instance.selected().isEmpty()) instance.requireObject(camera);
         }
@@ -293,29 +331,43 @@ final class CanvasSceneModelingValidator {
     private record GlbInstance(JSONObject catalog, Set<String> selected) {
         void requireObject(String id) {
             JSONObject parents = catalog == null ? null : catalog.getJSONObject("parents");
-            if (parents == null || !parents.containsKey(id)) fail("GLB 子对象不属于当前模型，请核对模型版本");
+            if (parents == null || !parents.containsKey(id))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.22"));
             if (selected.isEmpty()) return;
             int depth = 0;
             for (String parent = id; parent != null && !parent.isEmpty(); parent = parents.getString(parent)) {
                 if (selected.contains(parent)) return;
-                if (++depth > parents.size()) fail("GLB 内部对象目录存在循环");
+                if (++depth > parents.size())
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.23"));
             }
-            fail("GLB 子对象超出当前采用范围");
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.24"));
         }
     }
 
     private static void validateNode(JSONObject node, String kind, int schema, Map<String, String> assets) {
         if ("GLB".equals(kind)) {
-            if (!"GLB".equals(assets.get(key(node.get("assetId"))))) fail("建模 GLB 引用无效");
+            if (!"GLB".equals(assets.get(key(node.get("assetId")))))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.25"));
             Set<String> selected = new HashSet<>();
             if (node.containsKey("assetObjectIds")) {
-                if (schema != 4) fail("建模 GLB 子树需要新版图结构");
+                if (schema != 4)
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.26"));
                 for (Object raw : array(node, "assetObjectIds", 5000))
-                    if (!selected.add(text(raw, 200))) fail("GLB 子树重复");
-                if (selected.isEmpty() || selected.contains("")) fail("GLB 子树为空");
+                    if (!selected.add(text(raw, 200)))
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.27"));
+                if (selected.isEmpty() || selected.contains(""))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.28"));
             }
             if (node.containsKey("assetPivotId") && !selected.contains(text(node.get("assetPivotId"), 200)))
-                fail("GLB 枢轴不在选择范围");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.29"));
             if (node.containsKey("assetPlayback")) {
                 JSONObject playback = object(node.get("assetPlayback"));
                 fieldsOnly(playback, "clipIndex clipName loop");
@@ -325,9 +377,14 @@ final class CanvasSceneModelingValidator {
             }
             if (node.containsKey("assetOverrides")) {
                 JSONObject overrides = object(node.get("assetOverrides"));
-                if (overrides.size() > 5000) fail("GLB 局部编辑超出上限");
+                if (overrides.size() > 5000)
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.30"));
                 overrides.forEach((id, raw) -> {
-                    if (text(id, 200).isBlank()) fail("GLB 局部对象标识无效");
+                    if (text(id, 200).isBlank())
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.31"));
                     JSONObject patch = object(raw);
                     fieldsOnly(patch, "positionOffset rotationOffset scaleMultiplier color visible");
                     for (String field : List.of("positionOffset", "rotationOffset", "scaleMultiplier")) {
@@ -337,7 +394,8 @@ final class CanvasSceneModelingValidator {
                     if (patch.containsKey("visible")) bool(patch.get("visible"));
                 });
             }
-        } else if (node.keySet().stream().anyMatch(k -> k.startsWith("asset"))) fail("仅 GLB 支持模型素材和局部编辑");
+        } else if (node.keySet().stream().anyMatch(k -> k.startsWith("asset")))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.32"));
         if (node.containsKey("action")) choice(node, "action", "idle walk run wave sit");
         if (node.containsKey("motionFacing")) choice(node, "motionFacing", "path manual");
         if ("CAMERA".equals(kind)) {
@@ -356,35 +414,42 @@ final class CanvasSceneModelingValidator {
             if (camera.containsKey("followOffset")) vector(camera.get("followOffset"), false);
             if (Boolean.TRUE.equals(camera.get("followPosition"))
                     && (!camera.containsKey("followNodeId") || !camera.containsKey("followOffset")))
-                fail("建模机位跟随缺少目标或偏移");
-        } else if (node.containsKey("camera")) fail("仅机位支持镜头参数");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.33"));
+        } else if (node.containsKey("camera"))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.34"));
         if ("LIGHT".equals(kind)) {
             JSONObject light = object(node.get("light"));
             fieldsOnly(light, "kind intensity");
             choice(light, "kind", "directional point spot");
             number(light.get("intensity"), 0, 20);
-        } else if (node.containsKey("light")) fail("仅灯光对象支持灯光参数");
+        } else if (node.containsKey("light"))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.35"));
     }
 
     private static void fieldsOnly(JSONObject object, String allowed) {
-        if (!Set.of(allowed.split(" ")).containsAll(object.keySet())) fail("建模文档包含未声明的字段");
+        if (!Set.of(allowed.split(" ")).containsAll(object.keySet()))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.36"));
     }
 
     private static JSONArray array(JSONObject object, String field, int max) {
         if (!(object.get(field) instanceof JSONArray values) || values.size() > max)
-            fail("建模字段 " + field + " 必须为数组且不能超限");
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.37", field));
         return (JSONArray) object.get(field);
     }
 
     private static void resource(Map<String, String> resources, Object value, String kind) {
         String previous = resources.putIfAbsent(resourceId(value), kind);
-        if (previous != null && !previous.equals(kind)) fail("建模素材类型冲突");
+        if (previous != null && !previous.equals(kind))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.38"));
     }
 
     private static int integer(Object value, long min, long max) {
         number(value, min, max);
         double n = ((Number) value).doubleValue();
-        if (n != Math.rint(n)) fail("建模字段必须为整数");
+        if (n != Math.rint(n))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.39"));
         return ((Number) value).intValue();
     }
 
@@ -393,26 +458,32 @@ final class CanvasSceneModelingValidator {
     }
 
     private static void tuple(Object value, int size, double min, double max) {
-        if (!(value instanceof JSONArray values) || values.size() != size) fail("建模向量长度无效");
+        if (!(value instanceof JSONArray values) || values.size() != size)
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.40"));
         for (Object item : (JSONArray) value) number(item, min, max);
     }
 
     private static String text(Object value, int max) {
-        if (!(value instanceof String s) || s.length() > max) fail("建模文本格式或长度无效");
+        if (!(value instanceof String s) || s.length() > max)
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.41"));
         return (String) value;
     }
 
     private static String choice(JSONObject object, String field, String choices) {
         String value = text(object.get(field), 64);
-        if (!Set.of(choices.split(" ")).contains(value)) fail("建模字段 " + field + " 取值无效");
+        if (!Set.of(choices.split(" ")).contains(value))
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.42", field));
         return value;
     }
 
     private static void color(Object value) {
-        if (!text(value, 7).matches("#[a-fA-F0-9]{6}")) fail("建模颜色无效");
+        if (!text(value, 7).matches("#[a-fA-F0-9]{6}"))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.43"));
     }
 
     private static void bool(Object value) {
-        if (!(value instanceof Boolean)) fail("建模布尔字段类型无效");
+        if (!(value instanceof Boolean))
+            fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_scene_modeling_validator.44"));
     }
 }

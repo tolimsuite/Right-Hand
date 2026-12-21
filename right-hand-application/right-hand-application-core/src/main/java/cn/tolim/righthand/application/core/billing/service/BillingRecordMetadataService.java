@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicProjectService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -47,7 +48,10 @@ public class BillingRecordMetadataService {
 
     public String buildProjectBizName(Long projectId, String operation) {
         String projectName = resolveProjectName(projectId);
-        return projectName + "：" + StrUtil.blankToDefault(operation, "AI生成");
+        return projectName + "："
+                + StrUtil.blankToDefault(
+                        operation,
+                        Messages.get("error.application_core.billing.service.billing_record_metadata_service.1"));
     }
 
     public String resolveExtractModelCodes(RightHandExtractTask task) {

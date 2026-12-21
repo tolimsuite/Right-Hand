@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
@@ -59,12 +60,16 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
     @Override
     public ProviderSubmitResult submit(AiModelConfigVo model, MediaVideoGenerateRequest request) {
         String key = requireKey(model);
-        if (StrUtil.isBlank(request.getProviderIdempotencyKey())) throw new ServiceException("任务幂等键缺失");
+        if (StrUtil.isBlank(request.getProviderIdempotencyKey()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.1"));
         if (request.getReferenceVideoRecordIds() != null
                 && !request.getReferenceVideoRecordIds().isEmpty()
                 && (request.getResolvedReferenceVideos() == null
                         || request.getResolvedReferenceVideos().size()
-                                != request.getReferenceVideoRecordIds().size())) throw new ServiceException("参考视频未解析");
+                                != request.getReferenceVideoRecordIds().size()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.2"));
         String url = ProviderEndpointUtils.buildSubmitUrl(model.getBaseUrl(), model.getApiSuffix());
         java.util.Map<String, Object> payload = DmcH3VideoRequestBuilder.build(model, request, false);
         for (Object item : (java.util.List<?>) payload.get("content")) {
@@ -72,7 +77,9 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
             String type = String.valueOf(media.get("type"));
             if ("text".equals(type)) continue;
             String mediaUrl = String.valueOf(((java.util.Map<?, ?>) media.get(type)).get("url"));
-            if (!mediaUrl.startsWith("https://")) throw new ServiceException("素材需公网HTTPS");
+            if (!mediaUrl.startsWith("https://"))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.3"));
         }
         String body = JSON.toJSONString(payload);
         for (int attempt = 1; attempt <= 3; attempt++)
@@ -95,11 +102,11 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
                         .rawResponse(response.body())
                         .build();
             } catch (Exception ex) {
-                log.warn(
-                        "DMC 提交结果未知, modelCode={}, attempt={}, error={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.dmc_h3_video_provider_client.1",
                         model.getModelCode(),
                         attempt,
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
                 if (attempt == 3) throw new SubmissionOutcomeUnknownException();
             }
         throw new SubmissionOutcomeUnknownException();
@@ -108,7 +115,12 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
     @Override
     public ProviderTaskResult query(AiModelConfigVo model, String taskId) {
         String key = requireKey(model);
-        if (StrUtil.isBlank(taskId)) return unknown(null, "任务编号为空", null);
+        if (StrUtil.isBlank(taskId))
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.8"),
+                    null);
         try {
             String url =
                     ProviderEndpointUtils.buildTaskQueryUrl(model.getBaseUrl(), model.getTaskQuerySuffix(), taskId);
@@ -119,13 +131,25 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
                 return parseQuery(response.getStatus(), response.body(), model.getRealModelCode(), taskId);
             }
         } catch (Exception ex) {
-            log.warn("DMC 查询暂不可用, taskId={}, error={}", taskId, ex.getClass().getSimpleName());
-            return unknown(null, "上游查询暂不可用", null);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.dmc_h3_video_provider_client.2",
+                    taskId,
+                    ex.getClass().getSimpleName()));
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
     }
 
     static ProviderTaskResult parseQuery(int status, String raw, String expectedModel, String expectedTaskId) {
-        if (status != 200) return unknown(null, "上游查询暂不可用", null);
+        if (status != 200)
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         JsonNode root = ProviderResponseHelper.readTree(raw);
         JsonNode task = root == null ? null : root.path("task");
         if (task == null
@@ -136,7 +160,11 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
                 || task.hasNonNull("task_type")
                         && !"generation".equals(task.path("task_type").asText())
                 || task.hasNonNull("modality")
-                        && !"video".equals(task.path("modality").asText())) return unknown(null, "上游任务信息异常", null);
+                        && !"video".equals(task.path("modality").asText()))
+            return unknown(
+                    null,
+                    Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.4"),
+                    null);
         String upstream = task.path("status").asText();
         return switch (upstream) {
             case "queued", "running" ->
@@ -153,7 +181,11 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
                 if (!outputSeconds.isNumber()) outputSeconds = task.path("duration");
                 Integer seconds = outputSeconds.isNumber() ? outputSeconds.asInt() : null;
                 if (StrUtil.isBlank(url) || seconds != null && (seconds < 1 || seconds > 15))
-                    yield unknown(null, "上游产物尚未就绪", upstream);
+                    yield unknown(
+                            null,
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"),
+                            upstream);
                 yield ProviderTaskResult.builder()
                         .status("SUCCEEDED")
                         .providerStatus(upstream)
@@ -170,12 +202,18 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
                 ProviderTaskResult.builder()
                         .status("FAILED")
                         .providerStatus(upstream)
-                        .errorMessage("上游任务执行失败")
+                        .errorMessage(
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.11"))
                         .rawResponse(raw)
                         .querySuccessful(true)
                         .terminalConfirmed(true)
                         .build();
-            default -> unknown(null, "上游任务状态未知", upstream);
+            default ->
+                unknown(
+                        null,
+                        Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.5"),
+                        upstream);
         };
     }
 
@@ -192,7 +230,8 @@ public class DmcH3VideoProviderClient implements VideoProviderClient {
 
     private static String requireKey(AiModelConfigVo model) {
         if (model == null || StrUtil.isBlank(model.getApiKey()))
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("DMC密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.6"));
         return model.getApiKey().trim();
     }
 

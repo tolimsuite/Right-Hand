@@ -31,6 +31,7 @@ import cn.tolim.righthand.application.core.storyboard.dto.StoryboardImageUpscale
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardImageUpscaleService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -127,16 +128,23 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
     @Override
     public AssetExtractTaskVO upscaleStoryboardImage(StoryboardImageUpscaleRequest request, Long userId) {
         if (Objects.isNull(userId) || userId <= 0) {
-            log.error("分镜图高清登录态缺失: userId={}", userId);
-            throw new RuntimeException("未登录");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.1", userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.1"));
         }
         if (Objects.isNull(request) || Objects.isNull(request.getGenRecordId())) {
-            log.info("分镜图高清入参缺失");
-            throw new RuntimeException("参数异常");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.2"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.2"));
         }
         if (StrUtil.isBlank(request.getModelCode())) {
-            log.info("分镜图高清modelCode为空: recordId={}", request.getGenRecordId());
-            throw new RuntimeException("模型不能空");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.3",
+                    request.getGenRecordId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.6"));
         }
 
         RightHandGenRecord record = loadAndCheckRecord(request.getGenRecordId(), userId);
@@ -156,7 +164,8 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
                 .opsForValue()
                 .setIfAbsent(lockKey, lockToken, FORM_LOCK_TTL_SECONDS, TimeUnit.SECONDS);
         if (locked == null || !locked) {
-            throw new RuntimeException("任务处理中");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
 
         Long taskId = null;
@@ -187,10 +196,15 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
                             lockKey,
                             lockToken));
             if (!enqueued) {
-                log.error("分镜图高清入队失败: taskId={}", finalTaskId);
-                updateTaskFailed(finalTaskId, "提交失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.4",
+                        finalTaskId));
+                updateTaskFailed(
+                        finalTaskId,
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
                 releaseLockSafely(lockKey, lockToken);
-                throw new RuntimeException("提交失败");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             }
 
             return AssetExtractTaskVO.builder()
@@ -206,10 +220,12 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
     @Override
     public BillingQuoteVO quoteUpscaleImage(StoryboardImageUpscaleRequest request, Long userId) {
         if (userId == null || userId <= 0 || request == null || request.getGenRecordId() == null) {
-            throw new RuntimeException("参数异常");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.2"));
         }
         if (StrUtil.isBlank(request.getModelCode())) {
-            throw new RuntimeException("模型不能空");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.6"));
         }
         RightHandGenRecord record = loadAndCheckRecord(request.getGenRecordId(), userId);
         RightHandStoryboard storyboard = loadAndCheckStoryboard(record.getStoryboardId(), userId);
@@ -234,7 +250,10 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
             redisCache.redisTemplate.execute(
                     new DefaultRedisScript<>(script, Long.class), java.util.Collections.singletonList(key), token);
         } catch (Exception e) {
-            log.warn("分镜图高清锁释放失败: key={}, msg={}", key, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.5",
+                    key,
+                    e.getMessage()));
         }
     }
 
@@ -253,32 +272,51 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         q.last("limit 1");
         RightHandGenRecord record = rightHandGenRecordService.getOne(q, false);
         if (Objects.isNull(record)) {
-            log.info("分镜图高清记录不存在: recordId={}", recordId);
-            throw new RuntimeException("记录不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.6", recordId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
         }
         if (!Objects.equals(userId, record.getUserId())) {
-            log.info("分镜图高清记录归属校验失败: recordId={}, owner={}, request={}", recordId, record.getUserId(), userId);
-            throw new RuntimeException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.7",
+                    recordId,
+                    record.getUserId(),
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         if (!GEN_TYPE_IMAGE.equals(record.getGenType()) && !GEN_TYPE_GRID.equals(record.getGenType())) {
-            log.info("分镜图高清记录类型不支持: recordId={}, genType={}", recordId, record.getGenType());
-            throw new RuntimeException("类型不合法");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.8",
+                    recordId,
+                    record.getGenType()));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.1"));
         }
         if (StrUtil.isBlank(record.getFileUrl())) {
-            log.info("分镜图高清记录无fileUrl: recordId={}", recordId);
-            throw new RuntimeException("图片无内容");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.9", recordId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.2"));
         }
         if (!Objects.equals(1, record.getStatus())) {
-            log.info("分镜图高清记录状态非成功: recordId={}, status={}", recordId, record.getStatus());
-            throw new RuntimeException("图片未生成");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.10",
+                    recordId,
+                    record.getStatus()));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.2"));
         }
         return record;
     }
 
     private RightHandStoryboard loadAndCheckStoryboard(Long storyboardId, Long userId) {
         if (Objects.isNull(storyboardId)) {
-            log.info("分镜图高清记录无关联分镜: userId={}", userId);
-            throw new RuntimeException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.11", userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         RightHandStoryboard storyboard = rightHandStoryboardService.getOne(
                 Wrappers.<RightHandStoryboard>lambdaQuery()
@@ -292,16 +330,20 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
                         .last("limit 1"),
                 false);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
-            log.info("分镜图高清分镜不存在: storyboardId={}", storyboardId);
-            throw new RuntimeException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.12",
+                    storyboardId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (!Objects.equals(userId, storyboard.getUserId())) {
-            log.info(
-                    "分镜图高清分镜归属校验失败: storyboardId={}, owner={}, request={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.13",
                     storyboardId,
                     storyboard.getUserId(),
-                    userId);
-            throw new RuntimeException("无权访问");
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return storyboard;
     }
@@ -356,29 +398,47 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         String dispatchToken = taskQueueService.currentLocalDispatchToken(taskId);
         try {
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜图高清启动前检测到取消: taskId={}, recordId={}", taskId, sourceRecord.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.14",
+                        taskId,
+                        sourceRecord.getId()));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return;
             }
             if (!updateTaskStatus(taskId, TASK_STATUS_PROCESSING, null, TASK_STATUS_PENDING)) {
-                log.warn("分镜图高清任务已被其他线程处理: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.15",
+                        taskId));
                 return;
             }
             assetExtractService.markTaskProcessing(taskId);
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜图高清进入PROCESSING后检测到取消: taskId={}, recordId={}", taskId, sourceRecord.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.16",
+                        taskId,
+                        sourceRecord.getId()));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return;
             }
 
             String newImageUrl = generateUpscaledImage(taskId, userId, storyboard, modelCode, referenceUrl, resolution);
             if (StrUtil.isBlank(newImageUrl)) {
-                log.error("分镜图高清结果URL为空: taskId={}, recordId={}", taskId, sourceRecord.getId());
-                throw new RuntimeException("生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.17",
+                        taskId,
+                        sourceRecord.getId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
             }
 
             Long newRecordId =
@@ -395,28 +455,45 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
 
             if (assetExtractService.isTaskCancelled(taskId)) {
                 if (updateTaskCancelledWithResult(taskId, resultJson)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
-                    log.info("分镜图高清完成但检测到取消(resultData已保留): taskId={}, recordId={}", taskId, newRecordId);
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.18",
+                            taskId,
+                            newRecordId));
                 }
                 return;
             }
 
             if (updateTaskSuccess(taskId, 1, resultJson)) {
                 sseManager.sendComplete(taskId, resultMap);
-                log.info(
-                        "分镜图高清完成: taskId={}, sourceRecordId={}, newRecordId={}, imageUrl={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.19",
                         taskId,
                         sourceRecord.getId(),
                         newRecordId,
-                        newImageUrl);
+                        newImageUrl));
             }
         } catch (TaskCancelledException e) {
-            log.info("分镜图高清任务执行中被取消: taskId={}, recordId={}", taskId, sourceRecord.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.20",
+                    taskId,
+                    sourceRecord.getId()));
             if (updateTaskCancelled(taskId)) {
-                sseManager.sendCancelled(taskId, "用户取消");
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
         } catch (Exception e) {
-            log.error("分镜图高清任务失败: taskId={}, recordId={}", taskId, sourceRecord.getId(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.21",
+                            taskId,
+                            sourceRecord.getId()),
+                    e);
             cn.tolim.righthand.application.core.common.error.TaskErrorResult errorResult =
                     cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
             if (updateTaskFailed(taskId, errorResult)) {
@@ -477,8 +554,11 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         AiModelConfigVo defaultModelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, FUNC_CODE_IMAGE_UPSCALE, null);
         if (Objects.isNull(defaultModelConfig)) {
-            log.error("分镜图高清模型配置缺失: modelCode={}", modelCode);
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.22",
+                    modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         if (!Boolean.FALSE.equals(defaultModelConfig.getSupportsTextInput())) {
             imageRequest.setPrompt(UPSCALE_FALLBACK_PROMPT);
@@ -497,29 +577,37 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
 
     private String resolveSingleImageUrl(Long taskId, MediaTaskResponse imageResponse) {
         if (Objects.isNull(imageResponse)) {
-            throw new RuntimeException("图片生成失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
         if (Objects.equals(TASK_STATUS_SUCCEEDED, imageResponse.getStatus())) {
             if (StrUtil.isBlank(imageResponse.getOssUrl())) {
-                log.error("分镜图高清同步成功但 ossUrl 为空: mediaTaskId={}", imageResponse.getTaskId());
-                throw new RuntimeException("存储失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.23",
+                        imageResponse.getTaskId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.13"));
             }
             return imageResponse.getOssUrl();
         }
         if (!IMAGE_IN_PROGRESS_STATUSES.contains(imageResponse.getStatus())) {
             String errorMsg = imageResponse.getErrorMessage();
-            log.error(
-                    "分镜图高清失败: mediaTaskId={}, status={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.24",
                     imageResponse.getTaskId(),
                     imageResponse.getStatus(),
-                    errorMsg);
-            throw mediaTaskFailure(imageResponse, "图片生成失败");
+                    errorMsg));
+            throw mediaTaskFailure(
+                    imageResponse,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         Long mediaTaskId = imageResponse.getTaskId();
         if (Objects.isNull(mediaTaskId)) {
-            log.error("分镜图高清异步任务缺少 taskId");
-            throw new RuntimeException("图片生成失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.25"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         long deadline = System.currentTimeMillis() + IMAGE_POLL_TIMEOUT_SECONDS * 1000L;
@@ -528,32 +616,49 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
                 Thread.sleep(IMAGE_POLL_INTERVAL_SECONDS * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException("图片生成被中断");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.64"));
             }
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜图高清轮询期间检测到取消, 停止等待: taskId={}, mediaTaskId={}", taskId, mediaTaskId);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.26",
+                        taskId,
+                        mediaTaskId));
                 throw new TaskCancelledException();
             }
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
             if (Objects.isNull(polled)) {
-                log.error("分镜图高清轮询返回空: mediaTaskId={}", mediaTaskId);
-                throw new RuntimeException("图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.27",
+                        mediaTaskId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
             if (Objects.equals(TASK_STATUS_SUCCEEDED, polled.getStatus())) {
                 if (StrUtil.isBlank(polled.getOssUrl())) {
-                    log.warn("分镜图高清成功但 ossUrl 暂空: mediaTaskId={}", mediaTaskId);
+                    log.warn(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.28",
+                            mediaTaskId));
                     continue;
                 }
                 return polled.getOssUrl();
             }
             if (TASK_STATUS_FAILED.equals(polled.getStatus())) {
                 String errorMsg = polled.getErrorMessage();
-                log.error("分镜图高清异步失败: mediaTaskId={}, error={}", mediaTaskId, errorMsg);
-                throw mediaTaskFailure(polled, "图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.29",
+                        mediaTaskId,
+                        errorMsg));
+                throw mediaTaskFailure(
+                        polled, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
         }
-        log.error("分镜图高清异步超时: mediaTaskId={}, timeout={}s", mediaTaskId, IMAGE_POLL_TIMEOUT_SECONDS);
-        throw new RuntimeException("图片生成超时");
+        log.error(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.30",
+                mediaTaskId,
+                IMAGE_POLL_TIMEOUT_SECONDS));
+        throw new RuntimeException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.65"));
     }
 
     private RuntimeException mediaTaskFailure(MediaTaskResponse response, String fallback) {
@@ -563,7 +668,9 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
                 String userMessage = StrUtil.blankToDefault(response.getUserMessage(), fallback);
                 return TaskErrorPresentation.fromCode(TaskErrorCode.valueOf(errorCode), userMessage);
             } catch (IllegalArgumentException ignored) {
-                log.warn("分镜图高清收到未识别的媒体任务错误码: errorCode={}", errorCode);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.31",
+                        errorCode));
             }
         }
         String errorMessage = response == null ? null : response.getErrorMessage();
@@ -601,7 +708,11 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
             genParamsMap.put("scene", "storyboard_image_upscale");
             genParamsJson = OBJECT_MAPPER.writeValueAsString(genParamsMap);
         } catch (Exception e) {
-            log.warn("分镜图高清 genParams 序列化失败, 降级最小快照: storyboardId={}", storyboard.getId(), e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.32",
+                            storyboard.getId()),
+                    e);
             genParamsJson = "{\"storyboardId\":" + storyboard.getId() + ",\"sourceRecordId\":" + source.getId() + "}";
         }
         record.setGenParams(genParamsJson);
@@ -640,7 +751,8 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图高清成功CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.33", taskId));
             return false;
         }
         return true;
@@ -664,7 +776,8 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图高清失败CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.34", taskId));
             return false;
         }
         return true;
@@ -676,11 +789,16 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图高清取消CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.35", taskId));
             return false;
         }
         return true;
@@ -692,14 +810,19 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         if (StrUtil.isNotBlank(resultJson)) {
             update.set(RightHandExtractTask::getResultData, resultJson);
         }
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜图高清取消(保留结果)CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.36", taskId));
             return false;
         }
         return true;

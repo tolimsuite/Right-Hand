@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.canvas.runtime;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.canvas.dto.CanvasRequests;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.ArrayList;
@@ -156,6 +157,8 @@ public final class CanvasAssistantRelationContract {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("节点来源关系无效").setDetailMessage("CANVAS_SOURCE_RELATION_INVALID");
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_relation_contract.1"))
+                .setDetailMessage("CANVAS_SOURCE_RELATION_INVALID");
     }
 }

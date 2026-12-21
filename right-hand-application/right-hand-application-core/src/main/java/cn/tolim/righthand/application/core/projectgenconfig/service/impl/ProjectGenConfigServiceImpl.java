@@ -30,6 +30,7 @@ import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -99,8 +100,12 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
 
         List<ProjectGenConfigItem> configs = request.getConfigs();
         if (CollectionUtil.isEmpty(configs)) {
-            log.error("保存项目生成配置失败: 配置列表为空, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("配置不能为空");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.1",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.1"));
         }
 
         List<RightHandProjectGenConfig> toPersist = new ArrayList<>();
@@ -117,7 +122,11 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
             upsert(entity, operator);
             result.add(toVO(entity, SOURCE_PROJECT));
         }
-        log.info("保存项目生成配置成功: projectId={}, userId={}, sceneCount={}", projectId, userId, result.size());
+        log.info(Messages.get(
+                "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.2",
+                projectId,
+                userId,
+                result.size()));
         return result;
     }
 
@@ -212,7 +221,11 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
         int rows = projectGenConfigMapper.delete(Wrappers.<RightHandProjectGenConfig>lambdaQuery()
                 .eq(RightHandProjectGenConfig::getProjectId, projectId)
                 .eq(RightHandProjectGenConfig::getUserId, userId));
-        log.info("物理清空项目级生成配置: projectId={}, userId={}, rows={}", projectId, userId, rows);
+        log.info(Messages.get(
+                "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.3",
+                projectId,
+                userId,
+                rows));
         return rows;
     }
 
@@ -247,42 +260,58 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
             if (Objects.nonNull(episode) && StrUtil.isNotBlank(episode.getCreationMode())) {
                 return episode.getCreationMode().trim();
             }
-            log.info("剧集创作模式缺失或剧集无效，回退项目默认创作模式: projectId={}, episodeId={}", project.getId(), episodeId);
+            log.info(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.19",
+                    project.getId(),
+                    episodeId));
         }
         return StrUtil.trimToEmpty(project.getDefaultCreationMode());
     }
 
     private RightHandComicProject assertProjectOwnership(Long projectId, Long userId) {
         if (Objects.isNull(projectId)) {
-            log.error("项目生成配置校验失败: projectId 为空, userId={}", userId);
-            throw new ServiceException("项目不能为空");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.4", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.2"));
         }
         RightHandComicProject project = projectService.selectRightHandComicProjectById(projectId);
         if (Objects.isNull(project) || !Objects.equals(DEL_FLAG_NORMAL, project.getDelFlag())) {
-            log.error("项目生成配置校验失败: 项目不存在或已删除, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.5",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(userId, project.getUserId())) {
-            log.error(
-                    "项目生成配置校验失败: 项目不属于当前用户, projectId={}, projectUserId={}, userId={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.6",
                     projectId,
                     project.getUserId(),
-                    userId);
-            throw new ServiceException("无权限");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.2"));
         }
         return project;
     }
 
     private RightHandProjectGenConfig validateItem(Long projectId, Long userId, ProjectGenConfigItem item) {
         if (Objects.isNull(item)) {
-            log.error("项目生成配置校验失败: 配置项为空, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("配置异常");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.7",
+                    projectId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.3"));
         }
         String sceneCode = StrUtil.trim(item.getSceneCode());
         ProjectGenConfigScene scene = ProjectGenConfigScene.fromCode(sceneCode);
         if (Objects.isNull(scene)) {
-            log.error("项目生成配置校验失败: 场景无效, projectId={}, sceneCode={}", projectId, item.getSceneCode());
-            throw new ServiceException("场景不可用");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.8",
+                    projectId,
+                    item.getSceneCode()));
+            throw new ServiceException(Messages.get("error.application_core.director.director_recording_service.4"));
         }
 
         String agentCode = StrUtil.trim(item.getAgentCode());
@@ -290,68 +319,83 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
         String resolution = StrUtil.trim(item.getResolution());
         String aspectRatio = StrUtil.trim(item.getAspectRatio());
         if (StrUtil.isBlank(agentCode) || StrUtil.isBlank(modelCode)) {
-            log.error(
-                    "项目生成配置校验失败: 智能体或模型缺失, projectId={}, sceneCode={}, agentCode={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.9",
                     projectId,
                     sceneCode,
                     agentCode,
-                    modelCode);
-            throw new ServiceException("参数缺失");
+                    modelCode));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         if (scene.isNeedResolution() && StrUtil.isBlank(resolution)) {
-            log.error("项目生成配置校验失败: 清晰度缺失, projectId={}, sceneCode={}, modelCode={}", projectId, sceneCode, modelCode);
-            throw new ServiceException("参数缺失");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.10",
+                    projectId,
+                    sceneCode,
+                    modelCode));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         RightHandAgent agent = rightHandAgentService.getByAgentCode(agentCode);
         if (Objects.isNull(agent)) {
-            log.error(
-                    "项目生成配置校验失败: 智能体不存在或停用, projectId={}, sceneCode={}, agentCode={}", projectId, sceneCode, agentCode);
-            throw new ServiceException("智能体不可用");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.11",
+                    projectId,
+                    sceneCode,
+                    agentCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.2"));
         }
         if (!Objects.equals(1, agent.getStatus())) {
-            log.error(
-                    "项目生成配置校验失败: 智能体已停用, projectId={}, sceneCode={}, agentCode={}, status={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.12",
                     projectId,
                     sceneCode,
                     agentCode,
-                    agent.getStatus());
-            throw new ServiceException("智能体停用");
+                    agent.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.3"));
         }
         if (!Objects.equals(sceneCode, agent.getBizCategoryCode())) {
-            log.error(
-                    "项目生成配置校验失败: 智能体业务分类不符, projectId={}, sceneCode={}, agentCode={}, bizCategoryCode={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.13",
                     projectId,
                     sceneCode,
                     agentCode,
-                    agent.getBizCategoryCode());
-            throw new ServiceException("智能体不匹配");
+                    agent.getBizCategoryCode()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.3"));
         }
 
         if (!genAgentMatrixResolver.isAgentInScenePool(sceneCode, agentCode)) {
-            log.error(
-                    "项目生成配置校验失败: 智能体不在该场景候选, projectId={}, sceneCode={}, agentCode={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.14",
                     projectId,
                     sceneCode,
-                    agentCode);
-            throw new ServiceException("暂不可用");
+                    agentCode));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.4"));
         }
 
         List<AiModelVO> pool = aiModelBusinessService.listAvailableModelsByFuncCode(sceneCode);
         if (CollectionUtil.isEmpty(pool)) {
-            log.error("项目生成配置校验失败: 模型池为空或未配置, projectId={}, sceneCode={}", projectId, sceneCode);
-            throw new ServiceException("模型未配置");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.15",
+                    projectId,
+                    sceneCode));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         String canonicalModelCode =
                 cn.tolim.righthand.application.core.model.definition.ModelReferences.canonicalCode(pool, modelCode);
         boolean inPool = pool.stream().anyMatch(m -> Objects.equals(canonicalModelCode, m.getModelCode()));
         if (!inPool) {
-            log.error(
-                    "项目生成配置校验失败: 模型不在可选池内, projectId={}, sceneCode={}, modelCode={}, poolSize={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.16",
                     projectId,
                     sceneCode,
                     modelCode,
-                    pool.size());
-            throw new ServiceException("模型不支持");
+                    pool.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
         }
 
         boolean supportsAspectRatio = false;
@@ -376,12 +420,13 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
             Long projectId, ProjectGenConfigScene scene, String modelCode, String resolution, String aspectRatio) {
         AiModelConfigVo modelConfig = aiModelConfigService.selectForBusiness(modelCode, scene.getSceneCode(), null);
         if (Objects.isNull(modelConfig)) {
-            log.error(
-                    "项目生成配置校验失败: 模型不存在, projectId={}, sceneCode={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.17",
                     projectId,
                     scene.getSceneCode(),
-                    modelCode);
-            throw new ServiceException("模型不支持");
+                    modelCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
         }
         parseCapability(modelConfig.getCapabilityJson());
         List<String> sizeOptions = ModelCapabilityResolver.readImageSceneOptions(
@@ -390,54 +435,63 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
                 modelConfig, scene.getCapabilityScene(), ModelCapabilityResolver.KEY_ASPECT_RATIO_OPTIONS);
 
         if (scene.isNeedResolution() && !optionHit(resolution, sizeOptions)) {
-            log.error(
-                    "项目生成配置校验失败: 清晰度不在模型能力内, projectId={}, sceneCode={}, modelCode={}, resolution={}, sizeOptions={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.18",
                     projectId,
                     scene.getSceneCode(),
                     modelCode,
                     resolution,
-                    sizeOptions);
-            throw new ServiceException("清晰度不支持");
+                    sizeOptions));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.7"));
         }
         boolean supportsAspectRatio = Boolean.TRUE.equals(modelConfig.getSupportsAspectRatio());
         if (scene.isNeedAspectRatio() && supportsAspectRatio && StrUtil.isBlank(aspectRatio)) {
-            log.error(
-                    "项目生成配置校验失败: 比例缺失, projectId={}, sceneCode={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.19",
                     projectId,
                     scene.getSceneCode(),
-                    modelCode);
-            throw new ServiceException("参数缺失");
+                    modelCode));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         if (scene.isNeedAspectRatio() && supportsAspectRatio && !optionHit(aspectRatio, aspectRatioOptions)) {
-            log.error(
-                    "项目生成配置校验失败: 比例不在模型能力内, projectId={}, sceneCode={}, modelCode={}, aspectRatio={}, aspectRatioOptions={}",
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.20",
                     projectId,
                     scene.getSceneCode(),
                     modelCode,
                     aspectRatio,
-                    aspectRatioOptions);
-            throw new ServiceException("画面比例不符");
+                    aspectRatioOptions));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.8"));
         }
         return supportsAspectRatio;
     }
 
     private CapabilityVO parseCapability(String capabilityJson) {
         if (StrUtil.isBlank(capabilityJson)) {
-            log.error("项目生成配置校验失败: capabilityJson 为空");
-            throw new ServiceException("模型不支持");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.21"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
         }
         try {
             CapabilityVO capability = OBJECT_MAPPER.readValue(capabilityJson, CapabilityVO.class);
             if (Objects.isNull(capability)) {
-                log.error("项目生成配置校验失败: capabilityJson 解析为空");
-                throw new ServiceException("模型不支持");
+                log.error(Messages.get(
+                        "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.22"));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
             }
             return capability;
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("项目生成配置校验失败: capabilityJson 解析异常, err={}", e.getMessage());
-            throw new ServiceException("模型不支持");
+            log.error(Messages.get(
+                    "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.23",
+                    e.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
         }
     }
 
@@ -482,7 +536,10 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
         }
         if (CollectionUtil.isEmpty(availableModels)) {
             if (StrUtil.isNotBlank(vo.getModelCode())) {
-                log.warn("项目配置场景无可用模型，GET 清除停用模型: sceneCode={}, oldModel={}", vo.getSceneCode(), vo.getModelCode());
+                log.warn(Messages.get(
+                        "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.24",
+                        vo.getSceneCode(),
+                        vo.getModelCode()));
             }
             vo.setModelCode(null);
             vo.setResolution(null);
@@ -504,11 +561,11 @@ public class ProjectGenConfigServiceImpl implements IProjectGenConfigService {
                 .filter(code -> Objects.equals(code, matrixModelCode))
                 .findFirst()
                 .orElse(availableModels.get(0).getModelCode());
-        log.warn(
-                "项目配置模型已停用或移出模型池，GET 回退可用模型: sceneCode={}, oldModel={}, newModel={}",
+        log.warn(Messages.get(
+                "log.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.25",
                 vo.getSceneCode(),
                 vo.getModelCode(),
-                fallbackModelCode);
+                fallbackModelCode));
         vo.setModelCode(fallbackModelCode);
         vo.setResolution(null);
         vo.setAspectRatio(null);

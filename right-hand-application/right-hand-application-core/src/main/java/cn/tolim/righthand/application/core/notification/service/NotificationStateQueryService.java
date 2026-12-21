@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.notification.mapper.RightHandSystemNo
 import cn.tolim.righthand.application.core.notification.vo.NotificationViews;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,9 +24,14 @@ public class NotificationStateQueryService {
         if (sequence == null) {
             ApiErrorDetails detail = new ApiErrorDetails();
             detail.setErrorCode("NOTIFICATION_SEQUENCE_MISSING");
-            detail.setReason("通知服务异常");
+            detail.setReason(
+                    Messages.get("error.application_core.notification.service.notification_state_query_service.1"));
             detail.setRetryable(true);
-            throw new ServiceException("通知服务异常", HttpStatus.ERROR).setClientErrorData(detail);
+            throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.notification.service.notification_state_query_service.1"),
+                            HttpStatus.ERROR)
+                    .setClientErrorData(detail);
         }
         RightHandNotificationUserState userState = mapper.selectUserState(userId);
         long visibilityRevision = sequence.getVisibilityRevision() == null ? 0L : sequence.getVisibilityRevision();

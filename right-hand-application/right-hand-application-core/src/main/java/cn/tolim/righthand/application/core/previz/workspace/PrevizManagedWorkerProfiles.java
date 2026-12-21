@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
 import cn.tolim.righthand.communal.storage.LocalStorageAreaProvider.Area;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.*;
@@ -85,7 +86,9 @@ final class PrevizManagedWorkerProfiles {
                 if (old == null) continue;
                 Path stored = Path.of(old).normalize();
                 if (stored.startsWith(output)) continue;
-                if (!stored.startsWith(previous) || stored.equals(previous)) throw new IOException("构建回执目录与迁移来源不一致");
+                if (!stored.startsWith(previous) || stored.equals(previous))
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_managed_worker_profiles.1"));
                 event.put(
                         "outputDirectory",
                         output.resolve(previous.relativize(stored)).toString());
@@ -98,15 +101,21 @@ final class PrevizManagedWorkerProfiles {
         if (!file.isAbsolute()
                 || Files.isSymbolicLink(file)
                 || !Files.isRegularFile(file)
-                || Files.size(file) > 1024 * 1024) throw new IOException("三维进程配置或回执不可读取");
+                || Files.size(file) > 1024 * 1024)
+            throw new IOException(
+                    Messages.get("error.application_core.previz.workspace.previz_managed_worker_profiles.2"));
         JSONObject value = JSON.parseObject(Files.readString(file));
-        if (value == null) throw new IOException("三维进程配置或回执为空");
+        if (value == null)
+            throw new IOException(
+                    Messages.get("error.application_core.previz.workspace.previz_managed_worker_profiles.3"));
         return value;
     }
 
     private static Path directory(JSONObject value, String key) throws IOException {
         String path = value.getString(key);
-        if (path == null || !Path.of(path).isAbsolute()) throw new IOException("三维进程业务目录必须为绝对路径");
+        if (path == null || !Path.of(path).isAbsolute())
+            throw new IOException(
+                    Messages.get("error.application_core.previz.workspace.previz_managed_worker_profiles.4"));
         return Path.of(path).normalize();
     }
 

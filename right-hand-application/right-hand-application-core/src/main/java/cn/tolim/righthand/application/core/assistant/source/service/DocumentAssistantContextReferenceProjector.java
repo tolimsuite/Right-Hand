@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.assistant.error.AssistantServiceExcep
 import cn.tolim.righthand.application.core.assistant.scope.ResolvedContextRef;
 import cn.tolim.righthand.application.core.assistant.service.AssistantContextReferenceProjector;
 import cn.tolim.righthand.application.core.assistant.source.domain.RightHandAssistantSourceImport;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
@@ -68,6 +69,10 @@ public class DocumentAssistantContextReferenceProjector implements AssistantCont
 
     private AssistantServiceException unavailable() {
         return new AssistantServiceException(
-                409, "ASSISTANT_CONTEXT_STALE", "文档引用已变化，请更新引用后继续", "DOCUMENT_SOURCE_CHANGED");
+                409,
+                "ASSISTANT_CONTEXT_STALE",
+                Messages.get(
+                        "error.application_core.assistant.source.service.document_assistant_context_reference_projector.1"),
+                "DOCUMENT_SOURCE_CHANGED");
     }
 }

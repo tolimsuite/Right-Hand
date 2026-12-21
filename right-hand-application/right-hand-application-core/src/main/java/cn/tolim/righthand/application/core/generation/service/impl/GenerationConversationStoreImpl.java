@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTaskResponse;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -66,7 +67,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
         long expectedEpisode = zero(episodeId);
         RightHandChatSession session;
         if (input.getSessionId() == null) {
-            if (StrUtil.isBlank(createKey)) throw new ServiceException("会话创建标识缺失");
+            if (StrUtil.isBlank(createKey))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generation_conversation_store_impl.1"));
             session = findCreatedSession(userId, createKey);
             if (session == null) {
                 RightHandChatSession created = new RightHandChatSession();
@@ -78,7 +81,11 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 created.setNodeObjectId(nodeObjectId);
                 created.setSessionType("GENERATION");
                 created.setClientSessionId(createKey);
-                created.setTitle(StrUtil.blankToDefault(input.getTitle(), "新会话").trim());
+                created.setTitle(StrUtil.blankToDefault(
+                                input.getTitle(),
+                                Messages.get(
+                                        "error.application_core.generation.service.impl.generation_conversation_store_impl.18"))
+                        .trim());
                 created.setBaseInputJson("{}");
                 created.setReasoningEnabled(false);
                 created.setShowReasoning(false);
@@ -89,11 +96,15 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 created.setDelFlag("0");
                 fillCreate(created, userId);
                 try {
-                    if (sessionMapper.insert(created) != 1) throw new ServiceException("会话创建失败");
+                    if (sessionMapper.insert(created) != 1)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.impl.generation_conversation_store_impl.2"));
                     session = created;
                 } catch (DuplicateKeyException duplicate) {
                     session = findCreatedSession(userId, createKey);
-                    if (session == null) throw new ServiceException("会话创建处理中");
+                    if (session == null)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.impl.generation_conversation_store_impl.3"));
                 }
             }
         } else {
@@ -141,7 +152,8 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 .last("LIMIT 1"));
         if (first == null) return null;
         if (!Objects.equals(first.getRequestHash(), requestHash)) {
-            throw new ServiceException("clientRequestId 已被不同请求使用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.4"));
         }
         RightHandChatMessage assistant = messageMapper.selectOne(Wrappers.<RightHandChatMessage>lambdaQuery()
                 .select(RightHandChatMessage::getId, RightHandChatMessage::getMediaTaskId)
@@ -165,7 +177,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
             String mediaType,
             MediaTaskResponse task) {
         if (state == null || !state.enabled()) return Turn.disabled();
-        if (CollectionUtil.isEmpty(inputMessages)) throw new ServiceException("会话当前轮为空");
+        if (CollectionUtil.isEmpty(inputMessages))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.5"));
         if (inputMessages.size() > 20
                 || inputMessages.stream()
                                 .mapToInt(message -> message.parts() == null
@@ -173,7 +187,8 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                                         : message.parts().size())
                                 .sum()
                         > 256) {
-            throw new ServiceException("会话单轮消息内容过多");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.6"));
         }
         RightHandChatSession locked = sessionMapper.selectOne(Wrappers.<RightHandChatSession>lambdaQuery()
                 .select(
@@ -184,7 +199,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 .eq(RightHandChatSession::getSessionType, "GENERATION")
                 .eq(RightHandChatSession::getDelFlag, "0")
                 .last("FOR UPDATE"));
-        if (locked == null) throw new ServiceException("会话不存在");
+        if (locked == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.2"));
         ExistingTurn existing = findExisting(state, clientRequestId, requestHash);
         if (existing != null) return new Turn(null, existing.assistantMessageId());
 
@@ -225,7 +242,8 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
         try {
             messageMapper.insert(assistant);
         } catch (DuplicateKeyException duplicate) {
-            throw new ServiceException("会话消息处理中");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.7"));
         }
         if (task != null && StrUtil.isNotBlank(resultContent(task))) {
             insertResultPart(assistant, mediaType, resultContent(task), resultUrl(task), locked.getUserId());
@@ -251,7 +269,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 zero(session.getEpisodeId()) == 0L ? null : session.getEpisodeId(),
                 userId);
         int limit = requestedLimit == null ? 20 : requestedLimit;
-        if (limit < 1 || limit > PAGE_LIMIT) throw new ServiceException("分页数量错误");
+        if (limit < 1 || limit > PAGE_LIMIT)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.8"));
         var query = Wrappers.<RightHandChatMessage>lambdaQuery()
                 .select(
                         RightHandChatMessage::getId,
@@ -332,7 +352,8 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
         resourceResolver.resolveProjectScope(workspaceId, null, null, userId);
         CanvasObject node = canvasMapper.selectCanvasObject(workspaceId, nodeObjectId);
         if (node == null || node.getDeleted() == 1 || !"NODE".equals(node.getObjectType())) {
-            throw new ServiceException("节点不存在或无权访问");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.9"));
         }
         return sessionPage(workspaceId, nodeObjectId, requestedPageNum, requestedPageSize, userId);
     }
@@ -341,7 +362,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
             Long workspaceId, String nodeObjectId, Integer requestedPageNum, Integer requestedPageSize, Long userId) {
         int pageNum = requestedPageNum == null ? 1 : requestedPageNum;
         int pageSize = requestedPageSize == null ? 20 : requestedPageSize;
-        if (pageNum < 1 || pageSize < 1 || pageSize > 100) throw new ServiceException("分页参数错误");
+        if (pageNum < 1 || pageSize < 1 || pageSize > 100)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.10"));
         Page<RightHandChatSession> page = sessionMapper.selectPage(
                 new Page<>(pageNum, pageSize),
                 Wrappers.<RightHandChatSession>lambdaQuery()
@@ -555,7 +578,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 .distinct()
                 .toList();
         if (resourceIds.isEmpty()) return;
-        if (session.getWorkspaceId() == null) throw new ServiceException("会话资源范围缺失");
+        if (session.getWorkspaceId() == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.11"));
         List<CanvasResource> resources =
                 canvasResourceService.requireResources(session.getWorkspaceId(), resourceIds, userId);
         Map<Long, CanvasResource> indexed = new LinkedHashMap<>();
@@ -564,7 +589,9 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
             for (RightHandChatMessagePart part : messageParts) {
                 if (part.getResourceId() == null) continue;
                 CanvasResource current = indexed.get(part.getResourceId());
-                if (current == null) throw new ServiceException("会话素材已失效或无权访问");
+                if (current == null)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generation_conversation_store_impl.12"));
                 part.setResourceUrl(current.getStorageUrl());
                 if (current.getFileSize() != null) {
                     JSONObject currentMetadata = metadata(part.getMetadataJson());
@@ -661,40 +688,51 @@ public class GenerationConversationStoreImpl implements GenerationConversationSt
                 .eq(RightHandChatSession::getUserId, userId)
                 .eq(RightHandChatSession::getSessionType, "GENERATION")
                 .eq(RightHandChatSession::getDelFlag, "0"));
-        if (session == null || !"ACTIVE".equals(session.getStatus())) throw new ServiceException("会话不存在或已关闭");
+        if (session == null || !"ACTIVE".equals(session.getStatus()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.13"));
         return session;
     }
 
     private static void requireScope(
             RightHandChatSession session, Long workspaceId, Long projectId, Long episodeId, String nodeObjectId) {
         if (session == null || !"GENERATION".equals(session.getSessionType()) || !"ACTIVE".equals(session.getStatus()))
-            throw new ServiceException("会话不存在或已关闭");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.13"));
         if (workspaceId != null && !Objects.equals(session.getWorkspaceId(), workspaceId)) {
-            throw new ServiceException("会话工作区不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.14"));
         }
         if (!Objects.equals(session.getNodeObjectId(), nodeObjectId)) {
-            throw new ServiceException("会话节点不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.15"));
         }
         if (projectId != null && !Objects.equals(zero(session.getProjectId()), zero(projectId))) {
-            throw new ServiceException("会话项目不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.16"));
         }
         if (episodeId != null && !Objects.equals(zero(session.getEpisodeId()), zero(episodeId))) {
-            throw new ServiceException("会话剧集不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.17"));
         }
     }
 
     private static void requirePreviewScope(
             RightHandChatSession session, Long workspaceId, Long projectId, Long episodeId) {
         if (session == null || !"GENERATION".equals(session.getSessionType()) || !"ACTIVE".equals(session.getStatus()))
-            throw new ServiceException("会话不存在或已关闭");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.13"));
         if (workspaceId != null && !Objects.equals(session.getWorkspaceId(), workspaceId)) {
-            throw new ServiceException("会话工作区不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.14"));
         }
         if (projectId != null && !Objects.equals(zero(session.getProjectId()), zero(projectId))) {
-            throw new ServiceException("会话项目不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.16"));
         }
         if (episodeId != null && !Objects.equals(zero(session.getEpisodeId()), zero(episodeId))) {
-            throw new ServiceException("会话剧集不一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.17"));
         }
     }
 

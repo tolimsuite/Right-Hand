@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.dto.ReferenceVideoInput;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -120,7 +121,8 @@ final class TokenDanceVideoInputs {
         if (Boolean.TRUE.equals(request.getBgm())
                 || StrUtil.isNotBlank(request.getAudioType())
                 || StrUtil.isNotBlank(request.getVoiceId())) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("视频音频参数未适配");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_video_inputs.1"));
         }
         Map<String, Object> requestOptions = request.getOptions() == null ? Map.of() : request.getOptions();
         validateGenerateMode(requestOptions.get("generateMode"));
@@ -226,7 +228,8 @@ final class TokenDanceVideoInputs {
                         .trim()
                         .toLowerCase(java.util.Locale.ROOT)
                         .replace('-', '_'))) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("生成场景无效");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_video_inputs.2"));
         }
     }
 
@@ -253,7 +256,8 @@ final class TokenDanceVideoInputs {
             }
         }
         if (trusted.size() != referenceVideos.size() || !trusted.containsAll(referenceVideos)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("请使用参考视频记录");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_video_inputs.3"));
         }
     }
 }

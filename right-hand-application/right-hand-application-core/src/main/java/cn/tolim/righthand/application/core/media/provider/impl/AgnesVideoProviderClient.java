@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -59,9 +60,11 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         cn.tolim.righthand.application.core.media.provider.VideoProviderConfigurationValidator.validate(modelConfig);
         String apiKey = modelConfig != null ? modelConfig.getApiKey() : null;
         if (StringUtils.isBlank(apiKey)) {
-            log.error("Agnes 视频提交失败: apiKey 为空, modelCode={}", modelConfig == null ? null : modelConfig.getModelCode());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.1",
+                    modelConfig == null ? null : modelConfig.getModelCode()));
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "Agnes 视频模型未配置 API 密钥");
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.8"));
         }
 
         String model = resolveEffectiveModel(modelConfig, request);
@@ -74,24 +77,25 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
             ReferencePromptSanitizer.sanitizeInPlace(request, ReferenceImageLimiter.resolveMax(modelConfig, 0), 0);
             Integer reqDuration = request == null ? null : request.getDurationSeconds();
             if (reqDuration != null && reqDuration > 0 && reqDuration < MIN_DURATION_SECONDS) {
-                log.error(
-                        "Agnes 视频时长不足: requestedSeconds={}, minSeconds={}, modelCode={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.agnes_video_provider_client.2",
                         reqDuration,
                         MIN_DURATION_SECONDS,
-                        modelConfig == null ? null : modelConfig.getModelCode());
-                throw new ServiceException("时长过短");
+                        modelConfig == null ? null : modelConfig.getModelCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.1"));
             }
             body = buildSubmitBody(model, request);
         }
         String json = JSONUtil.toJsonStr(
                 cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody.apply(
                         modelConfig, body, request));
-        log.info(
-                "Agnes 视频提交, url={}, model={}, mode={}, seconds={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.agnes_video_provider_client.3",
                 submitUrl,
                 model,
                 body.get(AgnesConstants.JSON_MODE),
-                body.get("seconds"));
+                body.get("seconds")));
 
         HttpReply response = doPost(submitUrl, apiKey, modelConfig.getAuthHeader(), modelConfig.getAuthPrefix(), json);
         if (response.status() >= 300)
@@ -99,15 +103,22 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         String raw = response.body();
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null) {
-            log.error("Agnes 视频提交响应解析失败, model={}, responseLen={}", model, StringUtils.length(raw));
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.4",
+                    model,
+                    StringUtils.length(raw)));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                    "上游提交响应无法解析，未取得可核对的任务标识");
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.9"));
         }
 
         JsonNode errorNode = root.path("error");
         if (errorNode.isObject() && !errorNode.isNull()) {
             String errMsg = errorNode.path("message").asText("未知错误");
-            log.error("Agnes 视频提交上游错误, model={}, error={}, responseLen={}", model, errMsg, StringUtils.length(raw));
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.5",
+                    model,
+                    errMsg,
+                    StringUtils.length(raw)));
             String accepted = ProviderResponseHelper.readText(
                     root,
                     "video_id",
@@ -122,7 +133,8 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
             if (StringUtils.isNotBlank(accepted)) {
                 ProviderSubmitResult uncertain =
                         cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                                "上游同时返回错误和任务结果，需核实结果");
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.agnes_video_provider_client.10"));
                 uncertain.setProviderTaskId(ProviderResponseHelper.readText(
                         root, "video_id", "data.video_id", "task_id", "id", "data.task_id", "data.id"));
                 return uncertain;
@@ -136,9 +148,15 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         String directUrl = ProviderResponseHelper.readText(root, "video_url", "data.video_url", "metadata.url");
         if (StringUtils.isBlank(taskId) && StringUtils.isBlank(directUrl)) {
             String error = ProviderResponseHelper.readText(root, "error.message", "message", "error");
-            log.error("Agnes 视频提交未返回任务ID, model={}, error={}, responseLen={}", model, error, StringUtils.length(raw));
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.6",
+                    model,
+                    error,
+                    StringUtils.length(raw)));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                    StringUtils.defaultIfBlank(error, "上游未返回任务标识或视频结果"));
+                    StringUtils.defaultIfBlank(
+                            error,
+                            Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.11")));
         }
         return ProviderSubmitResult.builder()
                 .providerTaskId(taskId)
@@ -156,7 +174,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         String raw = doGet(queryUrl, modelConfig.getApiKey(), modelConfig.getAuthHeader(), modelConfig.getAuthPrefix());
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null) {
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         String taskStatus = ProviderResponseHelper.readText(root, "status", "data.status", "task_status");
         JsonNode errorNode = root.path("error");
@@ -169,11 +190,20 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
                 return queryAnomaly(raw, errMsg, taskStatus);
             }
             return queryAnomaly(
-                    raw, StringUtils.isBlank(taskStatus) ? "上游响应缺少状态" : "上游返回未知状态:" + taskStatus, taskStatus);
+                    raw,
+                    StringUtils.isBlank(taskStatus)
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                            : Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                    + taskStatus,
+                    taskStatus);
         }
         if (errorNode.isObject() && !errorNode.isNull() && !AgnesConstants.STATUS_FAILED.equalsIgnoreCase(taskStatus)) {
             int errCode = errorNode.path("code").asInt(0);
-            log.warn("Agnes 视频查询返回错误但未给出 failed 终态, taskId={}, code={}, error={}", providerTaskId, errCode, errMsg);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.7",
+                    providerTaskId,
+                    errCode,
+                    errMsg));
             return queryAnomaly(raw, errMsg, taskStatus);
         }
         String normalizedStatus = normalizeStatus(taskStatus);
@@ -186,12 +216,17 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         Integer videoDuration = parseSeconds(root);
 
         if (AgnesConstants.TASK_STATUS_SUCCEEDED.equals(normalizedStatus) && StringUtils.isBlank(videoUrl)) {
-            log.error(
-                    "Agnes 视频查询完成但缺少结果URL, taskId={}, status={}, responseLen={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.8",
                     providerTaskId,
                     taskStatus,
-                    StringUtils.length(raw));
-            return queryAnomaly(raw, StringUtils.defaultIfBlank(errorMessage, "上游成功但结果链接未就绪"), taskStatus);
+                    StringUtils.length(raw)));
+            return queryAnomaly(
+                    raw,
+                    StringUtils.defaultIfBlank(
+                            errorMessage,
+                            Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.13")),
+                    taskStatus);
         }
 
         return ProviderTaskResult.builder()
@@ -226,7 +261,9 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
     private ProviderTaskResult queryAnomaly(String raw, String message, String providerStatus) {
         return ProviderTaskResult.builder()
                 .status(AgnesConstants.TASK_STATUS_PROCESSING)
-                .errorMessage(StringUtils.defaultIfBlank(message, "上游状态待确认"))
+                .errorMessage(StringUtils.defaultIfBlank(
+                        message,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14")))
                 .rawResponse(StringUtils.abbreviate(raw, AgnesConstants.LOG_RESPONSE_SNIPPET_MAX))
                 .querySuccessful(Boolean.FALSE)
                 .providerStatus(providerStatus)
@@ -247,7 +284,8 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
                 continue;
             }
             if (now >= deadline) {
-                log.warn("Agnes 视频查询限速闸门等待超时直接放行, taskId={}", providerTaskId);
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.agnes_video_provider_client.9", providerTaskId));
                 return;
             }
             try {
@@ -307,8 +345,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         } else {
             String single = !refImages.isEmpty() ? refImages.get(0) : (request != null ? request.getImageUrl() : null);
             if (refImages.size() > 1) {
-                log.info("Agnes 视频不支持非关键帧模式的多参考图: total={}", refImages.size());
-                throw new ServiceException("此场景仅支持单图");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.agnes_video_provider_client.10", refImages.size()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.2"));
             }
             if (StringUtils.isNotBlank(single)) {
                 body.put(AgnesConstants.JSON_IMAGE, single);
@@ -339,8 +379,9 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
             return AgnesConstants.DEFAULT_FRAME_RATE;
         }
         if (fr == null || fr < 1 || fr > 60) {
-            log.info("Agnes 视频帧率不符合限制: frameRate={}", fr);
-            throw new ServiceException("视频帧率不支持");
+            log.info(Messages.get("log.application_core.media.provider.impl.agnes_video_provider_client.11", fr));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.3"));
         }
         return fr;
     }
@@ -352,8 +393,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
                     || explicit < AgnesConstants.MIN_NUM_FRAMES
                     || explicit > AgnesConstants.MAX_NUM_FRAMES
                     || (explicit - 1) % 8 != 0) {
-                log.info("Agnes 视频帧数不符合限制: numFrames={}", explicit);
-                throw new ServiceException("视频帧数不支持");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.agnes_video_provider_client.12", explicit));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.4"));
             }
             return explicit;
         }
@@ -368,8 +411,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         long frames = Math.max(
                 AgnesConstants.MIN_NUM_FRAMES, Math.addExact(Math.floorDiv(Math.max(desired - 1, 0) + 7, 8) * 8, 1));
         if (frames > AgnesConstants.MAX_NUM_FRAMES) {
-            log.info("Agnes 视频时长换算后超过帧数上限: desired={}, aligned={}", desired, frames);
-            throw new ServiceException("视频时长超限");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.13", desired, frames));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.5"));
         }
         return Math.toIntExact(frames);
     }
@@ -381,8 +426,9 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         boolean hasHeight = options != null && options.containsKey("height");
         if (hasWidth || hasHeight) {
             if (!hasWidth || !hasHeight || w == null || h == null || w <= 0 || h <= 0) {
-                log.info("Agnes 视频宽高参数不完整或无效: width={}, height={}", w, h);
-                throw new ServiceException("视频尺寸无效");
+                log.info(Messages.get("log.application_core.media.provider.impl.agnes_video_provider_client.14", w, h));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.6"));
             }
         }
         if (w != null && h != null && w > 0 && h > 0) {
@@ -403,8 +449,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
             return byPreset;
         }
         if (StringUtils.isNotBlank(sizePreset)) {
-            log.info("Agnes 视频清晰度不受支持: size={}", sizePreset);
-            throw new ServiceException("视频清晰度不支持");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_video_provider_client.15", sizePreset));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.7"));
         }
 
         if (StringUtils.isNotBlank(ratio)) {
@@ -420,8 +468,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
                 case "3:4":
                     return new int[] {768, 1024};
                 default:
-                    log.info("Agnes 视频比例不受支持: aspectRatio={}", ratio);
-                    throw new ServiceException("视频比例不支持");
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.impl.agnes_video_provider_client.16", ratio));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.17"));
             }
         }
         return new int[] {AgnesConstants.DEFAULT_VIDEO_WIDTH, AgnesConstants.DEFAULT_VIDEO_HEIGHT};
@@ -458,8 +508,10 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
             case "3:4":
                 return new int[] {shortSide, alignTo8(shortSide * 4 / 3)};
             default:
-                log.info("Agnes 视频比例不受支持: aspectRatio={}", ratio);
-                throw new ServiceException("视频比例不支持");
+                log.info(
+                        Messages.get("log.application_core.media.provider.impl.agnes_video_provider_client.16", ratio));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.17"));
         }
     }
 
@@ -554,7 +606,7 @@ public class AgnesVideoProviderClient implements VideoProviderClient {
         if (!AgnesVideo25RequestBuilder.supportsModelName(resolveEffectiveModel(modelConfig, request))
                 && AgnesVideo25RequestBuilder.hasVideoInput(request)) {
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "该模型不支持参考视频，请更换模型或移除参考视频");
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.15"));
         }
     }
 

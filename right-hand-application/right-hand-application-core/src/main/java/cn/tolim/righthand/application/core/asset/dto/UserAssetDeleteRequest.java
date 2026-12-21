@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class UserAssetDeleteRequest {
 
-    @NotNull(message = "资产ID不能为空")
+    @NotNull(message = "{validation.application_core.asset.dto.user_asset_delete_request.1}")
     private Long id;
 }

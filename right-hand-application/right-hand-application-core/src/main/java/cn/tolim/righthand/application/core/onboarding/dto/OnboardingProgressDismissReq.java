@@ -5,6 +5,6 @@ import lombok.Data;
 
 @Data
 public class OnboardingProgressDismissReq {
-    @NotNull(message = "dismissed不能为空")
+    @NotNull(message = "{validation.application_core.onboarding.dto.onboarding_progress_dismiss_req.1}")
     private Boolean dismissed;
 }

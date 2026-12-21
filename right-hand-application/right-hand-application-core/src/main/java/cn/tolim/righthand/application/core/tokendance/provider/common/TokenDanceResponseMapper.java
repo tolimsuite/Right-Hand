@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer;
 import cn.tolim.righthand.application.core.media.provider.ProviderUsageSupport;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -41,12 +42,18 @@ public final class TokenDanceResponseMapper {
                         ? ((ObjectNode) parsed).deepCopy()
                         : MAPPER.createObjectNode();
                 if (parsed == null && StrUtil.isNotBlank(raw)) {
-                    root.put("upstream_message", ProviderErrorSanitizer.safeMessage(raw, "上游请求失败"));
+                    root.put(
+                            "upstream_message",
+                            ProviderErrorSanitizer.safeMessage(
+                                    raw,
+                                    Messages.get("error.application_core.media.provider.provider_error_sanitizer.1")));
                 }
                 root.put("tokendance_recovery_action", recoveryAction);
                 raw = MAPPER.writeValueAsString(root);
             } catch (Exception ignored) {
-                raw = ProviderErrorSanitizer.safeMessage(raw, "上游请求失败") + " [recovery=" + recoveryAction + "]";
+                raw = ProviderErrorSanitizer.safeMessage(
+                                raw, Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"))
+                        + " [recovery=" + recoveryAction + "]";
             }
         }
         return StrUtil.sub(raw, 0, RAW_SNAPSHOT_CHARS);

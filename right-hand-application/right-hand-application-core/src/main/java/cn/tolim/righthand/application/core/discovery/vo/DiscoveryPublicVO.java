@@ -7,7 +7,7 @@ import java.util.Date;
 import lombok.Data;
 
 @Data
-@Schema(description = "公开发现内容")
+@Schema(description = "Public Discover content")
 public class DiscoveryPublicVO {
     private Long id;
     private String name;

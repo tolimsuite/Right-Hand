@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.dto;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import lombok.Data;
 
@@ -16,7 +17,7 @@ public class OfficialAudioGenerateRequest {
     public void requireSubmissionKey() {
         if (requestKey == null || !requestKey.matches("[A-Za-z0-9._:-]{1,128}"))
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID
-                    .reject("生成请求需要有效的requestKey");
+                    .reject(Messages.get("error.application_core.media.dto.official_audio_generate_request.3"));
     }
 
     public MediaAudioGenerateRequest toInternal(Long userId) {
@@ -25,7 +26,8 @@ public class OfficialAudioGenerateRequest {
                 || modelCode.isBlank()
                 || capabilityCode == null
                 || capabilityCode.isBlank())
-            throw new cn.tolim.righthand.support.exception.ServiceException("请选择音频模型和能力");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.dto.official_audio_generate_request.1"));
         MediaAudioGenerateRequest request = new MediaAudioGenerateRequest();
         request.setModelName(modelCode);
         request.setCapabilityCode(capabilityCode);
@@ -42,7 +44,8 @@ public class OfficialAudioGenerateRequest {
             request.setOfficialInputDigest(cn.hutool.crypto.SecureUtil.sha256(CANONICAL.writeValueAsString(
                     Map.of("model", modelCode, "capability", capabilityCode, "parameters", request.getOptions()))));
         } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("音频请求无法归一化");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.dto.official_audio_generate_request.2"));
         }
         return request;
     }

@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.heart;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -42,7 +43,7 @@ public class HeartGatewayHttpClient {
     private HeartRouteCatalog parseRouteCatalog(JsonNode root) {
         JsonNode modelsNode = root.path("models");
         if (!modelsNode.isArray()) {
-            throw new ServiceException("Heart 网关返回格式无效", 502);
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.1"), 502);
         }
         HeartRouteCatalog catalog = new HeartRouteCatalog();
         catalog.setVersion(root.path("version").asText(""));
@@ -138,7 +139,8 @@ public class HeartGatewayHttpClient {
                 .header("X-Tenant-Id", serviceTenantId());
         String token = properties.getServiceToken();
         if (StrUtil.isBlank(token)) {
-            throw new ServiceException("Heart 网关服务令牌未配置", 500);
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.5"), 500);
         }
         builder.header("Authorization", "Bearer " + token.trim());
         return builder;
@@ -146,14 +148,19 @@ public class HeartGatewayHttpClient {
 
     private String serviceTenantId() {
         String tenantId = properties.getTenantId();
-        if (StrUtil.isBlank(tenantId)) throw new ServiceException("Heart 网关租户标识未配置", 500);
+        if (StrUtil.isBlank(tenantId))
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.2"), 500);
         return tenantId.trim();
     }
 
     private URI endpoint(String path) {
-        if (!properties.isEnabled()) throw new ServiceException("Heart 网关未启用", 500);
+        if (!properties.isEnabled())
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.3"), 500);
         String baseUrl = properties.getBaseUrl();
-        if (StrUtil.isBlank(baseUrl)) throw new ServiceException("Heart 网关地址未配置", 500);
+        if (StrUtil.isBlank(baseUrl))
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.4"), 500);
         try {
             URI base = URI.create(baseUrl.trim());
             String scheme = base.getScheme();
@@ -175,7 +182,8 @@ public class HeartGatewayHttpClient {
                     .append(path);
             return URI.create(url.toString());
         } catch (IllegalArgumentException invalid) {
-            throw new ServiceException("Heart 网关地址无效", 500);
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.6"), 500);
         }
     }
 
@@ -184,37 +192,41 @@ public class HeartGatewayHttpClient {
             HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
             byte[] body = response.body();
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.info(
-                        "Heart 网关请求失败, operation={}, status={}, errorCode={}",
+                log.info(Messages.get(
+                        "log.application_core.heart.heart_gateway_http_client.1",
                         operation,
                         response.statusCode(),
-                        errorCode(body));
-                throw new ServiceException("Heart 网关请求失败", 502);
+                        errorCode(body)));
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.3"), 502);
             }
             if (body == null || body.length > MAX_RESPONSE_BYTES) {
-                throw new ServiceException("Heart 网关返回内容过大", 502);
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.4"), 502);
             }
             JsonNode root = objectMapper.readTree(body);
             if (root == null || !root.isObject()) {
-                throw new ServiceException("Heart 网关返回格式无效", 502);
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.1"), 502);
             }
             if (root.has("error")) {
-                log.info(
-                        "Heart 网关返回业务错误, operation={}, errorCode={}",
+                log.info(Messages.get(
+                        "log.application_core.heart.heart_gateway_http_client.2",
                         operation,
-                        root.path("error").path("code").asText(""));
-                throw new ServiceException("Heart 网关请求失败", 502);
+                        root.path("error").path("code").asText("")));
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.3"), 502);
             }
             return root;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("Heart 网关请求已中断", 502);
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
         } catch (IOException | IllegalArgumentException failure) {
-            log.warn(
-                    "Heart 网关请求异常, operation={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
                     operation,
-                    failure.getClass().getSimpleName());
-            throw new ServiceException("Heart 网关连接失败", 502);
+                    failure.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.6"), 502);
         }
     }
 
@@ -232,7 +244,7 @@ public class HeartGatewayHttpClient {
                     builder.POST(HttpRequest.BodyPublishers.ofString(json)).build();
             return send(request, "Heart 完整 AI 编排");
         } catch (IOException failure) {
-            throw new ServiceException("Heart 编排请求序列化失败", 500);
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.7"), 500);
         }
     }
 

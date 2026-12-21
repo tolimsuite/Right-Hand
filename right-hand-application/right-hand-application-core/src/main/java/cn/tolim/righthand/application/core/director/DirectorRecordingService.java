@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.director.mapper.DirectorCameraMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorChunkMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorSceneMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorTakeMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -88,7 +89,10 @@ public class DirectorRecordingService {
                                 .eq(Take::getHostUserId, user)
                                 .ne(Take::getState, "APPLIED"))
                         >= properties.getMaxDraftsPerUser())
-                    throw new DirectorException("CAPACITY_REACHED", 429, "录制草稿数量已满");
+                    throw new DirectorException(
+                            "CAPACITY_REACHED",
+                            429,
+                            Messages.get("error.application_core.director.director_recording_service.1"));
                 if (takes.selectCount(Wrappers.<Take>lambdaQuery()
                                 .eq(Take::getCameraRowId, camera.getId())
                                 .in(Take::getState, ACTIVE))
@@ -175,8 +179,16 @@ public class DirectorRecordingService {
             validateSample(sample);
         }
         byte[] bytes = JSON.toJSONBytes(request.getSamples());
-        if (bytes.length > 128 * 1024) throw new DirectorException("PAYLOAD_TOO_LARGE", 413, "录制分块过大");
-        if (!uploads.tryAcquire()) throw new DirectorException("CAPACITY_REACHED", 429, "保存繁忙，请稍后");
+        if (bytes.length > 128 * 1024)
+            throw new DirectorException(
+                    "PAYLOAD_TOO_LARGE",
+                    413,
+                    Messages.get("error.application_core.director.director_recording_service.2"));
+        if (!uploads.tryAcquire())
+            throw new DirectorException(
+                    "CAPACITY_REACHED",
+                    429,
+                    Messages.get("error.application_core.director.director_recording_service.3"));
         try {
             String objectKey = objects.put(bytes);
             return transactions.execute(status -> {
@@ -497,9 +509,16 @@ public class DirectorRecordingService {
         Scene scene = sceneMapper.selectOne(Wrappers.<Scene>lambdaQuery()
                 .select(Scene::getId, Scene::getDeleted)
                 .eq(Scene::getId, take.getSceneId()));
-        if (scene == null || scene.getDeleted() != 0) throw new DirectorException("RESOURCE_UNAVAILABLE", 404, "场景不可用");
+        if (scene == null || scene.getDeleted() != 0)
+            throw new DirectorException(
+                    "RESOURCE_UNAVAILABLE",
+                    404,
+                    Messages.get("error.application_core.director.director_recording_service.4"));
         if (!"APPLIED".equals(take.getState()) && take.getExpireAt().getTime() <= System.currentTimeMillis())
-            throw new DirectorException("RECORDING_EXPIRED", 410, "录制草稿已过期");
+            throw new DirectorException(
+                    "RECORDING_EXPIRED",
+                    410,
+                    Messages.get("error.application_core.director.director_recording_service.5"));
         return take;
     }
 

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.source.parser;
 
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -46,7 +47,11 @@ final class SourceParserSupport {
     }
 
     static AssistantServiceException invalid(String code, String message) {
-        return new AssistantServiceException(HttpStatus.UNPROCESSABLE_ENTITY.value(), code, "文档内容不可用", null);
+        return new AssistantServiceException(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                code,
+                Messages.get("error.application_core.assistant.source.parser.source_parser_support.1"),
+                null);
     }
 
     private static MessageDigest sha256() {

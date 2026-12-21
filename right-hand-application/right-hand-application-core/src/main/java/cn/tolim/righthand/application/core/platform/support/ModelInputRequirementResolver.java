@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.platform.support;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashSet;
@@ -136,7 +137,8 @@ public final class ModelInputRequirementResolver {
             signal.supportsReferenceAudio = root.path("supportsReferenceAudio").asBoolean(false);
             signal.supportsVideoInput = root.path("supportsVideoInput").asBoolean(false);
         } catch (Exception e) {
-            log.warn("解析 capability_json 失败，按空能力兜底: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.platform.support.model_input_requirement_resolver.1", e.getMessage()));
         }
         return signal;
     }

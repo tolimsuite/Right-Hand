@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.util.MediaTaskPayloadSanitizer;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
@@ -125,7 +126,9 @@ public class OfficialAudioResponseCodec {
             case SeedAudioArkRequest.VENDOR -> seedArk(root, plan, response.requestId());
             case "minimax" -> minimax(root, plan);
             case "elevenlabs" -> eleven(root, plan, response);
-            default -> throw new ServiceException("音频响应协议未实现");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.1"));
         };
     }
 
@@ -368,7 +371,9 @@ public class OfficialAudioResponseCodec {
 
     private AudioOutputItem media(JsonNode media, String role, int index) {
         String url = media.path("url").asText(null);
-        if (url == null) throw new ServiceException("上游音频结果缺少URL");
+        if (url == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.2"));
         Long duration = media.hasNonNull("duration")
                 ? media.path("duration").decimalValue().movePointRight(3).longValue()
                 : null;
@@ -387,7 +392,9 @@ public class OfficialAudioResponseCodec {
             item = artifacts.store(decode(root.path("audio").asText()), format, "main", 0, details);
         else item = artifacts.remote(root.path("url").asText(), "main", 0, null, details);
         long original = milliseconds(root.path("original_duration")), duration = milliseconds(root.path("duration"));
-        if (original <= 0 || duration <= 0) throw new ServiceException("音频原始时长或输出时长缺失");
+        if (original <= 0 || duration <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.3"));
         item.setOriginalDurationMs(original);
         item.setDurationMs(duration);
         return outputs(
@@ -481,13 +488,18 @@ public class OfficialAudioResponseCodec {
             java.util.zip.ZipEntry entry;
             while ((entry = in.getNextEntry()) != null) {
                 if (entry.isDirectory()) continue;
-                if (++count > 32) throw new ServiceException("音频压缩包文件过多");
+                if (++count > 32)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_response_codec.4"));
                 String name = entry.getName();
                 if (name.startsWith("/") || name.contains("..") || name.contains("\\"))
-                    throw new ServiceException("音频压缩包路径无效");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_response_codec.5"));
                 byte[] bytes = in.readNBytes(OfficialAudioTransport.MAX_RESPONSE_BYTES + 1);
                 total += bytes.length;
-                if (total > OfficialAudioTransport.MAX_RESPONSE_BYTES) throw new ServiceException("音频压缩包展开过大");
+                if (total > OfficialAudioTransport.MAX_RESPONSE_BYTES)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_response_codec.6"));
                 String ext = name.lastIndexOf('.') >= 0
                         ? name.substring(name.lastIndexOf('.') + 1).toLowerCase()
                         : "";
@@ -499,7 +511,8 @@ public class OfficialAudioResponseCodec {
                 outputs.add(artifacts.store(bytes, ext, role, 0, Map.of("name", name)));
             }
         } catch (IOException ex) {
-            throw new ServiceException("音频压缩包无法解析");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.7"));
         }
         outputs.add(artifacts.store(data, "zip", "package", 0, Map.of()));
         return outputs(outputs, characterUsage(response), null);
@@ -522,7 +535,8 @@ public class OfficialAudioResponseCodec {
                 try {
                     details.putAll(map(JSON.readTree(bytes)));
                 } catch (Exception ex) {
-                    throw new ServiceException("音乐元数据无法解析");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_response_codec.8"));
                 }
             } else outputs.add(artifacts.store(bytes, format(plan, header), "main", 0, details));
         }
@@ -582,14 +596,17 @@ public class OfficialAudioResponseCodec {
             else if (chunk.path("audio").isTextual())
                 audio = chunk.path("audio").asText();
             if (chunk.hasNonNull("alignment")) {
-                if (alignments.size() > 20000) throw new ServiceException("音频时间戳过多");
+                if (alignments.size() > 20000)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_response_codec.9"));
                 alignments.add(Map.of("variantIndex", index, "alignment", map(chunk.path("alignment"))));
             }
             if (audio != null && !audio.isEmpty()) {
                 byte[] bytes = plan.vendor().equals("minimax") ? HexFormat.of().parseHex(audio) : decode(audio);
                 ByteArrayOutputStream stream = tracks.computeIfAbsent(index, ignored -> new ByteArrayOutputStream());
                 if ((long) stream.size() + bytes.length > OfficialAudioTransport.MAX_RESPONSE_BYTES)
-                    throw new ServiceException("流式音频超过安全上限");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_response_codec.10"));
                 stream.writeBytes(bytes);
             } else if (!type.isBlank()) metadata.put(type, JSON.convertValue(chunk, Object.class));
             if (chunk.path("is_final").asBoolean())
@@ -679,12 +696,15 @@ public class OfficialAudioResponseCodec {
                     ? JSON.readValue(safe(root), LinkedHashMap.class)
                     : new LinkedHashMap<>();
         } catch (IOException invalid) {
-            throw new ServiceException("音频元数据无法归档");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.11"));
         }
     }
 
     private static void redactUrls(JsonNode node, int depth) {
-        if (depth > 64) throw new ServiceException("音频元数据层级过深");
+        if (depth > 64)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.12"));
         if (node.isObject()) {
             var entries = node.fields();
             List<String> keys = new ArrayList<>();
@@ -727,7 +747,8 @@ public class OfficialAudioResponseCodec {
         try {
             return Base64.getDecoder().decode(value);
         } catch (Exception ex) {
-            throw new ServiceException("音频Base64响应无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_response_codec.13"));
         }
     }
 

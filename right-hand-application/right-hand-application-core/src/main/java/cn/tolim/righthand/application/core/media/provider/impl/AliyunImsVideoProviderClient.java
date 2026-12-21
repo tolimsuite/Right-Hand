@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.integration.oss.config.OssConfigManager;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.aliyun.ice20201109.Client;
 import com.aliyun.ice20201109.models.GetMediaProducingJobRequest;
@@ -83,19 +84,34 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
         } catch (TeaException e) {
             Integer statusCode = e.getStatusCode();
             if (statusCode == null || statusCode == 408 || statusCode == 429 || statusCode >= 500) {
-                log.warn("阿里IMS提交结果待确认, status={}, code={}", statusCode, e.getCode());
-                throw new ComposeUpstreamUnavailableException("提交待确认", e);
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.1",
+                        statusCode,
+                        e.getCode()));
+                throw new ComposeUpstreamUnavailableException(
+                        Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.1"),
+                        e);
             }
-            log.error("阿里IMS拒绝合成提交, status={}, code={}, message={}", statusCode, e.getCode(), e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.2",
+                    statusCode,
+                    e.getCode(),
+                    e.getMessage()));
             return ProviderSubmitResult.builder().rawResponse(e.getMessage()).build();
         } catch (ComposeUpstreamUnavailableException e) {
             throw e;
         } catch (IllegalArgumentException | IllegalStateException e) {
-            log.error("阿里IMS合成请求无效, error={}", e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.3", e.getMessage()));
             return ProviderSubmitResult.builder().rawResponse(e.getMessage()).build();
         } catch (Exception e) {
-            log.warn("阿里IMS提交结果无法确认, errorType={}", e.getClass().getSimpleName(), e);
-            throw new ComposeUpstreamUnavailableException("提交待确认", e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.4",
+                            e.getClass().getSimpleName()),
+                    e);
+            throw new ComposeUpstreamUnavailableException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.1"), e);
         }
     }
 
@@ -117,15 +133,21 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
             if ("Success".equalsIgnoreCase(status)) {
                 String resultUrl = job.getMediaURL();
                 if (StrUtil.isBlank(resultUrl)) {
-                    log.warn("阿里IMS任务成功但成片地址尚未就绪, jobId={}", providerTaskId);
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.5",
+                            providerTaskId));
                     return processing(status, progress, false);
                 }
                 if (!isOwnedOssUrl(resultUrl)) {
-                    log.error("阿里IMS输出不属于当前OSS, jobId={}, resultUrl={}", providerTaskId, resultUrl);
+                    log.error(Messages.get(
+                            "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.6",
+                            providerTaskId,
+                            resultUrl));
                     return ProviderTaskResult.builder()
                             .status(MediaTaskStatus.FAILED.name())
                             .providerStatus(status)
-                            .errorMessage("输出归属错误")
+                            .errorMessage(Messages.get(
+                                    "error.application_core.media.provider.impl.aliyun_ims_video_provider_client.5"))
                             .rawErrorMessage("IMS output storage mismatch")
                             .rawResponse(raw)
                             .querySuccessful(Boolean.TRUE)
@@ -153,7 +175,8 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
                 return ProviderTaskResult.builder()
                         .status(MediaTaskStatus.FAILED.name())
                         .providerStatus(status)
-                        .errorMessage("合成失败")
+                        .errorMessage(
+                                Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"))
                         .rawErrorMessage(detail)
                         .rawResponse(raw)
                         .querySuccessful(Boolean.TRUE)
@@ -163,10 +186,16 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
             if (List.of("Init", "Queuing", "Processing").stream().anyMatch(v -> v.equalsIgnoreCase(status))) {
                 return processing(status, progress, true);
             }
-            log.warn("阿里IMS返回未知任务状态, jobId={}, status={}", providerTaskId, status);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.7",
+                    providerTaskId,
+                    status));
             return processing(status, progress, false);
         } catch (Exception e) {
-            log.warn("阿里IMS任务查询异常, jobId={}, error={}", providerTaskId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.aliyun_ims_video_provider_client.8",
+                    providerTaskId,
+                    e.getMessage()));
             return processing(null, null, false);
         }
     }
@@ -195,7 +224,8 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
                 ? null
                 : request.getOptions().get(OPTION_COMPOSE_PLAN);
         if (raw == null) {
-            throw new IllegalArgumentException("计划缺失");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.2"));
         }
         return JSON.parseObject(JSON.toJSONString(raw), ComposeJobPlan.class);
     }
@@ -203,13 +233,15 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
     private void validate(MpsProperties config, ComposeJobPlan plan) {
         if (StrUtil.hasBlank(
                 config.getAliyunAccessKeyId(), config.getAliyunAccessKeySecret(), config.getAliyunRegion())) {
-            throw new IllegalStateException("IMS未配置");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.3"));
         }
         ComposeStorageSnapshot storage = plan == null ? null : plan.getStorage();
         if (storage == null
                 || !"oss".equalsIgnoreCase(storage.getMode())
                 || !StrUtil.equalsIgnoreCase(storage.getRegion(), config.getAliyunRegion())) {
-            throw new IllegalStateException("存储不匹配");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.7"));
         }
         OssProperties current = ossConfigManager.getOssProperties();
         if (current == null
@@ -217,7 +249,8 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
                 || !StrUtil.equals(storage.getBucket(), current.getBucketName())
                 || !StrUtil.equalsIgnoreCase(
                         normalizeEndpoint(storage.getEndpoint()), normalizeEndpoint(current.getEndpoint()))) {
-            throw new IllegalStateException("存储已变更");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.4"));
         }
     }
 
@@ -327,7 +360,8 @@ public class AliyunImsVideoProviderClient implements VideoProviderClient {
                 || StrUtil.equalsIgnoreCase(uri.getHost(), originHost)) {
             return toOwnedOssUrl(uri.getPath(), storage);
         }
-        throw new IllegalArgumentException("素材不在OSS");
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.9"));
     }
 
     private String toOwnedOssUrl(String value, ComposeStorageSnapshot storage) {

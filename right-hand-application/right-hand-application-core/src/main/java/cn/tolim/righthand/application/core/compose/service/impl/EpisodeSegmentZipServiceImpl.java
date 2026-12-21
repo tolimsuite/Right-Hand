@@ -21,6 +21,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.servlet.http.HttpServletResponse;
@@ -81,8 +82,9 @@ public class EpisodeSegmentZipServiceImpl implements EpisodeSegmentZipService {
         if (Objects.isNull(request)
                 || Objects.isNull(request.getProjectId())
                 || Objects.isNull(request.getEpisodeId())) {
-            log.error("分段素材打包入参非法: projectId/episodeId 为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.episode_segment_zip_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         boolean withImages = !Boolean.FALSE.equals(request.getIncludeImages());
         boolean withVideos = !Boolean.FALSE.equals(request.getIncludeVideos());
@@ -94,8 +96,12 @@ public class EpisodeSegmentZipServiceImpl implements EpisodeSegmentZipService {
         listRequest.setEpisodeId(request.getEpisodeId());
         EpisodeSegmentVideosResult listResult = episodeSegmentExportService.listSegmentVideos(listRequest);
         if (Objects.isNull(listResult) || CollectionUtil.isEmpty(listResult.getItems())) {
-            log.info("分段素材打包无可导出内容, projectId={}, episodeId={}", request.getProjectId(), request.getEpisodeId());
-            throw new ServiceException("暂无可导出素材");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_segment_zip_service_impl.2",
+                    request.getProjectId(),
+                    request.getEpisodeId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_segment_zip_service_impl.1"));
         }
         Map<Long, String> imageUrlBySb =
                 withImages ? loadFinalImageUrls(request.getProjectId(), request.getEpisodeId()) : Map.of();
@@ -167,18 +173,18 @@ public class EpisodeSegmentZipServiceImpl implements EpisodeSegmentZipService {
                         buildManifest(request, listResult.getItems().size(), fileCount, failedFiles));
                 zos.finish();
             }
-            log.info(
-                    "分段素材打包完成, projectId={}, episodeId={}, files={}, failed={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_segment_zip_service_impl.3",
                     request.getProjectId(),
                     request.getEpisodeId(),
                     fileCount,
-                    failedFiles.size());
+                    failedFiles.size()));
         } catch (IOException ex) {
-            log.warn(
-                    "分段素材打包流中断, projectId={}, episodeId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.episode_segment_zip_service_impl.4",
                     request.getProjectId(),
                     request.getEpisodeId(),
-                    ex.getMessage());
+                    ex.getMessage()));
         }
     }
 
@@ -310,7 +316,11 @@ public class EpisodeSegmentZipServiceImpl implements EpisodeSegmentZipService {
             if (isResponseBroken(ex)) {
                 throw ex;
             }
-            log.warn("分段素材打包单文件拉取失败(跳过), entry={}, url={}, err={}", uniqueName, fullUrl, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.episode_segment_zip_service_impl.5",
+                    uniqueName,
+                    fullUrl,
+                    ex.getMessage()));
             failedFiles.add(uniqueName);
             usedNames.remove(uniqueName);
             return false;
@@ -336,7 +346,8 @@ public class EpisodeSegmentZipServiceImpl implements EpisodeSegmentZipService {
         int status = connection.getResponseCode();
         if (status < 200 || status >= 300) {
             connection.disconnect();
-            throw new IOException("素材源响应异常: HTTP " + status);
+            throw new IOException(
+                    Messages.get("error.application_core.compose.service.impl.episode_segment_zip_service_impl.2"));
         }
         return connection;
     }

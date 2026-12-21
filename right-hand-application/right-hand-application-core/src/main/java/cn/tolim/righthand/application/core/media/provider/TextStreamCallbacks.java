@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import cn.tolim.righthand.support.i18n.Messages;
+
 public interface TextStreamCallbacks {
 
     default void onResponseBody(AutoCloseable responseBody) {}
@@ -29,7 +31,7 @@ public interface TextStreamCallbacks {
 
     default void onFailure(TextProviderFailureEvidence failure) {
         if (failure == null) {
-            onError("上游请求失败", null);
+            onError(Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"), null);
             return;
         }
         if (ProviderUsageSupport.hasAnyProviderUsage(failure.usage())) {

@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.previz.service;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizProjectBlobStore;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSceneEdits;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -42,10 +43,13 @@ public final class PrevizSceneEditService {
     public JSONObject receipt(Long actor, String project, Long step) throws IOException {
         projects.requireRead(actor, project);
         String json = receipts.sceneEditReceipt(actor, step);
-        if (json == null) throw new IllegalArgumentException("编辑步骤尚未成功或无权读取");
+        if (json == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.1"));
         JSONObject receipt = JSON.parseObject(json);
         if (!project.equals(receipt.getString("projectId")) || !"APPLIED".equals(receipt.getString("state")))
-            throw new IllegalArgumentException("编辑回执与工程不一致");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.2"));
         documents.read(actor, project, receipt.getString("documentVersion"));
         receipt.put("runtimeStepId", String.valueOf(step));
         return receipt;
@@ -64,7 +68,9 @@ public final class PrevizSceneEditService {
                     editor.get("nodes"),
                     "selectedObjects",
                     editor.get("selectedObjects"));
-        if (editor.getString("documentVersion") == null) throw new IllegalArgumentException("请先保存工程后再查询内部对象");
+        if (editor.getString("documentVersion") == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.3"));
         JSONObject
                 scene =
                         documents
@@ -75,19 +81,25 @@ public final class PrevizSceneEditService {
         for (Object raw : scene.getJSONArray("nodes"))
             if (raw instanceof JSONObject value && request.getString("nodeId").equals(value.getString("id")))
                 node = value;
-        if (node == null || !"GLB".equals(node.getString("kind"))) throw new IllegalArgumentException("请选择模型节点查询内部对象");
+        if (node == null || !"GLB".equals(node.getString("kind")))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.4"));
         JSONObject asset = null;
         for (Object raw : scene.getJSONArray("assets"))
             if (raw instanceof JSONObject value && node.getString("assetId").equals(value.getString("id")))
                 asset = value;
-        if (asset == null) throw new IllegalArgumentException("模型资产不存在");
+        if (asset == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.5"));
         var catalog = blobs.editableObjectCatalog(
                 actor,
                 project,
                 asset.getJSONObject("blob").getString("sha256"),
                 node.getList("assetObjectIds", String.class));
         int offset = integerOption(request, "offset", 0), limit = integerOption(request, "limit", 100);
-        if (offset < 0 || offset > 5000 || limit < 1 || limit > 200) throw new IllegalArgumentException("对象分页范围无效");
+        if (offset < 0 || offset > 5000 || limit < 1 || limit > 200)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.6"));
         var page = new com.alibaba.fastjson2.JSONArray();
         for (int i = offset; i < Math.min(catalog.size(), offset + limit); i++) page.add(catalog.get(i));
         return JSONObject.of(
@@ -107,24 +119,29 @@ public final class PrevizSceneEditService {
         if (!request.containsKey(key)) return fallback;
         Object value = request.get(key);
         if (!(value instanceof Number n) || n.doubleValue() != n.intValue())
-            throw new IllegalArgumentException("对象分页必须为整数");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.7"));
         return ((Number) value).intValue();
     }
 
     public JSONObject prepare(Long actor, String project, String editorVersion, JSONObject request) throws IOException {
         if (request == null || request.getJSONArray("edits") == null)
-            throw new IllegalArgumentException("请明确需要修改的对象属性");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.8"));
         projects.requireWrite(actor, project);
         JSONObject editor = editors.read(actor, project, editorVersion);
         String version = editor.getString("documentVersion");
-        if (version == null) throw new IllegalArgumentException("当前场景尚未同步服务器，请先保存工程再执行编辑");
+        if (version == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.9"));
         JSONObject observed = documents.read(actor, project, version),
                 scene = observed.getJSONObject("document").getJSONObject("scene");
         int frame = editor.getIntValue("frame");
         if (request.containsKey("frame")) {
             Object raw = request.get("frame");
             if (!(raw instanceof Number n) || n.doubleValue() != n.intValue())
-                throw new IllegalArgumentException("关键帧位置必须为整数");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.service.previz_scene_edit_service.10"));
             frame = ((Number) raw).intValue();
         }
         var edits = JSON.parseArray(request.getJSONArray("edits").toJSONString());
@@ -165,7 +182,8 @@ public final class PrevizSceneEditService {
         if (existing != null) return existing;
         var head = documents.current(actor, project);
         if (!Objects.equals(head.get("currentSourceVersion"), prepared.get("sourceVersion")))
-            throw new IllegalArgumentException("生成源码已变化，原编辑请求未覆盖新版本");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.11"));
         JSONObject current = documents.read(actor, project, null), document = current.getJSONObject("document");
         JSONObject scene = apply(actor, project, document.getJSONObject("scene"), prepared.getJSONArray("edits"));
         document.put("scene", scene);
@@ -273,7 +291,9 @@ public final class PrevizSceneEditService {
                             return Set.copyOf(node.getList("assetObjectIds", String.class));
                         String id = node.getString("assetId");
                         JSONObject asset = assets.get(id);
-                        if (asset == null) throw new IllegalArgumentException("模型资产不存在");
+                        if (asset == null)
+                            throw new IllegalArgumentException(
+                                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.5"));
                         try {
                             if (!roots.containsKey(id))
                                 roots.put(
@@ -282,7 +302,9 @@ public final class PrevizSceneEditService {
                                                 actor,
                                                 project,
                                                 asset.getJSONObject("blob").getString("sha256")));
-                            if (roots.get(id).isEmpty()) throw new IllegalArgumentException("此模型缺少可编辑的对象标识");
+                            if (roots.get(id).isEmpty())
+                                throw new IllegalArgumentException(Messages.get(
+                                        "error.application_core.previz.service.previz_scene_edit_service.12"));
                             return roots.get(id);
                         } catch (IOException invalid) {
                             throw new UncheckedIOException(invalid);
@@ -294,7 +316,9 @@ public final class PrevizSceneEditService {
     }
 
     private PrevizSourceStore journal(String operation) throws IOException {
-        if (operation == null || !operation.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("编辑幂等标识无效");
+        if (operation == null || !operation.matches("[a-f0-9]{64}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_service.13"));
         return new PrevizSourceStore(journals.resolve(operation), projects);
     }
 

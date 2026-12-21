@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.director.dto.DirectorRequests;
 import cn.tolim.righthand.application.core.director.mapper.DirectorCameraMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorSceneMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorTakeMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -69,7 +70,11 @@ public class DirectorSceneService {
         properties.requireEnabled();
         permissions.require(projectId, workspaceId, userId, write);
         Scene scene = find(projectId, workspaceId, sceneKey);
-        if (scene == null || scene.getDeleted() != 0) throw new DirectorException("RESOURCE_UNAVAILABLE", 404, "场景不可用");
+        if (scene == null || scene.getDeleted() != 0)
+            throw new DirectorException(
+                    "RESOURCE_UNAVAILABLE",
+                    404,
+                    Messages.get("error.application_core.director.director_recording_service.4"));
         return scene;
     }
 
@@ -135,7 +140,10 @@ public class DirectorSceneService {
                                 .eq(Scene::getScopeKey, scopeKey(workspaceId))
                                 .eq(Scene::getDeleted, 0))
                         >= properties.getMaxScenesPerScope())
-                    throw new DirectorException("CAPACITY_REACHED", 429, "场景数量已达上限");
+                    throw new DirectorException(
+                            "CAPACITY_REACHED",
+                            429,
+                            Messages.get("error.application_core.director.director_scene_service.1"));
                 scene = new Scene();
                 init(scene, userId);
                 scene.setProjectId(projectId);
@@ -214,7 +222,11 @@ public class DirectorSceneService {
         Long projectId = DirectorIds.id(request.getProjectId()), workspaceId = optionalId(request.getWorkspaceId());
         permissions.require(projectId, workspaceId, userId, true);
         Scene found = find(projectId, workspaceId, request.getSceneId());
-        if (found == null) throw new DirectorException("RESOURCE_UNAVAILABLE", 404, "场景不可用");
+        if (found == null)
+            throw new DirectorException(
+                    "RESOURCE_UNAVAILABLE",
+                    404,
+                    Messages.get("error.application_core.director.director_recording_service.4"));
         DirectorIds.key(request.getRequestId());
         String hash = DirectorIds.requestHash(request);
         return transactions.execute(status -> {
@@ -302,7 +314,11 @@ public class DirectorSceneService {
                 .eq(Camera::getSceneId, sceneId)
                 .eq(Camera::getCameraKey, DirectorIds.key(cameraKey))
                 .eq(Camera::getDeleted, 0));
-        if (camera == null) throw new DirectorException("CAMERA_UNAVAILABLE", 404, "机位不可用");
+        if (camera == null)
+            throw new DirectorException(
+                    "CAMERA_UNAVAILABLE",
+                    404,
+                    Messages.get("error.application_core.director.director_scene_service.2"));
         return camera;
     }
 

@@ -7,9 +7,9 @@ import lombok.Data;
 @Data
 public class AdminPublishActionRequest {
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long id;
 
-    @Size(max = 500, message = "原因不能超过500字")
+    @Size(max = 500, message = "{validation.application_core.audit.dto.admin_audit_action_request.3}")
     private String reason;
 }

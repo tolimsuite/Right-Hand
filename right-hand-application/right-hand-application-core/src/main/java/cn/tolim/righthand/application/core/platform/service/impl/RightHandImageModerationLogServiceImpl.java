@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.moderation.ModerationDecision;
 import cn.tolim.righthand.communal.moderation.config.ImageModerationConfigManager;
 import cn.tolim.righthand.communal.moderation.properties.ImageModerationProperties;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
 import java.util.List;
@@ -49,7 +50,12 @@ public class RightHandImageModerationLogServiceImpl implements IRightHandImageMo
             rightHandImageModerationLogMapper.insert(log);
         } catch (Exception e) {
             RightHandImageModerationLogServiceImpl.log.error(
-                    "写入图片审查日志失败, status={}, userId={}, error={}", log.getStatus(), log.getUserId(), e.getMessage(), e);
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_image_moderation_log_service_impl.1",
+                            log.getStatus(),
+                            log.getUserId(),
+                            e.getMessage()),
+                    e);
         }
     }
 
@@ -81,7 +87,12 @@ public class RightHandImageModerationLogServiceImpl implements IRightHandImageMo
                 }
             }
         } catch (Exception e) {
-            log.error("清理过期图片审查日志失败, 保留天数={}, 已删={}", days, total, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_image_moderation_log_service_impl.2",
+                            days,
+                            total),
+                    e);
         }
         return total;
     }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.system.mapper.SysOperLogMapper;
 import cn.tolim.righthand.application.core.system.service.ILogArchiveService;
 import cn.tolim.righthand.core.domain.SysLogininfor;
 import cn.tolim.righthand.core.domain.SysOperLog;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -71,10 +72,10 @@ public class LogArchiveServiceImpl implements ILogArchiveService {
                 }
             }
         } catch (Exception e) {
-            log.error("操作日志归档异常, 已归档={}", total, e);
+            log.error(Messages.get("log.application_core.system.service.impl.log_archive_service_impl.1", total), e);
         }
         if (total > 0) {
-            log.info("操作日志归档完成, 归档并清理={}, 目录={}", total, dir);
+            log.info(Messages.get("log.application_core.system.service.impl.log_archive_service_impl.2", total, dir));
         }
         return total;
     }
@@ -106,10 +107,10 @@ public class LogArchiveServiceImpl implements ILogArchiveService {
                 }
             }
         } catch (Exception e) {
-            log.error("登录日志归档异常, 已归档={}", total, e);
+            log.error(Messages.get("log.application_core.system.service.impl.log_archive_service_impl.3", total), e);
         }
         if (total > 0) {
-            log.info("登录日志归档完成, 归档并清理={}, 目录={}", total, dir);
+            log.info(Messages.get("log.application_core.system.service.impl.log_archive_service_impl.4", total, dir));
         }
         return total;
     }

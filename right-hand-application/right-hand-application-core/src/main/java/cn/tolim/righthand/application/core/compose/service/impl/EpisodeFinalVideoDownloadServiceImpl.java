@@ -14,6 +14,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -59,8 +60,10 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
         if (Objects.isNull(request)
                 || (Objects.isNull(request.getEpisodeEditorId())
                         && (Objects.isNull(request.getProjectId()) || Objects.isNull(request.getEpisodeId())))) {
-            log.error("成片下载入参非法: episodeEditorId 与 projectId+episodeId 均为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_final_video_download_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         Long userId = SecurityUtils.getUserId();
         RightHandEpisodeEditor editor = locateEditor(request, userId);
@@ -68,8 +71,12 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                 ? editor.getPendingVideoUrl()
                 : editor.getFinalVideoUrl();
         if (StrUtil.isBlank(videoUrl)) {
-            log.info("成片下载无可用成片, episodeEditorId={}, exportStatus={}", editor.getId(), editor.getExportStatus());
-            throw new ServiceException("暂无成片");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_final_video_download_service_impl.2",
+                    editor.getId(),
+                    editor.getExportStatus()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.1"));
         }
         String fullUrl = mediaUrlResolver.toFullUrl(videoUrl);
         String timestamp = DateUtils.dateTimeNow();
@@ -98,14 +105,26 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                 copyStream(in, out);
                 out.flush();
             }
-            log.info("成片流式下载完成, episodeEditorId={}, bytes={}", editor.getId(), contentLength);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_final_video_download_service_impl.3",
+                    editor.getId(),
+                    contentLength));
         } catch (IOException ex) {
-            log.warn("成片流式下载中断, episodeEditorId={}, err={}", editor.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.episode_final_video_download_service_impl.4",
+                    editor.getId(),
+                    ex.getMessage()));
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("成片下载源不可用, episodeEditorId={}, url={}", editor.getId(), fullUrl, ex);
-            throw new ServiceException("成片源异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.episode_final_video_download_service_impl.5",
+                            editor.getId(),
+                            fullUrl),
+                    ex);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.2"));
         } finally {
             if (Objects.nonNull(connection)) {
                 connection.disconnect();
@@ -126,23 +145,30 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                             .last("LIMIT 1"));
             if (Objects.isNull(editor)) {
-                log.error("成片下载剪辑记录缺失, episodeEditorId={}", request.getEpisodeEditorId());
-                throw new ServiceException("记录不存在");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.episode_final_video_download_service_impl.6",
+                        request.getEpisodeEditorId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
             }
             if (!Objects.equals(editor.getUserId(), userId)) {
-                log.error(
-                        "成片下载越权, episodeEditorId={}, ownerId={}, userId={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.episode_final_video_download_service_impl.7",
                         editor.getId(),
                         editor.getUserId(),
-                        userId);
-                throw new ServiceException("无权操作");
+                        userId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
             }
             return editor;
         }
         RightHandComicProject project = rightHandComicProjectService.getById(request.getProjectId());
         if (Objects.isNull(project) || !Objects.equals(project.getUserId(), userId)) {
-            log.error("成片下载项目缺失或越权, projectId={}, userId={}", request.getProjectId(), userId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_final_video_download_service_impl.8",
+                    request.getProjectId(),
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         RightHandEpisodeEditor editor =
                 rightHandEpisodeEditorMapper.selectOne(Wrappers.<RightHandEpisodeEditor>lambdaQuery()
@@ -158,12 +184,13 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
                         .orderByDesc(RightHandEpisodeEditor::getId)
                         .last("LIMIT 1"));
         if (Objects.isNull(editor)) {
-            log.info(
-                    "成片下载未命中剪辑记录, projectId={}, episodeId={}, userId={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_final_video_download_service_impl.9",
                     request.getProjectId(),
                     request.getEpisodeId(),
-                    userId);
-            throw new ServiceException("暂无成片");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.1"));
         }
         return editor;
     }
@@ -248,7 +275,8 @@ public class EpisodeFinalVideoDownloadServiceImpl implements EpisodeFinalVideoDo
         int status = connection.getResponseCode();
         if (status < 200 || status >= 300) {
             connection.disconnect();
-            throw new IOException("成片源响应异常: HTTP " + status);
+            throw new IOException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.5"));
         }
         return connection;
     }

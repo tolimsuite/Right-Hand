@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.*;
@@ -323,7 +324,8 @@ final class NativeHostSkillPrerequisites {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("Skill编制来源或固定版本前置读取绑定无效");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_host_skill_prerequisites.1"));
     }
 
     static final class SourceModeRequiredException extends RuntimeException {}

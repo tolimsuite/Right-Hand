@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSc
 import cn.tolim.righthand.application.core.platform.service.IRightHandRoleVoiceBindingService;
 import cn.tolim.righthand.application.core.rps.voice.service.IRoleVoiceAutoBindService;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import java.util.ArrayList;
@@ -74,13 +75,19 @@ public class RoleVoiceAutoBindServiceImpl implements IRoleVoiceAutoBindService {
                 .eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL)
                 .orderByAsc(RightHandRolePropScene::getId));
         if (CollectionUtil.isEmpty(characters)) {
-            log.info("角色音色自动绑定：无自动提取角色, projectId={}, episodeId={}", projectId, episodeId);
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_auto_bind_service_impl.1",
+                    projectId,
+                    episodeId));
             return;
         }
 
         List<RightHandAiVoiceLibrary> pool = loadUsableVoicePool();
         if (CollectionUtil.isEmpty(pool)) {
-            log.warn("角色音色自动绑定：无可用音色, projectId={}, episodeId={}", projectId, episodeId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_auto_bind_service_impl.2",
+                    projectId,
+                    episodeId));
             return;
         }
 
@@ -96,15 +103,20 @@ public class RoleVoiceAutoBindServiceImpl implements IRoleVoiceAutoBindService {
                 usedVoiceIds.add(picked.getId());
                 bound++;
             } catch (Exception e) {
-                log.error("角色音色自动绑定单个失败（跳过）: assetId={}, err={}", role.getId(), e.getMessage(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.voice.service.impl.role_voice_auto_bind_service_impl.3",
+                                role.getId(),
+                                e.getMessage()),
+                        e);
             }
         }
-        log.info(
-                "角色音色自动绑定完成: projectId={}, episodeId={}, 角色数={}, 成功绑定={}",
+        log.info(Messages.get(
+                "log.application_core.rps.voice.service.impl.role_voice_auto_bind_service_impl.4",
                 projectId,
                 episodeId,
                 characters.size(),
-                bound);
+                bound));
     }
 
     @Override

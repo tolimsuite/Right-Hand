@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillMapper;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillRelationMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,9 +47,10 @@ public class SkillRuntimeEntrypointReadinessService {
             return resolve(identities);
         } catch (RuntimeException error) {
             log.error(
-                    "Skill Runtime入口就绪校验失败, candidateCount={}, errorType={}",
-                    identities == null ? 0 : identities.size(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.skill_runtime_entrypoint_readiness_service.1",
+                            identities == null ? 0 : identities.size(),
+                            error.getClass().getSimpleName()),
                     error);
             return Map.of();
         }
@@ -58,8 +60,12 @@ public class SkillRuntimeEntrypointReadinessService {
         Map<Long, ReadyEntrypoint> ready = resolve(List.of(identity));
         ReadyEntrypoint result = ready.get(identity.getId());
         if (result == null) {
-            log.warn("Skill Runtime入口未就绪, skillId={}, skillCode={}", identity.getId(), identity.getSkillCode());
-            throw new ServiceException("Skill入口不可用");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_entrypoint_readiness_service.2",
+                    identity.getId(),
+                    identity.getSkillCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_runtime_entrypoint_readiness_service.1"));
         }
         return result;
     }
@@ -110,11 +116,11 @@ public class SkillRuntimeEntrypointReadinessService {
             packageResourceLoader.verifyVersion(identity.getSkillCode(), version);
             return true;
         } catch (RuntimeException error) {
-            log.warn(
-                    "平台Skill包未就绪, skillId={}, versionId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_entrypoint_readiness_service.3",
                     identity.getId(),
                     version.getId(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             return false;
         }
     }
@@ -225,12 +231,14 @@ public class SkillRuntimeEntrypointReadinessService {
             try {
                 SkillMethodInputContract.objectParameters(version.getInputSchemaJson());
             } catch (RuntimeException invalid) {
-                throw new ServiceException("Skill方法输入契约不可用：" + invalid.getMessage());
+                throw new ServiceException(Messages.get(
+                        "error.application_core.skill.service.skill_runtime_entrypoint_readiness_service.2"));
             }
             try {
                 SkillMethodOutputContract.structured(version.getDefinitionJson(), version.getOutputSchemaJson());
             } catch (RuntimeException invalid) {
-                throw new ServiceException("Skill方法输出契约不可用：" + invalid.getMessage());
+                throw new ServiceException(Messages.get(
+                        "error.application_core.skill.service.skill_runtime_entrypoint_readiness_service.3"));
             }
         }
         return new ReadyEntrypoint(version, Map.of());
@@ -328,10 +336,11 @@ public class SkillRuntimeEntrypointReadinessService {
                 result.put(identity.getId(), new ReadyEntrypoint(rootVersion, Map.copyOf(readyChildren)));
             } catch (RuntimeException error) {
                 log.error(
-                        "Skill Runtime入口版本包不可用, skillId={}, skillCode={}, errorType={}",
-                        identity.getId(),
-                        identity.getSkillCode(),
-                        error.getClass().getSimpleName(),
+                        Messages.get(
+                                "log.application_core.skill.service.skill_runtime_entrypoint_readiness_service.4",
+                                identity.getId(),
+                                identity.getSkillCode(),
+                                error.getClass().getSimpleName()),
                         error);
             }
         }

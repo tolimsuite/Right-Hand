@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.rps.queue;
 import cn.tolim.righthand.application.core.rps.dto.ExtractTaskMessage;
 import cn.tolim.righthand.communal.integration.rocketmq.core.MqTemplateFactory;
 import cn.tolim.righthand.communal.integration.rocketmq.entity.MqResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,11 +45,14 @@ public class MqTaskDispatchExecutor implements TaskDispatchExecutor {
             String body = OBJECT_MAPPER.writeValueAsString(message);
             String tag = TASK_TYPE_IMAGE_UPSCALE.equals(ctx.getTaskType()) ? MQ_TAG_IMAGE_UPSCALE : MQ_TAG_EXTRACT;
             MqResult result = mqTemplateFactory.send(MQ_TOPIC, tag, String.valueOf(taskId), body);
-            log.info(
-                    "排队放行-MQ消息已发送: taskId={}, taskType={}, msgId={}", taskId, ctx.getTaskType(), result.getMessageId());
+            log.info(Messages.get(
+                    "log.application_core.rps.queue.mq_task_dispatch_executor.1",
+                    taskId,
+                    ctx.getTaskType(),
+                    result.getMessageId()));
             return true;
         } catch (Exception e) {
-            log.error("排队放行-MQ发送失败: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.mq_task_dispatch_executor.2", taskId), e);
             return false;
         }
     }

@@ -10,7 +10,7 @@ public class ReferenceAudioListRequest {
 
     private Integer pageSize;
 
-    @NotNull(message = "项目不能空")
+    @NotNull(message = "{validation.application_core.asset.audio.dto.reference_audio_list_request.1}")
     private Long projectId;
 
     private Long episodeId;

@@ -25,6 +25,7 @@ import cn.tolim.righthand.application.core.platform.util.HiddenStylePromptJsonUt
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -93,51 +94,71 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
     @Override
     public Long createAsset(UserComicAssetCreateRequest request, Long userId) {
         if (Objects.isNull(request)) {
-            log.error("C端参考资产创建失败-请求体为空: userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.1", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         String assetType = Objects.isNull(request.getAssetType())
                 ? null
                 : request.getAssetType().trim();
         if (StrUtil.isBlank(assetType) || !ALLOWED_ASSET_TYPES.contains(assetType)) {
-            log.error("C端参考资产创建失败-类型非法: userId={}, assetType={}", userId, assetType);
-            throw new ServiceException("类型错误");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.2", userId, assetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.1"));
         }
         String assetName = Objects.isNull(request.getAssetName())
                 ? null
                 : request.getAssetName().trim();
         if (StrUtil.isBlank(assetName)) {
-            log.error("C端参考资产创建失败-名称为空: userId={}", userId);
-            throw new ServiceException("名称不能为空");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.3", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
         }
         if (assetName.length() > ASSET_NAME_MAX_LENGTH) {
-            log.error("C端参考资产创建失败-名称过长: userId={}, length={}", userId, assetName.length());
-            throw new ServiceException("名称过长");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.4",
+                    userId,
+                    assetName.length()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2"));
         }
         if (Objects.equals(ASSET_TYPE_STYLE, assetType) && StrUtil.isBlank(request.getPromptText())) {
-            log.error("C端参考资产创建失败-风格提示词为空: userId={}", userId);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_EMPTY, "请填写提示词");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.5", userId));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_EMPTY,
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
         if (StrUtil.isBlank(request.getImageUrl())) {
-            log.error("C端参考资产创建失败-图片为空: userId={}", userId);
-            throw new ServiceException("请上传图片");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.6", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.2"));
         }
         String imageUrl = normalizeImageUrl(request.getImageUrl());
         if (!mediaUrlResolver.isSiteImageUrl(imageUrl)) {
-            log.error("C端参考资产创建失败-图片URL非本站资源: userId={}, imageUrl={}", userId, request.getImageUrl());
-            throw new ServiceException("图片格式有误");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.7",
+                    userId,
+                    request.getImageUrl()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.3"));
         }
         imageUrl = mediaUrlResolver.toRelativePath(imageUrl);
         if (StrUtil.isNotBlank(imageUrl) && imageUrl.length() > IMAGE_URL_MAX_LENGTH) {
-            log.error("C端参考资产创建失败-图片URL过长: userId={}, length={}", userId, imageUrl.length());
-            throw new ServiceException("图片地址过长");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.8",
+                    userId,
+                    imageUrl.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.4"));
         }
         if (Objects.nonNull(request.getRemark()) && request.getRemark().length() > REMARK_MAX_LENGTH) {
-            log.error(
-                    "C端参考资产创建失败-备注过长: userId={}, length={}",
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.9",
                     userId,
-                    request.getRemark().length());
-            throw new ServiceException("备注过长");
+                    request.getRemark().length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.5"));
         }
 
         RightHandUserComicAsset entity = new RightHandUserComicAsset();
@@ -160,8 +181,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
 
         boolean ok = rightHandUserComicAssetService.save(entity);
         if (!ok || Objects.isNull(entity.getId())) {
-            log.error("C端参考资产创建失败-入库异常: userId={}", userId);
-            throw new ServiceException("保存失败，请重试");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.10", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
         return entity.getId();
     }
@@ -173,8 +195,10 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         }
         String assetType = request.getAssetType();
         if (StrUtil.isNotBlank(assetType) && !ALLOWED_ASSET_TYPES.contains(assetType)) {
-            log.error("C端参考资产列表-类型非法: userId={}, assetType={}", userId, assetType);
-            throw new ServiceException("类型错误");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.11", userId, assetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.1"));
         }
 
         int pageNum = Objects.isNull(request.getPageNum()) || request.getPageNum() <= 0
@@ -241,8 +265,10 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
                 ? null
                 : request.getAssetType().trim();
         if (StrUtil.isNotBlank(assetType) && !ALLOWED_ASSET_TYPES.contains(assetType)) {
-            log.error("合并资产查询-类型非法: userId={}, assetType={}", userId, assetType);
-            throw new ServiceException("类型错误");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.12", userId, assetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.1"));
         }
         String keyword = Objects.isNull(request.getKeyword())
                 ? null
@@ -251,8 +277,13 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         if (StrUtil.isNotBlank(categoryCode)
                 && StrUtil.isNotBlank(assetType)
                 && !Objects.equals(ASSET_TYPE_STYLE, assetType)) {
-            log.error("合并资产查询-分类仅适用于风格: userId={}, assetType={}, categoryCode={}", userId, assetType, categoryCode);
-            throw new ServiceException("分类仅限风格");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.13",
+                    userId,
+                    assetType,
+                    categoryCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.2"));
         }
 
         int pageNum = Objects.isNull(request.getPageNum()) || request.getPageNum() <= 0
@@ -400,8 +431,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
     @Override
     public UserComicAssetVO detailAsset(UserComicAssetDetailRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.error("C端参考资产详情-ID为空: userId={}", userId);
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.14", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         LambdaQueryWrapper<RightHandUserComicAsset> wrapper = Wrappers.lambdaQuery();
         wrapper.select(
@@ -424,8 +456,12 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         wrapper.last("LIMIT 1");
         RightHandUserComicAsset entity = rightHandUserComicAssetService.getOne(wrapper);
         if (Objects.isNull(entity)) {
-            log.error("C端参考资产详情-不存在: userId={}, id={}", userId, request.getId());
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.15",
+                    userId,
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         UserComicAssetVO vo = new UserComicAssetVO();
         BeanUtils.copyProperties(entity, vo);
@@ -435,8 +471,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
     @Override
     public void updateAsset(UserComicAssetUpdateRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.error("C端参考资产修改-ID为空: userId={}", userId);
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.16", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
 
         LambdaQueryWrapper<RightHandUserComicAsset> queryWrapper = Wrappers.lambdaQuery();
@@ -451,47 +488,73 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         queryWrapper.last("LIMIT 1");
         RightHandUserComicAsset existed = rightHandUserComicAssetService.getOne(queryWrapper);
         if (Objects.isNull(existed)) {
-            log.error("C端参考资产修改-不存在: userId={}, id={}", userId, request.getId());
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.17",
+                    userId,
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (Objects.equals(ASSET_TYPE_STYLE, existed.getAssetType())
                 && Objects.nonNull(request.getPromptText())
                 && StrUtil.isBlank(request.getPromptText())) {
-            log.error("C端参考资产修改-风格提示词为空: userId={}, id={}", userId, request.getId());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_EMPTY, "请填写提示词");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.18",
+                    userId,
+                    request.getId()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_EMPTY,
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
 
         String trimmedName = null;
         if (Objects.nonNull(request.getAssetName())) {
             trimmedName = request.getAssetName().trim();
             if (StrUtil.isBlank(trimmedName)) {
-                log.error("C端参考资产修改-名称为空: userId={}, id={}", userId, request.getId());
-                throw new ServiceException("名称不能为空");
+                log.error(Messages.get(
+                        "log.application_core.asset.service.impl.user_comic_asset_service_impl.19",
+                        userId,
+                        request.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
             }
             if (trimmedName.length() > ASSET_NAME_MAX_LENGTH) {
-                log.error("C端参考资产修改-名称过长: userId={}, id={}", userId, request.getId());
-                throw new ServiceException("名称过长");
+                log.error(Messages.get(
+                        "log.application_core.asset.service.impl.user_comic_asset_service_impl.20",
+                        userId,
+                        request.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.2"));
             }
         }
         String normalizedImageUrl = null;
         if (Objects.nonNull(request.getImageUrl()) && StrUtil.isNotBlank(request.getImageUrl())) {
             normalizedImageUrl = normalizeImageUrl(request.getImageUrl());
             if (!mediaUrlResolver.isSiteImageUrl(normalizedImageUrl)) {
-                log.error("C端参考资产修改-图片URL非本站资源: userId={}, imageUrl={}", userId, request.getImageUrl());
-                throw new ServiceException("图片格式有误");
+                log.error(Messages.get(
+                        "log.application_core.asset.service.impl.user_comic_asset_service_impl.21",
+                        userId,
+                        request.getImageUrl()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.3"));
             }
             normalizedImageUrl = mediaUrlResolver.toRelativePath(normalizedImageUrl);
             if (normalizedImageUrl.length() > IMAGE_URL_MAX_LENGTH) {
-                log.error("C端参考资产修改-图片URL过长: userId={}, length={}", userId, normalizedImageUrl.length());
-                throw new ServiceException("图片地址过长");
+                log.error(Messages.get(
+                        "log.application_core.asset.service.impl.user_comic_asset_service_impl.22",
+                        userId,
+                        normalizedImageUrl.length()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.4"));
             }
         }
         if (Objects.nonNull(request.getRemark()) && request.getRemark().length() > REMARK_MAX_LENGTH) {
-            log.error(
-                    "C端参考资产修改-备注过长: userId={}, length={}",
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.23",
                     userId,
-                    request.getRemark().length());
-            throw new ServiceException("备注过长");
+                    request.getRemark().length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.5"));
         }
 
         LambdaUpdateWrapper<RightHandUserComicAsset> update = Wrappers.lambdaUpdate();
@@ -525,8 +588,12 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
 
         boolean ok = rightHandUserComicAssetService.update(update);
         if (!ok) {
-            log.error("C端参考资产修改-更新失败: userId={}, id={}", userId, request.getId());
-            throw new ServiceException("保存失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.24",
+                    userId,
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
     }
 
@@ -534,8 +601,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteAsset(UserComicAssetDeleteRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.error("C端参考资产删除-ID为空: userId={}", userId);
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get("log.application_core.asset.service.impl.user_comic_asset_service_impl.25", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
 
         LambdaQueryWrapper<RightHandUserComicAsset> queryWrapper = Wrappers.lambdaQuery();
@@ -547,8 +615,12 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         queryWrapper.last("LIMIT 1");
         RightHandUserComicAsset existed = rightHandUserComicAssetService.getOne(queryWrapper);
         if (Objects.isNull(existed)) {
-            log.error("C端参考资产删除-不存在: userId={}, id={}", userId, request.getId());
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.26",
+                    userId,
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
 
         boolean ok = rightHandUserComicAssetService
@@ -558,8 +630,12 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
                                 .eq(RightHandUserComicAsset::getUserId, userId))
                 > 0;
         if (!ok) {
-            log.error("C端参考资产删除-删除失败: userId={}, id={}", userId, request.getId());
-            throw new ServiceException("删除失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_comic_asset_service_impl.27",
+                    userId,
+                    request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.6"));
         }
 
         mediaOssCleanupService.cleanupFiles(Collections.singletonList(existed.getImageUrl()));

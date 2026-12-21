@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.*;
@@ -69,7 +70,9 @@ public final class PrevizProjectBlobStore {
                 || minimumFreeBytes < 0
                 || maximumPending < 1
                 || maximumAssets < 1
-                || maximumUploadRecords < 1) throw new IllegalArgumentException("资产存储配置无效");
+                || maximumUploadRecords < 1)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_project_blob_store.1"));
         safeDirectory(root);
         this.root = root.toRealPath();
         this.access = access;
@@ -90,7 +93,9 @@ public final class PrevizProjectBlobStore {
                 || size < 1
                 || size > MAX_BLOB_BYTES
                 || mime == null
-                || !MIMES.contains(mime)) throw new IllegalArgumentException("资产上传参数无效");
+                || !MIMES.contains(mime))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_project_blob_store.2"));
         return locked(actor, project, folder -> {
             String upload = sha(operation.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             Path uploads = folder.resolve("uploads"),
@@ -182,7 +187,8 @@ public final class PrevizProjectBlobStore {
         hash(upload);
         hash(chunkSha);
         if (content == null || content.length() > ((CHUNK_BYTES + 2) / 3) * 4)
-            throw new IllegalArgumentException("资产分块超限");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_project_blob_store.3"));
         byte[] bytes;
         try {
             bytes = Base64.getDecoder().decode(content);
@@ -196,7 +202,8 @@ public final class PrevizProjectBlobStore {
             active(pending);
             long size = info.getLongValue("sizeBytes"), offset = (long) index * CHUNK_BYTES;
             if (index < 0 || offset >= size || bytes.length != Math.min(CHUNK_BYTES, size - offset))
-                throw new IllegalArgumentException("资产分块范围无效");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_project_blob_store.4"));
             Path completed = blobFolder(folder, false).resolve(info.getString("sha256"));
             if (Files.exists(completed, LinkOption.NOFOLLOW_LINKS)) {
                 regular(completed);
@@ -269,7 +276,8 @@ public final class PrevizProjectBlobStore {
         regular(file);
         long size = Files.size(file);
         if (size < 1 || size > MAX_BLOB_BYTES || offset < 0 || offset > size || limit < 1 || limit > CHUNK_BYTES)
-            throw new IllegalArgumentException("资产读取范围无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_project_blob_store.5"));
         byte[] bytes = new byte[(int) Math.min(limit, size - offset)];
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
             channel.position(offset);
@@ -313,7 +321,8 @@ public final class PrevizProjectBlobStore {
         access.requireRead(actor, project);
         hash(sha256);
         if (mime == null || !MIMES.contains(mime) || size < 1 || size > MAX_BLOB_BYTES)
-            throw new IllegalArgumentException("资产元信息无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_project_blob_store.6"));
         Path file = blobFolder(project(project), false).resolve(sha256);
         verifyBlob(file, sha256, size);
         validateMedia(file, size, mime);
@@ -519,7 +528,9 @@ public final class PrevizProjectBlobStore {
     }
 
     private Path project(String project) throws IOException {
-        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}")) throw new IllegalArgumentException("工程标识无效");
+        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.5"));
         if (Files.isSymbolicLink(root)) throw new IOException("ASSET_ROOT_LINK");
         Path folder = root.resolve(project);
         if (Files.isSymbolicLink(folder)) throw new IOException("ASSET_PROJECT_LINK");
@@ -560,7 +571,9 @@ public final class PrevizProjectBlobStore {
     }
 
     private static void hash(String value) {
-        if (value == null || !value.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("资产摘要无效");
+        if (value == null || !value.matches("[a-f0-9]{64}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_project_blob_store.7"));
     }
 
     private static void active(Path pending) throws IOException {

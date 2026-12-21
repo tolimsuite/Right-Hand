@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.assistant.service;
 
 import cn.tolim.righthand.application.core.assistant.domain.RightHandAssistantSession;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 
 public final class AssistantEntryTransport {
@@ -14,7 +15,10 @@ public final class AssistantEntryTransport {
     public static String require(String value) {
         if (!supported(value)) {
             throw new AssistantServiceException(
-                    422, "ASSISTANT_SCOPE_UNAVAILABLE", "当前入口不可用", Map.of("field", "transport"));
+                    422,
+                    "ASSISTANT_SCOPE_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.service.assistant_entry_transport.1"),
+                    Map.of("field", "transport"));
         }
         return value;
     }

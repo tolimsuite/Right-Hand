@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -94,11 +95,15 @@ public final class PrevizSourceStore {
             int maximumVersions,
             PrevizStoragePolicy policy)
             throws IOException {
-        if (access == null) throw new IllegalArgumentException("必须提供项目权限校验器");
+        if (access == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.1"));
         if (sourceQuota < MAX_SOURCE_BYTES || maximumVersions < 1 || policy == null)
-            throw new IllegalArgumentException("源码存储参数无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.2"));
         Files.createDirectories(root);
-        if (Files.isSymbolicLink(root)) throw new IOException("工作区根目录不能是链接");
+        if (Files.isSymbolicLink(root))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.3"));
         this.root = root.toRealPath();
         this.access = access;
         this.pointer = pointer;
@@ -137,7 +142,8 @@ public final class PrevizSourceStore {
                     Path existing = project.resolve("versions").resolve(version);
                     rejectLink(existing);
                     if (!version.equals(digest(readVersionFiles(existing))))
-                        throw new IOException("SOURCE_CORRUPT: 已有源码版本校验失败");
+                        throw new IOException(
+                                Messages.get("error.application_core.previz.workspace.previz_source_store.4"));
                     return version;
                 }
                 if (!java.util.Objects.equals(expectedVersion, current)) throw new SourceVersionConflictException();
@@ -166,7 +172,8 @@ public final class PrevizSourceStore {
                 } else {
                     rejectLink(target);
                     if (!version.equals(digest(readVersionFiles(target))))
-                        throw new IOException("SOURCE_CORRUPT: 已有源码版本校验失败");
+                        throw new IOException(
+                                Messages.get("error.application_core.previz.workspace.previz_source_store.4"));
                 }
                 if (pointer == null) writePointer(project, version);
                 else pointer.compareAndSet(userId, projectId, current, version);
@@ -213,7 +220,8 @@ public final class PrevizSourceStore {
         Path directory = versions.resolve(version);
         rejectLink(directory);
         Map<String, byte[]> files = readVersionFiles(directory);
-        if (!version.equals(digest(files))) throw new IOException("SOURCE_CORRUPT: 源码版本校验失败");
+        if (!version.equals(digest(files)))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.5"));
         return files;
     }
 
@@ -230,7 +238,8 @@ public final class PrevizSourceStore {
         validateVersion(expected);
         validateVersion(observedCurrent);
         if (auditReference == null || !auditReference.matches("[A-Za-z0-9_.:-]{1,160}"))
-            throw new IllegalArgumentException("审计标识无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.6"));
         String operation = operationDigest(operationKey), target = digest(validateFiles(desired));
         ReentrantLock lock = LOCKS[Math.floorMod(root.resolve(projectId).hashCode(), LOCKS.length)];
         lock.lock();
@@ -314,7 +323,9 @@ public final class PrevizSourceStore {
     }
 
     private static String operationDigest(String key) {
-        if (key == null || key.isBlank() || key.length() > 256) throw new IllegalArgumentException("缺少操作身份");
+        if (key == null || key.isBlank() || key.length() > 256)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.7"));
         try {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
@@ -325,7 +336,8 @@ public final class PrevizSourceStore {
 
     private void authorize(Long userId, String projectId, boolean write) {
         if (userId == null || userId <= 0 || projectId == null || !projectId.matches("[A-Za-z0-9_-]{1,100}"))
-            throw new IllegalArgumentException("项目或用户身份无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.8"));
         if (write) access.requireWrite(userId, projectId);
         else access.requireRead(userId, projectId);
     }
@@ -337,12 +349,15 @@ public final class PrevizSourceStore {
     }
 
     private static void validateVersion(String version) {
-        if (version == null || !version.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("源码版本无效");
+        if (version == null || !version.matches("[a-f0-9]{64}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.9"));
     }
 
     static Map<String, byte[]> validateFiles(Map<String, byte[]> input) {
         if (input == null || input.isEmpty() || input.size() > MAX_FILES)
-            throw new IllegalArgumentException("源码文件数量无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.10"));
         Map<String, byte[]> result = new TreeMap<>();
         List<String> folded = new ArrayList<>();
         long total = 0;
@@ -353,9 +368,13 @@ public final class PrevizSourceStore {
                     || name.startsWith("/")
                     || name.contains("\\")
                     || name.contains(":")
-                    || name.indexOf('\0') >= 0) throw new IllegalArgumentException("源码路径无效");
+                    || name.indexOf('\0') >= 0)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_store.11"));
             String[] segments = name.split("/", -1);
-            if (segments.length > 16) throw new IllegalArgumentException("源码路径过深");
+            if (segments.length > 16)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_store.12"));
             for (String part : segments) {
                 String lower = part.toLowerCase(java.util.Locale.ROOT);
                 if (part.isBlank()
@@ -367,17 +386,22 @@ public final class PrevizSourceStore {
                         || part.matches(".*[<>\"|?*].*")
                         || lower.matches("(con|prn|aux|nul|com[1-9]|lpt[1-9])(\\..*)?")
                         || List.of("node_modules", ".git", "package.json", "package-lock.json")
-                                .contains(lower)) throw new IllegalArgumentException("源码路径包含禁止项");
+                                .contains(lower))
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_store.13"));
             }
             String lower = name.toLowerCase(java.util.Locale.ROOT);
             if (folded.stream()
                     .anyMatch(existing -> existing.equals(lower)
                             || existing.startsWith(lower + "/")
-                            || lower.startsWith(existing + "/"))) throw new IllegalArgumentException("源码路径冲突");
+                            || lower.startsWith(existing + "/")))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_store.14"));
             folded.add(lower);
             byte[] data = entry.getValue();
             if (data == null || data.length > MAX_FILE_BYTES || (total += data.length) > MAX_SOURCE_BYTES)
-                throw new IllegalArgumentException("源码文件超过限额");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_store.15"));
             result.put(name, data.clone());
         }
         return result;
@@ -402,7 +426,8 @@ public final class PrevizSourceStore {
     }
 
     private static Map<String, byte[]> readVersionFiles(Path directory) throws IOException {
-        if (!Files.isDirectory(directory, NO_LINKS)) throw new IOException("源码版本不存在");
+        if (!Files.isDirectory(directory, NO_LINKS))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.16"));
         Map<String, byte[]> files = new TreeMap<>();
         long totalBytes = 0;
         int visited = 0;
@@ -410,13 +435,20 @@ public final class PrevizSourceStore {
             java.util.Iterator<Path> iterator = paths.iterator();
             while (iterator.hasNext()) {
                 Path file = iterator.next();
-                if (++visited > MAX_FILES * 17) throw new IOException("源码目录数量超限");
+                if (++visited > MAX_FILES * 17)
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_store.17"));
                 rejectLink(file);
                 if (Files.isDirectory(file, NO_LINKS)) continue;
                 if (!Files.isRegularFile(file, NO_LINKS) || Files.size(file) > MAX_FILE_BYTES)
-                    throw new IOException("源码文件无效");
-                if (files.size() >= MAX_FILES) throw new IOException("源码文件数量超限");
-                if ((totalBytes += Files.size(file)) > MAX_SOURCE_BYTES) throw new IOException("源码总量超限");
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_store.18"));
+                if (files.size() >= MAX_FILES)
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_store.19"));
+                if ((totalBytes += Files.size(file)) > MAX_SOURCE_BYTES)
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_store.20"));
                 files.put(directory.relativize(file).toString().replace('\\', '/'), Files.readAllBytes(file));
             }
         }
@@ -424,15 +456,18 @@ public final class PrevizSourceStore {
     }
 
     private static void rejectLink(Path path) throws IOException {
-        if (Files.isSymbolicLink(path)) throw new IOException("工作区不能包含链接");
+        if (Files.isSymbolicLink(path))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.21"));
         if (Files.exists(path, NO_LINKS)
-                && !path.toRealPath().equals(path.toAbsolutePath().normalize())) throw new IOException("工作区路径不能通过链接跳转");
+                && !path.toRealPath().equals(path.toAbsolutePath().normalize()))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.22"));
     }
 
     private static void createSafeDirectory(Path path) throws IOException {
         rejectLink(path);
         if (!Files.exists(path, NO_LINKS)) Files.createDirectory(path);
-        if (!Files.isDirectory(path, NO_LINKS)) throw new IOException("工作区路径不是目录");
+        if (!Files.isDirectory(path, NO_LINKS))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.23"));
         rejectLink(path);
     }
 
@@ -440,7 +475,8 @@ public final class PrevizSourceStore {
         Path pointer = project.resolve("CURRENT");
         rejectLink(pointer);
         if (!Files.exists(pointer, NO_LINKS)) return null;
-        if (Files.size(pointer) != 64) throw new IOException("当前版本指针损坏");
+        if (Files.size(pointer) != 64)
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.24"));
         String version = Files.readString(pointer, StandardCharsets.US_ASCII);
         validateVersion(version);
         return version;
@@ -467,13 +503,15 @@ public final class PrevizSourceStore {
                 Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             else Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException exception) {
-            throw new IOException("工作区文件系统必须支持原子移动", exception);
+            throw new IOException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_store.25"), exception);
         }
     }
 
     private static void removeStaging(Path staging, Path versions) throws IOException {
         if (!staging.getParent().equals(versions)
-                || !staging.getFileName().toString().startsWith(".pending-")) throw new IOException("临时源码目录越界");
+                || !staging.getFileName().toString().startsWith(".pending-"))
+            throw new IOException(Messages.get("error.application_core.previz.workspace.previz_source_store.26"));
         rejectLink(staging);
         try (Stream<Path> paths = Files.walk(staging)) {
             for (Path file : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);

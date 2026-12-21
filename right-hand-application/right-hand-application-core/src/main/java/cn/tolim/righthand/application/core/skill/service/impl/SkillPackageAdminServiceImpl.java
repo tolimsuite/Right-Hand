@@ -28,6 +28,7 @@ import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
 import cn.tolim.righthand.application.core.skill.vo.SkillPackageAdminVO;
 import cn.tolim.righthand.core.service.ISysConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -102,7 +103,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 || versionMapper.selectCount(Wrappers.<RightHandSkillVersion>lambdaQuery()
                                 .eq(RightHandSkillVersion::getSkillId, target.getId()))
                         != 0L) {
-            throw new ServiceException("模板只能复制到未发布的平台Skill");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.1"));
         }
         RightHandSkillVersion source = requireVersion(templateVersionId);
         RightHandSkill sourceIdentity = requireSkill(source.getSkillId());
@@ -112,7 +114,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if ((!platformSource && !publicUserSource)
                 || !("PUBLIC".equals(sourceIdentity.getVisibility())
                         || "PRIVATE".equals(sourceIdentity.getVisibility()))) {
-            throw new ServiceException("模板不可访问");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.2"));
         }
         boolean publicFormalVersion =
                 "PUBLIC".equals(source.getVisibility()) && PUBLISHED.equals(source.getPublishStatus());
@@ -131,11 +134,13 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 || !NORMAL.equals(source.getDelFlag())
                 || source.getPackageDigest() == null
                 || !source.getPackageDigest().matches("[0-9a-f]{64}")) {
-            throw new ServiceException("模板正式版本不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.3"));
         }
         packageResourceLoader.verifyVersion(sourceIdentity.getSkillCode(), source);
         if (StrUtil.isBlank(packageResourceLoader.readPublishedSkillMarkdown(sourceIdentity.getSkillCode(), source))) {
-            throw new ServiceException("模板缺少正式SKILL.md");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.4"));
         }
         DraftDocument seed = seedDocument(sourceIdentity, source);
         SkillPackageAdminRequests.DraftSaveRequest copy = new SkillPackageAdminRequests.DraftSaveRequest();
@@ -180,7 +185,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if (skill.getCurrentVersionId() == null) return;
         RightHandSkillVersion version = requireCurrentVersion(skill);
         if (!allowDisabledMismatch && !Objects.equals(invocationScope, version.getInvocationScope())) {
-            throw new ServiceException("调用范围须通过新版本发布后变更");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.5"));
         }
     }
 
@@ -197,7 +203,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if ("PLATFORM".equals(skill.getOwnerType())
                 && "PUBLIC".equals(targetVisibility)
                 && (!"PUBLIC".equals(version.getVisibility()) || !PUBLISHED.equals(version.getPublishStatus()))) {
-            throw new ServiceException("平台公开Skill须先发布并激活公开版本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.6"));
         }
     }
 
@@ -206,10 +213,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if (!ENABLED.equals(version.getStatus())
                 || !NORMAL.equals(version.getDelFlag())
                 || !Set.of("PRIVATE", PUBLISHED).contains(version.getPublishStatus())) {
-            throw new ServiceException("当前Skill版本不可公开");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.7"));
         }
         if (!Objects.equals(skill.getInvocationScope(), version.getInvocationScope())) {
-            throw new ServiceException("当前Skill版本调用范围不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.8"));
         }
         SkillModelConfiguration configuredModels = SkillModelConfiguration.from(version);
         List<Long> modelIds = skillModelService
@@ -229,7 +238,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                                         configuredModels.selectableModelCodes(), SkillModelService.outputKind(version))
                                 .size()
                         != configuredModels.selectableModelCodes().size()) {
-            throw new ServiceException("当前Skill版本模型不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.9"));
         }
         requireRelationsAvailable(skill, version);
         requirePublicRelationsAvailable(version);
@@ -237,7 +247,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 skill.getId(), version.getInputSchemaJson(), version.getOutputSchemaJson());
         packageResourceLoader.verifyVersion(skill.getSkillCode(), version);
         if (StrUtil.isBlank(packageResourceLoader.readPublishedSkillMarkdown(skill.getSkillCode(), version))) {
-            throw new ServiceException("当前Skill版本缺少SKILL.md，请先发布正式包版本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.10"));
         }
         return version;
     }
@@ -300,7 +311,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     || ("PLATFORM".equals(child.getOwnerType())
                             && (!"PUBLIC".equals(childVersion.getVisibility())
                                     || !PUBLISHED.equals(childVersion.getPublishStatus())))) {
-                throw new ServiceException("公开Skill依赖包含不可公开子Skill");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.11"));
             }
         }
     }
@@ -349,11 +361,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if (Objects.equals(request.getParentSkillId(), child.getId())
                 || !"INTERNAL".equals(child.getInvocationScope())
                 || !ENABLED.equals(child.getStatus())) {
-            log.warn(
-                    "Skill子依赖目标错误, parentSkillId={}, childSkillId={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.1",
                     request.getParentSkillId(),
-                    request.getChildSkillId());
-            throw new ServiceException("子Skill不可用");
+                    request.getChildSkillId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.44"));
         }
         Page<RightHandSkillVersion> page = versionMapper.selectPage(
                 new Page<>(request.getPageNum(), request.getPageSize()),
@@ -387,11 +400,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         requireSkillLight(request.getParentSkillId());
         Set<Long> requestedVersionIds = new LinkedHashSet<>(request.getVersionIds());
         if (requestedVersionIds.size() > 16) {
-            log.warn(
-                    "Skill已选子版本标签过多, parentSkillId={}, count={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.2",
                     request.getParentSkillId(),
-                    requestedVersionIds.size());
-            throw new ServiceException("已选子版本不能超过16个");
+                    requestedVersionIds.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.12"));
         }
         Map<Long, RightHandSkillVersion> versions = versionMapper
                 .selectList(Wrappers.<RightHandSkillVersion>lambdaQuery()
@@ -460,8 +474,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             RightHandSkillVersion base =
                     baseVersionId == null ? requireCurrentVersion(skill) : requireVersion(baseVersionId);
             if (!Objects.equals(base.getSkillId(), skill.getId())) {
-                log.warn("Skill草稿基础版本错误, skillId={}, versionId={}", skillId, baseVersionId);
-                throw new ServiceException("基础版本错误");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.3",
+                        skillId,
+                        baseVersionId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.13"));
             }
             DraftDocument document = seedDocument(skill, base);
             return toDraftDetail(skill, null, document);
@@ -469,12 +487,14 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             throw error;
         } catch (RuntimeException error) {
             log.error(
-                    "Skill草稿读取失败, skillId={}, baseVersionId={}, operatorId={}",
-                    skillId,
-                    baseVersionId,
-                    operatorId,
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.4",
+                            skillId,
+                            baseVersionId,
+                            operatorId),
                     error);
-            throw new ServiceException("Skill草稿读取失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.14"));
         }
     }
 
@@ -484,8 +504,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         requireDraftShape(request);
         RightHandSkill skill = requireSkill(request.getSkillId());
         if (!baseVersionValid(skill, request.getBaseVersionId())) {
-            log.warn("Skill草稿基础版本错误, skillId={}, versionId={}", skill.getId(), request.getBaseVersionId());
-            throw new ServiceException("基础版本错误");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.3",
+                    skill.getId(),
+                    request.getBaseVersionId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.13"));
         }
         DraftDocument incoming = document(request, request.getBaseVersionId());
         if (cn.tolim.righthand.application.core.skill.service.StyleAnalysisService.SKILL_CODE.equals(
@@ -514,8 +538,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     if (Objects.equals(existing.getDraftDigest(), incomingDigest)) {
                         return existing;
                     }
-                    log.warn("Skill草稿重复创建, skillId={}, operatorId={}", skill.getId(), operatorId);
-                    throw new ServiceException("草稿已存在");
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.5",
+                            skill.getId(),
+                            operatorId));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.15"));
                 }
                 RightHandSkillDraft created = new RightHandSkillDraft();
                 created.setSkillId(skill.getId());
@@ -530,8 +558,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 created.setUpdateTime(now);
                 try {
                     if (draftMapper.insert(created) != 1) {
-                        log.error("Skill草稿创建失败, skillId={}, operatorId={}", skill.getId(), operatorId);
-                        throw new ServiceException("草稿保存失败");
+                        log.error(Messages.get(
+                                "log.application_core.skill.service.impl.skill_package_admin_service_impl.6",
+                                skill.getId(),
+                                operatorId));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_project_service_impl.60"));
                     }
                     packageResourceLoader.refreshAfterCommit(skill.getId(), null);
                 } catch (DuplicateKeyException error) {
@@ -543,8 +575,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     if (winner != null && Objects.equals(winner.getDraftDigest(), incomingDigest)) {
                         return winner;
                     }
-                    log.warn("Skill活动草稿冲突, skillId={}, operatorId={}", skill.getId(), operatorId);
-                    throw new ServiceException("草稿已存在");
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.7",
+                            skill.getId(),
+                            operatorId));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.15"));
                 }
                 return created;
             }
@@ -555,15 +591,23 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .eq(RightHandSkillDraft::getStatus, EDITING)
                     .last("limit 1 for update"));
             if (current == null) {
-                log.warn("Skill草稿不存在, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿不存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.8",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.16"));
             }
             if (Objects.equals(current.getDraftDigest(), incomingDigest)) {
                 return current;
             }
             if (!Objects.equals(current.getDraftDigest(), request.getDraftDigest())) {
-                log.warn("Skill草稿并发冲突, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.9",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
             current.setDraftJson(incomingJson);
             current.setDraftDigest(incomingDigest);
@@ -576,8 +620,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                             .eq(RightHandSkillDraft::getDraftDigest, request.getDraftDigest())
                             .eq(RightHandSkillDraft::getStatus, EDITING));
             if (changed != 1) {
-                log.warn("Skill草稿更新冲突, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.10",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
             packageResourceLoader.refreshAfterCommit(skill.getId(), null);
             return current;
@@ -598,8 +646,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
                     .last("limit 1 for update"));
             if (draft == null) {
-                log.warn("Skill待放弃草稿不存在, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿不存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.11",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.16"));
             }
             if (DISCARDED.equals(draft.getStatus())) {
                 try {
@@ -609,19 +661,34 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                         return;
                     }
                 } catch (RuntimeException error) {
-                    log.error("Skill放弃回执损坏, draftId={}", draft.getId(), error);
-                    throw new ServiceException("放弃回执损坏");
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.12",
+                                    draft.getId()),
+                            error);
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.18"));
                 }
-                log.warn("Skill草稿放弃重试参数冲突, draftId={}", draft.getId());
-                throw new ServiceException("放弃参数已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.13", draft.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.19"));
             }
             if (!EDITING.equals(draft.getStatus())) {
-                log.warn("Skill草稿状态不可放弃, draftId={}, status={}", draft.getId(), draft.getStatus());
-                throw new ServiceException("草稿不可放弃");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.14",
+                        draft.getId(),
+                        draft.getStatus()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.20"));
             }
             if (!Objects.equals(draft.getDraftDigest(), request.getDraftDigest())) {
-                log.warn("Skill草稿放弃冲突, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.15",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
             Date now = new Date();
             String receiptJson =
@@ -641,8 +708,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                             .eq(RightHandSkillDraft::getDraftDigest, request.getDraftDigest())
                             .eq(RightHandSkillDraft::getStatus, EDITING));
             if (changed != 1) {
-                log.warn("Skill草稿放弃收口冲突, draftId={}", draft.getId());
-                throw new ServiceException("草稿已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.16", draft.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
         });
     }
@@ -656,8 +725,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .eq(RightHandSkillDraft::getOwnerUserId, operatorId)
                     .last("limit 1 for update"));
             if (draft == null) {
-                log.warn("Skill草稿不存在, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿不存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.8",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.16"));
             }
             if (PUBLISHED.equals(draft.getStatus())) {
                 PublishedCoordinate receipt = publishedReceipt(draft, request);
@@ -665,36 +738,51 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 return receipt;
             }
             if (!EDITING.equals(draft.getStatus())) {
-                log.warn("Skill草稿状态不可发布, draftId={}, status={}", draft.getId(), draft.getStatus());
-                throw new ServiceException("草稿不可发布");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.17",
+                        draft.getId(),
+                        draft.getStatus()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.21"));
             }
             if (!Objects.equals(draft.getDraftDigest(), request.getDraftDigest())) {
-                log.warn("Skill草稿发布冲突, draftId={}, operatorId={}", request.getDraftId(), operatorId);
-                throw new ServiceException("草稿已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.18",
+                        request.getDraftId(),
+                        operatorId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
             RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
                     .eq(RightHandSkill::getId, draft.getSkillId())
                     .eq(RightHandSkill::getDelFlag, NORMAL)
                     .last("limit 1 for update"));
             if (skill == null) {
-                log.warn("Skill发布目标不存在, draftId={}", draft.getId());
-                throw new ServiceException("Skill不存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.19", draft.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
             }
             if (versionMapper.selectCount(Wrappers.<RightHandSkillVersion>lambdaQuery()
                             .eq(RightHandSkillVersion::getSkillId, skill.getId())
                             .eq(RightHandSkillVersion::getVersionCode, request.getVersionCode()))
                     > 0) {
-                log.warn("Skill版本号重复, skillId={}, version={}", skill.getId(), request.getVersionCode());
-                throw new ServiceException("版本号已存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.20",
+                        skill.getId(),
+                        request.getVersionCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.22"));
             }
             DraftDocument document = parseDraft(draft);
             SkillPackageAdminVO.ValidationResult validation = validatePackage(document, skill);
             if (!Boolean.TRUE.equals(validation.getValid())) {
-                log.warn(
-                        "Skill草稿校验失败, draftId={}, errors={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.21",
                         draft.getId(),
-                        validation.getErrors().size());
-                throw new ServiceException("草稿校验失败");
+                        validation.getErrors().size()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.23"));
             }
             validatePublication(skill);
             SkillModelConfiguration configuredModels = normalizeModelConfiguration(document);
@@ -712,7 +800,9 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                                     draftOutputKind(document.getDefinitionJson()))
                             .size()
                     != configuredModels.selectableModelCodes().size())
-                throw new ServiceException("Skill 模型已变化，请重新校验", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.24"),
+                        409);
             lockAndVerifyDraftRelations(skill, document);
             Date now = new Date();
             String operator = operator(operatorId, operatorName);
@@ -726,25 +816,41 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     SkillPackageDigestCalculator.calculate(skill.getSkillCode(), version, resources, relations));
             try {
                 if (versionMapper.insert(version) != 1) {
-                    log.error("Skill版本插入失败, skillId={}, version={}", skill.getId(), request.getVersionCode());
-                    throw new ServiceException("版本发布失败");
+                    log.error(Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.22",
+                            skill.getId(),
+                            request.getVersionCode()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.25"));
                 }
             } catch (DuplicateKeyException error) {
-                log.warn("Skill版本号并发重复, skillId={}, version={}", skill.getId(), request.getVersionCode());
-                throw new ServiceException("版本号已存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.23",
+                        skill.getId(),
+                        request.getVersionCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.22"));
             }
             for (RightHandSkillResource resource : resources) {
                 resource.setSkillVersionId(version.getId());
                 if (resourceMapper.insert(resource) != 1) {
-                    log.error("Skill资源插入失败, versionId={}, resourceKey={}", version.getId(), resource.getResourceKey());
-                    throw new ServiceException("资源发布失败");
+                    log.error(Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.24",
+                            version.getId(),
+                            resource.getResourceKey()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.26"));
                 }
             }
             for (RightHandSkillRelation relation : relations) {
                 relation.setParentVersionId(version.getId());
                 if (relationMapper.insert(relation) != 1) {
-                    log.error("Skill关系插入失败, versionId={}, relationKey={}", version.getId(), relation.getRelationKey());
-                    throw new ServiceException("关系发布失败");
+                    log.error(Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.25",
+                            version.getId(),
+                            relation.getRelationKey()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.27"));
                 }
             }
             RightHandSkillDraft draftUpdate = new RightHandSkillDraft();
@@ -768,8 +874,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                             .eq(RightHandSkillDraft::getDraftDigest, request.getDraftDigest())
                             .eq(RightHandSkillDraft::getStatus, EDITING));
             if (changed != 1) {
-                log.warn("Skill草稿发布收口冲突, draftId={}", draft.getId());
-                throw new ServiceException("草稿已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.26", draft.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.17"));
             }
             packageResourceLoader.refreshAfterCommit(skill.getId(), version.getId());
             return new PublishedCoordinate(skill.getId(), version.getId());
@@ -795,11 +903,18 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 return new PublishedCoordinate(draft.getSkillId(), versionId);
             }
         } catch (RuntimeException error) {
-            log.error("Skill发布回执损坏, draftId={}", draft.getId(), error);
-            throw new ServiceException("发布回执损坏");
+            log.error(
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.27",
+                            draft.getId()),
+                    error);
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.28"));
         }
-        log.warn("Skill发布重试参数冲突, draftId={}", draft.getId());
-        throw new ServiceException("发布参数已变化");
+        log.warn(Messages.get(
+                "log.application_core.skill.service.impl.skill_package_admin_service_impl.28", draft.getId()));
+        throw new ServiceException(
+                Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.29"));
     }
 
     @Override
@@ -811,8 +926,11 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .eq(RightHandSkill::getDelFlag, NORMAL)
                     .last("limit 1 for update"));
             if (skill == null) {
-                log.warn("Skill切换目标不存在, skillId={}", request.getSkillId());
-                throw new ServiceException("Skill不存在");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.29",
+                        request.getSkillId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
             }
             RightHandSkillVersion target = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
                     .eq(RightHandSkillVersion::getId, request.getVersionId())
@@ -820,32 +938,42 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .eq(RightHandSkillVersion::getDelFlag, NORMAL)
                     .last("limit 1 for update"));
             if (target == null) {
-                log.warn("Skill版本归属错误, skillId={}, versionId={}", request.getSkillId(), request.getVersionId());
-                throw new ServiceException("版本归属错误");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.30",
+                        request.getSkillId(),
+                        request.getVersionId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.30"));
             }
             requirePublicPlatformVersion(skill, target);
             if (Objects.equals(skill.getCurrentVersionId(), target.getId())) {
                 return;
             }
             if (!Objects.equals(skill.getCurrentVersionId(), request.getExpectedCurrentVersionId())) {
-                log.warn(
-                        "Skill版本切换前置冲突, skillId={}, expected={}, actual={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.31",
                         skill.getId(),
                         request.getExpectedCurrentVersionId(),
-                        skill.getCurrentVersionId());
-                throw new ServiceException("当前版本已变化");
+                        skill.getCurrentVersionId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.31"));
             }
             if (!ENABLED.equals(target.getStatus())) {
-                log.warn("Skill版本已停用, versionId={}", request.getVersionId());
-                throw new ServiceException("版本不可用");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.32",
+                        request.getVersionId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.32"));
             }
             if (!Objects.equals(skill.getInvocationScope(), target.getInvocationScope())) {
-                throw new ServiceException("版本调用范围与Skill身份不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.33"));
             }
             if ("PUBLIC".equals(skill.getVisibility())) {
                 validatePublication(skill);
                 if (StrUtil.isBlank(packageResourceLoader.readPublishedSkillMarkdown(skill.getSkillCode(), target))) {
-                    throw new ServiceException("目标Skill版本缺少SKILL.md");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.skill.service.impl.skill_package_admin_service_impl.34"));
                 }
             }
             SkillModelConfiguration configuredModels = SkillModelConfiguration.from(target);
@@ -863,7 +991,9 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                                             SkillModelService.outputKind(target))
                                     .size()
                             != configuredModels.selectableModelCodes().size())
-                throw new ServiceException("Skill 模型已变化，请重新选择版本", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.35"),
+                        409);
             requireRelationsAvailable(skill, target);
             if ("PUBLIC".equals(skill.getVisibility())) {
                 requirePublicRelationsAvailable(target);
@@ -896,8 +1026,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             }
             int changed = skillMapper.update(update, updateCondition);
             if (changed != 1) {
-                log.warn("Skill版本切换冲突, skillId={}, versionId={}", skill.getId(), target.getId());
-                throw new ServiceException("当前版本已变化");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.33",
+                        skill.getId(),
+                        target.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.31"));
             }
             packageResourceLoader.refreshAfterCommit(skill.getId(), target.getId());
         });
@@ -907,7 +1041,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if ("PLATFORM".equals(skill.getOwnerType())
                 && "PUBLIC".equals(skill.getVisibility())
                 && (!"PUBLIC".equals(version.getVisibility()) || !PUBLISHED.equals(version.getPublishStatus()))) {
-            throw new ServiceException("平台公开Skill只能激活公开发布版本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.36"));
         }
     }
 
@@ -927,7 +1062,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 skill = requireSkill(payload.getSkillId());
             }
         } catch (ServiceException error) {
-            issue(result.getErrors(), "skillId", "Skill不存在");
+            issue(
+                    result.getErrors(),
+                    "skillId",
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
         }
         validateJsonObject(payload.getInputSchemaJson(), "inputSchemaJson", "输入结构错误", result);
         validateJsonObject(payload.getOutputSchemaJson(), "outputSchemaJson", "输出结构错误", result);
@@ -949,19 +1087,28 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 issue(
                         result.getErrors(),
                         "definitionJson.outputKind",
-                        "画布个人Skill支持TEXT方法包或IMAGE直接图片包；视频等制作流程请使用TEXT方法并由授权工具执行");
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.47"));
             if (payload.getRelations() != null && !payload.getRelations().isEmpty())
-                issue(result.getErrors(), "relations", "画布个人方法由助手编排工具，不支持嵌套子Skill执行关系");
+                issue(
+                        result.getErrors(),
+                        "relations",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.48"));
         }
         if (skill != null
                 && "ENTRYPOINT".equals(skill.getInvocationScope())
                 && "IMAGE".equals(draftOutputKind(payload.getDefinitionJson()))) {
             if (!cn.tolim.righthand.application.core.skill.service.SkillImageExecutionContract.supportsDefinition(
                     payload.getDefinitionJson()))
-                issue(result.getErrors(), "definitionJson.capabilityCode", "图片Skill需要受支持的图片能力");
+                issue(
+                        result.getErrors(),
+                        "definitionJson.capabilityCode",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.49"));
             if (!cn.tolim.righthand.application.core.skill.service.SkillImageExecutionContract.supportsSchemas(
                     payload.getInputSchemaJson(), payload.getOutputSchemaJson()))
-                issue(result.getErrors(), "inputSchemaJson", "图片Skill的输入和结果必须符合共享图片执行契约");
+                issue(
+                        result.getErrors(),
+                        "inputSchemaJson",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.50"));
         }
         if (skill != null
                 && "PROMPT".equals(skill.getExecutorType())
@@ -986,31 +1133,52 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 && payload.getSafetyMarginTokens() != null
                 && (long) payload.getMaxOutputTokens() + payload.getSafetyMarginTokens()
                         >= payload.getContextWindowTokens()) {
-            issue(result.getErrors(), "contextWindowTokens", "上下文预算不足");
+            issue(
+                    result.getErrors(),
+                    "contextWindowTokens",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.51"));
         }
         if (!modelConfig.isValid()) {
-            issue(result.getErrors(), "defaultModelCode", "默认模型必须属于可选模型");
+            issue(
+                    result.getErrors(),
+                    "defaultModelCode",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.52"));
         } else if (skillModelService
                         .activeModels(modelConfig.selectableModelCodes(), draftOutputKind(payload.getDefinitionJson()))
                         .size()
                 != modelConfig.selectableModelCodes().size()) {
-            issue(result.getErrors(), "selectableModelCodes", "存在已停用、不可用或输出类型不匹配的模型");
+            issue(
+                    result.getErrors(),
+                    "selectableModelCodes",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.53"));
         }
         if (StrUtil.isNotBlank(payload.getModelConfigJson())
                 && parseModelConfig(payload.getModelConfigJson()) == null) {
-            issue(result.getErrors(), "modelConfigJson", "模型配置必须为JSON对象");
+            issue(
+                    result.getErrors(),
+                    "modelConfigJson",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.54"));
         }
         if (StrUtil.isBlank(payload.getSystemPrompt())) {
-            issue(result.getErrors(), "systemPrompt", "系统提示词不能为空");
+            issue(
+                    result.getErrors(),
+                    "systemPrompt",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.55"));
         }
         if (StrUtil.isBlank(payload.getSkillMarkdown())) {
-            issue(result.getErrors(), "skillMarkdown", "Skill说明不能为空");
+            issue(
+                    result.getErrors(),
+                    "skillMarkdown",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.56"));
         }
         validateResources(payload.getResources(), result);
         validateDocumentReferences(payload, result);
         if (skill != null) {
             if (!baseVersionValid(skill, payload.getBaseVersionId())) {
-                issue(result.getErrors(), "baseVersionId", "基础版本错误");
+                issue(
+                        result.getErrors(),
+                        "baseVersionId",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.13"));
             }
             validateRelations(skill, payload, result);
         }
@@ -1040,7 +1208,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             issue(
                     result.getErrors(),
                     fields.get(reference.sourcePath()),
-                    "第" + reference.line() + "行引用的包内文件不存在或路径越界：" + reference.targetPath());
+                    Messages.get(
+                            "error.application_core.runtime.service.runtime_agent_admin_service.68",
+                            reference.line(),
+                            reference.targetPath()));
         }
     }
 
@@ -1077,7 +1248,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         }
         if (StrUtil.isNotBlank(payload.getModelConfigJson())
                 && parseModelConfig(payload.getModelConfigJson()) == null) {
-            issue(result.getErrors(), "modelConfigJson", "模型配置必须为JSON对象");
+            issue(
+                    result.getErrors(),
+                    "modelConfigJson",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.54"));
         }
         validateResources(payload.getResources(), result);
         if (!result.getErrors().isEmpty()) {
@@ -1095,40 +1269,67 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             SkillPackageAdminRequests.ResourceItem resource = resources.get(index);
             String field = "resources[" + index + "]";
             if (resource == null) {
-                issue(result.getErrors(), field, "资源内容错误");
+                issue(
+                        result.getErrors(),
+                        field,
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.57"));
                 continue;
             }
             if (StrUtil.isBlank(resource.getResourceKey())) {
-                issue(result.getErrors(), field + ".resourceKey", "资源标识必填");
+                issue(
+                        result.getErrors(),
+                        field + ".resourceKey",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.58"));
             } else if (!keys.add(resource.getResourceKey())) {
-                issue(result.getErrors(), field + ".resourceKey", "资源标识重复");
+                issue(
+                        result.getErrors(),
+                        field + ".resourceKey",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.59"));
             }
             String filePath = normalizedResourcePath(resource);
             if (!safeReferencePath(filePath) || !paths.add(filePath)) {
-                issue(result.getErrors(), field + ".filePath", "资源路径错误或重复");
+                issue(
+                        result.getErrors(),
+                        field + ".filePath",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.60"));
             }
             String resourceType = StrUtil.blankToDefault(resource.getResourceType(), "REFERENCE")
                     .toUpperCase();
             if (!RESOURCE_TYPES.contains(resourceType)) {
-                issue(result.getErrors(), field + ".resourceType", "资源类型错误");
+                issue(
+                        result.getErrors(),
+                        field + ".resourceType",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.61"));
             }
             String mimeType = StrUtil.blankToDefault(resource.getMimeType(), "text/markdown")
                     .toLowerCase();
             if (!MIME_TYPES.contains(mimeType)) {
-                issue(result.getErrors(), field + ".mimeType", "媒体类型错误");
+                issue(
+                        result.getErrors(),
+                        field + ".mimeType",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.62"));
             }
             long contentBytes = value(resource.getContent()).getBytes(StandardCharsets.UTF_8).length;
             if (contentBytes > MAX_SINGLE_RESOURCE_BYTES) {
-                issue(result.getErrors(), field + ".content", "单个资源过大");
+                issue(
+                        result.getErrors(),
+                        field + ".content",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.63"));
             }
             totalBytes += contentBytes;
             validateRouteJson(resource.getRouteJson(), field + ".routeJson", result);
         }
         if (totalBytes > MAX_RESOURCE_BYTES) {
-            issue(result.getErrors(), "resources", "资源总量过大");
+            issue(
+                    result.getErrors(),
+                    "resources",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.64"));
         }
         if (resources.isEmpty()) {
-            issue(result.getWarnings(), "resources", "未配置参考资源");
+            issue(
+                    result.getWarnings(),
+                    "resources",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.65"));
         }
     }
 
@@ -1140,12 +1341,18 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             }
             Object always = route.get("always");
             if (always != null && !(always instanceof Boolean)) {
-                issue(result.getErrors(), field, "always须为布尔值");
+                issue(
+                        result.getErrors(),
+                        field,
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.66"));
             }
             validateStringArray(route.get("operations"), field, result);
             validateStringArray(route.get("keywords"), field, result);
         } catch (RuntimeException error) {
-            issue(result.getErrors(), field, "路由规则错误");
+            issue(
+                    result.getErrors(),
+                    field,
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.67"));
         }
     }
 
@@ -1157,7 +1364,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 || array.stream()
                         .anyMatch(item ->
                                 !(item instanceof String text) || StrUtil.isBlank(text) || text.length() > 100)) {
-            issue(result.getErrors(), field, "路由数组错误");
+            issue(
+                    result.getErrors(),
+                    field,
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.68"));
         }
     }
 
@@ -1212,14 +1422,23 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             SkillPackageAdminRequests.RelationItem relation = relations.get(index);
             String field = "relations[" + index + "]";
             if (relation == null) {
-                issue(result.getErrors(), field, "子Skill错误");
+                issue(
+                        result.getErrors(),
+                        field,
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.69"));
                 continue;
             }
             if (!keys.add(relation.getRelationKey())) {
-                issue(result.getErrors(), field + ".relationKey", "关系标识重复");
+                issue(
+                        result.getErrors(),
+                        field + ".relationKey",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.70"));
             }
             if (Objects.equals(relation.getChildSkillId(), skill.getId())) {
-                issue(result.getErrors(), field, "禁止循环引用");
+                issue(
+                        result.getErrors(),
+                        field,
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.71"));
                 continue;
             }
             RightHandSkill child = children.get(relation.getChildSkillId());
@@ -1235,13 +1454,22 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     || !ENABLED.equals(childVersion.getStatus())
                     || !NORMAL.equals(childVersion.getDelFlag())
                     || !relationVisibleToParent(skill, child)) {
-                issue(result.getErrors(), field, "子版本不可用");
+                issue(
+                        result.getErrors(),
+                        field,
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.40"));
             } else if (!Objects.equals(relation.getRelationKey(), child.getSkillCode())) {
-                issue(result.getErrors(), field + ".relationKey", "关系标识须等于子Skill编码");
+                issue(
+                        result.getErrors(),
+                        field + ".relationKey",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.72"));
             } else if ("PUBLIC".equals(skill.getVisibility())
                     && (!"PUBLIC".equals(child.getVisibility())
                             || !Set.of("PLATFORM", "USER").contains(child.getOwnerType()))) {
-                issue(result.getErrors(), field, "公开Skill只能固定公开子Skill");
+                issue(
+                        result.getErrors(),
+                        field,
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.73"));
             }
         }
         Set<String> requiredChildren = new HashSet<>(requiredChildren(payload.getDefinitionJson()));
@@ -1252,11 +1480,19 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .anyMatch(relation -> required.equals(relation.getRelationKey())
                             && Boolean.TRUE.equals(relation.getRequiredFlag()));
             if (!present) {
-                issue(result.getErrors(), "relations", "缺少子Skill:" + required);
+                issue(
+                        result.getErrors(),
+                        "relations",
+                        Messages.get(
+                                "error.application_core.skill.service.impl.skill_package_admin_service_impl.74",
+                                required));
             }
         });
         if (!childVersionIds.isEmpty() && relationGraphReachesSkill(childVersionIds, skill.getId())) {
-            issue(result.getErrors(), "relations", "依赖图过深或存在循环");
+            issue(
+                    result.getErrors(),
+                    "relations",
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.75"));
         }
     }
 
@@ -1326,7 +1562,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             JSONObject definition = JSON.parseObject(StrUtil.blankToDefault(definitionJson, "{}"));
             Object configured = definition == null ? null : definition.get("structuredOutputEnabled");
             if (configured != null && !(configured instanceof Boolean)) {
-                issue(result.getErrors(), "definitionJson.structuredOutputEnabled", "结构化输出开关必须为布尔值");
+                issue(
+                        result.getErrors(),
+                        "definitionJson.structuredOutputEnabled",
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.76"));
             }
         } catch (RuntimeException ignored) {
         }
@@ -1438,7 +1677,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         RightHandSkillResource skillDocument = resources.stream()
                 .filter(resource -> SKILL_DOCUMENT_KEY.equals(resource.getResourceKey()))
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("Skill说明缺失"));
+                .orElseThrow(() -> new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.37")));
         Map<String, Object> files = new LinkedHashMap<>();
         files.put("skill", Map.of("path", "SKILL.md", "digest", skillDocument.getContentDigest()));
         files.put(
@@ -1477,8 +1717,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     .anyMatch(relation -> required.equals(relation.getRelationKey())
                             && Boolean.TRUE.equals(relation.getRequiredFlag()));
             if (!present) {
-                log.warn("Skill必需关系缺失, versionId={}, relationKey={}", parentVersion.getId(), required);
-                throw new ServiceException("必需关系缺失");
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.34",
+                        parentVersion.getId(),
+                        required));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.38"));
             }
         }
         Set<Long> skillIds =
@@ -1511,8 +1755,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                                         modelConfig.selectableModelCodes(), SkillModelService.outputKind(parentVersion))
                                 .size()
                         != modelConfig.selectableModelCodes().size()) {
-            log.warn("Skill目标版本模型不可用, versionId={}, modelCode={}", parentVersion.getId(), parentVersion.getModelCode());
-            throw new ServiceException("版本模型不可用");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.35",
+                    parentVersion.getId(),
+                    parentVersion.getModelCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.39"));
         }
         Map<String, RightHandSkillVersion> packages = new LinkedHashMap<>();
         packages.put(parent.getSkillCode(), parentVersion);
@@ -1532,16 +1780,19 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     || !ENABLED.equals(version.getStatus())
                     || !NORMAL.equals(version.getDelFlag())
                     || !relationVisibleToParent(parent, child)) {
-                log.warn(
-                        "Skill固定子版本不可用, parentVersionId={}, relationKey={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_package_admin_service_impl.36",
                         parentVersion.getId(),
-                        relation.getRelationKey());
-                throw new ServiceException("子版本不可用");
+                        relation.getRelationKey()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.40"));
             }
             packages.put(child.getSkillCode(), version);
             childVersions.add(version);
         }
-        requireModelsAvailable(childVersions, "子版本模型不可用");
+        requireModelsAvailable(
+                childVersions,
+                Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.46"));
         packageResourceLoader.verifyVersions(packages);
     }
 
@@ -1591,13 +1842,19 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                     || ("PUBLIC".equals(parent.getVisibility())
                             && (!"PUBLIC".equals(child.getVisibility())
                                     || !Set.of("PLATFORM", "USER").contains(child.getOwnerType())))) {
-                throw new ServiceException("子版本已变化，请重新校验", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.41"),
+                        409);
             }
             if (packages.put(child.getSkillCode(), version) != null) {
-                throw new ServiceException("子Skill重复", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.42"),
+                        409);
             }
         }
-        requireModelsAvailable(versions.values(), "子版本模型不可用");
+        requireModelsAvailable(
+                versions.values(),
+                Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.46"));
         packageResourceLoader.verifyVersions(packages);
     }
 
@@ -1988,8 +2245,13 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             }
             return result;
         } catch (RuntimeException error) {
-            log.error("Skill草稿内容损坏, draftId={}", draft.getId(), error);
-            throw new ServiceException("草稿内容损坏");
+            log.error(
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_package_admin_service_impl.37",
+                            draft.getId()),
+                    error);
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.43"));
         }
     }
 
@@ -1999,8 +2261,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 .eq(RightHandSkill::getDelFlag, NORMAL)
                 .last("limit 1"));
         if (skill == null || SkillRuntimeCapabilities.RETIRED_SCREENPLAY_CHAT.equals(skill.getSkillCode())) {
-            log.warn("Skill管理目标不存在, skillId={}", skillId);
-            throw new ServiceException("Skill不存在");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.38", skillId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
         }
         return skill;
     }
@@ -2019,8 +2283,10 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 .eq(RightHandSkill::getDelFlag, NORMAL)
                 .last("limit 1"));
         if (skill == null || SkillRuntimeCapabilities.RETIRED_SCREENPLAY_CHAT.equals(skill.getSkillCode())) {
-            log.warn("Skill管理目标不存在, skillId={}", skillId);
-            throw new ServiceException("Skill不存在");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.38", skillId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
         }
         return skill;
     }
@@ -2031,16 +2297,20 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 .eq(RightHandSkillVersion::getDelFlag, NORMAL)
                 .last("limit 1"));
         if (version == null) {
-            log.warn("Skill版本不存在, versionId={}", versionId);
-            throw new ServiceException("版本不存在");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.39", versionId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.44"));
         }
         return version;
     }
 
     private RightHandSkillVersion requireCurrentVersion(RightHandSkill skill) {
         if (skill.getCurrentVersionId() == null) {
-            log.warn("Skill当前版本缺失, skillId={}", skill.getId());
-            throw new ServiceException("当前版本不存在");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.40", skill.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.45"));
         }
         RightHandSkillVersion version = versionMapper.selectOne(Wrappers.<RightHandSkillVersion>lambdaQuery()
                 .eq(RightHandSkillVersion::getId, skill.getCurrentVersionId())
@@ -2048,8 +2318,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
                 .eq(RightHandSkillVersion::getDelFlag, NORMAL)
                 .last("limit 1"));
         if (version == null) {
-            log.warn("Skill当前版本无效, skillId={}, versionId={}", skill.getId(), skill.getCurrentVersionId());
-            throw new ServiceException("当前版本不存在");
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_package_admin_service_impl.41",
+                    skill.getId(),
+                    skill.getCurrentVersionId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_package_admin_service_impl.45"));
         }
         return version;
     }
@@ -2136,10 +2410,12 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
         if ("USER".equals(skill.getOwnerType())
                 && !Boolean.parseBoolean(
                         StrUtil.blankToDefault(sysConfigService.selectConfigByKey(PUBLICATION_CONFIG_KEY), "false"))) {
-            throw new ServiceException("用户公开Skill已关闭");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.9"));
         }
         if (!skillCoverPolicy.validUploadedCover(skill)) {
-            throw new ServiceException("请先上传Skill封面");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.5"));
         }
     }
 
@@ -2172,7 +2448,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
             path = defaultReferencePath(resource.getResourceKey());
         }
         if (!safeReferencePath(path)) {
-            throw new ServiceException("Skill资源路径无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         }
         return path;
     }
@@ -2185,7 +2462,8 @@ public class SkillPackageAdminServiceImpl implements ISkillPackageAdminService {
 
     private static void requireUniqueEditableResourcePath(Set<String> paths, String path) {
         if (!paths.add(path)) {
-            throw new ServiceException("Skill资源路径重复");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.20"));
         }
     }
 

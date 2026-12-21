@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiVoiceLibra
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiVoiceLibraryService;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.net.HttpURLConnection;
 import java.net.URI;
@@ -45,11 +46,14 @@ public class VoiceReferenceSampleService {
                     false);
             if (voice == null
                     || voice.getOfflineTime() != null && !voice.getOfflineTime().after(new Date())) {
-                throw new ServiceException("参考音色不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.1"));
             }
             source = voice.getSampleUrl();
         }
-        if (!urls.isSiteImageUrl(source)) throw new ServiceException("样本地址不可用");
+        if (!urls.isSiteImageUrl(source))
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.voice_reference_sample_service.2"));
         Map<String, Object> options =
                 new LinkedHashMap<>(request.getOptions() == null ? Map.of() : request.getOptions());
         options.put("referenceSampleUrl", source);
@@ -58,7 +62,8 @@ public class VoiceReferenceSampleService {
             Sample sample = fetch(source);
             TrustedMediaProbe.Metadata metadata = probe.audio(sample.bytes());
             if (!"wav".equals(metadata.format()) && !"mp3".equals(metadata.format()))
-                throw new ServiceException("样本格式不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.3"));
             options.put("referenceSampleSha256", SecureUtil.sha256().digestHex(sample.bytes()));
         }
         request.setOptions(options);
@@ -69,31 +74,44 @@ public class VoiceReferenceSampleService {
                 request.getOptions() == null ? null : request.getOptions().get("referenceSampleUrl");
         Object digest =
                 request.getOptions() == null ? null : request.getOptions().get("referenceSampleSha256");
-        if (!(source instanceof String url) || !(digest instanceof String hash)) throw new ServiceException("参考样本未核验");
+        if (!(source instanceof String url) || !(digest instanceof String hash))
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.voice_reference_sample_service.4"));
         Sample sample = fetch(url);
-        if (!SecureUtil.sha256().digestHex(sample.bytes()).equals(hash)) throw new ServiceException("参考样本已变化");
+        if (!SecureUtil.sha256().digestHex(sample.bytes()).equals(hash))
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.voice_reference_sample_service.5"));
         return sample;
     }
 
     public Sample fetch(String source) {
         HttpURLConnection connection = null;
         try {
-            if (!urls.isSiteImageUrl(source)) throw new ServiceException("样本地址不可用");
+            if (!urls.isSiteImageUrl(source))
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.2"));
             String full = urls.toFullUrl(source);
-            if (!urls.isSiteImageUrl(full)) throw new ServiceException("样本地址不可用");
+            if (!urls.isSiteImageUrl(full))
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.2"));
             URI uri = URI.create(full);
             if (uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null)
-                throw new ServiceException("样本地址不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.2"));
             connection = (HttpURLConnection) uri.toURL().openConnection();
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(5000);
-            if (connection.getResponseCode() != 200) throw new ServiceException("样本读取失败");
+            if (connection.getResponseCode() != 200)
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.6"));
             byte[] bytes;
             try (var stream = connection.getInputStream()) {
                 bytes = stream.readNBytes(MAX_SAMPLE_BYTES + 1);
             }
-            if (bytes.length == 0 || bytes.length > MAX_SAMPLE_BYTES) throw new ServiceException("样本编码大小超限");
+            if (bytes.length == 0 || bytes.length > MAX_SAMPLE_BYTES)
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_reference_sample_service.7"));
             String mime = cn.tolim.righthand.application.core.media.util.WavAudioSupport.isWav(bytes)
                     ? "audio/wav"
                     : "audio/mpeg";
@@ -101,7 +119,8 @@ public class VoiceReferenceSampleService {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("样本读取失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.voice_reference_sample_service.6"));
         } finally {
             if (connection != null) connection.disconnect();
         }

@@ -16,6 +16,7 @@ import cn.tolim.righthand.communal.image.PixelBox;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,11 +45,14 @@ public class CanvasVideoSubjectDetectionServiceImpl implements CanvasVideoSubjec
                 request.getWorkspaceId(), List.of(request.getFrameResourceId()), userId);
         CanvasResource frame = resources.get(0);
         if (!"IMAGE".equals(frame.getMediaType()) || !"ACTIVE".equals(frame.getStatus())) {
-            throw new ServiceException("识别帧必须是当前画布已登记的图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_video_subject_detection_service_impl.1"));
         }
         String traceId = UUID.randomUUID().toString();
         ImageDetectionConfig config = configManager.current();
-        if (!config.enabled()) throw new ServiceException("图像检测未启用");
+        if (!config.enabled())
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_video_subject_detection_service_impl.2"));
         DetectImageObjectsInput source;
         try {
             if ("COS_OBJECT".equals(config.cosImageAccessMode())) {
@@ -82,7 +86,9 @@ public class CanvasVideoSubjectDetectionServiceImpl implements CanvasVideoSubjec
     }
 
     private String cosKey(String storageUrl, ImageDetectionConfig config) {
-        if (storageUrl == null || storageUrl.isBlank()) throw new ServiceException("识别帧地址无效");
+        if (storageUrl == null || storageUrl.isBlank())
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_video_subject_detection_service_impl.3"));
         try {
             URI uri = URI.create(mediaUrlResolver.toFullUrl(storageUrl));
             if (!("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
@@ -100,7 +106,8 @@ public class CanvasVideoSubjectDetectionServiceImpl implements CanvasVideoSubjec
             if (key.isBlank() || key.contains("..") || key.contains("\\")) throw new IllegalArgumentException();
             return key;
         } catch (RuntimeException error) {
-            throw new ServiceException("识别帧不属于已配置的 COS 存储域名");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_video_subject_detection_service_impl.4"));
         }
     }
 

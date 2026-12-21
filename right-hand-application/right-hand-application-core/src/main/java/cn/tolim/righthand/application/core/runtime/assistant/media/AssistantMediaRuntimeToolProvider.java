@@ -37,6 +37,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvoc
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Date;
@@ -634,14 +635,16 @@ public class AssistantMediaRuntimeToolProvider implements RuntimeToolProvider {
             var config = quoteModelConfigs.selectByModelCodeForUser(music.getModelCode(), invocation.getUserId());
             if (config == null)
                 throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MODEL_UNAVAILABLE
-                        .reject("音乐模型不可用");
+                        .reject(Messages.get(
+                        "error.application_core.runtime.assistant.media.assistant_media_runtime_tool_provider.1"));
             config = quoteModelResolver.select(config, music.getCapabilityCode());
             String operation = cn.tolim.righthand.application.core.media.service.MusicInputContract.operation(
                     config.getProtocol(), config.getCapabilityJson());
             if (operation == null)
                 throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode
                         .MODEL_CAPABILITY_INVALID
-                        .reject("当前音乐工具不支持所选模型能力，请从该工具的可用目录重新选择");
+                        .reject(Messages.get(
+                        "error.application_core.runtime.assistant.media.assistant_media_runtime_tool_provider.2"));
             MediaAudioGenerateRequest request;
             if ("minimax.post.music_generation".equals(operation)) {
                 MinimaxMusicGenerateRequest legacy = new MinimaxMusicGenerateRequest();
@@ -769,7 +772,7 @@ public class AssistantMediaRuntimeToolProvider implements RuntimeToolProvider {
         deliveryImages.forEach((url, snapshot) -> {
             if (!allowed.contains(url) || snapshot == null)
                 throw new IllegalArgumentException("IMAGE_DELIVERY_AUTHORIZATION_INVALID");
-            snapshot.requireValid(url, "参考图");
+            snapshot.requireValid(url, Messages.get("error.application_core.billing.util.frozen_video_quote_images.1"));
         });
         request.setDeliveryAuthorizedReferenceImages(Map.copyOf(deliveryImages));
         return mediaGenerationService.submitImage(request);

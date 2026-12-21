@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeComman
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeCommandMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -61,7 +62,11 @@ public class AssistantCommandRecoveryService {
                     || request.getExpectedLastEventSeq() == null) throw invalid();
             if (!Objects.equals(session.getStateRevision(), request.getExpectedSessionRevision())
                     || !Objects.equals(session.getLastEventSeq(), request.getExpectedLastEventSeq()))
-                throw new AssistantServiceException(409, "COMMAND_RECOVERY_SNAPSHOT_CHANGED", "会话已变化，请重新同步", null);
+                throw new AssistantServiceException(
+                        409,
+                        "COMMAND_RECOVERY_SNAPSHOT_CHANGED",
+                        Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.1"),
+                        null);
         } else {
             if (through != null
                     || request.getExpectedSessionRevision() != null
@@ -137,7 +142,11 @@ public class AssistantCommandRecoveryService {
                 || !"0".equals(session.getDelFlag())
                 || !"ASSISTANT".equals(session.getSessionType())
                 || !Objects.equals(actorId, session.getUserId()))
-            throw new AssistantServiceException(404, "ASSISTANT_SESSION_NOT_FOUND", "会话不存在", null);
+            throw new AssistantServiceException(
+                    404,
+                    "ASSISTANT_SESSION_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.2"),
+                    null);
         return session;
     }
 
@@ -152,7 +161,11 @@ public class AssistantCommandRecoveryService {
                     || !"0".equals(run.getDelFlag())
                     || !Objects.equals(actorId, run.getUserId())
                     || !Objects.equals(session.getId(), run.getSessionId()))
-                throw new AssistantServiceException(409, "SNAPSHOT_REQUIRED", "请刷新状态", null);
+                throw new AssistantServiceException(
+                        409,
+                        "SNAPSHOT_REQUIRED",
+                        Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                        null);
             value.setActiveRunId(String.valueOf(run.getId()));
             value.setActiveRunRevision(run.getStateRevision());
         }
@@ -188,7 +201,11 @@ public class AssistantCommandRecoveryService {
     }
 
     private AssistantServiceException invalid() {
-        return new AssistantServiceException(422, "COMMAND_RECOVERY_REQUEST_INVALID", "恢复参数无效", null);
+        return new AssistantServiceException(
+                422,
+                "COMMAND_RECOVERY_REQUEST_INVALID",
+                Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.4"),
+                null);
     }
 
     private Long cursor(String value) {

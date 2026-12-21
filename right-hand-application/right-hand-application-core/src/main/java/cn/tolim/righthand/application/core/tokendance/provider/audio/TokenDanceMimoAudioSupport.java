@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -54,10 +55,14 @@ public final class TokenDanceMimoAudioSupport {
     public static void validate(AiModelConfigVo config, MediaAudioGenerateRequest request) {
         TokenDancePayloadSupport.requireModel(config, Set.of(TokenDanceProtocols.OPENAI_CHAT_COMPLETIONS));
         if (request == null) {
-            fail("missing request", "配音参数不完整");
+            fail(
+                    "missing request",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.4"));
         }
         if (request.isPreviewMode()) {
-            fail("preview bypasses task", "请创建试听任务");
+            fail(
+                    "preview bypasses task",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.1"));
         }
         String model = model(config, request);
         String format = format(request);
@@ -69,26 +74,41 @@ public final class TokenDanceMimoAudioSupport {
         String targetText = StrUtil.trimToNull(request.getTtsText());
         if (MODEL_DESIGN.equals(model)) {
             if (StrUtil.isBlank(instruction)) {
-                fail("design instruction missing", "缺少音色描述");
+                fail(
+                        "design instruction missing",
+                        Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.1"));
             }
             if (!Boolean.TRUE.equals(optimize) && StrUtil.isBlank(targetText)) {
-                fail("design target missing", "缺少合成文本");
+                fail(
+                        "design target missing",
+                        Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.2"));
             }
         } else if (StrUtil.isBlank(targetText)) {
-            fail("target text missing", "缺少合成文本");
+            fail(
+                    "target text missing",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.2"));
         }
         if (!MODEL_DESIGN.equals(model) && Boolean.TRUE.equals(optimize)) {
-            fail("optimize unsupported", "文本优化不支持");
+            fail(
+                    "optimize unsupported",
+                    Messages.get("error.application_core.voice.service.voice_workbench_service.22"));
         }
         if (MODEL_TTS.equals(model)) {
             String voice = StrUtil.blankToDefault(request.getVoiceCode(), "mimo_default")
                     .trim();
             if (!PRESET_VOICES.contains(voice)) {
-                fail("unknown preset voice", "预设音色不支持");
+                fail(
+                        "unknown preset voice",
+                        Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.3"));
             }
         }
         if (request.getSampleRate() != null && request.getSampleRate() != PCM_SAMPLE_RATE) {
-            fail("sample rate is not 24k", "采样率仅支持24000");
+            fail(
+                    "sample rate is not 24k",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.4"));
         }
         if (request.getSpeechRate() != null
                 || request.getLoudnessRate() != null
@@ -96,10 +116,14 @@ public final class TokenDanceMimoAudioSupport {
                 || StrUtil.isNotBlank(request.getEmotion())
                 || request.getEmotionScale() != null
                 || Boolean.TRUE.equals(request.getEnableTimestamp())) {
-            fail("unsupported common controls", "配音参数未适配");
+            fail(
+                    "unsupported common controls",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.5"));
         }
         if (!FORMATS.contains(format)) {
-            fail("unsupported format", "音频格式不支持");
+            fail(
+                    "unsupported format",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.3"));
         }
     }
 
@@ -138,7 +162,9 @@ public final class TokenDanceMimoAudioSupport {
             TokenDanceAudioRecoveryStore recoveryStore) {
         validate(config, request);
         if (transport == null || recoveryStore == null) {
-            fail("transport missing", "配音服务未就绪");
+            fail(
+                    "transport missing",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.6"));
         }
         String model = model(config, request);
         validateSample(model, trustedSample, mime);
@@ -172,17 +198,24 @@ public final class TokenDanceMimoAudioSupport {
                             .rawResponse(safeAudit(response))
                             .build());
                 }
-                fail("uncertain http status", "配音结果待确认，已阻止自动重发");
+                fail(
+                        "uncertain http status",
+                        Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.3"));
             }
             JsonNode root = MAPPER.readTree(response.openBodyStream());
             JsonNode audio = root.path("choices").path(0).path("message").path("audio");
             String encoded = audio.path("data").asText(null);
             if (StrUtil.isBlank(encoded) || encoded.length() > MAX_ENCODED_AUDIO_CHARS) {
-                fail("audio base64 missing or large", "音频响应无效");
+                fail(
+                        "audio base64 missing or large",
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
             }
             output = Base64.getDecoder().decode(encoded);
             if (output.length == 0) {
-                fail("decoded audio empty", "音频响应无效");
+                fail(
+                        "decoded audio empty",
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
             }
             String format = format(request);
             validateOutput(output, format);
@@ -206,10 +239,15 @@ public final class TokenDanceMimoAudioSupport {
         } catch (ServiceException exception) {
             throw exception;
         } catch (IOException exception) {
-            fail("transport or upload failed", "配音结果待确认");
+            fail(
+                    "transport or upload failed",
+                    Messages.get(
+                            "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.2"));
             return null;
         } catch (Exception exception) {
-            fail("invalid upstream audio", "音频响应无效");
+            fail(
+                    "invalid upstream audio",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
             return null;
         } finally {
             if (requestBody != null) {
@@ -260,20 +298,29 @@ public final class TokenDanceMimoAudioSupport {
     private static void validateSample(String model, byte[] trustedSample, String mime) {
         if (!MODEL_CLONE.equals(model)) {
             if (trustedSample != null && trustedSample.length > 0) {
-                fail("sample on non-clone model", "该模型不接收样本");
+                fail(
+                        "sample on non-clone model",
+                        Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.7"));
             }
             return;
         }
         if (trustedSample == null || trustedSample.length == 0 || trustedSample.length > MAX_SAMPLE_BYTES) {
-            fail("clone sample size invalid", "克隆样本大小无效");
+            fail(
+                    "clone sample size invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.8"));
         }
         if (!isMp3Mime(mime) && !isWavMime(mime)) {
-            fail("clone sample mime invalid", "克隆样本格式无效");
+            fail(
+                    "clone sample mime invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.9"));
         }
         if ((isWavMime(mime) && !hasAsciiPrefix(trustedSample, 0, "RIFF"))
                 || (isWavMime(mime) && !hasAsciiPrefix(trustedSample, 8, "WAVE"))
                 || (isMp3Mime(mime) && !looksLikeMp3(trustedSample))) {
-            fail("clone sample magic mismatch", "克隆样本格式无效");
+            fail(
+                    "clone sample magic mismatch",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.9"));
         }
     }
 
@@ -284,11 +331,15 @@ public final class TokenDanceMimoAudioSupport {
                         || text.isBlank()
                         || text.length() > 4096
                         || text.regionMatches(true, 0, "data:", 0, 5))) {
-            fail("sample snapshot url invalid", "克隆样本无效");
+            fail(
+                    "sample snapshot url invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.10"));
         }
         Object sha = options.get("referenceSampleSha256");
         if (sha != null && (!(sha instanceof String text) || !text.matches("(?i)[0-9a-f]{64}"))) {
-            fail("sample snapshot hash invalid", "克隆样本无效");
+            fail(
+                    "sample snapshot hash invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.10"));
         }
     }
 
@@ -298,7 +349,9 @@ public final class TokenDanceMimoAudioSupport {
             return Boolean.FALSE;
         }
         if (!(value instanceof Boolean bool)) {
-            fail("optimize flag invalid", "文本优化参数错误");
+            fail(
+                    "optimize flag invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.11"));
         }
         return (Boolean) value;
     }
@@ -308,7 +361,9 @@ public final class TokenDanceMimoAudioSupport {
                 .trim()
                 .toLowerCase(Locale.ROOT);
         if (!MODELS.contains(model)) {
-            fail("unknown mimo audio model", "配音模型不支持");
+            fail(
+                    "unknown mimo audio model",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.12"));
         }
         return model;
     }
@@ -327,7 +382,9 @@ public final class TokenDanceMimoAudioSupport {
             return null;
         }
         if (!(value instanceof String)) {
-            fail("text option invalid", "配音参数未适配");
+            fail(
+                    "text option invalid",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.5"));
         }
         return StrUtil.trimToNull((String) value);
     }
@@ -348,7 +405,9 @@ public final class TokenDanceMimoAudioSupport {
             default -> bytes.length % PCM_BYTES_PER_SAMPLE == 0;
         };
         if (!valid) {
-            fail("output audio magic mismatch", "音频响应无效");
+            fail(
+                    "output audio magic mismatch",
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
     }
 
@@ -367,7 +426,9 @@ public final class TokenDanceMimoAudioSupport {
         }
         byte[] bytes = response.getBody();
         int length = Math.min(bytes.length, RAW_AUDIT_BYTES);
-        return ProviderErrorSanitizer.safeMessage(new String(bytes, 0, length, StandardCharsets.UTF_8), "上游请求失败");
+        return ProviderErrorSanitizer.safeMessage(
+                new String(bytes, 0, length, StandardCharsets.UTF_8),
+                Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"));
     }
 
     private static void redactAudioData(JsonNode node) {
@@ -423,7 +484,8 @@ public final class TokenDanceMimoAudioSupport {
     }
 
     private static void fail(String reason, String message) {
-        log.info("MiMo 音频请求拒绝: {}", reason);
+        log.info(Messages.get(
+                "log.application_core.tokendance.provider.audio.token_dance_mimo_audio_support.1", reason));
         throw new ServiceException(message);
     }
 }

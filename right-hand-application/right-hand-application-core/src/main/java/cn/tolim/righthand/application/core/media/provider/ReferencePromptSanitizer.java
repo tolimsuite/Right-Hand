@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.media.provider;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
@@ -69,7 +70,11 @@ public final class ReferencePromptSanitizer {
         }
         matcher.appendTail(rewritten);
         if (degraded > 0) {
-            log.info("{}引用编号越界已文字降级: 实际可下发={}, 降级数={}", kindLabel, dispatchedMax, degraded);
+            log.info(Messages.get(
+                    "log.application_core.media.provider.reference_prompt_sanitizer.1",
+                    kindLabel,
+                    dispatchedMax,
+                    degraded));
         }
         return rewritten.toString();
     }

@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.application.core.previz.mapper.PrevizWorkspaceMapper;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -80,7 +81,9 @@ public final class PrevizWorkspaceState implements PrevizSourceStore.VersionPoin
 
     public List<PrevizWorkspaceMapper.Revision> history(Long actor, String project, long before, int limit) {
         access.requireRead(actor, project);
-        if (before < 1 || limit < 1 || limit > 50) throw new IllegalArgumentException("历史分页无效");
+        if (before < 1 || limit < 1 || limit > 50)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.4"));
         return mapper.history(project, before, limit);
     }
 
@@ -100,11 +103,15 @@ public final class PrevizWorkspaceState implements PrevizSourceStore.VersionPoin
         version(source, true);
         version(expectedDocument, true);
         version(document, true);
-        if (title != null && (title.isBlank() || title.length() > 120)) throw new IllegalArgumentException("项目名称无效");
+        if (title != null && (title.isBlank() || title.length() > 120))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_workspace_state.1"));
         String old = legacy(project);
         try {
             return transactions.execute(status -> {
-                if (mapper.lockProject(project) == null) throw new IllegalArgumentException("项目不可用");
+                if (mapper.lockProject(project) == null)
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.service.previz_workspace_state.2"));
                 mapper.initialize(project, old);
                 var head = mapper.lock(project);
                 access.requireWrite(actor, project);
@@ -139,7 +146,9 @@ public final class PrevizWorkspaceState implements PrevizSourceStore.VersionPoin
     }
 
     private String legacy(String project) throws IOException {
-        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}")) throw new IllegalArgumentException("工程标识无效");
+        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.5"));
         Path dir = sourceRoot.resolve(project), file = dir.resolve("CURRENT");
         if (Files.isSymbolicLink(sourceRoot) || Files.isSymbolicLink(dir) || Files.isSymbolicLink(file))
             throw new IOException("WORKSPACE_PATH_INVALID");
@@ -152,6 +161,8 @@ public final class PrevizWorkspaceState implements PrevizSourceStore.VersionPoin
 
     private static void version(String value, boolean nullable) {
         if (value == null && nullable) return;
-        if (value == null || !value.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("版本标识无效");
+        if (value == null || !value.matches("[a-f0-9]{64}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_workspace_state.3"));
     }
 }

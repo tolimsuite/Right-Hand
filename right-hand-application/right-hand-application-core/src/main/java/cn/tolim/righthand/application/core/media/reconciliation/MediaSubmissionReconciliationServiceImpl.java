@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.media.service.TaskCompletionService;
 import cn.tolim.righthand.application.core.media.service.TaskDispatchService;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -85,19 +86,23 @@ public class MediaSubmissionReconciliationServiceImpl implements MediaSubmission
                 || operatorId == null
                 || operatorId <= 0
                 || StrUtil.isBlank(reason)) throw new IllegalArgumentException("Operator terminal evidence required");
-        String payload = JSONUtil.toJsonStr(Map.of(
-                "operatorId",
-                operatorId.toString(),
-                "confirmed",
-                true,
-                "reason",
-                cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
-                        reason, "人工确认失败")));
+        String payload = JSONUtil.toJsonStr(
+                Map.of(
+                        "operatorId",
+                        operatorId.toString(),
+                        "confirmed",
+                        true,
+                        "reason",
+                        cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
+                                reason,
+                                Messages.get(
+                                        "error.application_core.media.reconciliation.media_submission_reconciliation_service_impl.2"))));
         var reconciliation = lockOrCreate(task);
         if (STATUS_CLAIMED.equals(reconciliation.getStatus())
                 && reconciliation.getLeaseUntil() != null
                 && reconciliation.getLeaseUntil().after(new Date()))
-            throw new cn.tolim.righthand.support.exception.ServiceException("该任务正在核对结果，请稍后再次确认");
+            throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                    "error.application_core.media.reconciliation.media_submission_reconciliation_service_impl.1"));
         var evidence = appendEvidence(
                 reconciliation,
                 task,

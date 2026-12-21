@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class AudioTaskQueryRequest {
 
-    @NotNull(message = "任务ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.cancel_task_request.1}")
     private Long taskId;
 }

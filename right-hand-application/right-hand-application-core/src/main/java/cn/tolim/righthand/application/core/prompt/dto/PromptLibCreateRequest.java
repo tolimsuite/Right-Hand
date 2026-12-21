@@ -8,16 +8,16 @@ import lombok.Data;
 @Data
 public class PromptLibCreateRequest {
 
-    @NotBlank(message = "提示词分类不能为空")
+    @NotBlank(message = "{validation.application_core.prompt.dto.prompt_file_query_request.1}")
     private String promptType;
 
-    @NotBlank(message = "提示词名称不能为空")
-    @Size(max = 100, message = "提示词名称不能超过100个字符")
+    @NotBlank(message = "{validation.application_core.prompt.dto.prompt_lib_create_request.1}")
+    @Size(max = 100, message = "{validation.application_core.prompt.dto.prompt_lib_create_request.2}")
     private String promptName;
 
     private String promptContent;
 
-    @NotBlank(message = "参考图不可为空")
+    @NotBlank(message = "{validation.application_core.prompt.dto.prompt_lib_create_request.3}")
     @MediaUrl
     private String coverUrl;
 

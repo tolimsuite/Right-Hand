@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.springframework.beans.BeanUtils;
@@ -15,7 +16,8 @@ public final class AssistantTextModelSelection {
                 || config == null
                 || config.getJSONArray("selectableModelCodes") == null
                 || !config.getJSONArray("selectableModelCodes").contains(requested))
-            throw new ServiceException("文本模型不属于本轮Agent的授权候选");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.assistant_text_model_selection.1"));
         config.put("defaultModelCode", requested);
         AssistantLoopBinding selected = new AssistantLoopBinding();
         BeanUtils.copyProperties(binding, selected);

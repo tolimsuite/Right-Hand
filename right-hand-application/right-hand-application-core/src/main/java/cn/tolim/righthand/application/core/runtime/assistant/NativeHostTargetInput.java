@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -132,6 +133,7 @@ final class NativeHostTargetInput {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("节点或工作区缺少唯一的当前观察绑定");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_host_target_input.1"));
     }
 }

@@ -39,6 +39,7 @@ import cn.tolim.righthand.application.core.platform.service.support.ConfiguredMo
 import cn.tolim.righthand.application.core.platform.service.support.ModelReferenceGuard;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -110,7 +111,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
     @Override
     public void validateFunctionConfig(RightHandAiModelFuncConfig config) {
         if (Objects.isNull(config)) {
-            throw new ServiceException("模型池配置不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.1"));
         }
         config.setFuncCode(StrUtil.trim(config.getFuncCode()));
         config.setFuncName(StrUtil.trim(config.getFuncName()));
@@ -122,10 +124,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         if (StrUtil.isBlank(config.getFuncCode())
                 || StrUtil.isBlank(config.getFuncName())
                 || StrUtil.isBlank(config.getModelType())) {
-            throw new ServiceException("功能名称、功能编码和模型类型不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.2"));
         }
         if (!Objects.equals(NORMAL, config.getStatus()) && !Objects.equals(DISABLED, config.getStatus())) {
-            throw new ServiceException("模型池状态不合法");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.3"));
         }
 
         RightHandAiModelFuncConfig persisted = null;
@@ -141,10 +145,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                             .last("limit 1"),
                     false);
             if (Objects.isNull(persisted)) {
-                throw new ServiceException("模型池配置不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.4"));
             }
             if (!Objects.equals(persisted.getFuncCode(), config.getFuncCode())) {
-                throw new ServiceException("功能编码属于稳定业务标识，创建后不能修改");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.5"));
             }
         }
 
@@ -157,12 +163,14 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .last("limit 1"),
                 false);
         if (Objects.nonNull(duplicate)) {
-            throw new ServiceException("功能编码已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.6"));
         }
 
         List<Long> modelIds = parseModelIdsStrict(config.getModelIds());
         if (Objects.equals(NORMAL, config.getStatus()) && CollectionUtil.isEmpty(modelIds)) {
-            throw new ServiceException("启用的模型池至少需要一个模型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.7"));
         }
         if (CollectionUtil.isNotEmpty(modelIds)) {
             List<RightHandAiModel> models = modelService.list(Wrappers.<RightHandAiModel>lambdaQuery()
@@ -170,11 +178,13 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                     .in(RightHandAiModel::getId, modelIds)
                     .eq(RightHandAiModel::getDelFlag, NORMAL));
             if (models.size() != modelIds.size()) {
-                throw new ServiceException("模型池包含不存在或已下线的模型");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.8"));
             }
             for (RightHandAiModel model : models) {
                 if (!Objects.equals(config.getModelType(), model.getModelType())) {
-                    throw new ServiceException("模型【" + model.getModelCode() + "】与模型池类型不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.9"));
                 }
             }
         }
@@ -203,7 +213,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                     .eq(RightHandProjectGenConfig::getSceneCode, config.getFuncCode())
                     .eq(RightHandProjectGenConfig::getDelFlag, NORMAL));
             if (agentCount + matrixCount + projectCount > 0) {
-                throw new ServiceException("模型池【" + config.getFuncName() + "】仍被智能体、策略矩阵或项目配置引用，请先处理引用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.10"));
             }
         }
     }
@@ -252,7 +263,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 configuredByPool.put(pool.getId(), ids);
                 referencedIds.addAll(ids);
             } catch (ServiceException e) {
-                log.warn("模型池关系快照发现无效配置: poolId={}", pool.getId());
+                log.warn(Messages.get(
+                        "log.application_core.orchestration.impl.ai_orchestration_service_impl.1", pool.getId()));
             }
         }
         Map<Long, RightHandAiModel> allModelMap =
@@ -288,7 +300,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .allMatch(modelId -> Objects.equals(
                                 pool.getModelType(), allModelMap.get(modelId).getModelType()));
                 if (staleModelCount > 0) {
-                    log.warn("模型池关系快照已忽略失效模型引用: poolId={}, staleCount={}", pool.getId(), staleModelCount);
+                    log.warn(Messages.get(
+                            "log.application_core.orchestration.impl.ai_orchestration_service_impl.2",
+                            pool.getId(),
+                            staleModelCount));
                 }
             } else {
                 poolModelIds = Collections.emptyList();
@@ -389,10 +404,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         List<Long> modelIds = normalizeIds(Objects.isNull(request) ? null : request.getModelIds());
         List<Long> poolIds = normalizeIds(Objects.isNull(request) ? null : request.getPoolIds());
         if (CollectionUtil.isEmpty(modelIds)) {
-            throw new ServiceException("请选择模型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.11"));
         }
         if (CollectionUtil.isEmpty(poolIds)) {
-            throw new ServiceException("请选择模型池");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.12"));
         }
         List<RightHandAiModel> models = modelService.list(Wrappers.<RightHandAiModel>lambdaQuery()
                 .select(
@@ -405,8 +422,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .in(RightHandAiModel::getId, modelIds)
                 .eq(RightHandAiModel::getDelFlag, NORMAL));
         if (models.size() != modelIds.size()) {
-            log.error("批量维护模型池失败：部分模型不存在, modelIds={}", modelIds);
-            throw new ServiceException("部分模型不存在");
+            log.error(
+                    Messages.get("log.application_core.orchestration.impl.ai_orchestration_service_impl.3", modelIds));
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.13"));
         }
         List<RightHandAiModelFuncConfig> pools =
                 functionConfigService.list(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()
@@ -415,8 +434,9 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .orderByAsc(RightHandAiModelFuncConfig::getId)
                         .last("for update"));
         if (pools.size() != poolIds.size()) {
-            log.error("批量维护模型池失败：部分模型池不存在, poolIds={}", poolIds);
-            throw new ServiceException("部分模型池不存在");
+            log.error(Messages.get("log.application_core.orchestration.impl.ai_orchestration_service_impl.4", poolIds));
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.14"));
         }
 
         Map<Long, Map<Long, ModelPoolCapabilitySelection>> requestedSelections =
@@ -429,8 +449,10 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 configuredIdsByPool.put(pool.getId(), configuredIds);
                 referencedModelIds.addAll(configuredIds);
             } catch (ServiceException e) {
-                log.error("批量维护模型池失败：模型池配置异常, poolId={}", pool.getId());
-                throw new ServiceException("模型池【" + poolLabel(pool) + "】配置异常");
+                log.error(Messages.get(
+                        "log.application_core.orchestration.impl.ai_orchestration_service_impl.5", pool.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.15"));
             }
         }
         Map<Long, RightHandAiModel> activeModels = CollectionUtil.isEmpty(referencedModelIds)
@@ -455,8 +477,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             if (bind) {
                 for (RightHandAiModel model : models) {
                     if (!Objects.equals(pool.getModelType(), model.getModelType())) {
-                        log.error("批量绑定模型池失败：类型不匹配, modelId={}, poolId={}", model.getId(), pool.getId());
-                        throw new ServiceException("模型【" + modelLabel(model) + "】与模型池【" + poolLabel(pool) + "】类型不匹配");
+                        log.error(Messages.get(
+                                "log.application_core.orchestration.impl.ai_orchestration_service_impl.6",
+                                model.getId(),
+                                pool.getId()));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.orchestration.impl.ai_orchestration_service_impl.16"));
                     }
                 }
             }
@@ -471,12 +497,15 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 }
                 if (!Objects.equals(pool.getModelType(), currentModel.getModelType())) {
                     throw new ServiceException(
-                            "模型【" + modelLabel(currentModel) + "】与模型池【" + poolLabel(pool) + "】类型不匹配");
+                            Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.16"));
                 }
                 currentIds.add(currentId);
             }
             if (staleModelCount > 0) {
-                log.warn("批量维护模型池时清理失效模型引用: poolId={}, staleCount={}", pool.getId(), staleModelCount);
+                log.warn(Messages.get(
+                        "log.application_core.orchestration.impl.ai_orchestration_service_impl.7",
+                        pool.getId(),
+                        staleModelCount));
             }
             LinkedHashSet<Long> nextIds = new LinkedHashSet<>(currentIds);
             int changedForPool = 0;
@@ -516,7 +545,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                     if (currentIds.contains(newlyBoundId)) continue;
                     boolean structured = !definitions(newlyBoundId).isEmpty();
                     if (structured && !selectionsForPool.containsKey(newlyBoundId)) {
-                        throw new ServiceException("重新绑定模型池时请重新选择模型能力");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.orchestration.impl.ai_orchestration_service_impl.17"));
                     }
                 }
             }
@@ -527,20 +557,24 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             update.setUpdateBy(operator);
             update.setUpdateTime(DateUtils.getNowDate());
             if (!functionConfigService.updateById(update)) {
-                log.error("批量维护模型池失败：保存失败, poolId={}", pool.getId());
-                throw new ServiceException("模型池保存失败");
+                log.error(Messages.get(
+                        "log.application_core.orchestration.impl.ai_orchestration_service_impl.8", pool.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.18"));
             }
             changedPoolCount++;
             changedRelationCount += changedForPool;
         }
-        log.info(
-                "批量{}模型池完成: modelCount={}, poolCount={}, changedPoolCount={}, changedRelationCount={}, operator={}",
-                bind ? "绑定" : "移出",
+        log.info(Messages.get(
+                "log.application_core.orchestration.impl.ai_orchestration_service_impl.9",
+                bind
+                        ? Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.46")
+                        : Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.47"),
                 modelIds.size(),
                 poolIds.size(),
                 changedPoolCount,
                 changedRelationCount,
-                operator);
+                operator));
         return ModelPoolBindingChangeVO.builder()
                 .requestedModelCount(modelIds.size())
                 .requestedPoolCount(poolIds.size())
@@ -573,13 +607,15 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             if (selection == null
                     || !allowedModels.contains(selection.getModelId())
                     || !allowedPools.contains(selection.getPoolId())) {
-                throw new ServiceException("模型池能力选择不属于本次操作");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.19"));
             }
             ModelPoolCapabilitySelection previous = result.computeIfAbsent(
                             selection.getPoolId(), ignored -> new LinkedHashMap<>())
                     .putIfAbsent(selection.getModelId(), selection);
             if (previous != null) {
-                throw new ServiceException("模型池能力选择重复");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.20"));
             }
         }
         return result;
@@ -658,7 +694,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         for (Long modelId : modelIds) {
             OrchestrationImpactVO impact = previewModelRetirement(modelId);
             if (!impact.isCanRetireDirectly()) {
-                throw new ServiceException("模型【" + impact.getResourceName() + "】仍有活动引用，请使用“影响预览”执行受控下线");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.21"));
             }
         }
         int affected = 0;
@@ -674,7 +711,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         assertLegacyAgentUnreferenced(agentId);
         OrchestrationImpactVO impact = previewAgentRetirement(agentId);
         if (!impact.isCanRetireDirectly()) {
-            throw new ServiceException("智能体【" + impact.getResourceName() + "】仍有活动引用，请使用“影响预览”执行受控下线");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.22"));
         }
         return softDeleteAgent(agentId, operator);
     }
@@ -697,10 +735,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
             List<Long> nextIds =
                     replaceModelId(currentIds, modelId, Objects.isNull(replacement) ? null : replacement.getId());
             if (CollectionUtil.isEmpty(nextIds)) {
-                throw new ServiceException("模型池【" + pool.getFuncName() + "】仅剩当前模型，请先指定替代模型");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.23"));
             }
             if (Objects.nonNull(replacement) && !Objects.equals(pool.getModelType(), replacement.getModelType())) {
-                throw new ServiceException("替代模型与模型池【" + pool.getFuncName() + "】类型不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.24"));
             }
             pool.setModelIds(JSONUtil.toJsonStr(nextIds));
             capabilityBindings.reconcile(pool, operator);
@@ -718,12 +758,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         updateProjectModelReferences(target.getModelCode(), nextModelCode, operator);
         disableModelVoices(target.getId(), operator);
         softDeleteModel(target.getId(), operator);
-        log.info(
-                "受控下线模型完成: modelId={}, modelCode={}, replacementCode={}, operator={}",
+        log.info(Messages.get(
+                "log.application_core.orchestration.impl.ai_orchestration_service_impl.10",
                 target.getId(),
                 target.getModelCode(),
                 nextModelCode,
-                operator);
+                operator));
     }
 
     @Override
@@ -748,13 +788,16 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                             .last("limit 1"),
                     false);
             if (Objects.isNull(replacement) || !Objects.equals(AGENT_ENABLED, replacement.getStatus())) {
-                throw new ServiceException("替代智能体不存在或未启用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.25"));
             }
             if (Objects.equals(target.getAgentCode(), replacement.getAgentCode())) {
-                throw new ServiceException("替代智能体不能与待下线智能体相同");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.26"));
             }
             if (!Objects.equals(target.getBizCategoryCode(), replacement.getBizCategoryCode())) {
-                throw new ServiceException("替代智能体必须属于同一业务分类");
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.27"));
             }
         }
 
@@ -762,12 +805,12 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         updateMatrixAgentReferences(target.getAgentCode(), nextAgentCode, operator);
         updateProjectAgentReferences(target.getAgentCode(), nextAgentCode, operator);
         softDeleteAgent(target.getId(), operator);
-        log.info(
-                "受控下线智能体完成: agentId={}, agentCode={}, replacementCode={}, operator={}",
+        log.info(Messages.get(
+                "log.application_core.orchestration.impl.ai_orchestration_service_impl.11",
                 target.getId(),
                 target.getAgentCode(),
                 nextAgentCode,
-                operator);
+                operator));
     }
 
     private void validateRemovedModelsNotInUse(
@@ -796,20 +839,23 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .eq(RightHandProjectGenConfig::getDelFlag, NORMAL));
         if (agentCount + matrixCount + projectCount > 0) {
             if (!"text".equals(config.getModelType()) || StrUtil.isBlank(config.getRemovedModelReplacementCode())) {
-                log.info(
-                        "移出模型仍有业务引用: funcCode={}, agents={}, matrix={}, projects={}",
+                log.info(Messages.get(
+                        "log.application_core.orchestration.impl.ai_orchestration_service_impl.12",
                         funcCode,
                         agentCount,
                         matrixCount,
-                        projectCount);
-                throw new ServiceException("请先选择业务替代模型");
+                        projectCount));
+                throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.28"));
             }
             requirePoolReplacement(config, nextIds);
         }
     }
 
     private RightHandAiModel requirePoolReplacement(RightHandAiModelFuncConfig config, Set<Long> nextIds) {
-        if (!"text".equals(config.getModelType()) || nextIds.isEmpty()) throw replacementError("请选择可用替代文本模型");
+        if (!"text".equals(config.getModelType()) || nextIds.isEmpty())
+            throw replacementError(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.39"));
         RightHandAiModel replacement = modelService.getOne(Wrappers.<RightHandAiModel>lambdaQuery()
                 .in(RightHandAiModel::getId, nextIds)
                 .eq(RightHandAiModel::getModelCode, config.getRemovedModelReplacementCode())
@@ -821,10 +867,13 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                                 .eq(RightHandAiProvider::getId, replacement.getProviderId())
                                 .eq(RightHandAiProvider::getStatus, NORMAL)
                                 .eq(RightHandAiProvider::getDelFlag, NORMAL))
-                        != 1) throw replacementError("替代模型不可用");
+                        != 1)
+            throw replacementError(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.40"));
         RightHandAiModelFuncConfig previous = functionConfigService.getById(config.getId());
         if (previous == null || !parseModelIdsSafe(previous.getModelIds()).contains(replacement.getId()))
-            throw replacementError("替代模型须已在池内");
+            throw replacementError(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.41"));
         List<ModelCapabilityDefinition> definitions = definitions(replacement);
         if (!definitions.isEmpty()) {
             var selections = (config.getModelBindings() == null
@@ -835,17 +884,23 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                             .filter(row -> Objects.equals(row.getModelId(), replacement.getId())
                                     && Boolean.TRUE.equals(row.getDefaultCapability()))
                             .toList();
-            if (selections.size() != 1) throw replacementError("替代模型默认能力无效");
+            if (selections.size() != 1)
+                throw replacementError(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.42"));
             var selected = ModelCapabilitySelection.candidates(
                     definitions, selections.get(0).getCapabilityCode());
-            if (selected.size() != 1) throw replacementError("替代模型能力不可用");
+            if (selected.size() != 1)
+                throw replacementError(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.43"));
             long routes = selected.get(0).getBindings() == null
                     ? 0
                     : selected.get(0).getBindings().stream()
                             .filter(route -> Boolean.TRUE.equals(route.getEnabled())
                                     && Boolean.TRUE.equals(route.getDefaultBinding()))
                             .count();
-            if (routes != 1) throw replacementError("替代模型协议不可用");
+            if (routes != 1)
+                throw replacementError(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.44"));
         }
         return replacement;
     }
@@ -893,17 +948,17 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .set(RightHandProjectGenConfig::getAspectRatio, null)
                         .set(RightHandProjectGenConfig::getUpdateBy, operator)
                         .set(RightHandProjectGenConfig::getUpdateTime, DateUtils.getNowDate()));
-        log.info(
-                "文本模型移出当前业务池并迁移引用: funcCode={}, removedIds={}, replacementId={}, agentsChanged={}, operator={}",
+        log.info(Messages.get(
+                "log.application_core.orchestration.impl.ai_orchestration_service_impl.13",
                 biz,
                 removed,
                 replacement.getId(),
                 agentsChanged,
-                operator);
+                operator));
     }
 
     private ServiceException replacementError(String message) {
-        log.info("业务池替代模型校验失败: {}", message);
+        log.info(Messages.get("log.application_core.orchestration.impl.ai_orchestration_service_impl.14", message));
         return new ServiceException(message);
     }
 
@@ -919,14 +974,16 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .last("limit 1"),
                 false);
         if (Objects.isNull(config)) {
-            throw new ServiceException("模型池配置不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.4"));
         }
         return config;
     }
 
     private RightHandAiModel requireModel(Long id, boolean forUpdate) {
         if (Objects.isNull(id)) {
-            throw new ServiceException("模型ID不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.29"));
         }
         var wrapper = Wrappers.<RightHandAiModel>lambdaQuery()
                 .select(
@@ -943,14 +1000,16 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .last(forUpdate ? "limit 1 for update" : "limit 1");
         RightHandAiModel model = modelService.getOne(wrapper, false);
         if (Objects.isNull(model)) {
-            throw new ServiceException("模型不存在或已下线");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.30"));
         }
         return model;
     }
 
     private RightHandAgent requireAgent(Long id, boolean forUpdate) {
         if (Objects.isNull(id)) {
-            throw new ServiceException("智能体ID不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.5"));
         }
         var wrapper = Wrappers.<RightHandAgent>lambdaQuery()
                 .select(
@@ -965,7 +1024,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                 .last(forUpdate ? "limit 1 for update" : "limit 1");
         RightHandAgent agent = agentService.getOne(wrapper, false);
         if (Objects.isNull(agent)) {
-            throw new ServiceException("智能体不存在或已下线");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.31"));
         }
         return agent;
     }
@@ -987,13 +1047,16 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .last("limit 1"),
                 false);
         if (Objects.isNull(replacement) || !Objects.equals(NORMAL, replacement.getStatus())) {
-            throw new ServiceException("替代模型不存在或未启用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.32"));
         }
         if (Objects.equals(target.getId(), replacement.getId())) {
-            throw new ServiceException("替代模型不能与待下线模型相同");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.33"));
         }
         if (!Objects.equals(target.getModelType(), replacement.getModelType())) {
-            throw new ServiceException("替代模型必须与待下线模型类型一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.34"));
         }
         RightHandAiProvider provider = providerService.getOne(
                 Wrappers.<RightHandAiProvider>lambdaQuery()
@@ -1007,7 +1070,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                         .last("limit 1"),
                 false);
         if (Objects.isNull(provider)) {
-            throw new ServiceException("替代模型所属服务商未启用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.35"));
         }
         return replacement;
     }
@@ -1212,10 +1276,14 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         if (matrixCount + projectCount > 0) {
             ApiErrorDetails details = new ApiErrorDetails();
             details.setErrorCode("AGENT_IN_USE");
-            details.setReason("请先调整对应绑定，再重新删除；系统不会自动解绑。");
+            details.setReason(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.45"));
             details.setTotalReferences(matrixCount + projectCount);
             details.setReferences(refs);
-            throw new ServiceException("仍有绑定，无法删除", 409).setClientErrorData(details);
+            throw new ServiceException(
+                            Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.36"),
+                            409)
+                    .setClientErrorData(details);
         }
     }
 
@@ -1245,7 +1313,8 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
                     .collect(Collectors.toCollection(LinkedHashSet::new));
             return new ArrayList<>(normalized);
         } catch (Exception e) {
-            throw new ServiceException("模型ID列表必须是合法的JSON数组");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.37"));
         }
     }
 
@@ -1253,14 +1322,15 @@ public class AiOrchestrationServiceImpl implements IAiOrchestrationService {
         try {
             return new LinkedHashSet<>(parseModelIdsStrict(json));
         } catch (Exception e) {
-            log.warn("模型池 model_ids 解析失败，按空集合处理: {}", json);
+            log.warn(Messages.get("log.application_core.orchestration.impl.ai_orchestration_service_impl.15", json));
             return Collections.emptySet();
         }
     }
 
     private void requireConfirmed(RetireResourceRequest request) {
         if (Objects.isNull(request) || !Boolean.TRUE.equals(request.getConfirmed())) {
-            throw new ServiceException("请先查看并确认影响范围");
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.38"));
         }
     }
 

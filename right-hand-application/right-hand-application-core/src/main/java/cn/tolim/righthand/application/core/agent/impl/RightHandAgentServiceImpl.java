@@ -24,6 +24,7 @@ import cn.tolim.righthand.application.core.projectgenconfig.matrix.IGenAgentMatr
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -109,25 +110,31 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
     @Override
     public RightHandAgent getByAgentCodeAndAssertBizCategory(String agentCode, String expectedBizCategoryCode) {
         if (StrUtil.isBlank(agentCode)) {
-            log.error("智能体业务分类断言失败: agentCode 为空, expectedBizCategoryCode={}", expectedBizCategoryCode);
-            throw new RuntimeException("编码为空");
+            log.error(Messages.get(
+                    "log.application_core.agent.impl.right_hand_agent_service_impl.1", expectedBizCategoryCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.1"));
         }
         RightHandAgent agent = getByAgentCode(agentCode);
         if (Objects.isNull(agent)) {
-            log.error("智能体业务分类断言失败: 智能体不存在, agentCode={}", agentCode);
-            throw new RuntimeException("智能体不存在");
+            log.error(Messages.get("log.application_core.agent.impl.right_hand_agent_service_impl.2", agentCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.2"));
         }
         if (!Objects.equals(STATUS_ENABLED, agent.getStatus())) {
-            log.error("智能体业务分类断言失败: 智能体已停用, agentCode={}, status={}", agentCode, agent.getStatus());
-            throw new RuntimeException("智能体停用");
+            log.error(Messages.get(
+                    "log.application_core.agent.impl.right_hand_agent_service_impl.3", agentCode, agent.getStatus()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.3"));
         }
         if (!Objects.equals(expectedBizCategoryCode, agent.getBizCategoryCode())) {
-            log.error(
-                    "智能体业务分类断言失败: 分类不匹配, agentCode={}, expected={}, actual={}",
+            log.error(Messages.get(
+                    "log.application_core.agent.impl.right_hand_agent_service_impl.4",
                     agentCode,
                     expectedBizCategoryCode,
-                    agent.getBizCategoryCode());
-            throw new RuntimeException("类型不匹配");
+                    agent.getBizCategoryCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.4"));
         }
         return agent;
     }
@@ -239,7 +246,8 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
         }
         String creationMode = resolveProjectCreationMode(projectId, episodeId, userId);
         if (StrUtil.isBlank(creationMode)) {
-            log.info("智能体列表按创作模式过滤跳过: 创作模式为空, projectId={}, episodeId={}", projectId, episodeId);
+            log.info(Messages.get(
+                    "log.application_core.agent.impl.right_hand_agent_service_impl.5", projectId, episodeId));
             return;
         }
         List<String> bizCodes = new ArrayList<>();
@@ -324,7 +332,8 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
     @Transactional(rollbackFor = Exception.class)
     public int updateAgent(RightHandAgent agent) {
         if (Objects.isNull(agent) || Objects.isNull(agent.getId())) {
-            throw new ServiceException("智能体ID不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.5"));
         }
         bindingGuard.lock(java.util.Collections.singletonList(agent.getModelCode()), List.of());
         validateAgentDefinition(agent, agent.getId());
@@ -348,13 +357,15 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
 
     private void validateAgentDefinition(RightHandAgent agent, Long selfId) {
         if (Objects.isNull(agent)) {
-            throw new ServiceException("智能体配置不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.6"));
         }
         agent.setAgentCode(StrUtil.trim(agent.getAgentCode()));
         agent.setBizCategoryCode(StrUtil.trim(agent.getBizCategoryCode()));
         agent.setModelCode(StrUtil.trimToNull(agent.getModelCode()));
         if (StrUtil.isBlank(agent.getAgentCode()) || StrUtil.isBlank(agent.getBizCategoryCode())) {
-            throw new ServiceException("智能体编码和业务分类不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.7"));
         }
 
         RightHandAgent persisted = null;
@@ -370,13 +381,16 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                             .last("limit 1"),
                     false);
             if (Objects.isNull(persisted)) {
-                throw new ServiceException("智能体不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.2"));
             }
             if (!Objects.equals(persisted.getAgentCode(), agent.getAgentCode())) {
-                throw new ServiceException("智能体编码属于稳定业务标识，创建后不能修改");
+                throw new ServiceException(
+                        Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.8"));
             }
             if (!Objects.equals(persisted.getBizCategoryCode(), agent.getBizCategoryCode())) {
-                throw new ServiceException("业务分类属于编排契约，创建后不能修改");
+                throw new ServiceException(
+                        Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.9"));
             }
         }
 
@@ -389,7 +403,8 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                         .last("limit 1"),
                 false);
         if (Objects.nonNull(duplicate)) {
-            throw new ServiceException("智能体编码已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.10"));
         }
 
         RightHandAiModelFuncConfig functionConfig = functionConfigService.getOne(
@@ -402,10 +417,12 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                         .last("limit 1"),
                 false);
         if (Objects.isNull(functionConfig)) {
-            throw new ServiceException("业务分类未配置对应模型池");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.11"));
         }
         if (Objects.equals(STATUS_ENABLED, agent.getStatus()) && !Objects.equals("0", functionConfig.getStatus())) {
-            throw new ServiceException("启用智能体前必须先启用对应模型池");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.12"));
         }
         if (StrUtil.isBlank(agent.getModelCode())) {
             return;
@@ -421,19 +438,23 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                         .last("limit 1"),
                 false);
         if (Objects.isNull(model)) {
-            throw new ServiceException("默认模型不存在或已下线");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.13"));
         }
         List<Long> poolIds;
         try {
             poolIds = JSONUtil.toList(functionConfig.getModelIds(), Long.class);
         } catch (Exception e) {
-            throw new ServiceException("对应模型池的模型ID列表格式不正确");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.14"));
         }
         if (!poolIds.contains(model.getId())) {
-            throw new ServiceException("默认模型不属于当前业务分类的模型池");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.15"));
         }
         if (Objects.equals(STATUS_ENABLED, agent.getStatus()) && !Objects.equals("0", model.getStatus())) {
-            throw new ServiceException("启用智能体前必须先启用默认模型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.16"));
         }
         if (Objects.equals(STATUS_ENABLED, agent.getStatus())) {
             RightHandAiProvider provider = providerService.getOne(
@@ -445,7 +466,8 @@ public class RightHandAgentServiceImpl extends ServiceImpl<RightHandAgentMapper,
                             .last("limit 1"),
                     false);
             if (Objects.isNull(provider)) {
-                throw new ServiceException("启用智能体前必须先启用默认模型所属服务商");
+                throw new ServiceException(
+                        Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.17"));
             }
         }
     }

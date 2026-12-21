@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.canvas.publication.domain.*;
 import cn.tolim.righthand.application.core.canvas.publication.dto.CanvasPublicationRequests.*;
 import cn.tolim.righthand.application.core.canvas.publication.mapper.CanvasPublicationMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.nio.charset.StandardCharsets;
@@ -35,7 +36,9 @@ public class CanvasPublicationService {
 
     private CanvasPublicationPort port() {
         CanvasPublicationPort value = ports.getIfAvailable();
-        if (value == null) throw new ServiceException("当前环境未启用画布发布");
+        if (value == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.1"));
         return value;
     }
 
@@ -56,12 +59,14 @@ public class CanvasPublicationService {
     }
 
     public Map<String, Object> submit(Submit request, Long userId) {
-        if (!Boolean.TRUE.equals(request.getPublicCanvas())) fail("提交审核必须确认公开；关闭公开请使用撤回接口");
+        if (!Boolean.TRUE.equals(request.getPublicCanvas()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.2"));
         port().requireOwner(request.getProjectId(), userId);
         String hash = hash(JSON.toJSONString(request));
         CanvasPublication previous = mapper.byOperation(request.getProjectId(), request.getOperationId());
         if (previous != null) {
-            if (!hash.equals(previous.getRequestHash())) fail("operationId 已用于其他提交内容");
+            if (!hash.equals(previous.getRequestHash()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.3"));
             return Map.of(
                     "publicationId", id(previous.getId()), "state", stateView(mapper.state(request.getProjectId())));
         }
@@ -85,11 +90,16 @@ public class CanvasPublicationService {
             Map<String, Object> result = tx.execute(ignored -> {
                 port().requireOwner(request.getProjectId(), userId);
                 CanvasPublicationState state = locked(request.getProjectId());
-                if (state.getVersion() != capturedStateVersion[0]) fail("发布权限或状态已变化，请重新确认后提交");
+                if (state.getVersion() != capturedStateVersion[0])
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_service.4"));
                 checkSubmission(state, request);
-                if (port().revision(request.getProjectId()) != request.getExpectedRevision()) fail("画布版本已变化，请重新提交");
+                if (port().revision(request.getProjectId()) != request.getExpectedRevision())
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_service.5"));
                 if (mapper.byOperation(request.getProjectId(), request.getOperationId()) != null)
-                    fail("相同请求已完成，请查询发布状态");
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_service.6"));
                 return persistSubmission(request, userId, hash, state, capture, frozen.json());
             });
             committed = true;
@@ -100,8 +110,10 @@ public class CanvasPublicationService {
     }
 
     private void checkSubmission(CanvasPublicationState state, Submit request) {
-        if (state.getPendingId() != null) fail("已有待审核版本，请先撤销后重新提交");
-        if (!Objects.equals(state.getSceneVersion(), request.getExpectedSceneVersion())) fail("场景文档已变化，请刷新后提交");
+        if (state.getPendingId() != null)
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.7"));
+        if (!Objects.equals(state.getSceneVersion(), request.getExpectedSceneVersion()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.8"));
     }
 
     private Map<String, Object> persistSubmission(
@@ -122,9 +134,11 @@ public class CanvasPublicationService {
                 blank(request.getProjectName())
                         ? capture.projectName()
                         : request.getProjectName().trim());
-        if (blank(item.getProjectName())) fail("作品名称不能为空");
+        if (blank(item.getProjectName()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.9"));
         item.setProjectDesc(request.getProjectDesc().trim());
-        if (blank(item.getProjectDesc())) fail("作品简介不能为空");
+        if (blank(item.getProjectDesc()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.10"));
         item.setVideoUrl("");
         item.setCoverUrl("");
         JSONObject frozen = JSON.parseObject(snapshotJson);
@@ -185,7 +199,8 @@ public class CanvasPublicationService {
     public Map<String, Object> saveScenes(Scene request, Long userId) {
         port().requireEditor(request.getProjectId(), userId);
         CanvasPublicationState state = locked(request.getProjectId());
-        if (Boolean.TRUE.equals(state.getAtomicSceneWrite())) fail("该工作区已启用原子场景保存，请更新客户端");
+        if (Boolean.TRUE.equals(state.getAtomicSceneWrite()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.11"));
         return writeScenes(state, userId, request.getExpectedVersion(), request.getDocument(), false, Map.of());
     }
 
@@ -227,18 +242,22 @@ public class CanvasPublicationService {
             JSONObject document,
             boolean atomic,
             Map<String, String> legacyGaps) {
-        if (!Objects.equals(state.getSceneVersion(), expectedVersion)) fail("场景版本冲突，请重新读取");
+        if (!Objects.equals(state.getSceneVersion(), expectedVersion))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.12"));
         if (!blank(state.getSceneDocumentJson())
                 && JSON.parseObject(state.getSceneDocumentJson()).getIntValue("schemaVersion") == 2
-                && document.getIntValue("schemaVersion") != 2) fail("场景已升级到完整建模格式，请更新客户端");
+                && document.getIntValue("schemaVersion") != 2)
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.13"));
         String json = JSON.toJSONString(document);
-        if (json.getBytes(StandardCharsets.UTF_8).length > 8 * 1024 * 1024) fail("场景文档超过8MB");
+        if (json.getBytes(StandardCharsets.UTF_8).length > 8 * 1024 * 1024)
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.14"));
         port().validateSceneDocument(state.getProjectId(), userId, JSON.parseObject(json), legacyGaps);
         if (atomic) {
             long version = state.getSceneVersion() + 1;
             String previous = state.getSceneDocumentJson();
             if (blank(previous)) previous = "{\"schemaVersion\":1,\"scenes\":[]}";
-            if (mapper.insertSceneHistory(state.getProjectId(), version, previous) != 1) fail("场景撤销历史写入失败");
+            if (mapper.insertSceneHistory(state.getProjectId(), version, previous) != 1)
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.15"));
             mapper.pruneSceneHistory(state.getProjectId(), version - 20);
             state.setAtomicSceneWrite(true);
         }
@@ -264,7 +283,8 @@ public class CanvasPublicationService {
                 state.setCopyEnabled(false);
             }
             case "CANCEL_REVIEW" -> cancelPending(state);
-            default -> fail("不支持的发布操作");
+            default ->
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.16"));
         }
         save(state);
         audit(null, state, "USER:" + userId, request.getAction(), null);
@@ -277,23 +297,29 @@ public class CanvasPublicationService {
         CanvasPublicationState state = locked(item.getProjectId());
         version(state, request.getExpectedVersion());
         if ("OFFLINE".equals(request.getAction())) {
-            if (blank(request.getReason())) fail("下架必须填写原因");
+            if (blank(request.getReason()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.17"));
             if (!Objects.equals(state.getPublishedId(), item.getId())
                     || !Boolean.TRUE.equals(state.getVisible())
                     || Boolean.TRUE.equals(state.getBlocked())
-                    || !port().projectExists(item.getProjectId())) fail("只能下架当前公开版本");
+                    || !port().projectExists(item.getProjectId()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.18"));
             cancelPending(state);
             state.setVisible(false);
             state.setCopyEnabled(false);
             state.setBlocked(true);
         } else {
-            if (!Objects.equals(state.getPendingId(), item.getId())) fail("审核单已撤销或被替换");
+            if (!Objects.equals(state.getPendingId(), item.getId()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.19"));
             boolean approve = "APPROVE".equals(request.getAction());
-            if (!approve && !"REJECT".equals(request.getAction())) fail("不支持的审核操作");
-            if (!approve && blank(request.getReason())) fail("驳回必须填写原因");
-            if (approve && !port().projectExists(item.getProjectId())) fail("项目已删除，不能发布");
+            if (!approve && !"REJECT".equals(request.getAction()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.20"));
+            if (!approve && blank(request.getReason()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.21"));
+            if (approve && !port().projectExists(item.getProjectId()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.22"));
             if (mapper.review(item.getId(), approve ? "APPROVED" : "REJECTED", request.getReason()) != 1)
-                fail("审核状态已变化");
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.23"));
             state.setPendingId(null);
             if (approve) {
                 state.setPublishedId(item.getId());
@@ -413,7 +439,7 @@ public class CanvasPublicationService {
             JSONObject row = (JSONObject) raw;
             if (resourceId.toString().equals(row.getString("resourceId"))) return serve(row);
         }
-        fail("资源不属于该发布版本");
+        fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.24"));
         return null;
     }
 
@@ -460,16 +486,19 @@ public class CanvasPublicationService {
 
     public Map<String, Object> copy(Copy request, Long userId) {
         CanvasPublication item = required(request.getPublicationId());
-        if (Objects.equals(userId, item.getOwnerUserId())) fail("不能复制自己的作品");
+        if (Objects.equals(userId, item.getOwnerUserId()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.25"));
         String hash = hash(JSON.toJSONString(request));
         Map<String, Object> operation = mapper.copyOperation(userId, request.getOperationId());
-        if (operation != null && !hash.equals(operation.get("request_hash"))) fail("operationId 已用于其他复制内容");
+        if (operation != null && !hash.equals(operation.get("request_hash")))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_copy_jobs.2"));
         Long previous = mapper.copied(userId, request.getOperationId(), item.getId(), hash);
         if (previous != null)
             return Map.of("projectId", id(previous), "replayed", true, "status", "SUCCEEDED", "progress", 100);
         CanvasPublicationState state = mapper.state(item.getProjectId());
         requirePublic(item, state);
-        if (!Boolean.TRUE.equals(state.getCopyEnabled())) fail("作者未允许复制画布");
+        if (!Boolean.TRUE.equals(state.getCopyEnabled()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.26"));
         port().requireCopyCapacity(userId, item.getSnapshotJson());
         return copyJobs.enqueue(
                 userId, item.getId(), request.getOperationId(), hash, request.getProjectName(), item.getSnapshotJson());
@@ -479,16 +508,19 @@ public class CanvasPublicationService {
         CanvasPublication item = required(job.getPublicationId());
         CanvasPublicationState state = mapper.state(item.getProjectId());
         requirePublic(item, state);
-        if (!Boolean.TRUE.equals(state.getCopyEnabled())) fail("作者已关闭复制");
+        if (!Boolean.TRUE.equals(state.getCopyEnabled()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.27"));
         port().requireCopyCapacity(job.getUserId(), item.getSnapshotJson());
         progress.update(0, 0);
         CanvasPublicationMediaStore.PreparedCopy prepared = media.prepareCopy(item.getSnapshotJson(), token, progress);
         new TransactionTemplate(transactions).execute(ignored -> {
-            if (work.lockUser(job.getUserId()) == null) fail("账号已不可用");
+            if (work.lockUser(job.getUserId()) == null)
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_copy_jobs.1"));
             CanvasPublicationState current = locked(item.getProjectId());
             copyJobs.requireLease(job, token);
             requirePublic(item, current);
-            if (!Boolean.TRUE.equals(current.getCopyEnabled())) fail("作者已关闭复制");
+            if (!Boolean.TRUE.equals(current.getCopyEnabled()))
+                fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.27"));
             Copy request = new Copy();
             request.setPublicationId(job.getPublicationId());
             request.setOperationId(job.getOperationId());
@@ -616,12 +648,14 @@ public class CanvasPublicationService {
                 || Boolean.TRUE.equals(state.getBlocked())
                 || !Objects.equals(state.getPublishedId(), item.getId())
                 || !"APPROVED".equals(item.getReviewStatus())
-                || !port().projectExists(item.getProjectId())) fail("作品不存在或已停止公开");
+                || !port().projectExists(item.getProjectId()))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.28"));
     }
 
     private CanvasPublication required(Long id) {
         CanvasPublication value = mapper.get(id);
-        if (value == null) fail("发布版本不存在");
+        if (value == null)
+            fail(Messages.get("error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.20"));
         return value;
     }
 
@@ -631,12 +665,14 @@ public class CanvasPublicationService {
     }
 
     private void save(CanvasPublicationState state) {
-        if (mapper.save(state) != 1) fail("发布状态已变化，请刷新后重试");
+        if (mapper.save(state) != 1)
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.29"));
         state.setVersion(state.getVersion() + 1);
     }
 
     private void version(CanvasPublicationState state, Long version) {
-        if (!Objects.equals(state.getVersion(), version)) fail("发布状态版本冲突");
+        if (!Objects.equals(state.getVersion(), version))
+            fail(Messages.get("error.application_core.canvas.publication.service.canvas_publication_service.30"));
     }
 
     private void cancelPending(CanvasPublicationState state) {

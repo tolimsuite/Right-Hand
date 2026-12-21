@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.diagnostics;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
@@ -36,19 +37,23 @@ public final class DiagnosticCrypto {
             if (key.length == 32) return key;
         } catch (Exception ignored) {
         }
-        throw new IllegalArgumentException("AES 密钥必须是 32 字节的标准 Base64 编码");
+        throw new IllegalArgumentException(Messages.get("error.application_core.diagnostics.diagnostic_crypto.1"));
     }
 
     public static Map<String, Object> encrypt(
             String json, String aesKey, String publicKey, String keyId, String reportId, String instanceId) {
         try {
             byte[] plain = json.getBytes(StandardCharsets.UTF_8);
-            if (plain.length > MAX_PLAIN_BYTES) throw new IllegalArgumentException("完整错误超过发送大小限制，原文已保留");
+            if (plain.length > MAX_PLAIN_BYTES)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.diagnostics.diagnostic_crypto.2"));
             ByteArrayOutputStream zipped = new ByteArrayOutputStream();
             try (GZIPOutputStream gzip = new GZIPOutputStream(zipped)) {
                 gzip.write(plain);
             }
-            if (zipped.size() > MAX_COMPRESSED_BYTES) throw new IllegalArgumentException("完整错误压缩后超过发送大小限制，原文已保留");
+            if (zipped.size() > MAX_COMPRESSED_BYTES)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.diagnostics.diagnostic_crypto.3"));
             byte[] nonce = new byte[12];
             RANDOM.nextBytes(nonce);
             long createdAt = System.currentTimeMillis();
@@ -84,7 +89,7 @@ public final class DiagnosticCrypto {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalStateException("诊断报文加密失败", e);
+            throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_crypto.4"), e);
         }
     }
 }

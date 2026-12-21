@@ -21,6 +21,7 @@ import cn.tolim.righthand.application.core.script.vo.ScriptSplitConfirmVO;
 import cn.tolim.righthand.application.core.script.vo.ScriptSplitEpisodeItemVO;
 import cn.tolim.righthand.application.core.script.vo.ScriptSplitPreviewVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -87,8 +88,10 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
         result.setTotalEpisodes(items.size());
         result.setFirstEpisodeNo(firstEpisodeNo);
         result.setTotalCharCount(totalChars);
-        result.setEpisodeKeyword(
-                StrUtil.blankToDefault(request.getEpisodeKeyword(), "第一集").trim());
+        result.setEpisodeKeyword(StrUtil.blankToDefault(
+                        request.getEpisodeKeyword(),
+                        Messages.get("error.application_core.script.helper.script_episode_splitter.1"))
+                .trim());
         result.setItems(items);
         return result;
     }
@@ -98,8 +101,10 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
         return transactionTemplate.execute(status -> {
             RightHandComicProject project = validateProject(request.getProjectId(), userId, true);
             String normalizedText = request.getScriptText().replace("\\r\\n", "\\n");
-            String keyword =
-                    StrUtil.blankToDefault(request.getEpisodeKeyword(), "第一集").trim();
+            String keyword = StrUtil.blankToDefault(
+                            request.getEpisodeKeyword(),
+                            Messages.get("error.application_core.script.helper.script_episode_splitter.1"))
+                    .trim();
             String digest = DigestUtil.sha256Hex(keyword + "\\n" + normalizedText);
             List<String> receipts = jdbcTemplate.queryForList(
                     "SELECT result_json FROM right_hand_script_import_receipt WHERE project_id = ? AND content_hash = ?",
@@ -114,7 +119,8 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
             long firstEpisodeNo = resolveNextEpisodeNo(request.getProjectId());
             if (request.getFirstEpisodeNo() != null
                     && !request.getFirstEpisodeNo().equals(firstEpisodeNo)) {
-                throw new ServiceException("剧集列表已变化，请重新预览再导入");
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.service.impl.script_split_service_impl.1"));
             }
             ScriptSplitConfirmVO result = doConfirmSplit(request, userId, segments, project, firstEpisodeNo);
             jdbcTemplate.update(
@@ -151,7 +157,8 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
             episode.setCreateTime(now);
             episode.setCreateBy(String.valueOf(userId));
             if (!rightHandComicEpisodeService.save(episode)) {
-                throw new ServiceException("创建剧集失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.service.impl.script_split_service_impl.2"));
             }
 
             RightHandComicScript script = new RightHandComicScript();
@@ -166,7 +173,8 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
             script.setCreateTime(now);
             script.setCreateBy(String.valueOf(userId));
             if (!rightHandComicScriptService.save(script)) {
-                throw new ServiceException("保存剧本失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.service.impl.script_split_service_impl.3"));
             }
 
             ScriptSplitConfirmVO.CreatedEpisodeVO item = new ScriptSplitConfirmVO.CreatedEpisodeVO();
@@ -178,7 +186,11 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
             created.add(item);
             nextEpisodeNo++;
         }
-        log.info("剧本分集入库完成, projectId={}, userId={}, episodes={}", request.getProjectId(), userId, created.size());
+        log.info(Messages.get(
+                "log.application_core.script.service.impl.script_split_service_impl.1",
+                request.getProjectId(),
+                userId,
+                created.size()));
         ScriptSplitConfirmVO result = new ScriptSplitConfirmVO();
         result.setTotalEpisodes(created.size());
         result.setEpisodes(created);
@@ -198,12 +210,17 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
                         .last(lock, "FOR UPDATE"));
         if (Objects.isNull(project) || !Objects.equals(project.getUserId(), userId)) {
-            log.error("剧本分集项目缺失或越权, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.script.service.impl.script_split_service_impl.2", projectId, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(ProjectTypeEnum.SERIES.getValue(), project.getProjectType())) {
-            log.info("剧本分集拒绝非剧集项目, projectId={}, projectType={}", projectId, project.getProjectType());
-            throw new ServiceException("仅剧集可分集");
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.script_split_service_impl.3",
+                    projectId,
+                    project.getProjectType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.4"));
         }
         return project;
     }
@@ -211,39 +228,49 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
     private List<EpisodeSegment> parseAndValidate(ScriptSplitPreviewRequest request) {
         String text = request.getScriptText();
         if (text.length() > 4_000_000) {
-            throw new ServiceException("剧本文本过大，请删减后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.5"));
         }
         assertOnlyLineBreakHtml(text);
         ScriptLimitsService.Limits limits = scriptLimitsService.current();
         ScriptLimitsService.validate(text, limits.seriesMaxChars(), "整篇剧本");
         int malformedHeading = ScriptEpisodeSplitter.firstMalformedHeadingLine(text, request.getEpisodeKeyword());
         if (malformedHeading > 0) {
-            String sample =
-                    StrUtil.blankToDefault(request.getEpisodeKeyword(), "第一集").trim();
-            throw new ServiceException("第" + malformedHeading + "行分集标题格式不符，请统一使用「" + sample + "」的格式，并将标题单独写在一行");
+            String sample = StrUtil.blankToDefault(
+                            request.getEpisodeKeyword(),
+                            Messages.get("error.application_core.script.helper.script_episode_splitter.1"))
+                    .trim();
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.6"));
         }
         List<EpisodeSegment> segments = ScriptEpisodeSplitter.split(text, request.getEpisodeKeyword());
         if (CollectionUtil.isEmpty(segments)) {
-            log.info("剧本分集未命中分集词, projectId={}, keyword={}", request.getProjectId(), request.getEpisodeKeyword());
-            throw new ServiceException("未找到分集标题，请将第一集、第二集等标题单独写在一行");
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.script_split_service_impl.4",
+                    request.getProjectId(),
+                    request.getEpisodeKeyword()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.7"));
         }
         if (segments.size() > MAX_EPISODES) {
-            log.info(
-                    "剧本分集集数超限, projectId={}, episodes={}, max={}",
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.script_split_service_impl.5",
                     request.getProjectId(),
                     segments.size(),
-                    MAX_EPISODES);
-            throw new ServiceException("分集过多");
+                    MAX_EPISODES));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.8"));
         }
         for (EpisodeSegment segment : segments) {
             String ordinal = segment.getRawOrdinal();
             int expected = segment.getSequenceNo();
             if (ordinal != null && !matchesOrdinal(ordinal, expected)) {
                 throw new ServiceException(
-                        "第" + segment.getHeadingLine() + "行集号为" + ordinal + "，预期第" + expected + "集，请检查重复、缺失或乱序");
+                        Messages.get("error.application_core.script.service.impl.script_split_service_impl.9"));
             }
             if (!segment.isBodyPresent() || ScriptLimitsService.countChars(segment.getContent()) == 0) {
-                throw new ServiceException("第" + segment.getHeadingLine() + "行的第" + expected + "集没有正文");
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.service.impl.script_split_service_impl.10"));
             }
             ScriptLimitsService.validate(segment.getContent(), limits.episodeMaxChars(), "第" + expected + "集剧本");
         }
@@ -275,8 +302,10 @@ public class ScriptSplitServiceImpl implements IScriptSplitService {
     private void assertOnlyLineBreakHtml(String text) {
         String stripped = BR_TAG_PATTERN.matcher(text).replaceAll("");
         if (HTML_TAG_PATTERN.matcher(stripped).find()) {
-            log.info("剧本分集含非法 HTML 标签, contentLen={}", text.length());
-            throw new ServiceException("标签格式有误");
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.script_split_service_impl.6", text.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.11"));
         }
     }
 

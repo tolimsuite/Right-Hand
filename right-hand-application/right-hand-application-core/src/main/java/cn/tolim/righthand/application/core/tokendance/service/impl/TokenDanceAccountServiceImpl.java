@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.tokendance.model.TokenDanceAccountMod
 import cn.tolim.righthand.application.core.tokendance.provider.common.DefaultTokenDanceTransport;
 import cn.tolim.righthand.application.core.tokendance.service.ITokenDanceAccountService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -72,7 +73,8 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
         String keyName = StrUtil.blankToDefault(
                 request == null ? null : StrUtil.trim(request.getKeyName()), DefaultTokenDanceTransport.KEY_NAME);
         if (keyName.length() > 80 || keyName.chars().anyMatch(Character::isISOControl)) {
-            throw new ServiceException("Key名称无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.1"));
         }
         String authorizationRef = UUID.randomUUID().toString();
         String verifier = randomUrlToken(64);
@@ -113,15 +115,20 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
         requireProvider(providerId);
         requireAdmin(adminUserId);
         if (request == null || StrUtil.isBlank(request.getAuthorizationRef())) {
-            log.info("TokenDance 授权缺少流程引用");
-            throw new ServiceException("授权流程无效");
+            log.info(Messages.get("log.application_core.tokendance.service.impl.token_dance_account_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.2"));
         }
         TokenDanceOAuthAuthorization authorization = findAuthorization(request.getAuthorizationRef());
         if (authorization == null
                 || !Objects.equals(providerId, authorization.getProviderId())
                 || !Objects.equals(adminUserId, authorization.getAdminUserId())) {
-            log.info("TokenDance 授权绑定校验失败，providerId={}, adminUserId={}", providerId, adminUserId);
-            throw new ServiceException("授权流程无效");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.impl.token_dance_account_service_impl.2",
+                    providerId,
+                    adminUserId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.2"));
         }
         return exchange(authorization, request.getCode(), username);
     }
@@ -135,8 +142,12 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
         if (authorization == null
                 || !Objects.equals(providerId, authorization.getProviderId())
                 || !Objects.equals(adminUserId, authorization.getAdminUserId())) {
-            log.info("TokenDance 授权状态查询未匹配绑定，providerId={}, adminUserId={}", providerId, adminUserId);
-            throw new ServiceException("授权流程无效");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.impl.token_dance_account_service_impl.3",
+                    providerId,
+                    adminUserId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.2"));
         }
         expireIfNecessary(authorization);
         return authorizationView(authorization);
@@ -178,19 +189,24 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
             return authorizationView(authorization);
         }
         if (AUTH_EXCHANGING.equals(authorization.getStatus())) {
-            throw new ServiceException("授权正在处理");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.3"));
         }
         if (!AUTH_PENDING.equals(authorization.getStatus())) {
-            log.info(
-                    "TokenDance OAuth 流程不可交换，authorizationRef={}, status={}",
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.impl.token_dance_account_service_impl.4",
                     authorization.getAuthorizationRef(),
-                    authorization.getStatus());
-            throw new ServiceException("授权流程已结束");
+                    authorization.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.4"));
         }
         String safeCode = StrUtil.trim(code);
         if (StrUtil.isBlank(safeCode) || safeCode.length() > 4096) {
-            log.info("TokenDance OAuth 授权码无效，authorizationRef={}", authorization.getAuthorizationRef());
-            throw new ServiceException("授权码无效");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.impl.token_dance_account_service_impl.5",
+                    authorization.getAuthorizationRef()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.5"));
         }
         String verifier = authorization.getVerifierValue();
         Date now = new Date();
@@ -207,8 +223,11 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
             if (latest != null && AUTH_SUCCEEDED.equals(latest.getStatus())) {
                 return authorizationView(latest);
             }
-            log.info("TokenDance OAuth 流程正在交换或已结束，authorizationRef={}", authorization.getAuthorizationRef());
-            throw new ServiceException("授权正在处理");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.impl.token_dance_account_service_impl.6",
+                    authorization.getAuthorizationRef()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.3"));
         }
         authorization.setStatus(AUTH_EXCHANGING);
         final String apiKey;
@@ -223,9 +242,14 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
             credential = credentialStore.activate(
                     authorization.getProviderId(), authorization.getAdminUserId(), username, apiKey);
         } catch (RuntimeException ex) {
-            log.error("TokenDance OAuth Key 已返回但凭证保存失败，authorizationRef={}", authorization.getAuthorizationRef(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.tokendance.service.impl.token_dance_account_service_impl.7",
+                            authorization.getAuthorizationRef()),
+                    ex);
             finishAuthorizationFailure(authorization, "CREDENTIAL_STORE_FAILED", username);
-            throw new ServiceException("凭证保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.1"));
         }
         authorization.setStatus(AUTH_SUCCEEDED);
         authorization.setCredentialVersion(credential.getCredentialVersion());
@@ -242,7 +266,11 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
                             .eq(TokenDanceOAuthAuthorization::getStatus, AUTH_EXCHANGING)
                             .set(TokenDanceOAuthAuthorization::getVerifierValue, null));
         } catch (RuntimeException ex) {
-            log.error("TokenDance 凭证已保存但授权状态收口失败，authorizationRef={}", authorization.getAuthorizationRef(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.tokendance.service.impl.token_dance_account_service_impl.8",
+                            authorization.getAuthorizationRef()),
+                    ex);
         }
         balanceCache.keySet().removeIf(key -> Objects.equals(key.providerId(), authorization.getProviderId()));
         return authorizationView(authorization);
@@ -335,9 +363,11 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
         view.setExpiresAt(authorization.getExpiresAt());
         view.setExchangedAt(authorization.getExchangedAt());
         if (AUTH_EXPIRED.equals(authorization.getStatus())) {
-            view.setFailureReason("授权已过期");
+            view.setFailureReason(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.10"));
         } else if (AUTH_FAILED.equals(authorization.getStatus())) {
-            view.setFailureReason("授权未完成");
+            view.setFailureReason(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.11"));
         }
         return view;
     }
@@ -360,8 +390,9 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
     private String normalizeMode(String raw) {
         String mode = StrUtil.blankToDefault(StrUtil.trim(raw), MODE_CALLBACK).toUpperCase();
         if (!MODE_CALLBACK.equals(mode) && !MODE_HEADLESS.equals(mode)) {
-            log.info("TokenDance OAuth 授权模式无效");
-            throw new ServiceException("授权模式无效");
+            log.info(Messages.get("log.application_core.tokendance.service.impl.token_dance_account_service_impl.9"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.6"));
         }
         return mode;
     }
@@ -380,15 +411,17 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
             }
             return uri.toString();
         } catch (Exception ex) {
-            log.error("TokenDance OAuth 回调地址未配置或格式无效");
-            throw new ServiceException("回调地址无效");
+            log.error(Messages.get("log.application_core.tokendance.service.impl.token_dance_account_service_impl.10"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.14"));
         }
     }
 
     private void requireAdmin(Long adminUserId) {
         if (adminUserId == null) {
-            log.info("TokenDance 账户操作缺少管理员身份");
-            throw new ServiceException("管理员身份无效");
+            log.info(Messages.get("log.application_core.tokendance.service.impl.token_dance_account_service_impl.11"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.9"));
         }
     }
 
@@ -396,15 +429,18 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
         RightHandAiProvider provider =
                 providerId == null ? null : providerService.selectRightHandAiProviderById(providerId);
         if (provider == null || !PROVIDER_CODE.equalsIgnoreCase(StrUtil.trim(provider.getProviderCode()))) {
-            log.info("TokenDance 账户操作供应商不匹配，providerId={}", providerId);
-            throw new ServiceException("供应商不支持");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.service.impl.token_dance_account_service_impl.12", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.7"));
         }
         return provider;
     }
 
     private BigDecimal toCny(BigDecimal micros) {
         if (micros == null) {
-            throw new ServiceException("余额响应异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
         }
         return micros.divide(MICRO_CNY);
     }
@@ -420,8 +456,11 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
         } catch (Exception ex) {
-            log.error("TokenDance PKCE challenge 生成失败", ex);
-            throw new ServiceException("授权初始化失败");
+            log.error(
+                    Messages.get("log.application_core.tokendance.service.impl.token_dance_account_service_impl.13"),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.8"));
         }
     }
 
@@ -430,8 +469,11 @@ public class TokenDanceAccountServiceImpl implements ITokenDanceAccountService {
             return java.util.HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception ex) {
-            log.error("TokenDance 摘要生成失败", ex);
-            throw new ServiceException("请求处理失败");
+            log.error(
+                    Messages.get("log.application_core.tokendance.service.impl.token_dance_account_service_impl.14"),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.9"));
         }
     }
 

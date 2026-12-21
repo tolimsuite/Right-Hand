@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.application.core.tokendance.provider.text.TokenDanceResponsesTextProviderClient;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -67,7 +68,8 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
 
     @Override
     protected void validateOptions(AiModelConfigVo config, MediaTextGenerateRequest request) {
-        if (!OpenAiResponsesProtocol.isOfficialRoute(config)) throw new ServiceException("模型配置错误");
+        if (!OpenAiResponsesProtocol.isOfficialRoute(config))
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         long totalDocumentBytes = 0;
         if (request.getMessages() != null)
             for (var message : request.getMessages()) {
@@ -79,7 +81,8 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                             || bytes <= 0
                             || bytes >= MAX_DOCUMENT_BYTES
                             || bytes + totalDocumentBytes > MAX_DOCUMENT_BYTES)
-                        throw new ServiceException("单个文件须小于 50 MB，同次文件总大小须在 50 MB 内");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.1"));
                     totalDocumentBytes += bytes;
                 }
             }
@@ -95,7 +98,8 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                             || ("flex".equals(value)
                                     && !Set.of("gpt-6.1-sol", "gpt-6.1-terra").contains(id))
                             || ("ultrafast".equals(value) && "gpt-6.1-terra".equals(id)))) {
-                throw new ServiceException("该模型不支持所选服务档位");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.2"));
             }
             Object cache = options.get("prompt_cache_options");
             if (cache != null
@@ -103,19 +107,22 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                             || !(cacheOptions.get("ttl") instanceof String ttl)
                             || !Set.of("30m", "12h").contains(ttl)
                             || cacheOptions.size() != 1)) {
-                throw new ServiceException("缓存参数无效，请选择 30m 或 12h");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.3"));
             }
             if (OpenAiResponsesProtocol.isSpecialized(id)) {
                 if (tier != null
                         && !"default".equals(tier)
                         && !(OpenAiResponsesProtocol.supportsSpecializedFast(id)
                                 && Set.of("fast", "priority").contains(tier))) {
-                    throw new ServiceException("专项模型不支持所选服务档位");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.4"));
                 }
                 if (cache instanceof Map<?, ?> settings
                         && "12h".equals(settings.get("ttl"))
                         && ("gpt-6.1-sol-healthcare".equals(id) || tier != null && !"default".equals(tier))) {
-                    throw new ServiceException("专项模型的所选档位未提供 12h 缓存价格");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.5"));
                 }
             }
             validateBackground(request, options, id);
@@ -125,10 +132,12 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                     && id != null
                     && id.startsWith("gpt-6.2-")
                     && "ultrafast".equals(tier)) {
-                throw new ServiceException("所选型号的 Ultrafast 仅支持美国区域处理");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.6"));
             }
             if (Boolean.TRUE.equals(request.getStream()) && OpenAiResponsesProtocol.backgroundRequested(options))
-                throw new ServiceException("后台任务请使用异步文本提交入口");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.7"));
         }
     }
 
@@ -147,32 +156,42 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                                 "search_content_types",
                                 "image_settings")
                         .containsAll(web.keySet())) {
-            throw new ServiceException("网页搜索配置无效，max_tool_calls 须在 1 至 8 之间");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.8"));
         }
         if (!OpenAiResponsesProtocol.supportsBatch(config.getRealModelCode())
                 || Boolean.TRUE.equals(request.getStream())
                 || OpenAiResponsesProtocol.batchRequested(options)
                 || options.get("tools") != null
                 || options.get("openai_previous_task_id") != null) {
-            throw new ServiceException("网页搜索请使用支持该工具的非流式独立 Responses 请求");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.9"));
         }
         if (web.containsKey("search_context_size")
                 && (!(web.get("search_context_size") instanceof String size)
-                        || !Set.of("low", "medium", "high").contains(size))) throw new ServiceException("网页搜索上下文档位无效");
+                        || !Set.of("low", "medium", "high").contains(size)))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.10"));
         if (web.containsKey("external_web_access") && !(web.get("external_web_access") instanceof Boolean))
-            throw new ServiceException("external_web_access 须为布尔值");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.11"));
         if (web.containsKey("return_token_budget")
                 && (!(web.get("return_token_budget") instanceof String budget)
                         || !Set.of("default", "unlimited").contains(budget)))
-            throw new ServiceException("网页搜索返回 Token 预算无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.12"));
     }
 
     private void validateBatch(AiModelConfigVo config, MediaTextGenerateRequest request, Map<String, Object> options) {
         Object enabled = options.get("openai_batch");
         Object parameters = options.get("batch_options");
-        if (enabled != null && !(enabled instanceof Boolean)) throw new ServiceException("Batch 开关须为布尔值");
+        if (enabled != null && !(enabled instanceof Boolean))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.13"));
         if (!OpenAiResponsesProtocol.batchRequested(options)) {
-            if (parameters != null) throw new ServiceException("请先启用 Batch");
+            if (parameters != null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.14"));
             return;
         }
         if (!OpenAiResponsesProtocol.supportsBatch(config.getRealModelCode())
@@ -181,47 +200,58 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                 || options.get("tools") != null
                 || options.get("previous_response_id") != null
                 || !"default".equals(options.getOrDefault("service_tier", "default"))) {
-            throw new ServiceException("Batch 当前仅接受受支持型号的非流式独立 Responses 请求");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.15"));
         }
         if (parameters != null
                 && (!(parameters instanceof Map<?, ?> values)
                         || values.size() != 1
                         || !"24h".equals(values.get("completion_window")))) {
-            throw new ServiceException("Batch 完成窗口须为 24h");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.16"));
         }
         String host = OpenAiResponsesProtocol.officialHost(config);
         if (host.matches("[a-z]{2}\\.api\\.openai\\.com")
                 && !Set.of("us.api.openai.com", "eu.api.openai.com").contains(host)) {
-            throw new ServiceException("Batch 区域处理仅支持美国和欧洲");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.17"));
         }
     }
 
     private void validateBackground(MediaTextGenerateRequest request, Map<String, Object> options, String model) {
         Object background = options.get("background");
-        if (background != null && !(background instanceof Boolean)) throw new ServiceException("后台模式必须是布尔值");
+        if (background != null && !(background instanceof Boolean))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.18"));
         Object settings = options.get("background_options");
         if (!OpenAiResponsesProtocol.backgroundRequested(options)) {
             if (settings != null || options.containsKey("openai_previous_task_id"))
-                throw new ServiceException("请先启用后台模式再设置续轮参数");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.19"));
             return;
         }
         if (options.get("tools") != null || options.get("previous_response_id") != null)
-            throw new ServiceException("后台任务仅接受已鉴权的文本续轮");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.20"));
         if (options.containsKey("openai_previous_task_id") && request.getOpenAiOwnedPreviousResponseId() == null)
-            throw new ServiceException("无法核对上一次后台任务");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.21"));
         if (settings == null) return;
         if (!(settings instanceof Map<?, ?> entries)
                 || entries.isEmpty()
                 || !Set.of("completion_window", "continuation_id").containsAll(entries.keySet())
                 || entries.containsKey("continuation_id") && request.getOpenAiContinuationKey() == null)
-            throw new ServiceException("后台续轮参数无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.22"));
         Object window = entries.containsKey("completion_window") ? entries.get("completion_window") : "soonest";
         if (!(window instanceof String) || !Set.of("soonest", "2h", "8h").contains(window))
-            throw new ServiceException("后台完成窗口须为 soonest、2h 或 8h");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.23"));
         if (!"soonest".equals(window)
                 && (!OpenAiResponsesProtocol.supportsDiscountedBackground(model)
                         || !"default".equals(options.getOrDefault("service_tier", "default"))))
-            throw new ServiceException("折扣后台窗口仅适用受支持模型的标准档");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.24"));
     }
 
     @Override
@@ -234,7 +264,8 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
         file.put("file_url", part.getUrl());
         if ("application/pdf".equalsIgnoreCase(part.getMimeType()) && part.getDetail() != null) {
             if (!Set.of("low", "high", "auto").contains(part.getDetail()))
-                throw new ServiceException("PDF 解析精度须为 auto、low 或 high");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.25"));
             file.put("detail", part.getDetail());
         }
         return file;
@@ -266,7 +297,8 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
             body.put("include", List.of("web_search_call.action.sources"));
         }
         if (stream && OpenAiResponsesProtocol.backgroundRequested(options))
-            throw new ServiceException("后台任务请使用异步文本提交入口");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.7"));
         body.putIfAbsent("service_tier", "default");
         if (!(body.get("reasoning") instanceof Map<?, ?> reasoning) || !"none".equals(reasoning.get("effort"))) {
             body.remove("temperature");
@@ -327,7 +359,9 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                             config, buildBody(config, request, false), request, runtimeNormalization());
             byte[] jsonl = JSON.writeValueAsBytes(Map.of(
                     "custom_id", BATCH_ITEM_ID, "method", "POST", "url", "/v1/responses", "body", JSON.readTree(body)));
-            if (jsonl.length > 16 * 1024 * 1024) throw new ServiceException("Batch 单条输入超过站内上传限制");
+            if (jsonl.length > 16 * 1024 * 1024)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.26"));
             String boundary = "RightHandBatch" + UUID.randomUUID().toString().replace("-", "");
             String upload = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"purpose\""
                     + "\r\n\r\nbatch\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; "
@@ -337,10 +371,15 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                     config, "/v1/files", upload.getBytes(StandardCharsets.UTF_8), boundary);
             JsonNode file = TokenDanceResponseMapper.readTree(uploaded.bodyUtf8());
             inputFile = file == null ? "" : file.path("id").asText();
-            if (!uploaded.isSuccessful() || !isFileId(inputFile)) return batchReject(uploaded, "OpenAI Batch 输入文件上传失败");
+            if (!uploaded.isSuccessful() || !isFileId(inputFile))
+                return batchReject(
+                        uploaded,
+                        Messages.get(
+                                "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.28"));
         } catch (IOException error) {
             return ProviderSubmitResult.builder()
-                    .rawResponse("OpenAI Batch 未创建，输入文件上传失败")
+                    .rawResponse(Messages.get(
+                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.29"))
                     .build();
         }
         try {
@@ -360,10 +399,15 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
             if (accepted.isSuccessful() && isBatchId(id))
                 return ProviderSubmitResult.builder().providerTaskId(id).build();
             if (accepted.getStatusCode() >= 500 || accepted.isSuccessful())
-                throw new ProviderSubmissionOutcomeUnknownException("OpenAI Batch 受理状态待确认");
-            return batchReject(accepted, "OpenAI Batch 创建失败");
+                throw new ProviderSubmissionOutcomeUnknownException(Messages.get(
+                        "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.27"));
+            return batchReject(
+                    accepted,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.30"));
         } catch (IOException error) {
-            throw new ProviderSubmissionOutcomeUnknownException("OpenAI Batch 受理状态待确认");
+            throw new ProviderSubmissionOutcomeUnknownException(Messages.get(
+                    "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.27"));
         }
     }
 
@@ -388,7 +432,8 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                 if (root.path("request_counts").path("completed").asInt() > 0) return unavailable();
                 return result.status("cancelled".equals(status) ? "CANCELLED" : "FAILED")
                         .terminalConfirmed(true)
-                        .errorMessage("OpenAI Batch 未返回已完成结果")
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.31"))
                         .build();
             }
             String filePath = TokenDanceEndpoints.queryPath("/v1/files/%s/content", output);
@@ -406,7 +451,9 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                     return result.status("FAILED")
                             .terminalConfirmed(true)
                             .usage(usage)
-                            .errorMessage("OpenAI Batch 请求项执行失败")
+                            .errorMessage(
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.32"))
                             .build();
                 }
                 TokenDanceHttpResponse single =
@@ -418,7 +465,11 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                         .terminalConfirmed(true)
                         .resultText(present ? content : null)
                         .usage(usage)
-                        .errorMessage(present ? null : "OpenAI Batch 未返回正文")
+                        .errorMessage(
+                                present
+                                        ? null
+                                        : Messages.get(
+                                                "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.35"))
                         .build();
             }
             return unavailable();
@@ -467,20 +518,28 @@ public class OpenAiResponsesTextProviderClient extends TokenDanceResponsesTextPr
                     yield result.status(valid ? "SUCCEEDED" : "FAILED")
                             .terminalConfirmed(true)
                             .resultText(valid ? content : null)
-                            .errorMessage(valid ? null : "模型未返回正文")
+                            .errorMessage(
+                                    valid
+                                            ? null
+                                            : Messages.get(
+                                                    "error.application_core.common.error.task_success_validator.1"))
                             .usage(responsesUsage(root, config.getRealModelCode()))
                             .build();
                 }
                 case "cancelled", "canceled" ->
                     result.status("CANCELLED")
                             .terminalConfirmed(true)
-                            .errorMessage("上游确认任务已取消")
+                            .errorMessage(
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.33"))
                             .usage(responsesUsage(root, config.getRealModelCode()))
                             .build();
                 case "failed", "incomplete" ->
                     result.status("FAILED")
                             .terminalConfirmed(true)
-                            .errorMessage("OpenAI 后台任务未完成")
+                            .errorMessage(
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.open_ai_responses_text_provider_client.34"))
                             .rawErrorMessage(root.path("error").path("message").asText(null))
                             .rawResponse(ReasoningContentSanitizer.sanitizeJson(
                                     TokenDanceResponseMapper.auditBody(response)))

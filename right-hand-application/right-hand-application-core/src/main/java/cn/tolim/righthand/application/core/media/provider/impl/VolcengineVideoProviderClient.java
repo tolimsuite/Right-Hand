@@ -24,6 +24,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityValidator;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -183,10 +184,10 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                 ? buildStrictArkRequest(effectiveModel, contents, request, modelConfig, false)
                 : buildCreateRequest(effectiveModel, contents, request, modelConfig);
 
-        log.info(
-                "Volcengine 视频生成提交(Seedance), model={}, promptLen={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_video_provider_client.1",
                 effectiveModel,
-                StringUtils.length(request.getPrompt()));
+                StringUtils.length(request.getPrompt())));
 
         String arkBody = null;
         if (strictArk) {
@@ -205,11 +206,11 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                             modelConfig, OBJECT_MAPPER.writeValueAsString(createRequest), request);
             HttpResult response = doPost(buildSubmitUrl(modelConfig), modelConfig.getApiKey(), body);
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.error(
-                        "Volcengine 视频生成提交失败, model={}, httpStatus={}, responseLength={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.volcengine_video_provider_client.2",
                         effectiveModel,
                         response.statusCode(),
-                        StringUtils.length(response.body()));
+                        StringUtils.length(response.body())));
                 if (strictArk) {
                     String id = cn.tolim.righthand.application.core.media.provider.ProviderResponseHelper.readText(
                             cn.tolim.righthand.application.core.media.provider.ProviderResponseHelper.readTree(
@@ -219,7 +220,8 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                             "error.details.generation_id");
                     if (StringUtils.isNotBlank(id)) {
                         ProviderSubmitResult accepted = cn.tolim.righthand.application.core.media.provider
-                                .ProviderSubmissionFailures.unknownResponse("上游返回任务标识，继续查询确认结果");
+                                .ProviderSubmissionFailures.unknownResponse(Messages.get(
+                                "error.application_core.media.provider.impl.volcengine_video_provider_client.4"));
                         accepted.setProviderTaskId(id);
                         return accepted;
                     }
@@ -237,7 +239,8 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                 if (StringUtils.isNotBlank(envelope.path("id").asText(null))) {
                     ProviderSubmitResult accepted =
                             cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures
-                                    .unknownResponse("上游同时返回错误和任务标识，继续按任务标识核实结果");
+                                    .unknownResponse(Messages.get(
+                                    "error.application_core.media.provider.impl.volcengine_video_provider_client.5"));
                     accepted.setProviderTaskId(envelope.path("id").asText());
                     return accepted;
                 }
@@ -251,7 +254,11 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             }
             result = OBJECT_MAPPER.readValue(response.body(), CreateContentGenerationTaskResult.class);
         } catch (Exception e) {
-            log.error("Volcengine 视频生成提交失败, model={}", effectiveModel, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.volcengine_video_provider_client.3",
+                            effectiveModel),
+                    e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     e.getMessage());
         }
@@ -259,8 +266,8 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         String taskId = result == null ? null : result.getId();
         if (StringUtils.isBlank(taskId))
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                    "上游提交响应未返回任务标识，无法按任务号核对结果");
-        log.info("Volcengine 视频生成任务已创建, taskId={}", taskId);
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.6"));
+        log.info(Messages.get("log.application_core.media.provider.impl.volcengine_video_provider_client.4", taskId));
 
         return ProviderSubmitResult.builder()
                 .providerTaskId(taskId)
@@ -275,14 +282,16 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             HttpResult response = doGet(buildQueryUrl(modelConfig, providerTaskId), modelConfig.getApiKey());
             raw = response.body();
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.warn(
-                        "Volcengine 视频生成查询HTTP异常, taskId={}, httpStatus={}, responseLength={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.volcengine_video_provider_client.5",
                         providerTaskId,
                         response.statusCode(),
-                        StringUtils.length(raw));
+                        StringUtils.length(raw)));
                 return ProviderTaskResult.builder()
                         .status(VolcengineConstants.TASK_STATUS_PROCESSING)
-                        .errorMessage("上游查询暂不可用")
+                        .errorMessage(
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"))
                         .rawResponse(raw)
                         .querySuccessful(Boolean.FALSE)
                         .terminalConfirmed(Boolean.FALSE)
@@ -290,10 +299,15 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             }
             return parseQueryResponse(modelConfig, raw, providerTaskId);
         } catch (Exception e) {
-            log.error("Volcengine 视频生成查询失败, taskId={}", providerTaskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.volcengine_video_provider_client.6",
+                            providerTaskId),
+                    e);
             return ProviderTaskResult.builder()
                     .status(VolcengineConstants.TASK_STATUS_PROCESSING)
-                    .errorMessage("上游查询暂不可用")
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"))
                     .querySuccessful(Boolean.FALSE)
                     .terminalConfirmed(Boolean.FALSE)
                     .build();
@@ -316,13 +330,22 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         boolean arkEnded = usesStrictArkContract(modelConfig)
                 && ("expired".equalsIgnoreCase(resp.getStatus()) || "cancelled".equalsIgnoreCase(resp.getStatus()));
         String normalized = arkEnded ? VolcengineConstants.TASK_STATUS_FAILED : normalizeStatus(resp.getStatus());
-        log.info(
-                "Volcengine 视频生成查询, taskId={}, status={}, normalized={}", providerTaskId, resp.getStatus(), normalized);
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_video_provider_client.7",
+                providerTaskId,
+                resp.getStatus(),
+                normalized));
 
         if (!arkEnded && !isKnownStatus(resp.getStatus())) {
             return ProviderTaskResult.builder()
                     .status(VolcengineConstants.TASK_STATUS_PROCESSING)
-                    .errorMessage(StringUtils.isBlank(resp.getStatus()) ? "上游响应缺少状态" : "上游返回未知状态:" + resp.getStatus())
+                    .errorMessage(
+                            StringUtils.isBlank(resp.getStatus())
+                                    ? Messages.get(
+                                            "error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                                    : Messages.get(
+                                                    "error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                            + resp.getStatus())
                     .rawResponse(raw)
                     .querySuccessful(Boolean.FALSE)
                     .providerStatus(resp.getStatus())
@@ -332,7 +355,8 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         if (VolcengineConstants.TASK_STATUS_SUCCEEDED.equals(normalized) && StringUtils.isBlank(videoUrl)) {
             return ProviderTaskResult.builder()
                     .status(VolcengineConstants.TASK_STATUS_PROCESSING)
-                    .errorMessage("上游成功但结果链接未就绪")
+                    .errorMessage(
+                            Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.13"))
                     .rawResponse(raw)
                     .querySuccessful(Boolean.FALSE)
                     .providerStatus(resp.getStatus())
@@ -346,7 +370,8 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                 && completionTokens <= 0) {
             return ProviderTaskResult.builder()
                     .status(VolcengineConstants.TASK_STATUS_PROCESSING)
-                    .errorMessage("上游成功但Token用量未就绪")
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.volcengine_video_provider_client.7"))
                     .rawResponse(raw)
                     .querySuccessful(Boolean.FALSE)
                     .providerStatus(resp.getStatus())
@@ -379,7 +404,10 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             return "TOKEN".equalsIgnoreCase(billingRule.getStr("meterType"))
                     && "VIDEO".equalsIgnoreCase(billingRule.getStr("chargeType"));
         } catch (Exception ex) {
-            log.warn("Volcengine 视频查询无法解析计费规则, model={}, err={}", modelConfig.getModelCode(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_video_provider_client.8",
+                    modelConfig.getModelCode(),
+                    ex.getMessage()));
             return false;
         }
     }
@@ -411,11 +439,11 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                     !hasRawReferenceVideos(options)
                             && !hasRawReferenceImages(options)
                             && !hasRawReferenceAudios(request),
-                    "首尾帧不接收其他参考素材",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.8"),
                     modelConfig);
             require(
                     StringUtils.isNotBlank(request.getImageUrl()) && StringUtils.isNotBlank(lastFrameUrl),
-                    "首尾帧不能为空",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.9"),
                     modelConfig);
             contents.add(CreateContentGenerationTaskRequest.Content.builder()
                     .type(VolcengineConstants.CONTENT_TYPE_IMAGE_URL)
@@ -437,9 +465,12 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                             && StringUtils.isBlank(lastFrameUrl)
                             && !hasRawReferenceImages(options)
                             && !hasRawReferenceAudios(request),
-                    "首帧不接收其他参考素材",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.10"),
                     modelConfig);
-            require(StringUtils.isNotBlank(request.getImageUrl()), "首帧不能为空", modelConfig);
+            require(
+                    StringUtils.isNotBlank(request.getImageUrl()),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.11"),
+                    modelConfig);
             contents.add(imageContent(request.getImageUrl(), VolcengineConstants.ROLE_FIRST_FRAME, useBase64));
         } else if (SCENE_REFERENCE.equals(scene) || SCENE_EDIT.equals(scene) || SCENE_EXTEND.equals(scene)) {
             List<String> referenceImages = collectReferenceImages(request, modelConfig);
@@ -448,14 +479,14 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                     ReferenceAudioLimiter.limit(request.getReferenceAudios(), modelConfig, "Volcengine");
             require(
                     !SCENE_EDIT.equals(scene) && !SCENE_EXTEND.equals(scene) || !referenceVideos.isEmpty(),
-                    "参考视频不能为空",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.12"),
                     modelConfig);
             require(
                     !SCENE_REFERENCE.equals(scene)
                             || !referenceImages.isEmpty()
                             || !referenceVideos.isEmpty()
                             || !referenceAudios.isEmpty(),
-                    "参考素材不能为空",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.13"),
                     modelConfig);
             for (String refUrl : referenceImages) {
                 contents.add(imageContent(refUrl, VolcengineConstants.ROLE_REFERENCE, useBase64));
@@ -477,7 +508,7 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                             && !hasRawReferenceImages(options)
                             && !hasRawReferenceVideos(options)
                             && !hasRawReferenceAudios(request),
-                    "文生视频不接收素材",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.14"),
                     modelConfig);
         } else {
             if (StringUtils.isNotBlank(request.getImageUrl()) && StringUtils.isNotBlank(lastFrameUrl)) {
@@ -613,14 +644,20 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         List<String> result = new ArrayList<>(videos);
         if (max == 0) {
             if (!result.isEmpty()) {
-                log.info("Volcengine 模型禁止参考视频: actual={}", result.size());
-                throw new ServiceException("模型不支持参考视频");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.volcengine_video_provider_client.9", result.size()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_video_provider_client.1"));
             }
             return result;
         }
         if (max > 0 && result.size() > max) {
-            log.info("Volcengine 参考视频数量不符合模型限制: max={}, actual={}", max, result.size());
-            throw new ServiceException("参考视频数量超限");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_video_provider_client.10",
+                    max,
+                    result.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_video_provider_client.2"));
         }
         return result;
     }
@@ -739,11 +776,11 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         String code = cn.tolim.righthand.application.core.media.provider.ProviderResponseHelper.readText(
                 envelope, "error.code", "code");
         if (code != null && code.matches("[A-Za-z][A-Za-z0-9_.-]{0,63}")) {
-            log.warn(
-                    "Ark 兼容视频请求被拒绝, provider={}, httpStatus={}, upstreamCode={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_video_provider_client.11",
                     config.getProviderCode(),
                     httpStatus,
-                    code);
+                    code));
         }
     }
 
@@ -758,7 +795,7 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                         body, request));
         if (protectedJson.getBytes(StandardCharsets.UTF_8).length > 64_000_000) {
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "视频请求超过 64000000 字节");
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.15"));
         }
         return protectedJson;
     }
@@ -771,14 +808,27 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             boolean promptPending) {
         Map<String, Object> options = request.getOptions() == null ? Map.of() : request.getOptions();
         String prompt = request.getPrompt();
-        require(promptPending || !contents.isEmpty(), "需要提示词或参考素材", config);
-        require(prompt == null || prompt.codePointCount(0, prompt.length()) <= 15000, "提示词最多 15000 字符", config);
-        require(contents.size() <= 21, "参考素材超过上限", config);
+        require(
+                promptPending || !contents.isEmpty(),
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.16"),
+                config);
+        require(
+                prompt == null || prompt.codePointCount(0, prompt.length()) <= 15000,
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.17"),
+                config);
+        require(
+                contents.size() <= 21,
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.18"),
+                config);
         List<Map<String, Object>> media = new ArrayList<>(contents.size());
         for (var content : contents) {
             String type = content.getType();
             if (VolcengineConstants.CONTENT_TYPE_TEXT.equals(type)) {
-                require(StringUtils.isNotBlank(content.getText()), "提示词不能为空", config);
+                require(
+                        StringUtils.isNotBlank(content.getText()),
+                        Messages.get(
+                                "error.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.1"),
+                        config);
                 media.add(Map.of("type", type, "text", content.getText()));
                 continue;
             }
@@ -789,10 +839,15 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                     content.getVideoUrl().getUrl();
                 case VolcengineConstants.CONTENT_TYPE_AUDIO_URL ->
                     content.getAudioUrl().getUrl();
-                default -> throw new ServiceException("参考素材类型无效");
+                default ->
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.volcengine_video_provider_client.1"));
             };
             validateStrictArkMediaUrl(url, type.substring(0, type.length() - "_url".length()), config);
-            require(StringUtils.isNotBlank(content.getRole()), "参考素材角色不能为空", config);
+            require(
+                    StringUtils.isNotBlank(content.getRole()),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.19"),
+                    config);
             media.add(Map.of("type", type, "role", content.getRole(), type, Map.of("url", url)));
         }
         String resolution = resolveResolution(request, config);
@@ -800,9 +855,18 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         Integer duration = request.getDurationSeconds() == null
                 ? config.getDefaultDurationSeconds()
                 : request.getDurationSeconds();
-        require("1080p".equalsIgnoreCase(resolution), "分辨率仅支持 1080p", config);
-        require(isSeedance25Ratio(ratio) && !"adaptive".equalsIgnoreCase(ratio), "比例无效", config);
-        require(duration != null && duration >= 4 && duration <= 30, "时长必须为 4–30 秒", config);
+        require(
+                "1080p".equalsIgnoreCase(resolution),
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.20"),
+                config);
+        require(
+                isSeedance25Ratio(ratio) && !"adaptive".equalsIgnoreCase(ratio),
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.21"),
+                config);
+        require(
+                duration != null && duration >= 4 && duration <= 30,
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.22"),
+                config);
         validateCapabilityOption(config, "sizeOptions", resolution, "resolution unsupported");
         validateCapabilityOption(config, "aspectRatioOptions", ratio, "ratio unsupported");
         validateCapabilityOption(config, "durationOptions", String.valueOf(duration), "duration unsupported");
@@ -821,20 +885,32 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         }
         if (options.containsKey("seed")) {
             long seed = requireLongOption(options, "seed", config);
-            require(seed >= -1 && seed <= 4294967295L, "随机种子超出范围", config);
+            require(
+                    seed >= -1 && seed <= 4294967295L,
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.23"),
+                    config);
             body.put("seed", seed);
         }
         if (options.containsKey("omni_reference_task_type")) {
-            require("auto".equals(options.get("omni_reference_task_type")), "参考任务类型仅支持 auto", config);
+            require(
+                    "auto".equals(options.get("omni_reference_task_type")),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.24"),
+                    config);
             body.put("omni_reference_task_type", "auto");
         }
         return body;
     }
 
     private void validateStrictArkMediaUrl(String source, String type, AiModelConfigVo config) {
-        require(StringUtils.isNotBlank(source), "参考素材地址不能为空", config);
+        require(
+                StringUtils.isNotBlank(source),
+                Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.17"),
+                config);
         if (source.startsWith("data:") && !"video".equals(type)) {
-            require(source.startsWith("data:" + type + "/") && source.indexOf(";base64,") > 0, "参考素材的内联格式无效", config);
+            require(
+                    source.startsWith("data:" + type + "/") && source.indexOf(";base64,") > 0,
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.25"),
+                    config);
             return;
         }
         try {
@@ -849,15 +925,19 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                             && uri.getHost() != null
                             && uri.getRawUserInfo() == null
                             && uri.getRawFragment() == null,
-                    "参考素材须使用 HTTPS 地址",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.26"),
                     config);
         } catch (IllegalArgumentException invalidUrl) {
-            throw new ServiceException("参考素材地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.2"));
         }
     }
 
     private void validateSceneMaterials(MediaVideoGenerateRequest request, AiModelConfigVo modelConfig) {
-        require(request != null, "请求不能为空", modelConfig);
+        require(
+                request != null,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"),
+                modelConfig);
         String scene = resolveScene(modelConfig);
         if (SCENE_LEGACY.equals(scene)) {
             return;
@@ -869,7 +949,10 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                 ReferenceAudioLimiter.limit(request.getReferenceAudios(), modelConfig, "Volcengine");
         int maxMaterials = readCapabilityInt(modelConfig, "maxReferenceMaterials", -1);
         int dispatchedMaterials = collectReferenceImages(request, modelConfig).size() + videos.size() + audios.size();
-        require(maxMaterials <= 0 || dispatchedMaterials <= maxMaterials, "参考素材超过上限", modelConfig);
+        require(
+                maxMaterials <= 0 || dispatchedMaterials <= maxMaterials,
+                Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.18"),
+                modelConfig);
         if (SCENE_TEXT.equals(scene)) {
             require(
                     StringUtils.isBlank(request.getImageUrl())
@@ -877,34 +960,43 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                             && !hasRawReferenceImages(options)
                             && !hasRawReferenceVideos(options)
                             && !hasRawReferenceAudios(request),
-                    "文生视频不接收素材",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.14"),
                     modelConfig);
         } else if (SCENE_FIRST_FRAME.equals(scene)) {
-            require(StringUtils.isNotBlank(request.getImageUrl()), "首帧不能为空", modelConfig);
+            require(
+                    StringUtils.isNotBlank(request.getImageUrl()),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.11"),
+                    modelConfig);
             require(
                     StringUtils.isBlank(lastFrameUrl)
                             && !hasRawReferenceImages(options)
                             && !hasRawReferenceVideos(options)
                             && !hasRawReferenceAudios(request),
-                    "首帧不接收其他参考素材",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.10"),
                     modelConfig);
         } else if (SCENE_FIRST_LAST_FRAME.equals(scene)) {
             require(
                     StringUtils.isNotBlank(request.getImageUrl()) && StringUtils.isNotBlank(lastFrameUrl),
-                    "首尾帧不能为空",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.9"),
                     modelConfig);
             require(
                     !hasRawReferenceImages(options)
                             && !hasRawReferenceVideos(options)
                             && !hasRawReferenceAudios(request),
-                    "首尾帧不接收其他参考素材",
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.8"),
                     modelConfig);
         } else {
             List<String> images = collectReferenceImages(request, modelConfig);
             if (SCENE_REFERENCE.equals(scene)) {
-                require(!images.isEmpty() || !videos.isEmpty() || !audios.isEmpty(), "参考素材不能为空", modelConfig);
+                require(
+                        !images.isEmpty() || !videos.isEmpty() || !audios.isEmpty(),
+                        Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.13"),
+                        modelConfig);
             } else {
-                require(!videos.isEmpty(), "参考视频不能为空", modelConfig);
+                require(
+                        !videos.isEmpty(),
+                        Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.12"),
+                        modelConfig);
             }
         }
     }
@@ -917,19 +1009,34 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
                 : request.getDurationSeconds();
         String resolution = resolveResolution(request, modelConfig);
         validateCapabilityOption(modelConfig, "sizeOptions", resolution, "resolution unsupported");
-        require(isAllowedResolution(modelConfig, resolution), "分辨率无效", modelConfig);
+        require(
+                isAllowedResolution(modelConfig, resolution),
+                Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"),
+                modelConfig);
         if ((isSeedance25Model(modelConfig)
                         && (SCENE_FIRST_FRAME.equals(scene) || SCENE_FIRST_LAST_FRAME.equals(scene)))
                 || SCENE_EDIT.equals(scene)
                 || SCENE_EXTEND.equals(scene)) {
-            require("adaptive".equalsIgnoreCase(ratio), "比例必须自适应", modelConfig);
+            require(
+                    "adaptive".equalsIgnoreCase(ratio),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.27"),
+                    modelConfig);
         } else {
-            require(isSeedance25Ratio(ratio), "比例无效", modelConfig);
+            require(
+                    isSeedance25Ratio(ratio),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.21"),
+                    modelConfig);
         }
         if (SCENE_EDIT.equals(scene)) {
-            require(duration != null && duration == -1, "编辑时长必须自动", modelConfig);
+            require(
+                    duration != null && duration == -1,
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.28"),
+                    modelConfig);
         } else {
-            require(duration != null && (duration == -1 || duration >= 4 && duration <= 30), "时长范围无效", modelConfig);
+            require(
+                    duration != null && (duration == -1 || duration >= 4 && duration <= 30),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.29"),
+                    modelConfig);
         }
         validateCapabilityOption(modelConfig, "aspectRatioOptions", ratio, "ratio unsupported");
         validateCapabilityOption(
@@ -1017,7 +1124,10 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         }
         if (StringUtils.isNotBlank(outputFormat)) {
             String normalized = outputFormat.trim().toLowerCase();
-            require("mp4".equals(normalized) || "mov".equals(normalized), "输出格式无效", modelConfig);
+            require(
+                    "mp4".equals(normalized) || "mov".equals(normalized),
+                    Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.30"),
+                    modelConfig);
             validateCapabilityOption(modelConfig, "outputFormatOptions", normalized, "output format unsupported");
             if (!Boolean.FALSE.equals(readCapabilityBoolean(modelConfig, "supportsOutputFormatParameter"))) {
                 builder.outputFormat(normalized);
@@ -1360,7 +1470,9 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         return switch (normalized) {
             case SCENE_TEXT, SCENE_FIRST_FRAME, SCENE_FIRST_LAST_FRAME, SCENE_REFERENCE, SCENE_EDIT, SCENE_EXTEND ->
                 normalized;
-            default -> throw new ServiceException("视频场景配置无效");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.3"));
         };
     }
 
@@ -1372,11 +1484,11 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             JSONObject json = JSONUtil.parseObj(modelConfig.getCapabilityJson());
             return json.getStr(key);
         } catch (Exception ex) {
-            log.warn(
-                    "Volcengine capability_json解析失败, model={}, key={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_video_provider_client.12",
                     modelConfig.getModelCode(),
                     key,
-                    ex.getMessage());
+                    ex.getMessage()));
             return null;
         }
     }
@@ -1389,25 +1501,27 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
             Integer value = JSONUtil.parseObj(modelConfig.getCapabilityJson()).getInt(key);
             return value == null ? fallback : value;
         } catch (Exception ex) {
-            log.warn(
-                    "Volcengine capability_json解析失败, model={}, key={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_video_provider_client.12",
                     modelConfig.getModelCode(),
                     key,
-                    ex.getMessage());
+                    ex.getMessage()));
             return fallback;
         }
     }
 
     static String buildSubmitUrl(AiModelConfigVo modelConfig) {
         if (modelConfig == null) {
-            throw new IllegalArgumentException("模型配置不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.1"));
         }
         return ProviderEndpointUtils.buildSubmitUrl(modelConfig.getBaseUrl(), modelConfig.getApiSuffix());
     }
 
     static String buildQueryUrl(AiModelConfigVo modelConfig, String providerTaskId) {
         if (modelConfig == null) {
-            throw new IllegalArgumentException("模型配置不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.1"));
         }
         return ProviderEndpointUtils.buildTaskQueryUrl(
                 modelConfig.getBaseUrl(), modelConfig.getTaskQuerySuffix(), providerTaskId);
@@ -1438,7 +1552,8 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
 
     private void requireApiKey(String apiKey) {
         if (StringUtils.isBlank(apiKey)) {
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("方舟密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.12"));
         }
     }
 
@@ -1446,10 +1561,10 @@ public class VolcengineVideoProviderClient implements VideoProviderClient {
         if (condition) {
             return;
         }
-        log.error(
-                "Volcengine Seedance参数校验失败, model={}, reason={}",
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_video_provider_client.13",
                 modelConfig == null ? null : modelConfig.getModelCode(),
-                message);
+                message));
         throw new ServiceException(message);
     }
 

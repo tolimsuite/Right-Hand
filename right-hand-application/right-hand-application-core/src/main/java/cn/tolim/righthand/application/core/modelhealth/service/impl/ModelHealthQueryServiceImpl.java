@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelSer
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandModelHealthStatService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.text.SimpleDateFormat;
@@ -80,7 +81,9 @@ public class ModelHealthQueryServiceImpl implements ModelHealthQueryService {
                     return cached;
                 }
             } catch (Exception e) {
-                log.warn("模型状态看板读缓存失败(降级直查): err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.modelhealth.service.impl.model_health_query_service_impl.1",
+                        e.getMessage()));
             }
         }
 
@@ -90,7 +93,9 @@ public class ModelHealthQueryServiceImpl implements ModelHealthQueryService {
             try {
                 redisCache.setCacheObject(cacheKey, board, CACHE_SECONDS, TimeUnit.SECONDS);
             } catch (Exception e) {
-                log.warn("模型状态看板写缓存失败(不影响返回): err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.modelhealth.service.impl.model_health_query_service_impl.2",
+                        e.getMessage()));
             }
         }
         return board;
@@ -105,7 +110,9 @@ public class ModelHealthQueryServiceImpl implements ModelHealthQueryService {
                     return cached;
                 }
             } catch (Exception e) {
-                log.warn("后台健康总览读缓存失败(降级直查): err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.modelhealth.service.impl.model_health_query_service_impl.3",
+                        e.getMessage()));
             }
 
             ModelHealthBoardVO board = buildBoard("", "", 1, ADMIN_OVERVIEW_MAX_LINES, true);
@@ -113,11 +120,14 @@ public class ModelHealthQueryServiceImpl implements ModelHealthQueryService {
                 redisCache.setCacheObject(
                         ADMIN_OVERVIEW_CACHE_KEY, board, ADMIN_OVERVIEW_CACHE_SECONDS, TimeUnit.SECONDS);
             } catch (Exception e) {
-                log.warn("后台健康总览写缓存失败(不影响返回): err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.modelhealth.service.impl.model_health_query_service_impl.4",
+                        e.getMessage()));
             }
             return board;
         } catch (Exception e) {
-            log.error("查询后台健康总览失败: err={}", e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.modelhealth.service.impl.model_health_query_service_impl.5", e.getMessage()));
             return null;
         }
     }

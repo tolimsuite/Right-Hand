@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.media.provider;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -25,7 +26,8 @@ public interface TextProviderClient {
 
     default void validateNativeNonStream(MediaTextGenerateRequest request) {
         if (Boolean.TRUE.equals(request.getRequireNativeNonStream()) && !supportsNativeNonStream(request)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("当前模型协议不支持所选的非流式调用方式");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.provider.text_provider_client.1"));
         }
     }
 
@@ -38,7 +40,8 @@ public interface TextProviderClient {
     }
 
     default ProviderTaskResult cancel(AiModelConfigVo modelConfig, String providerTaskId) {
-        throw new cn.tolim.righthand.support.exception.ServiceException("该协议不支持取消已提交任务");
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get("error.application_core.media.provider.text_provider_client.2"));
     }
 
     default boolean supportsModel(String modelName) {
@@ -152,7 +155,7 @@ public interface TextProviderClient {
                 @Override
                 public void onFailure(TextProviderFailureEvidence failure) {
                     if (failure == null) {
-                        onError("上游请求失败", null);
+                        onError(Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"), null);
                         return;
                     }
                     usageRef.updateAndGet(current -> ProviderUsageSupport.merge(current, failure.usage()));
@@ -167,7 +170,12 @@ public interface TextProviderClient {
                     if (cause instanceof cn.tolim.righthand.support.exception.ServiceException exception)
                         errorDetail.set(exception.getTaskErrorJson());
                     if (errorRef.get() == null) {
-                        errorRef.set(StringUtils.defaultIfBlank(message, cause != null ? cause.getMessage() : "流式错误"));
+                        errorRef.set(StringUtils.defaultIfBlank(
+                                message,
+                                cause != null
+                                        ? cause.getMessage()
+                                        : Messages.get(
+                                                "error.application_core.media.provider.text_provider_client.4")));
                     }
                 }
 
@@ -183,7 +191,9 @@ public interface TextProviderClient {
             });
         } catch (IOException | RuntimeException e) {
             return new TextProviderFailureEvidence(
-                            ProviderErrorSanitizer.safeMessage(e.getMessage(), "上游请求失败"),
+                            ProviderErrorSanitizer.safeMessage(
+                                    e.getMessage(),
+                                    Messages.get("error.application_core.media.provider.provider_error_sanitizer.1")),
                             null,
                             e instanceof cn.tolim.righthand.support.exception.ServiceException exception
                                     ? exception.getTaskErrorJson()
@@ -197,7 +207,7 @@ public interface TextProviderClient {
         }
         if (!completed.get())
             return ProviderSubmitResult.builder()
-                    .rawResponse("上游响应未完整结束")
+                    .rawResponse(Messages.get("error.application_core.media.provider.text_provider_client.3"))
                     .usage(usageRef.get())
                     .build();
         boolean hasTools = toolMessage.get() != null

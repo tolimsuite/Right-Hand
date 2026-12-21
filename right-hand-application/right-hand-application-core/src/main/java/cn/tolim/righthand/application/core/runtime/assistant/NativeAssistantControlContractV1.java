@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -152,7 +153,7 @@ final class NativeAssistantControlContractV1 {
             if (object.containsKey("requestKey") || object.containsKey("contextDigest"))
                 fail("Native ASK server identity is invalid");
             if (object.containsKey("controlAction") || PLATFORM_PAUSE_OPTION_ID.equals(object.get("optionId")))
-                fail("原生业务选项动作无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.3"));
             object.values().forEach(this::rejectRawRunControl);
         } else if (value instanceof JSONArray array) array.forEach(this::rejectRawRunControl);
     }
@@ -372,19 +373,24 @@ final class NativeAssistantControlContractV1 {
                 Object control = option.get("controlAction");
                 if (nativeProtocol
                         && (!(control instanceof String)
-                                || !Set.of("CONTINUE_RUN", "PAUSE_RUN").contains(control))) fail("原生选项动作无效");
-                if (!nativeProtocol && control != null) fail("选项动作无效");
+                                || !Set.of("CONTINUE_RUN", "PAUSE_RUN").contains(control)))
+                    fail(Messages.get("error.application_core.runtime.assistant.default_assistant_loop_executor.1"));
+                if (!nativeProtocol && control != null)
+                    fail(Messages.get("error.application_core.runtime.assistant.default_assistant_loop_executor.2"));
                 if (nativeProtocol && "PAUSE_RUN".equals(control)) {
                     pauseOptions++;
                     if (!PLATFORM_PAUSE_OPTION_ID.equals(option.getString("optionId"))
                             || !PLATFORM_PAUSE_LABEL.equals(option.getString("label"))
                             || !PLATFORM_PAUSE_DESCRIPTION.equals(option.getString("description"))
-                            || !option.getBooleanValue("exclusive")) fail("原生暂停选项无效");
+                            || !option.getBooleanValue("exclusive"))
+                        fail(Messages.get(
+                                "error.application_core.runtime.assistant.default_assistant_loop_executor.3"));
                 }
                 if ("PAUSE_RUN".equals(control) && "MULTI".equals(type) && !option.getBooleanValue("exclusive"))
-                    fail("暂停选项必须是单选或排他选项");
+                    fail(Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.44"));
             }
-            if (nativeProtocol && pauseOptions != 1) fail("原生暂停选项缺失");
+            if (nativeProtocol && pauseOptions != 1)
+                fail(Messages.get("error.application_core.runtime.assistant.default_assistant_loop_executor.4"));
         }
     }
 
@@ -633,21 +639,31 @@ final class NativeAssistantControlContractV1 {
     }
 
     static JSONObject addServerPauseOptions(JSONObject source) {
-        if (source == null) throw new ServiceException("原生问题参数无效");
+        if (source == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.1"));
         JSONObject result = JSON.parseObject(source.toJSONString());
         JSONArray questions = result.getJSONArray("questions");
-        if (questions == null) throw new ServiceException("原生问题参数无效");
+        if (questions == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.1"));
         for (int index = 0; index < questions.size(); index++) {
             JSONObject question = questions.getJSONObject(index);
-            if (question == null) throw new ServiceException("原生问题参数无效");
+            if (question == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.assistant.native_assistant_control_contract_v1.1"));
             if ("TEXT".equals(question.getString("type"))) continue;
             JSONArray options = question.getJSONArray("options");
-            if (options == null || options.isEmpty() || options.size() >= 100) throw new ServiceException("原生问题选项无效");
+            if (options == null || options.isEmpty() || options.size() >= 100)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.assistant.native_assistant_control_contract_v1.2"));
             for (int optionIndex = 0; optionIndex < options.size(); optionIndex++) {
                 JSONObject option = options.getJSONObject(optionIndex);
                 if (option == null
                         || PLATFORM_PAUSE_OPTION_ID.equals(option.getString("optionId"))
-                        || option.get("controlAction") != null) throw new ServiceException("原生业务选项动作无效");
+                        || option.get("controlAction") != null)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.runtime.assistant.native_assistant_control_contract_v1.3"));
                 option.put("controlAction", "CONTINUE_RUN");
             }
             Integer minSelections = question.getInteger("minSelections");
@@ -703,11 +719,13 @@ final class NativeAssistantControlContractV1 {
 
     void requireNativePlan(JSONObject plan) {
         JSONArray steps = plan == null ? null : plan.getJSONArray("steps");
-        if (steps == null || steps.isEmpty()) fail("原生计划无效");
+        if (steps == null || steps.isEmpty())
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.4"));
         for (int index = 0; index < steps.size(); index++) {
             JSONObject step = steps.getJSONObject(index);
             String executorKind = step == null ? null : step.getString("executorKind");
-            if (step == null || !("TOOL".equals(executorKind) || "SKILL".equals(executorKind))) fail("原生计划执行器无效");
+            if (step == null || !("TOOL".equals(executorKind) || "SKILL".equals(executorKind)))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.5"));
             if ("SKILL".equals(executorKind)
                     && (!(step.get("bindingVersion") instanceof String version)
                             || positiveId(version) == null
@@ -716,7 +734,8 @@ final class NativeAssistantControlContractV1 {
                             || !(step.get("inputArtifactBindings") instanceof JSONArray inputBindings)
                             || !inputBindings.isEmpty()
                             || !(step.get("outputLogicalArtifactIds") instanceof JSONArray outputIds)
-                            || !outputIds.isEmpty())) fail("原生Skill计划无效");
+                            || !outputIds.isEmpty()))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.6"));
         }
     }
 

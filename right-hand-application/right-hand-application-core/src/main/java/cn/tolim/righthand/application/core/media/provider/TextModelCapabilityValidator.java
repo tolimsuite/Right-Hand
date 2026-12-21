@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -70,21 +71,29 @@ public final class TextModelCapabilityValidator {
                         || !"assistant".equals(message.getRole())
                         || index != request.getMessages().size() - 1
                         || StrUtil.isNotBlank(request.getPrompt())) {
-                    throw reject(TaskErrorCode.USER_INPUT_INVALID, "对话前缀不支持");
+                    throw reject(
+                            TaskErrorCode.USER_INPUT_INVALID,
+                            Messages.get("error.application_core.media.provider.text_model_capability_validator.1"));
                 }
             }
         if (Boolean.TRUE.equals(request.getStream()) && explicitlyFalse(capability, "supportsStreaming")) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "模型不支持流式输出");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.2"));
         }
         Map<String, Object> options = request.getOptions();
         if (options == null || options.isEmpty()) return;
         if ((options.containsKey("tools") || options.containsKey("tool_choice"))
                 && explicitlyFalse(capability, "supportsToolCalling")) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "模型不支持工具调用");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.1"));
         }
         if ((options.containsKey("response_format") || options.containsKey("json_schema"))
                 && explicitlyFalse(capability, "supportsStructuredOutput")) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "模型不支持结构化输出");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.3"));
         }
     }
 
@@ -103,7 +112,9 @@ public final class TextModelCapabilityValidator {
             request.setIncludeReasoning(Boolean.FALSE);
         }
         if (Boolean.TRUE.equals(request.getReasoningEnabled()) && !supportsReasoning) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "模型不支持思考");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.4"));
         }
         String level = lower(request.getReasoningLevel());
         if (StrUtil.isBlank(level)) {
@@ -112,16 +123,22 @@ public final class TextModelCapabilityValidator {
         }
         Set<String> allowed = strings(capability == null ? null : capability.get("allowedReasoningLevels"));
         if (StrUtil.isNotBlank(level) && (allowed.isEmpty() || !allowed.contains(level))) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "思考档位不支持");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_kimi_options.1"));
         }
         if (request.getReasoningBudgetTokens() != null && !bool(capability, "supportsReasoningBudget")) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "思考预算不支持");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.5"));
         }
         int maxBudget = intValue(capability, "maxReasoningBudgetTokens");
         if (request.getReasoningBudgetTokens() != null
                 && maxBudget > 0
                 && request.getReasoningBudgetTokens() > maxBudget) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "思考预算超限");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.6"));
         }
         if (Boolean.TRUE.equals(request.getIncludeReasoning())
                 && !bool(capability, "supportsReasoningContent")
@@ -162,22 +179,31 @@ public final class TextModelCapabilityValidator {
             for (MediaTextGenerateRequest.TextContentPart part : message.getParts()) {
                 String type = lower(part == null ? null : part.getType());
                 if (type == null || !PART_TYPES.contains(type)) {
-                    throw reject(TaskErrorCode.USER_INPUT_INVALID, "输入类型无效");
+                    throw reject(
+                            TaskErrorCode.USER_INPUT_INVALID,
+                            Messages.get("error.application_core.media.provider.text_model_capability_validator.7"));
                 }
                 if ("text".equals(type)) {
                     if (StrUtil.isBlank(part.getText())) {
-                        throw reject(TaskErrorCode.USER_INPUT_EMPTY, "文本内容为空");
+                        throw reject(
+                                TaskErrorCode.USER_INPUT_EMPTY,
+                                Messages.get(
+                                        "error.application_core.media.provider.text_model_capability_validator.8"));
                     }
                     continue;
                 }
                 validateUrl(part.getUrl(), configuredStorage);
                 if (!supports(capability, type)) {
-                    throw reject(TaskErrorCode.USER_INPUT_INVALID, "输入类型不支持");
+                    throw reject(
+                            TaskErrorCode.USER_INPUT_INVALID,
+                            Messages.get("error.application_core.media.provider.text_model_capability_validator.9"));
                 }
                 validateMediaRole(capability, message.getRole());
                 int count = counts.getOrDefault(type, 0);
                 if (count > maximumCount(capability, type)) {
-                    throw reject(TaskErrorCode.USER_INPUT_INVALID, "输入数量超限");
+                    throw reject(
+                            TaskErrorCode.USER_INPUT_INVALID,
+                            Messages.get("error.application_core.media.provider.text_model_capability_validator.10"));
                 }
                 if (!metadata) continue;
                 validateLimits(capability, type, part, count);
@@ -187,13 +213,18 @@ public final class TextModelCapabilityValidator {
                 JsonNode limitNode = capability.path("maxInput" + title(type) + "TotalDurationSeconds");
                 BigDecimal totalLimit = limitNode.isNumber() ? limitNode.decimalValue() : BigDecimal.ZERO;
                 if (totalLimit.signum() > 0 && part.getDurationSeconds() == null) {
-                    throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体时长缺失");
+                    throw reject(
+                            TaskErrorCode.USER_INPUT_INVALID,
+                            Messages.get("error.application_core.media.provider.text_model_capability_validator.11"));
                 }
                 if (part.getDurationSeconds() != null) {
                     BigDecimal total =
                             durations.merge(type, BigDecimal.valueOf(part.getDurationSeconds()), BigDecimal::add);
                     if (totalLimit.signum() > 0 && total.compareTo(totalLimit) > 0) {
-                        throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体总时长超限");
+                        throw reject(
+                                TaskErrorCode.USER_INPUT_INVALID,
+                                Messages.get(
+                                        "error.application_core.media.provider.text_model_capability_validator.12"));
                     }
                 }
             }
@@ -203,10 +234,14 @@ public final class TextModelCapabilityValidator {
             int mediaCount =
                     counts.values().stream().mapToInt(Integer::intValue).sum();
             if (totalLimit.signum() > 0 && mediaCount > 0 && totalBytes.signum() == 0) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体总大小无法核验");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.13"));
             }
             if (totalLimit.signum() > 0 && totalBytes.compareTo(totalLimit) > 0) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体总大小超限");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.14"));
             }
         }
     }
@@ -214,7 +249,9 @@ public final class TextModelCapabilityValidator {
     private static void validateMediaRole(JsonNode capability, String role) {
         Set<String> allowed = strings(capability == null ? null : capability.get("inputMediaAllowedMessageRoles"));
         if (!allowed.isEmpty() && (StrUtil.isBlank(role) || !allowed.contains(lower(role)))) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "消息角色不支持媒体");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.15"));
         }
     }
 
@@ -222,16 +259,22 @@ public final class TextModelCapabilityValidator {
         if (cn.tolim.righthand.application.core.media.service.ManagedTextImageService.isReference(value)
                 || OssTemplate.isManagedStoragePath(value)) return;
         if (StrUtil.isBlank(value) || value.regionMatches(true, 0, "data:", 0, 5)) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址无效");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.16"));
         }
         try {
             URI uri = URI.create(value.trim());
             String scheme = lower(uri.getScheme());
             if (scheme == null || !Set.of("http", "https", "gs").contains(scheme)) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址无效");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.16"));
             }
             if (uri.getHost() == null || uri.getUserInfo() != null || uri.getFragment() != null) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址无效");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.16"));
             }
             boolean ownedStorage = ("http".equals(scheme) || "https".equals(scheme))
                     && configuredStorage != null
@@ -239,13 +282,19 @@ public final class TextModelCapabilityValidator {
             if (("http".equals(scheme) || "https".equals(scheme))
                     && !ownedStorage
                     && !ImageUrlValidator.validateImageUrlFormat(value).isValid()) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址无效");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.16"));
             }
             if ("gs".equals(scheme) && StrUtil.isBlank(uri.getHost())) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址无效");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.16"));
             }
         } catch (IllegalArgumentException error) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址无效");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.16"));
         }
     }
 
@@ -258,50 +307,72 @@ public final class TextModelCapabilityValidator {
                 || part.getFps() != null && (!Double.isFinite(part.getFps()) || part.getFps() <= 0D)
                 || part.getWidth() != null && part.getWidth() <= 0
                 || part.getHeight() != null && part.getHeight() <= 0) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体元数据无效");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.17"));
         }
         int maxUrlLength = intValue(capability, "inputMediaMaxUrlLength");
         if (maxUrlLength > 0 && part.getUrl() != null && part.getUrl().length() > maxUrlLength) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体地址长度超限");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.18"));
         }
         BigDecimal maxBytes = megabytes(capability, "maxInput" + title(type) + "FileSizeMb");
         if (maxBytes.signum() > 0 && part.getSizeBytes() == null) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体大小缺失");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.19"));
         }
         if (maxBytes.signum() > 0
                 && part.getSizeBytes() != null
                 && BigDecimal.valueOf(part.getSizeBytes()).compareTo(maxBytes) > 0) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体文件过大");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.gemini_file_upload_support.2"));
         }
         double minDuration = doubleValue(capability, "minInput" + title(type) + "DurationSeconds");
         double maxDuration = doubleValue(capability, "maxInput" + title(type) + "DurationSeconds");
         if ((minDuration > 0D || maxDuration > 0D) && part.getDurationSeconds() == null) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体时长缺失");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.11"));
         }
         if (minDuration > 0D && part.getDurationSeconds() != null && part.getDurationSeconds() < minDuration) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体时长过短");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.20"));
         }
         if (maxDuration > 0D && part.getDurationSeconds() != null && part.getDurationSeconds() > maxDuration) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体时长超限");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.21"));
         }
         validateVisualLimits(capability, type, part, typeCount);
         int maxPages = intValue(capability, "maxInputDocumentPages");
         if ("document".equals(type) && maxPages > 0 && part.getPageCount() == null) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "文档页数缺失");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.22"));
         }
         if ("document".equals(type) && maxPages > 0 && part.getPageCount() != null && part.getPageCount() > maxPages) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "文档页数超限");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.23"));
         }
         Set<String> formats = strings(capability == null ? null : capability.get("input" + title(type) + "Formats"));
         String format = mediaFormat(part);
         if (!formats.isEmpty()) {
             if (StrUtil.isBlank(format)) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体格式缺失");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.24"));
             }
             if (formats.stream()
                     .noneMatch(value ->
                             "*".equals(value) || canonicalFormat(value, type).equals(canonicalFormat(format, type)))) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体格式不支持");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.4"));
             }
         }
     }
@@ -330,7 +401,9 @@ public final class TextModelCapabilityValidator {
                 || minAspect > 0D
                 || maxAspect > 0D;
         if (dimensionRequired && (part.getWidth() == null || part.getHeight() == null)) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "画面尺寸无法核验");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.text_model_capability_validator.25"));
         }
         if (part.getWidth() != null && part.getHeight() != null) {
             int width = part.getWidth();
@@ -338,32 +411,46 @@ public final class TextModelCapabilityValidator {
             int shortest = Math.min(width, height);
             int longest = Math.max(width, height);
             if (minDimension > 0 && shortest < minDimension) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体画面尺寸过小");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.26"));
             }
             if (maxDimension > 0 && longest > maxDimension) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体画面尺寸超限");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.27"));
             }
             long pixels = (long) width * (long) height;
             if (minPixels > 0L && pixels < minPixels) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体总像素过低");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.28"));
             }
             if (maxPixels > 0L && pixels > maxPixels) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体总像素超限");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.29"));
             }
             double aspect = (double) width / (double) height;
             if (minAspect > 0D && aspect < minAspect || maxAspect > 0D && aspect > maxAspect) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "媒体画面比例不支持");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.30"));
             }
         }
         if ("video".equals(type)) {
             double minFps = doubleValue(capability, "inputVideoMinFps");
             double maxFps = doubleValue(capability, "inputVideoMaxFps");
             if ((minFps > 0D || maxFps > 0D) && part.getFps() == null) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "视频帧率无法核验");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.text_model_capability_validator.31"));
             }
             if (part.getFps() != null
                     && (minFps > 0D && part.getFps() < minFps || maxFps > 0D && part.getFps() > maxFps)) {
-                throw reject(TaskErrorCode.USER_INPUT_INVALID, "视频帧率不支持");
+                throw reject(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.3"));
             }
         }
     }
@@ -422,7 +509,9 @@ public final class TextModelCapabilityValidator {
         }
         if (value == null || value.isNull()) return Integer.MAX_VALUE;
         if (!value.isIntegralNumber() || !value.canConvertToInt()) {
-            throw reject(TaskErrorCode.USER_INPUT_INVALID, "模型能力配置无效");
+            throw reject(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.impl.dashscope_image_provider_client.4"));
         }
         return value.intValue() < 0 ? Integer.MAX_VALUE : value.intValue();
     }
@@ -489,7 +578,7 @@ public final class TextModelCapabilityValidator {
     }
 
     private static RuntimeException reject(TaskErrorCode code, String message) {
-        log.info("文本模型能力校验拒绝: code={}, reason={}", code, message);
+        log.info(Messages.get("log.application_core.media.provider.text_model_capability_validator.1", code, message));
         return TaskErrorPresentation.fromCode(code, message);
     }
 }

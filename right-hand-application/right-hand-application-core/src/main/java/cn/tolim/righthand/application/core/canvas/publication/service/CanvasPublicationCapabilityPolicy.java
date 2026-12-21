@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillMapper;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillVersionMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -82,12 +83,18 @@ public class CanvasPublicationCapabilityPolicy {
     private static void reference(JSONObject studio, String key, String title, Map<String, String> references) {
         Object value = studio.get(key);
         if (value == null || value instanceof String text && text.isBlank()) return;
-        if (!(value instanceof String code)) throw new ServiceException("节点「" + title + "」的能力编码格式错误，请重新选择能力后提交", 400);
+        if (!(value instanceof String code))
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_capability_policy.1"),
+                    400);
         references.putIfAbsent(code, title);
     }
 
     private static void unavailable(String title, String kind, String code) {
         throw new ServiceException(
-                "节点「" + title + "」引用的" + kind + "「" + code + "」未公开、已停用或不存在，请更换为公开可用的能力后重新提交；不会公开私有提示词或账户权限", 400);
+                Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_capability_policy.2"),
+                400);
     }
 }

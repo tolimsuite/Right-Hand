@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.compose.config;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.math.BigDecimal;
@@ -47,12 +48,12 @@ public class MpsConfigManager {
     }
 
     public synchronized void refresh() {
-        log.info("刷新MPS配置...");
+        log.info(Messages.get("log.application_core.compose.config.mps_config_manager.1"));
         Map<String, String> allConfig = null;
         try {
             allConfig = configService.getConfigValues(CATEGORY);
         } catch (Exception e) {
-            log.warn("MPS配置分类不存在或为空(category={}), 默认未启用", CATEGORY);
+            log.warn(Messages.get("log.application_core.compose.config.mps_config_manager.2", CATEGORY));
         }
         Map<String, String> nextConfig = new HashMap<>();
         if (!CollectionUtil.isEmpty(allConfig)) {
@@ -64,7 +65,10 @@ public class MpsConfigManager {
         currentProperties = nextProperties;
         initialized = true;
         lastRefreshAt = System.currentTimeMillis();
-        log.info("MPS配置刷新完成: enabled={}, configured={}", currentProperties.getEnabled(), isConfigured());
+        log.info(Messages.get(
+                "log.application_core.compose.config.mps_config_manager.3",
+                currentProperties.getEnabled(),
+                isConfigured()));
     }
 
     public MpsProperties getMpsProperties() {
@@ -124,7 +128,7 @@ public class MpsConfigManager {
                 }
             }
         } catch (Exception e) {
-            log.error("MPS分辨率档单价解析失败, pricingTiers={}", raw, e);
+            log.error(Messages.get("log.application_core.compose.config.mps_config_manager.4", raw), e);
         }
         return tiers;
     }
@@ -155,7 +159,7 @@ public class MpsConfigManager {
                 tiers.put(tier, value);
             }
         } catch (NumberFormatException e) {
-            log.warn("媒体处理单价配置非法, configName={}", configName);
+            log.warn(Messages.get("log.application_core.compose.config.mps_config_manager.5", configName));
         }
     }
 
@@ -180,7 +184,8 @@ public class MpsConfigManager {
         try {
             return Integer.parseInt(value.trim());
         } catch (NumberFormatException e) {
-            log.warn("MPS配置项{}的值{}无法转为整数，使用默认值{}", key, value, defaultValue);
+            log.warn(
+                    Messages.get("log.application_core.compose.config.mps_config_manager.6", key, value, defaultValue));
             return defaultValue;
         }
     }
@@ -193,7 +198,8 @@ public class MpsConfigManager {
         try {
             return new BigDecimal(value.trim());
         } catch (NumberFormatException e) {
-            log.warn("MPS配置项{}的值{}无法转为数字，使用默认值{}", key, value, defaultValue);
+            log.warn(
+                    Messages.get("log.application_core.compose.config.mps_config_manager.7", key, value, defaultValue));
             return defaultValue;
         }
     }

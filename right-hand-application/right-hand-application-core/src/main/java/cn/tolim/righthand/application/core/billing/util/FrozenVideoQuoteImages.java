@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.billing.util;
 import cn.tolim.righthand.application.core.media.dto.AuthorizedImageAssetSnapshot;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,7 +34,7 @@ public final class FrozenVideoQuoteImages {
         for (String url : urls) {
             AuthorizedImageAssetSnapshot image = images.get(url);
             if (image == null) throw rejected();
-            image.requireValid(url, "参考图");
+            image.requireValid(url, Messages.get("error.application_core.billing.util.frozen_video_quote_images.1"));
         }
         return true;
     }

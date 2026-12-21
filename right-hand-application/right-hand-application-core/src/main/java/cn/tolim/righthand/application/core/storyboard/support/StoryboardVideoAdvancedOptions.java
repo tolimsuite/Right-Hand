@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.storyboard.support;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
@@ -20,14 +21,18 @@ public final class StoryboardVideoAdvancedOptions {
         String task = trim(request.getOmniReferenceTaskType());
         String format = trim(request.getOutputFormat());
         if (!single && (task != null || format != null || Integer.valueOf(-1).equals(request.getDurationSeconds())))
-            throw new ServiceException("高级视频参数仅限单镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.1"));
         if (task != null && !Set.of("reference", "edit", "extend", "auto").contains(task))
-            throw new ServiceException("视频任务类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.2"));
         request.setOmniReferenceTaskType(task);
         request.setOutputFormat(format);
         if ("edit".equals(task) || "extend".equals(task)) {
             if (request.getReferenceVideoRecordIds() == null
-                    || request.getReferenceVideoRecordIds().isEmpty()) throw new ServiceException("请选择参考视频");
+                    || request.getReferenceVideoRecordIds().isEmpty())
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.3"));
             if (trim(request.getAspectRatio()) == null) request.setAspectRatio("adaptive");
             if ("edit".equals(task) && request.getDurationSeconds() == null) request.setDurationSeconds(-1);
         }
@@ -40,14 +45,18 @@ public final class StoryboardVideoAdvancedOptions {
         String format = trim(request.getOutputFormat());
         if (task == null && format == null) return result;
         if (config == null || !"tokendance:seedance:generations".equals(config.getProtocol()))
-            throw new ServiceException("高级视频参数尚未适配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.4"));
         JsonNode capability;
         try {
             capability = JSON.readTree(config.getCapabilityJson());
         } catch (Exception ex) {
-            throw new ServiceException("模型能力配置错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.5"));
         }
-        if (capability == null) throw new ServiceException("模型能力配置错误");
+        if (capability == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.5"));
         requireOption(capability, "seedanceTaskTypeOptions", task);
         requireOption(capability, "outputFormatOptions", format);
         if (task != null) result.put(TASK, task);
@@ -67,11 +76,15 @@ public final class StoryboardVideoAdvancedOptions {
     public static Map<String, Object> read(JsonNode shot) {
         JsonNode node = shot.path("videoOptions");
         if (node.isMissingNode() || node.isNull()) return Map.of();
-        if (!node.isObject()) throw new ServiceException("视频任务快照无效");
+        if (!node.isObject())
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
         Map<String, Object> result = new LinkedHashMap<>();
         node.fields().forEachRemaining(entry -> {
             if (!Set.of(TASK, FORMAT).contains(entry.getKey())
-                    || !entry.getValue().isTextual()) throw new ServiceException("视频任务快照无效");
+                    || !entry.getValue().isTextual())
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
             result.put(entry.getKey(), entry.getValue().textValue());
         });
         return result;
@@ -90,7 +103,8 @@ public final class StoryboardVideoAdvancedOptions {
             for (JsonNode option : options) {
                 if (option.isTextual() && value.equals(option.textValue())) return;
             }
-        throw new ServiceException("视频参数不在模型能力内");
+        throw new ServiceException(
+                Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.7"));
     }
 
     private static String trim(String value) {

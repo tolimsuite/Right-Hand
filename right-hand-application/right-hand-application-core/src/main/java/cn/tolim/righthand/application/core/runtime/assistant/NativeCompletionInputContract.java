@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -101,6 +102,7 @@ final class NativeCompletionInputContract {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("完成条件证据缺失、类型错误或汇总引用与条件不一致");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_completion_input_contract.1"));
     }
 }

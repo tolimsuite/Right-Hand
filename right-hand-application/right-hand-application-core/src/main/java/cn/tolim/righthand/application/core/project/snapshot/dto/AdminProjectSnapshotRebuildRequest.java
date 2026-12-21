@@ -7,10 +7,12 @@ import lombok.Data;
 
 @Data
 public class AdminProjectSnapshotRebuildRequest {
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long id;
 
-    @NotBlank(message = "重建原因不能为空")
-    @Size(max = 200, message = "重建原因不能超过200个字符")
+    @NotBlank(message = "{validation.application_core.project.snapshot.dto.admin_project_snapshot_rebuild_request.1}")
+    @Size(
+            max = 200,
+            message = "{validation.application_core.project.snapshot.dto.admin_project_snapshot_rebuild_request.2}")
     private String reason;
 }

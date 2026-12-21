@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.TextOutputLimitResolver;
 import cn.tolim.righthand.application.core.media.provider.TextReasoningOptionsResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -20,7 +21,9 @@ public final class ModelConfiguredRequestBody {
         Object key =
                 apply(config, Map.of(), request == null ? Map.of() : request).get("req_key");
         if (key == null) return null;
-        if (!(key instanceof String text) || text.isBlank()) throw new ServiceException("req_key 配置无效");
+        if (!(key instanceof String text) || text.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_configured_request_body.1"));
         return (String) key;
     }
 
@@ -60,7 +63,8 @@ public final class ModelConfiguredRequestBody {
                 default -> throw new IllegalArgumentException();
             };
         } catch (RuntimeException ex) {
-            throw new ServiceException("参数无法转换为目标类型：" + field);
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_configured_request_body.2"));
         }
     }
 
@@ -129,7 +133,8 @@ public final class ModelConfiguredRequestBody {
                 target.put(key, nested);
             } else if (before != null && !equal(before, after)) {
                 if (isQuotedTextCap(prefix + key, before, after, request)) continue;
-                throw new ServiceException("调用配置与业务参数冲突：" + prefix + key);
+                throw new ServiceException(
+                        Messages.get("error.application_core.model.definition.model_configured_request_body.3"));
             } else target.put(key, after);
         }
     }

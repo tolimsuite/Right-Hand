@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -45,12 +46,15 @@ public final class PrevizReferenceImageStore {
 
     public Image save(Long actor, String projectId, String base64) throws IOException {
         projects.requireWrite(actor, projectId);
-        if (base64 == null || base64.length() > ((MAX_BYTES + 2L) / 3) * 4) throw new ServiceException("参考图最大5MB");
+        if (base64 == null || base64.length() > ((MAX_BYTES + 2L) / 3) * 4)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_reference_image_store.1"));
         byte[] bytes;
         try {
             bytes = Base64.getDecoder().decode(base64);
         } catch (IllegalArgumentException invalid) {
-            throw new ServiceException("参考图编码无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_reference_image_store.2"));
         }
         return persist(actor, projectId, inspect(bytes, MAX_BYTES));
     }
@@ -84,7 +88,9 @@ public final class PrevizReferenceImageStore {
 
     public Image read(Long actor, String projectId, String id) throws IOException {
         projects.requireRead(actor, projectId);
-        if (id == null || !id.matches("[a-f0-9]{64}")) throw new ServiceException("参考图标识无效");
+        if (id == null || !id.matches("[a-f0-9]{64}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_reference_image_store.3"));
         Path folder = project(projectId);
         Path file = folder.resolve(id);
         if (Files.isSymbolicLink(folder)

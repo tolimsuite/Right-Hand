@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import com.alibaba.fastjson2.schema.JSONSchema;
 import java.util.*;
@@ -98,7 +99,8 @@ public class ConversationReferenceReadToolProvider implements RuntimeToolProvide
                                     .contains(reason == null ? "" : reason)
                             ? "CONVERSATION_" + reason
                             : "CONVERSATION_REFERENCE_UNAVAILABLE");
-            result.setSafeSummary("历史输入引用不可读取或已变化；本工具只读已登记文本附件，生成图片/视频不属于输入附件。请用当前可用的画布读取工具核对真实结果节点，不猜编号；未修改节点、授权或任务。");
+            result.setSafeSummary(
+                    Messages.get("error.application_core.runtime.tool.conversation_reference_read_tool_provider.1"));
             return result;
         }
     }
@@ -177,7 +179,8 @@ public class ConversationReferenceReadToolProvider implements RuntimeToolProvide
         RuntimeToolResult result = new RuntimeToolResult();
         result.setStatus("SUCCEEDED");
         result.setOutputJson(output.toJSONString(JSONWriter.Feature.WriteMapNullValue));
-        result.setSafeSummary("已按当前权限读取一份历史引用的内容片段");
+        result.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.conversation_reference_read_tool_provider.2"));
         return result;
     }
 

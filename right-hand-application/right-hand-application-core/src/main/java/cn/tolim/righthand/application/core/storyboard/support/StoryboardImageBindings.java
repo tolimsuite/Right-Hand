@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.rps.resolver.StoryboardImageReference
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardImageReference;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -48,7 +49,8 @@ public class StoryboardImageBindings {
         try {
             return JSON.readValue(json, new TypeReference<>() {});
         } catch (JsonProcessingException ex) {
-            throw new ServiceException("分镜参考图记录不完整，请重新选择");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.1"));
         }
     }
 
@@ -56,7 +58,8 @@ public class StoryboardImageBindings {
         try {
             return JSON.writeValueAsString(references);
         } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("分镜参考图序列化失败", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.2"), ex);
         }
     }
 
@@ -79,14 +82,19 @@ public class StoryboardImageBindings {
             }
             return requestUrls.stream().filter(stored::contains).toList();
         } catch (JsonProcessingException ex) {
-            throw new ServiceException("分镜参考图清单无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.3"));
         }
     }
 
     public List<StoryboardImageReference> validate(
             RightHandStoryboard shot, List<StoryboardImageReference> references) {
-        if (references.size() > MAX_SAVED_REFERENCES) throw new ServiceException("分镜参考图数量超限");
-        if (references.stream().anyMatch(Objects::isNull)) throw new ServiceException("分镜参考图格式无效");
+        if (references.size() > MAX_SAVED_REFERENCES)
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.4"));
+        if (references.stream().anyMatch(Objects::isNull))
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.5"));
         List<Long> ids = references.stream()
                 .map(StoryboardImageReference::imageId)
                 .filter(Objects::nonNull)
@@ -109,12 +117,14 @@ public class StoryboardImageBindings {
         for (StoryboardImageReference ref : references) {
             String name = ref.name() == null ? "" : ref.name().replace("]", "）").strip();
             if (name.isBlank() || name.length() > 255 || ref.index() == null || ref.index() < 1) {
-                throw new ServiceException("分镜参考图格式无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.5"));
             }
             RightHandRolePropSceneFormImage stored = ref.imageId() == null ? null : fromProject.get(ref.imageId());
             String source = ref.imageId() == null ? ref.sourceUrl() : stored == null ? null : stored.getImageUrl();
             if (source == null || !urls.isSiteImageUrl(source)) {
-                throw new ServiceException("参考图「" + name + "」已失效，请重新选择");
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.6"));
             }
             validated.add(new StoryboardImageReference(ref.index(), name, ref.imageId(), urls.toRelativePath(source)));
         }
@@ -140,7 +150,9 @@ public class StoryboardImageBindings {
                         .findFirst()
                         .orElse(nextIndex);
             }
-            if (byIndex.putIfAbsent(index, ref) != null) throw new ServiceException("参考图编号冲突，请重新选择");
+            if (byIndex.putIfAbsent(index, ref) != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.support.storyboard_image_bindings.7"));
             if (!names.containsKey(index)) {
                 names.put(index, ref.name());
                 prompt += "\n参考「" + ref.name() + "」对应 " + token(index, ref.name());

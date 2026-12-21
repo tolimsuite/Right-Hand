@@ -36,6 +36,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -150,8 +151,11 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(model.getModelCode(), FUNC_CODE_IMAGE_EDIT, null);
         if (Objects.isNull(modelConfig)) {
-            log.error("分镜编辑图模型配置缺失: modelCode={}", model.getModelCode());
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.1",
+                    model.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         validateModelCapability(modelConfig, request, userId);
 
@@ -165,45 +169,62 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         boolean lockHeldByMe = tryAcquireLock(lockKey, lockToken);
         if (!lockHeldByMe) {
             if (hasActiveTaskInDb(request.getStoryboardId())) {
-                log.info("分镜编辑图并发拦截: storyboardId={}, lockKey={}", request.getStoryboardId(), lockKey);
-                throw new RuntimeException("任务处理中");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.2",
+                        request.getStoryboardId(),
+                        lockKey));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
             }
             Object existing = redisCache.getCacheObject(lockKey);
             if (Objects.isNull(existing)) {
                 lockHeldByMe = tryAcquireLock(lockKey, lockToken);
                 if (!lockHeldByMe) {
-                    log.info("[StoryboardEditImage] 锁过期后重抢被同瞬抢占: lockKey={}", lockKey);
-                    throw new RuntimeException("任务处理中");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.3",
+                            lockKey));
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
             } else {
                 String existingToken = String.valueOf(existing);
                 if (!isLockStaleByAge(existingToken)) {
-                    log.info(
-                            "分镜编辑图抢锁失败但锁年龄未过宽限期, 视为真并发: storyboardId={}, lockKey={}",
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.4",
                             request.getStoryboardId(),
-                            lockKey);
-                    throw new RuntimeException("任务处理中");
+                            lockKey));
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
-                log.warn(
-                        "[StoryboardEditImage] 检测到 Redis 锁泄漏（年龄超限且 DB 无活跃任务），CAS 清理: lockKey={}, storyboardId={}",
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.5",
                         lockKey,
-                        request.getStoryboardId());
+                        request.getStoryboardId()));
                 if (!casDeleteIfMatch(lockKey, existingToken)) {
-                    log.info("[StoryboardEditImage] 僵尸锁 CAS 清理失败（锁已变化）, 视为真并发: lockKey={}", lockKey);
-                    throw new RuntimeException("任务处理中");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.6",
+                            lockKey));
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
                 lockHeldByMe = tryAcquireLock(lockKey, lockToken);
                 if (!lockHeldByMe) {
-                    log.info("[StoryboardEditImage] 僵尸锁清理后再次被抢占: lockKey={}", lockKey);
-                    throw new RuntimeException("任务处理中");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.7",
+                            lockKey));
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
             }
         }
 
         if (hasActiveTaskInDb(request.getStoryboardId())) {
             safeReleaseLock(lockKey, lockToken);
-            log.info("分镜编辑图抢锁后 DB 复核命中活跃任务, 拒绝并发: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("任务处理中");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.8",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
 
         try {
@@ -223,7 +244,8 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(model.getModelCode(), FUNC_CODE_IMAGE_EDIT, null);
         if (modelConfig == null) {
-            throw new RuntimeException("模型无效");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         validateModelCapability(modelConfig, request, userId);
         List<String> references = mediaUrlResolver.toFullUrls(request.referenceImagesAsList());
@@ -272,7 +294,10 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         try {
             redisCache.redisTemplate.execute(RELEASE_LOCK_SCRIPT, java.util.Collections.singletonList(key), token);
         } catch (Exception e) {
-            log.warn("分镜编辑图锁释放失败: key={}, msg={}", key, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.9",
+                    key,
+                    e.getMessage()));
         }
     }
 
@@ -286,7 +311,10 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                     RELEASE_LOCK_SCRIPT, java.util.Collections.singletonList(key), existingToken);
             return Objects.nonNull(ret) && ((Number) ret).longValue() > 0L;
         } catch (Exception e) {
-            log.warn("分镜编辑图僵尸锁 CAS 清理失败: key={}, msg={}", key, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.10",
+                    key,
+                    e.getMessage()));
             return false;
         }
     }
@@ -310,63 +338,91 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
 
     private void validateUserId(Long userId) {
         if (Objects.isNull(userId) || userId <= 0) {
-            log.error("分镜编辑图登录态缺失: userId={}", userId);
-            throw new RuntimeException("未登录");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.11", userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.1"));
         }
     }
 
     private void validateBasicRequest(
             StoryboardEditImageGenerateRequest request, Long userId, boolean validateRemoteImage) {
         if (Objects.isNull(request)) {
-            log.info("分镜编辑图入参为空: userId={}", userId);
-            throw new RuntimeException("参数异常");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.12", userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.2"));
         }
         if (Objects.isNull(request.getStoryboardId())) {
-            log.info("分镜编辑图storyboardId为空: userId={}", userId);
-            throw new RuntimeException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.13", userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         List<String> refs = request.referenceImagesAsList();
         if (CollectionUtil.isEmpty(refs) || refs.size() != 1) {
-            log.info(
-                    "分镜编辑图参考图数量不合法: storyboardId={}, count={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.14",
                     request.getStoryboardId(),
-                    refs == null ? 0 : refs.size());
-            throw new RuntimeException("参考图缺失");
+                    refs == null ? 0 : refs.size()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_multi_view_image_service_impl.1"));
         }
         String url = refs.get(0).trim();
         if (StrUtil.isBlank(url) || !mediaUrlResolver.isSiteImageUrl(url)) {
-            log.info("分镜编辑图参考图非本站资源: storyboardId={}, url={}", request.getStoryboardId(), url);
-            throw new RuntimeException("图片无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.15",
+                    request.getStoryboardId(),
+                    url));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         String fullUrl = mediaUrlResolver.toFullUrl(url);
         if (validateRemoteImage && !ImageUrlValidator.isValidRemoteImageUrl(fullUrl)) {
-            log.info("分镜编辑图参考图校验失败: storyboardId={}, url={}", request.getStoryboardId(), fullUrl);
-            throw new RuntimeException("图片无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.16",
+                    request.getStoryboardId(),
+                    fullUrl));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         if (StrUtil.isBlank(request.getPrompt())) {
-            log.info("分镜编辑图prompt为空: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("提示词为空");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.17",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.5"));
         }
         if (StrUtil.isBlank(request.getModelCode())) {
-            log.info("分镜编辑图modelCode为空: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("模型不能空");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.18",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.6"));
         }
         if (StrUtil.isBlank(request.getAspectRatio())) {
-            log.info("分镜编辑图aspectRatio为空: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("比例不能空");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.19",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.7"));
         }
         if (StrUtil.isBlank(request.getSize())) {
-            log.info("分镜编辑图size为空: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("清晰度为空");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.20",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.8"));
         }
         if (Objects.isNull(request.getImageCount())
                 || request.getImageCount() < IMAGE_COUNT_MIN
                 || request.getImageCount() > IMAGE_COUNT_MAX) {
-            log.info(
-                    "分镜编辑图imageCount不合法: storyboardId={}, imageCount={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.21",
                     request.getStoryboardId(),
-                    request.getImageCount());
-            throw new RuntimeException("张数不合法");
+                    request.getImageCount()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.9"));
         }
     }
 
@@ -383,13 +439,20 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                         .last("limit 1"),
                 false);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
-            log.info("分镜编辑图分镜不存在: storyboardId={}", storyboardId);
-            throw new RuntimeException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.22",
+                    storyboardId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (!Objects.equals(userId, storyboard.getUserId())) {
-            log.info(
-                    "分镜编辑图归属校验失败: storyboardId={}, owner={}, request={}", storyboardId, storyboard.getUserId(), userId);
-            throw new RuntimeException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.23",
+                    storyboardId,
+                    storyboard.getUserId(),
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return storyboard;
     }
@@ -410,53 +473,68 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
 
         Integer maxOutput = modelConfig.getMaxOutputCount();
         if (Objects.isNull(maxOutput) || maxOutput <= 0) {
-            log.info("分镜编辑图模型输出上限未配置: storyboardId={}, modelCode={}", storyboardId, modelCode);
-            throw new RuntimeException("张数不合法");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.24",
+                    storyboardId,
+                    modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.9"));
         }
         if (request.getImageCount() > maxOutput) {
-            log.info(
-                    "分镜编辑图张数超出模型上限: storyboardId={}, modelCode={}, count={}, max={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.25",
                     storyboardId,
                     modelCode,
                     request.getImageCount(),
-                    maxOutput);
-            throw new RuntimeException("张数不合法");
+                    maxOutput));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.9"));
         }
 
         Boolean supportsImage = modelConfig.getSupportsImageInput();
         if (!Boolean.TRUE.equals(supportsImage)) {
-            log.info("分镜编辑图模型不支持图片输入: storyboardId={}, modelCode={}", storyboardId, modelCode);
-            throw new RuntimeException("模型不符");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.26",
+                    storyboardId,
+                    modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.11"));
         }
     }
 
     private CapabilityVO parseCapabilityJsonStrict(String json, String modelCode, Long storyboardId, Long userId) {
         if (StrUtil.isBlank(json)) {
-            log.info(
-                    "分镜编辑图capabilityJson为空: storyboardId={}, userId={}, modelCode={}", storyboardId, userId, modelCode);
-            throw new RuntimeException("模型不符");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.27",
+                    storyboardId,
+                    userId,
+                    modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.11"));
         }
         try {
             CapabilityVO capability = OBJECT_MAPPER.readValue(json, CapabilityVO.class);
             if (Objects.isNull(capability)) {
-                log.info(
-                        "分镜编辑图capabilityJson解析为空: storyboardId={}, userId={}, modelCode={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.28",
                         storyboardId,
                         userId,
-                        modelCode);
-                throw new RuntimeException("模型不符");
+                        modelCode));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.11"));
             }
             return capability;
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
-            log.info(
-                    "分镜编辑图capabilityJson解析失败: storyboardId={}, userId={}, modelCode={}, err={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.29",
                     storyboardId,
                     userId,
                     modelCode,
-                    e.getMessage());
-            throw new RuntimeException("模型不符");
+                    e.getMessage()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.11"));
         }
     }
 
@@ -547,7 +625,11 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
             genParamsMap.put("rawPrompt", request.getPrompt());
             genParamsJson = OBJECT_MAPPER.writeValueAsString(genParamsMap);
         } catch (Exception e) {
-            log.warn("分镜编辑图 genParams 序列化失败, 降级最小快照: storyboardId={}", storyboard.getId(), e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.30",
+                            storyboard.getId()),
+                    e);
             genParamsJson = "{\"storyboardId\":" + storyboard.getId() + "}";
         }
         final String genParamsJsonFinal = genParamsJson;
@@ -576,10 +658,16 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                         lockToken,
                         genParamsJsonFinal));
         if (!enqueued) {
-            log.error("分镜编辑图入队失败: taskId={}, storyboardId={}", taskId, storyboard.getId());
-            updateTaskFailed(taskId, "提交失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.31",
+                    taskId,
+                    storyboard.getId()));
+            updateTaskFailed(
+                    taskId,
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             safeReleaseLock(lockKey, lockToken);
-            throw new RuntimeException("提交失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
         }
 
         return StoryboardEditImageGenerateVO.builder()
@@ -606,21 +694,34 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         String dispatchToken = taskQueueService.currentLocalDispatchToken(taskId);
         try {
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜编辑图启动前检测到取消, 跳过执行: taskId={}, storyboardId={}", taskId, storyboard.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.32",
+                        taskId,
+                        storyboard.getId()));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return;
             }
             if (!updateTaskStatus(taskId, TASK_STATUS_PROCESSING, null, TASK_STATUS_PENDING)) {
-                log.warn("分镜编辑图任务已被其他线程处理, 跳过: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.33", taskId));
                 return;
             }
             assetExtractService.markTaskProcessing(taskId);
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜编辑图进入PROCESSING后检测到取消: taskId={}, storyboardId={}", taskId, storyboard.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.34",
+                        taskId,
+                        storyboard.getId()));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return;
             }
@@ -632,12 +733,12 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
 
             for (int i = 0; i < imageCount; i++) {
                 if (assetExtractService.isTaskCancelled(taskId)) {
-                    log.info(
-                            "分镜编辑图批次中途检测到取消: taskId={}, storyboardId={}, done={}/{}",
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.35",
                             taskId,
                             storyboard.getId(),
                             i,
-                            imageCount);
+                            imageCount));
                     break;
                 }
                 try {
@@ -652,8 +753,13 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                             size,
                             i + 1);
                     if (StrUtil.isBlank(imageUrl)) {
-                        log.error("分镜编辑图单张为空: taskId={}, storyboardId={}, index={}", taskId, storyboard.getId(), i);
-                        throw new RuntimeException("图片生成失败");
+                        log.error(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.36",
+                                taskId,
+                                storyboard.getId(),
+                                i));
+                        throw new RuntimeException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
                     }
                     Long recordId = persistGenRecord(
                             storyboard, userId, modelId, rawPrompt, finalPrompt, imageUrl, genParamsJson);
@@ -667,16 +773,22 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                     throw cancel;
                 } catch (Exception perItemEx) {
                     log.error(
-                            "分镜编辑图单张失败: taskId={}, storyboardId={}, index={}, err={}",
-                            taskId,
-                            storyboard.getId(),
-                            i,
-                            perItemEx.getMessage(),
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.37",
+                                    taskId,
+                                    storyboard.getId(),
+                                    i,
+                                    perItemEx.getMessage()),
                             perItemEx);
                     Map<String, Object> failItem = new LinkedHashMap<>();
                     failItem.put("index", i + 1);
                     failItem.put(
-                            "message", TaskErrorPresentation.toUserMessage(modelCode, perItemEx.getMessage(), "生成失败"));
+                            "message",
+                            TaskErrorPresentation.toUserMessage(
+                                    modelCode,
+                                    perItemEx.getMessage(),
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.rps_form_image_business_service_impl.3")));
                     failedItems.add(failItem);
                     if (firstFailure == null) {
                         firstFailure = perItemEx;
@@ -687,11 +799,11 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
 
             if (CollectionUtil.isEmpty(recordIds)) {
                 if (!assetExtractService.isTaskCancelled(taskId)) {
-                    log.error(
-                            "分镜编辑图无任何结果: taskId={}, storyboardId={}, failedItems={}",
+                    log.error(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.38",
                             taskId,
                             storyboard.getId(),
-                            failedItems);
+                            failedItems));
                     String userFacing = pickFirstUserFacingMessage(failedItems, "生成失败");
                     throw new BatchAllFailedException(userFacing, firstFailure);
                 }
@@ -712,27 +824,45 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
 
             if (assetExtractService.isTaskCancelled(taskId)) {
                 if (updateTaskCancelledWithResult(taskId, resultJson)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
-                    log.info(
-                            "分镜编辑图完成但检测到取消(resultData已保留): taskId={}, storyboardId={}, recordIds={}",
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.39",
                             taskId,
                             storyboard.getId(),
-                            recordIds);
+                            recordIds));
                 }
                 return;
             }
 
             if (updateTaskSuccess(taskId, recordIds.size(), resultJson)) {
                 sseManager.sendComplete(taskId, resultMap);
-                log.info("分镜编辑图完成: taskId={}, storyboardId={}, recordIds={}", taskId, storyboard.getId(), recordIds);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.40",
+                        taskId,
+                        storyboard.getId(),
+                        recordIds));
             }
         } catch (TaskCancelledException e) {
-            log.info("分镜编辑图任务执行中被取消: taskId={}, storyboardId={}", taskId, storyboard.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.41",
+                    taskId,
+                    storyboard.getId()));
             if (updateTaskCancelled(taskId)) {
-                sseManager.sendCancelled(taskId, "用户取消");
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
         } catch (Exception e) {
-            log.error("分镜编辑图任务失败: taskId={}, storyboardId={}", taskId, storyboard.getId(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.42",
+                            taskId,
+                            storyboard.getId()),
+                    e);
             cn.tolim.righthand.application.core.common.error.TaskErrorResult errorResult =
                     cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
             if (updateTaskFailed(taskId, errorResult)) {
@@ -806,8 +936,10 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         AiModelConfigVo defaultModelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, FUNC_CODE_IMAGE_EDIT, null);
         if (Objects.isNull(defaultModelConfig)) {
-            log.error("分镜编辑图模型配置缺失: modelCode={}", modelCode);
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.1", modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         AgentModelDefault agentModel = new AgentModelDefault(modelCode);
         agentDefaultParamsApplier.applyToImage(agentModel, imageRequest, defaultModelConfig);
@@ -829,29 +961,37 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
 
     private String resolveSingleImageUrl(Long taskId, MediaTaskResponse imageResponse) {
         if (Objects.isNull(imageResponse)) {
-            throw new RuntimeException("图片生成失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
         if (Objects.equals(TASK_STATUS_SUCCEEDED, imageResponse.getStatus())) {
             if (StrUtil.isBlank(imageResponse.getOssUrl())) {
-                log.error("分镜编辑图同步成功但 ossUrl 为空: mediaTaskId={}", imageResponse.getTaskId());
-                throw new RuntimeException("存储失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.43",
+                        imageResponse.getTaskId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.13"));
             }
             return imageResponse.getOssUrl();
         }
         if (!IMAGE_IN_PROGRESS_STATUSES.contains(imageResponse.getStatus())) {
             String errorMsg = imageResponse.getErrorMessage();
-            log.error(
-                    "分镜编辑图失败: mediaTaskId={}, status={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.44",
                     imageResponse.getTaskId(),
                     imageResponse.getStatus(),
-                    errorMsg);
-            throw mediaTaskFailure(imageResponse, "图片生成失败");
+                    errorMsg));
+            throw mediaTaskFailure(
+                    imageResponse,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         Long mediaTaskId = imageResponse.getTaskId();
         if (Objects.isNull(mediaTaskId)) {
-            log.error("分镜编辑图异步任务缺少 taskId");
-            throw new RuntimeException("图片生成失败");
+            log.error(
+                    Messages.get("log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.45"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         long deadline = System.currentTimeMillis() + IMAGE_POLL_TIMEOUT_SECONDS * 1000L;
@@ -860,32 +1000,49 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                 Thread.sleep(IMAGE_POLL_INTERVAL_SECONDS * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException("图片生成被中断");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.64"));
             }
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜编辑图轮询期间检测到取消, 停止等待: taskId={}, mediaTaskId={}", taskId, mediaTaskId);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.46",
+                        taskId,
+                        mediaTaskId));
                 throw new TaskCancelledException();
             }
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
             if (Objects.isNull(polled)) {
-                log.error("分镜编辑图轮询返回空: mediaTaskId={}", mediaTaskId);
-                throw new RuntimeException("图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.47",
+                        mediaTaskId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
             if (Objects.equals(TASK_STATUS_SUCCEEDED, polled.getStatus())) {
                 if (StrUtil.isBlank(polled.getOssUrl())) {
-                    log.warn("分镜编辑图成功但 ossUrl 暂空，等待下一轮持久化: mediaTaskId={}", mediaTaskId);
+                    log.warn(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.48",
+                            mediaTaskId));
                     continue;
                 }
                 return polled.getOssUrl();
             }
             if (TASK_STATUS_FAILED.equals(polled.getStatus())) {
                 String errorMsg = polled.getErrorMessage();
-                log.error("分镜编辑图异步失败: mediaTaskId={}, error={}", mediaTaskId, errorMsg);
-                throw mediaTaskFailure(polled, "图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.49",
+                        mediaTaskId,
+                        errorMsg));
+                throw mediaTaskFailure(
+                        polled, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
         }
-        log.error("分镜编辑图异步超时: mediaTaskId={}, timeout={}s", mediaTaskId, IMAGE_POLL_TIMEOUT_SECONDS);
-        throw new RuntimeException("图片生成超时");
+        log.error(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.50",
+                mediaTaskId,
+                IMAGE_POLL_TIMEOUT_SECONDS));
+        throw new RuntimeException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.65"));
     }
 
     private RuntimeException mediaTaskFailure(MediaTaskResponse response, String fallback) {
@@ -895,7 +1052,9 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
                 String userMessage = StrUtil.blankToDefault(response.getUserMessage(), fallback);
                 return TaskErrorPresentation.fromCode(TaskErrorCode.valueOf(errorCode), userMessage);
             } catch (IllegalArgumentException ignored) {
-                log.warn("分镜编辑图收到未识别的媒体任务错误码: errorCode={}", errorCode);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.51",
+                        errorCode));
             }
         }
         String errorMessage = response == null ? null : response.getErrorMessage();
@@ -975,12 +1134,12 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
             sseManager.sendStepProgressWithData(
                     taskId, "edit_image_gen", progress, stepId, stepTitle, processedCount, totalCount, extras);
         } catch (Exception e) {
-            log.warn(
-                    "分镜编辑图progress推送异常: taskId={}, storyboardId={}, {}/{}",
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.52",
                     taskId,
                     storyboardId,
                     processedCount,
-                    totalCount);
+                    totalCount));
         }
     }
 
@@ -1032,7 +1191,8 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜编辑图成功CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.53", taskId));
             return false;
         }
         return true;
@@ -1056,7 +1216,8 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜编辑图失败CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.54", taskId));
             return false;
         }
         return true;
@@ -1068,11 +1229,16 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜编辑图取消CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.55", taskId));
             return false;
         }
         return true;
@@ -1084,14 +1250,19 @@ public class StoryboardEditImageServiceImpl implements IStoryboardEditImageServi
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         if (StrUtil.isNotBlank(resultJson)) {
             update.set(RightHandExtractTask::getResultData, resultJson);
         }
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜编辑图取消(保留结果)CAS未命中, 终态已被其他分支接管: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.56", taskId));
             return false;
         }
         return true;

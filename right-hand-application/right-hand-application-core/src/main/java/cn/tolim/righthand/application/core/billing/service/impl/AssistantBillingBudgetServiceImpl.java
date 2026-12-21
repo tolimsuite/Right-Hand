@@ -32,6 +32,7 @@ import cn.tolim.righthand.application.core.billing.service.IAccountUpdateService
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -115,17 +116,23 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         requireReviseAuthorization(request);
         RightHandBillingAuthorization authorization = requireAuthorizationForUpdate(request.getAuthorizationId());
         if (!Objects.equals(authorization.getPayerUserId(), request.getPayerUserId())) {
-            fail("授权用户不匹配", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.3"),
+                    authorization.getId());
         }
         if (!Objects.equals(authorization.getRevision(), request.getExpectedRevision())) {
-            fail("授权版本冲突", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.4"),
+                    authorization.getId());
         }
         requireActiveAuthorization(authorization, new Date());
 
         BigDecimal approvedTotal = normalizeApprovedTotal(request.getApprovedTotal());
         BigDecimal committed = amount(authorization.getReservedAmount()).add(amount(authorization.getSettledAmount()));
         if (approvedTotal.compareTo(committed) < 0) {
-            fail("授权额度过低", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.5"),
+                    authorization.getId());
         }
 
         authorization.setApprovedTotal(approvedTotal);
@@ -150,21 +157,31 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(authorization.getRuntimeRunId(), request.getRuntimeRunId())
                 || !Objects.equals(authorization.getRevision(), request.getExpectedRevision())
                 || !Objects.equals(authorization.getStateRevision(), request.getExpectedStateRevision()))
-            fail("续授权版本冲突", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.6"),
+                    authorization.getId());
         if (!("ACTIVE".equals(authorization.getStatus()) || "EXHAUSTED".equals(authorization.getStatus()))
                 || authorization.getExpiresAt() == null
                 || request.getPriorPolicyExpiresAt() == null
                 || authorization.getExpiresAt().after(now)
-                        && request.getPriorPolicyExpiresAt().after(now)) fail("授权不可续期", authorization.getId());
+                        && request.getPriorPolicyExpiresAt().after(now))
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.7"),
+                    authorization.getId());
         if (authorization.getReservedAmount() == null
                 || authorization.getReservedAmount().signum() != 0
                 || authorization.getSettledAmount() == null
                 || authorization.getSettledAmount().signum() < 0
-                || pendingReservation(authorization.getId(), true) != null) fail("已有调用待核实", authorization.getId());
+                || pendingReservation(authorization.getId(), true) != null)
+            fail(
+                    Messages.get("error.application_core.assistant.service.assistant_quiescent_run_guard.1"),
+                    authorization.getId());
         BigDecimal total = normalizeApprovedTotal(request.getApprovedTotal());
         Date expires = truncateToSecond(request.getExpiresAt());
         if (total.compareTo(authorization.getSettledAmount()) < 0 || expires == null || !expires.after(now))
-            fail("续授权范围无效", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.8"),
+                    authorization.getId());
         long revision = nextRevision(authorization.getRevision());
         long stateRevision = nextRevision(authorization.getStateRevision());
         int changed = authorizationMapper.update(
@@ -184,7 +201,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                         .set(RightHandBillingAuthorization::getStateRevision, stateRevision)
                         .set(RightHandBillingAuthorization::getUpdateBy, operator(request.getOperator()))
                         .set(RightHandBillingAuthorization::getUpdateTime, now));
-        if (changed != 1) fail("续授权版本冲突", authorization.getId());
+        if (changed != 1)
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.6"),
+                    authorization.getId());
         authorization.setApprovedTotal(total);
         authorization.setPolicyDigest(request.getPolicyDigest());
         authorization.setExpiresAt(expires);
@@ -258,7 +278,9 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
 
         BigDecimal committed = amount(authorization.getReservedAmount()).add(amount(authorization.getSettledAmount()));
         if (!walletText && committed.add(upperBound).compareTo(amount(authorization.getApprovedTotal())) > 0) {
-            fail("授权预算不足", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.9"),
+                    authorization.getId());
         }
 
         Date now = new Date();
@@ -313,7 +335,9 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         RightHandBillingAuthorization authorization = requireAuthorizationForUpdate(request.getAuthorizationId());
         if (!Objects.equals(authorization.getRevision(), request.getAuthorizationRevision())
                 || !Objects.equals(authorization.getRuntimeRunId(), request.getRuntimeRunId())) {
-            fail("授权版本冲突", authorization.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.4"),
+                    authorization.getId());
         }
 
         RightHandBillingAuthorizationReservation reservation = requireReservationForUpdate(request.getReservationId());
@@ -327,10 +351,16 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
             return result;
         }
         if (!BillingReservationState.RESERVED.name().equals(reservation.getState())) {
-            fail("预算状态异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.10"),
+                    reservation.getId());
         }
         if (!Objects.equals(reservation.getRevision(), request.getExpectedReservationRevision())) {
-            fail("预留版本冲突", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.11"),
+                    reservation.getId());
         }
 
         reservation.setState(BillingReservationState.INFLIGHT.name());
@@ -498,47 +528,72 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
             BillingSnapshot snapshot) {
         requireBudgetContext(context);
         if (task == null || task.getId() == null || task.getUserId() == null || snapshot == null) {
-            fail("预算上下文无效", null);
+            fail(Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.2"), null);
         }
         if (!Objects.equals(task.getIdempotencyKey(), context.getLogicalCallKey())) {
-            fail("调用标识冲突", task.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.12"),
+                    task.getId());
         }
         RightHandBillingAuthorization authorization = authorizationMapper.selectById(context.getAuthorizationId());
         if (authorization == null || !NORMAL.equals(authorization.getDelFlag())) {
-            fail("授权不存在", context.getAuthorizationId());
+            fail(
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.5"),
+                    context.getAuthorizationId());
         }
         if (!Objects.equals(authorization.getRevision(), context.getAuthorizationRevision())
                 || !Objects.equals(authorization.getRuntimeRunId(), context.getRuntimeRunId())
                 || !Objects.equals(authorization.getPayerUserId(), task.getUserId())) {
-            fail("授权信息不匹配", authorization.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.13"),
+                    authorization.getId());
         }
         RightHandBillingAuthorizationReservation reservation = reservationMapper.selectById(context.getReservationId());
         requirePreHoldIdentity(reservation, context);
         if (!walletText(reservation)) requireActiveAuthorization(authorization, new Date());
         else if (!"TEXT".equals(task.getMediaType())
                 || !BillingBudgetContext.ASSISTANT_BIZ_TASK_TYPE.equals(task.getBizTaskType()))
-            fail("文本钱包预留不适用于当前任务", task.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.14"),
+                    task.getId());
         if (reservation.getQuoteExpiresAt() == null
                 || !reservation.getQuoteExpiresAt().after(new Date())) {
-            fail("报价已过期", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.15"),
+                    reservation.getId());
         }
         if (!Objects.equals(snapshot.getRequestDigest(), reservation.getRequestDigest())
                 || !Objects.equals(snapshot.getQuoteId(), reservation.getQuoteId())
                 || !Objects.equals(snapshot.getQuoteDigest(), reservation.getQuoteDigest())
                 || !sameDate(snapshot.getQuoteExpiresAt(), reservation.getQuoteExpiresAt())
                 || amount(snapshot.getAuthorizedChargeCap()).compareTo(amount(reservation.getReservedAmount())) != 0) {
-            fail("报价摘要不匹配", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.16"),
+                    reservation.getId());
         }
         if (!BillingReservationState.RESERVING.name().equals(reservation.getState())
                 && !BillingReservationState.RESERVED.name().equals(reservation.getState())) {
-            fail("预算状态异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.10"),
+                    reservation.getId());
         }
         BigDecimal preHold = normalizeUpperBound(calculatedPreHold);
         if (preHold.compareTo(amount(reservation.getReservedAmount())) > 0) {
-            fail("授权预算不足", reservation.getId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.assistant_billing_budget_service_impl.9"),
+                    reservation.getId());
         }
         if (reservation.getMediaTaskId() != null && !Objects.equals(reservation.getMediaTaskId(), task.getId())) {
-            fail("预算任务冲突", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.17"),
+                    reservation.getId());
         }
 
         task.setBillingTraceId(reservation.getBillingTraceId());
@@ -567,30 +622,45 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
     public ReservationView markReserved(BillingBudgetContext context, RightHandMediaTask task, String operator) {
         requireBudgetContext(context);
         if (task == null || task.getId() == null || StrUtil.isBlank(task.getBillingTraceId())) {
-            fail("预算任务无效", null);
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.18"),
+                    null);
         }
         requireAuthorizationForUpdate(context.getAuthorizationId());
         RightHandBillingAuthorizationReservation reservation = requireReservationForUpdate(context.getReservationId());
         requirePreHoldIdentity(reservation, context);
         if (!Objects.equals(reservation.getBillingTraceId(), task.getBillingTraceId())) {
-            fail("计费链路冲突", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.19"),
+                    reservation.getId());
         }
         BigDecimal walletFrozen = amount(task.getFrozenAmount());
         if (!"FROZEN".equals(task.getBillingStatus())
                 || walletFrozen.compareTo(amount(reservation.getReservedAmount())) > 0
                 || walletFrozen.signum() > 0
                         && !accountUpdateService.hasFreezeRecord(reservation.getBillingTraceId())) {
-            fail("钱包冻结未确认", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.20"),
+                    reservation.getId());
         }
         if (BillingReservationState.RESERVED.name().equals(reservation.getState())) {
             if (!Objects.equals(reservation.getMediaTaskId(), task.getId())) {
-                fail("预算任务冲突", reservation.getId());
+                fail(
+                        Messages.get(
+                                "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.17"),
+                        reservation.getId());
             }
             context.setReservationRevision(reservation.getRevision());
             return toReservationView(reservation);
         }
         if (!BillingReservationState.RESERVING.name().equals(reservation.getState())) {
-            fail("预算状态异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.10"),
+                    reservation.getId());
         }
         reservation.setMediaTaskId(task.getId());
         reservation.setWalletFrozenAmount(walletFrozen);
@@ -616,13 +686,19 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(authorization.getRuntimeRunId(), context.getRuntimeRunId())
                 || !Objects.equals(authorization.getPayerUserId(), task.getUserId())
                 || !Objects.equals(task.getIdempotencyKey(), context.getLogicalCallKey())) {
-            fail("预算补偿引用不匹配", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.21"),
+                    reservation.getId());
         }
         if (BillingReservationState.RELEASED.name().equals(reservation.getState())) {
             return;
         }
         if (!BillingReservationState.RESERVING.name().equals(reservation.getState())) {
-            fail("预算状态异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.10"),
+                    reservation.getId());
         }
 
         BigDecimal frozenAmount = task != null && task.getFrozenAmount() != null
@@ -668,7 +744,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         if (reservation == null
                 || !NORMAL.equals(reservation.getDelFlag())
                 || !BillingReservationState.INFLIGHT.name().equals(reservation.getState())) {
-            fail("预算尚未认领", snapshot.getBillingReservationId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.22"),
+                    snapshot.getBillingReservationId());
         }
         requireTerminalIdentity(task, snapshot, reservation);
     }
@@ -711,7 +790,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
             return;
         }
         if (!BillingReservationState.INFLIGHT.name().equals(reservation.getState())) {
-            fail("预算状态异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.10"),
+                    reservation.getId());
         }
         reservation.setState(BillingReservationState.RECONCILING.name());
         reservation.setRevision(nextRevision(reservation.getRevision()));
@@ -796,7 +878,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !sameAmount(reservation.getWalletRefundedAmount(), originalAmount.subtract(settled))
                 || !walletText(reservation)
                         && amount(authorization.getSettledAmount()).compareTo(settled) < 0) {
-            fail("历史失败退回预算证据不一致", task.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.23"),
+                    task.getId());
         }
         return new SettledRefundBudget(authorization, reservation);
     }
@@ -820,7 +905,11 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(task.getBillingTraceId(), ledger.traceId())
                 || !sameAmount(ledger.grossConsumedAmount(), originalAmount)
                 || !sameAmount(ledger.settleRefundedAmount(), originalAmount)
-                || ledger.netConsumedAmount().signum() != 0) fail("原钱包退回证据不完整", task.getId());
+                || ledger.netConsumedAmount().signum() != 0)
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.24"),
+                    task.getId());
         SettledRefundBudget locked = settledRefundBudget(task, originalAmount);
         if (locked == null) return;
         RightHandBillingAuthorizationReservation reservation = locked.reservation();
@@ -852,7 +941,11 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                         snapshot.getSettlementRecoveryLedgerDigest(),
                         cn.tolim.righthand.application.core.billing.service.SettledTextLedgerEvidence.digest(ledger))
                 || task.getActualCost() == null
-                || task.getActualCost().compareTo(ledger.netConsumedAmount()) != 0) fail("原结算恢复证据不一致", task.getId());
+                || task.getActualCost().compareTo(ledger.netConsumedAmount()) != 0)
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.25"),
+                    task.getId());
         settleReservation(task, snapshot, amount(ledger.netConsumedAmount()), false, operator, true);
     }
 
@@ -902,14 +995,23 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         boolean recoverableReserved = committedLedgerRecovery
                 && BillingReservationState.RESERVED.name().equals(reservation.getState());
         if (fullRefund ? !refundableState : !settleableState && !recoverableReserved) {
-            fail("预算状态异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.10"),
+                    reservation.getId());
         }
 
         if (actual.compareTo(ZERO) < 0 || actual.compareTo(reserved) > 0) {
-            fail("结算金额异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.26"),
+                    reservation.getId());
         }
         if (actual.compareTo(walletFrozen) > 0) {
-            fail("结算金额异常", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.26"),
+                    reservation.getId());
         }
 
         reservation.setSettledAmount(actual);
@@ -941,7 +1043,11 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         if (walletText(reservation)) return;
         BigDecimal reserved = amount(authorization.getReservedAmount()).add(reservedDelta);
         BigDecimal settled = amount(authorization.getSettledAmount()).add(settledDelta);
-        if (reserved.signum() < 0 || settled.signum() < 0) fail("预算聚合异常", authorization.getId());
+        if (reserved.signum() < 0 || settled.signum() < 0)
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.27"),
+                    authorization.getId());
         authorization.setReservedAmount(reserved);
         authorization.setSettledAmount(settled);
         authorization.setStateRevision(nextRevision(authorization.getStateRevision()));
@@ -984,7 +1090,7 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
     private RightHandBillingAuthorization requireAuthorizationForUpdate(Long id) {
         RightHandBillingAuthorization authorization = id == null ? null : authorizationMapper.selectByIdForUpdate(id);
         if (authorization == null) {
-            fail("授权不存在", id);
+            fail(Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.5"), id);
         }
         return authorization;
     }
@@ -993,7 +1099,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         RightHandBillingAuthorizationReservation reservation =
                 id == null ? null : reservationMapper.selectByIdForUpdate(id);
         if (reservation == null) {
-            fail("预算预留不存在", id);
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.28"),
+                    id);
         }
         return reservation;
     }
@@ -1002,7 +1111,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         if (!BillingAuthorizationStatus.ACTIVE.name().equals(authorization.getStatus())
                 || authorization.getExpiresAt() != null
                         && !authorization.getExpiresAt().after(now)) {
-            fail("授权已失效", authorization.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.29"),
+                    authorization.getId());
         }
     }
 
@@ -1011,7 +1123,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         if (!Objects.equals(authorization.getPayerUserId(), request.getPayerUserId())
                 || !Objects.equals(authorization.getRuntimeRunId(), request.getRuntimeRunId())
                 || !Objects.equals(authorization.getRevision(), request.getAuthorizationRevision())) {
-            fail("授权信息不匹配", authorization.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.13"),
+                    authorization.getId());
         }
     }
 
@@ -1030,7 +1145,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(reservation.getQuoteId(), context.getQuoteId())
                 || !Objects.equals(reservation.getQuoteDigest(), context.getQuoteDigest())
                 || !sameDate(reservation.getQuoteExpiresAt(), context.getQuoteExpiresAt())) {
-            fail("预算引用不匹配", context.getReservationId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.30"),
+                    context.getReservationId());
         }
     }
 
@@ -1044,7 +1162,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(reservation.getAttemptNo(), request.getAttemptNo())
                 || !Objects.equals(reservation.getLogicalCallKey(), request.getLogicalCallKey())
                 || !Objects.equals(reservation.getMediaTaskId(), request.getMediaTaskId())) {
-            fail("预算认领不匹配", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.31"),
+                    reservation.getId());
         }
     }
 
@@ -1116,7 +1237,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(reservation.getQuoteId(), snapshot.getQuoteId())
                 || !Objects.equals(reservation.getQuoteDigest(), snapshot.getQuoteDigest())
                 || !sameDate(reservation.getQuoteExpiresAt(), snapshot.getQuoteExpiresAt())) {
-            fail("预算结算不匹配", reservation.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.32"),
+                    reservation.getId());
         }
     }
 
@@ -1138,7 +1262,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || task == null
                 || task.getId() == null
                 || !Objects.equals(snapshot.getLogicalCallKey(), task.getIdempotencyKey())) {
-            fail("预算快照无效", task == null ? null : task.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.33"),
+                    task == null ? null : task.getId());
         }
     }
 
@@ -1150,14 +1277,22 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
         try {
             snapshot = JSONUtil.toBean(task.getBillingSnapshotJson(), BillingSnapshot.class);
         } catch (Exception error) {
-            log.error("计费快照解析失败, taskId={}", task.getId(), error);
-            throw new ServiceException("计费快照无效");
+            log.error(
+                    Messages.get(
+                            "log.application_core.billing.service.impl.assistant_billing_budget_service_impl.1",
+                            task.getId()),
+                    error);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.1"));
         }
         if (StrUtil.isBlank(snapshot.getBudgetMode())) {
             return null;
         }
         if (!BillingBudgetContext.MODE_RUN_AUTHORIZATION.equals(snapshot.getBudgetMode())) {
-            fail("预算模式无效", task.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.34"),
+                    task.getId());
         }
         return snapshot;
     }
@@ -1171,7 +1306,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || request.getApprovedTotal() == null
                 || request.getApprovedTotal().signum() < 0
                 || StrUtil.isBlank(request.getPolicyDigest())) {
-            fail("授权参数错误", null);
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.35"),
+                    null);
         }
     }
 
@@ -1183,7 +1321,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || request.getApprovedTotal() == null
                 || request.getApprovedTotal().signum() < 0
                 || StrUtil.isBlank(request.getPolicyDigest())) {
-            fail("授权参数错误", null);
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.35"),
+                    null);
         }
     }
 
@@ -1204,10 +1345,15 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || request.getQuoteExpiresAt() == null
                 || request.getQuotedUpperBound() == null
                 || request.getQuotedUpperBound().signum() < 0) {
-            fail("预算参数错误", null);
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.36"),
+                    null);
         }
         if (!request.getQuoteExpiresAt().after(new Date())) {
-            throw new ServiceException("报价已过期，请重新报价后确认").setDetailMessage("ASSISTANT_BUDGET_QUOTE_EXPIRED");
+            throw new ServiceException(Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.2"))
+                    .setDetailMessage("ASSISTANT_BUDGET_QUOTE_EXPIRED");
         }
     }
 
@@ -1222,7 +1368,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || request.getAttemptNo() == null
                 || StrUtil.isBlank(request.getLogicalCallKey())
                 || request.getMediaTaskId() == null) {
-            fail("认领参数错误", null);
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.37"),
+                    null);
         }
     }
 
@@ -1259,7 +1408,9 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !isQuoteId(context.getQuoteId())
                 || !isSha256(context.getQuoteDigest())
                 || context.getQuoteExpiresAt() == null) {
-            fail("预算上下文无效", context == null ? null : context.getReservationId());
+            fail(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.2"),
+                    context == null ? null : context.getReservationId());
         }
     }
 
@@ -1269,7 +1420,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || amount(existing.getApprovedTotal()).compareTo(approvedTotal) != 0
                 || !Objects.equals(existing.getPolicyDigest(), request.getPolicyDigest())
                 || !sameDate(existing.getExpiresAt(), request.getExpiresAt())) {
-            fail("授权请求冲突", existing.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.38"),
+                    existing.getId());
         }
     }
 
@@ -1290,7 +1444,10 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
                 || !Objects.equals(existing.getQuoteDigest(), request.getQuoteDigest())
                 || !sameDate(existing.getQuoteExpiresAt(), request.getQuoteExpiresAt())
                 || amount(existing.getReservedAmount()).compareTo(upperBound) != 0) {
-            fail("预算请求冲突", existing.getId());
+            fail(
+                    Messages.get(
+                            "error.application_core.billing.service.impl.assistant_billing_budget_service_impl.39"),
+                    existing.getId());
         }
     }
 
@@ -1406,7 +1563,8 @@ public class AssistantBillingBudgetServiceImpl implements AssistantBillingBudget
     }
 
     private void fail(String message, Long id) {
-        log.error("Run预算校验失败, message={}, id={}", message, id);
+        log.error(Messages.get(
+                "log.application_core.billing.service.impl.assistant_billing_budget_service_impl.2", message, id));
         throw new ServiceException(message);
     }
 }

@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmissionOutcomeUnknownException;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
@@ -44,7 +45,8 @@ public class OfficialAudioTransport {
             try {
                 queryValues.putAll(JSON.readValue(config.getExtraQueryJson(), java.util.LinkedHashMap.class));
             } catch (Exception invalid) {
-                throw new ServiceException("音频扩展查询配置无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.1"));
             }
         queryValues.putAll(plan.query());
         String url = query(ProviderEndpointUtils.buildSubmitUrl(config.getBaseUrl(), path), queryValues);
@@ -60,7 +62,8 @@ public class OfficialAudioTransport {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("音频请求无法编码");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_transport.2"));
         }
         HttpRequest.Builder request = authorized(config, url)
                 .header("Content-Type", type)
@@ -81,7 +84,7 @@ public class OfficialAudioTransport {
             String prefix = config.getAuthPrefix() == null ? "" : config.getAuthPrefix();
             if (config.getApiKey() == null || config.getApiKey().isBlank())
                 throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                        "音频供应商密钥未配置");
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.15"));
             socket = http.newWebSocketBuilder()
                     .connectTimeout(Duration.ofSeconds(10))
                     .header(header, prefix + config.getApiKey())
@@ -97,12 +100,15 @@ public class OfficialAudioTransport {
                                 java.net.http.WebSocket ws, CharSequence text, boolean last) {
                             try {
                                 if (frame.length() + text.length() > 16 * 1024 * 1024)
-                                    throw new ServiceException("音频消息过大");
+                                    throw new ServiceException(Messages.get(
+                                            "error.application_core.media.provider.audio.official_audio_transport.3"));
                                 frame.append(text);
                                 if (last) {
                                     byte[] bytes = (frame + "\n").getBytes(StandardCharsets.UTF_8);
                                     if ((long) frames.size() + bytes.length > MAX_RESPONSE_BYTES)
-                                        throw new ServiceException("音频响应过大");
+                                        throw new ServiceException(
+                                                Messages.get(
+                                                        "error.application_core.media.provider.audio.official_audio_transport.4"));
                                     frames.writeBytes(bytes);
                                     frame.setLength(0);
                                 }
@@ -174,18 +180,20 @@ public class OfficialAudioTransport {
 
     private HttpRequest.Builder authorized(AiModelConfigVo config, String url) {
         if (config.getApiKey() == null || config.getApiKey().isBlank())
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("音频供应商密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_transport.15"));
         boolean ark = SeedAudioArkRequest.PROTOCOL.equals(config.getProtocol());
         if (ark && config.getDedicatedConnectionRevision() == null && config.getOfficialRelayCredentialId() == null) {
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "请配置 Seed Audio 1.5 的火山方舟专用连接");
+                    Messages.get("error.application_core.media.provider.audio.official_audio_transport.16"));
         }
         String header = ark ? "Authorization" : config.getAuthHeader();
         if (header == null || header.isBlank()) header = "Authorization";
         String prefix = ark ? "Bearer " : config.getAuthPrefix();
         if (prefix == null) prefix = "Authorization".equalsIgnoreCase(header) ? "Bearer " : "";
         if (!header.matches("[A-Za-z][A-Za-z0-9-]{0,63}") || prefix.contains("\r") || prefix.contains("\n"))
-            throw new ServiceException("音频鉴权配置无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_transport.5"));
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofMinutes(ark ? 15 : 10))
                 .header(header, prefix + config.getApiKey().trim())
@@ -210,7 +218,8 @@ public class OfficialAudioTransport {
                     request.setHeader(name, value.getValue().asText());
                 }
             } catch (Exception invalid) {
-                throw new ServiceException("音频扩展请求头配置无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.6"));
             }
         return request;
     }
@@ -224,7 +233,9 @@ public class OfficialAudioTransport {
                 int limit =
                         response.statusCode() >= 200 && response.statusCode() < 300 ? MAX_RESPONSE_BYTES : 256 * 1024;
                 byte[] bytes = in.readNBytes(limit + 1);
-                if (bytes.length > limit) throw new ServiceException("音频响应超过安全上限");
+                if (bytes.length > limit)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.audio.official_audio_transport.7"));
                 return new Response(
                         response.statusCode(),
                         response.headers().firstValue("Content-Type").orElse(""),
@@ -240,7 +251,9 @@ public class OfficialAudioTransport {
             }
         } catch (Exception ex) {
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
-            if (query) throw new ServiceException("上游音频查询暂不可用");
+            if (query)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.8"));
             throw new ProviderSubmissionOutcomeUnknownException();
         }
     }
@@ -249,12 +262,18 @@ public class OfficialAudioTransport {
         String result = ProviderEndpointUtils.normalizeSubmitPath(template);
         for (var entry : values.entrySet()) {
             String value = String.valueOf(entry.getValue());
-            if (!value.matches("[A-Za-z0-9_-]{1,200}")) throw new ServiceException("音频路径参数无效");
+            if (!value.matches("[A-Za-z0-9_-]{1,200}"))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.9"));
             String marker = "{" + entry.getKey() + "}";
-            if (!result.contains(marker)) throw new ServiceException("音频路径参数与配置不匹配");
+            if (!result.contains(marker))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.10"));
             result = result.replace(marker, value);
         }
-        if (result.contains("{") || result.contains("}")) throw new ServiceException("音频接口缺少路径参数");
+        if (result.contains("{") || result.contains("}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_transport.11"));
         return ProviderEndpointUtils.normalizeSubmitPath(result);
     }
 
@@ -285,7 +304,9 @@ public class OfficialAudioTransport {
             for (Object part : items) {
                 String header = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + entry.getKey() + "\"";
                 if (binary) {
-                    if (!(part instanceof String source)) throw new ServiceException("音频文件必须引用已上传素材URL");
+                    if (!(part instanceof String source))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.audio.official_audio_transport.12"));
                     byte[] data = metadata.readTrustedBytes(source, 300 * 1024 * 1024);
                     String name = URI.create(source).getPath();
                     name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9._-]", "_");
@@ -302,7 +323,9 @@ public class OfficialAudioTransport {
                     total += text.getBytes(StandardCharsets.UTF_8).length;
                 }
                 parts.add(HttpRequest.BodyPublishers.ofString("\r\n"));
-                if (total > MAX_RESPONSE_BYTES) throw new ServiceException("音频上传总量超过安全上限");
+                if (total > MAX_RESPONSE_BYTES)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.audio.official_audio_transport.13"));
             }
         }
         parts.add(HttpRequest.BodyPublishers.ofString("--" + boundary + "--\r\n"));
@@ -312,7 +335,9 @@ public class OfficialAudioTransport {
     static JsonNode dereference(JsonNode node, JsonNode schema) {
         for (int i = 0; i < 16 && node.has("$ref"); i++) {
             String ref = node.path("$ref").asText();
-            if (!ref.startsWith("#/$defs/")) throw new ServiceException("音频Schema引用无效");
+            if (!ref.startsWith("#/$defs/"))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_transport.14"));
             node = schema.path("$defs").path(ref.substring(8));
         }
         return node;

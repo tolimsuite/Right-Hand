@@ -35,6 +35,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeComman
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeEventMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -232,7 +233,12 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
             if (!Objects.equals(existing.getRenewalConfirmationRevision(), existing.getAuthorizationRevision()))
                 throw policyDenied("RENEWAL_STATE_UNAVAILABLE");
             if (!confirmRenewedExecution)
-                throw failure(HttpStatus.CONFLICT, "RUN_BUDGET_RENEWAL_CONFIRMATION_REQUIRED", "请确认本次新调用", null);
+                throw failure(
+                        HttpStatus.CONFLICT,
+                        "RUN_BUDGET_RENEWAL_CONFIRMATION_REQUIRED",
+                        Messages.get(
+                                "error.application_core.assistant.service.impl.assistant_budget_policy_service_impl.1"),
+                        null);
             long before = value(existing.getStateRevision());
             existing.setRenewalConfirmationRevision(null);
             existing.setStateRevision(before + 1);
@@ -320,7 +326,12 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
         } else {
             requireRevisable(policy, new Date());
             if (budgets.hasUnresolvedReservations(previous.getId()))
-                throw failure(HttpStatus.CONFLICT, "RUN_BUDGET_CALL_PENDING", "当前调用结束后可调整生成预算", null);
+                throw failure(
+                        HttpStatus.CONFLICT,
+                        "RUN_BUDGET_CALL_PENDING",
+                        Messages.get(
+                                "error.application_core.assistant.service.impl.assistant_budget_policy_service_impl.2"),
+                        null);
         }
         CanonicalPolicy canonical = canonical(request.getRunBudget(), run, null, renewal);
         if (canonical.maxIterations() < value(policy.getUsedIterations())
@@ -808,7 +819,12 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
             throw admissionDenied(AssistantBudgetAdmissionRejectedException.Reason.AUTHORIZATION_MISSING);
         RightHandRuntimeRun run = runs.selectById(runId);
         if (run == null || !"0".equals(run.getDelFlag()))
-            throw failure(HttpStatus.CONFLICT, "RUNTIME_STATE_UNAVAILABLE", "运行状态待核实", null);
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "RUNTIME_STATE_UNAVAILABLE",
+                    Messages.get(
+                            "error.application_core.assistant.service.impl.assistant_budget_policy_service_impl.3"),
+                    null);
         if (!Objects.equals(authorization.getId(), authorizationId)
                 || !Objects.equals(authorization.getRevision(), authorizationRevision)
                 || !Objects.equals(authorization.getRuntimeRunId(), runId)
@@ -830,7 +846,12 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
             BillingBudgetViews.AuthorizationView authorization, AssistantBudgetOperationScope operationScope) {
         BigDecimal upperBound = operationScope == null ? null : operationScope.getQuotedUpperBound();
         if (authorization.getAvailableAmount() == null || upperBound == null)
-            throw failure(HttpStatus.CONFLICT, "RUNTIME_STATE_UNAVAILABLE", "运行预算状态待核实", null);
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "RUNTIME_STATE_UNAVAILABLE",
+                    Messages.get(
+                            "error.application_core.assistant.service.impl.assistant_budget_policy_service_impl.4"),
+                    null);
         if (authorization.getAvailableAmount().compareTo(upperBound) < 0)
             throw admissionDenied(AssistantBudgetAdmissionRejectedException.Reason.AUTHORIZATION_FUNDS_EXHAUSTED);
     }
@@ -1008,7 +1029,13 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
         if (allowed.containsAll(targets)) return;
         RightHandRuntimeRun run = runs.selectById(policy.getRunId());
         if (run == null || !Objects.equals(run.getId(), policy.getRunId()) || run.getUserId() == null) {
-            if (operational) throw failure(HttpStatus.CONFLICT, "RUNTIME_STATE_UNAVAILABLE", "运行状态待核实", null);
+            if (operational)
+                throw failure(
+                        HttpStatus.CONFLICT,
+                        "RUNTIME_STATE_UNAVAILABLE",
+                        Messages.get(
+                                "error.application_core.assistant.service.impl.assistant_budget_policy_service_impl.3"),
+                        null);
             throw policyDenied("TARGET_DENIED");
         }
         RightHandAssistantSession session = requireSession(run.getUserId(), run.getSessionId(), false);
@@ -1245,7 +1272,11 @@ public class AssistantBudgetPolicyServiceImpl implements AssistantBudgetPolicySe
     }
 
     private AssistantServiceException renewalDenied(String reason) {
-        return failure(HttpStatus.CONFLICT, "RUN_BUDGET_RENEWAL_BLOCKED", "当前授权需先核实", Map.of("reason", reason));
+        return failure(
+                HttpStatus.CONFLICT,
+                "RUN_BUDGET_RENEWAL_BLOCKED",
+                Messages.get("error.application_core.assistant.service.impl.assistant_budget_policy_service_impl.5"),
+                Map.of("reason", reason));
     }
 
     private RightHandRuntimeRun requireOwnedRun(Long userId, Long runId, boolean lock) {

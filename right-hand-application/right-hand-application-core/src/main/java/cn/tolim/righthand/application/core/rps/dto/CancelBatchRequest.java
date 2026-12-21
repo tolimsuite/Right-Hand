@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 public class CancelBatchRequest {
-    @NotEmpty(message = "任务列表不能为空")
+    @NotEmpty(message = "{validation.application_core.rps.dto.cancel_batch_request.1}")
     private List<Long> taskIds;
 
     private String taskSource;

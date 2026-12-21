@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -30,20 +31,27 @@ public final class NativeAssistantContextProjection {
 
     public static Projection projectForProtocol(JSONObject source, boolean nativeProtocol) {
         if (nativeProtocol) return project(source);
-        if (source == null) throw new ServiceException("助手上下文无效");
+        if (source == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.1"));
         JSONObject unchanged = AssistantMainInputContract.copy(source);
         int originalBytes = bytes(source);
         return new Projection(unchanged, originalBytes, originalBytes, 0, sectionBytes(unchanged, originalBytes));
     }
 
     public static Projection project(JSONObject source) {
-        if (source == null) throw new ServiceException("原生上下文无效");
+        if (source == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.2"));
         validateDecisionCorrectionObservation(source);
         JSONObject projected = AssistantMainInputContract.copy(source);
         JSONObject limits = projected.getJSONObject("contextLimits");
-        if (limits == null) throw new ServiceException("原生上下文限制缺失");
+        if (limits == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.3"));
         if (limits.containsKey(DEFINITIONS_FIELD) || limits.containsKey(CONTRACT_FIELD))
-            throw new ServiceException("原生目录保留字段冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.4"));
 
         List<Candidate> candidates = new ArrayList<>();
         collect(candidates, projected.getJSONArray("toolCatalog"), "inputSchema", "schemas");
@@ -116,7 +124,9 @@ public final class NativeAssistantContextProjection {
             JSONObject authoritative,
             boolean planningAllowed,
             Set<cn.tolim.righthand.application.core.context.ExecutionCatalogDemand.Binding> executable) {
-        if (authoritative == null) throw new ServiceException("原生上下文无效");
+        if (authoritative == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.2"));
         validate(authoritative);
         JSONObject result = AssistantMainInputContract.copy(authoritative);
         NativeHostNodeInput.sanitizeProviderObservations(result);
@@ -158,9 +168,13 @@ public final class NativeAssistantContextProjection {
 
     public static void appendDecisionCorrectionObservation(
             JSONObject request, NativeDecisionCorrectionObservation correction) {
-        if (request == null || correction == null) throw new ServiceException("原生决策纠正观察无效");
+        if (request == null || correction == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.5"));
         Object rawObservations = request.get("observations");
-        if (!(rawObservations instanceof JSONArray)) throw new ServiceException("原生观察目录缺失");
+        if (!(rawObservations instanceof JSONArray))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.6"));
         JSONArray observations = (JSONArray) rawObservations;
         validateDecisionCorrectionObservation(request);
         observations.add(correction.toJson());
@@ -203,21 +217,26 @@ public final class NativeAssistantContextProjection {
             boolean reservedAuthority =
                     NativeDecisionCorrectionObservation.AUTHORITY.equals(value.getString("authority"));
             if (!reservedKind && !reservedAuthority) continue;
-            if (!reservedKind || !reservedAuthority || ++corrections > 1) throw new ServiceException("原生决策纠正观察冲突");
+            if (!reservedKind || !reservedAuthority || ++corrections > 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.7"));
             try {
                 NativeDecisionCorrectionObservation.parse(value);
             } catch (RuntimeException invalid) {
-                throw new ServiceException("原生决策纠正观察无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.5"));
             }
         }
     }
 
     private static Object resolve(JSONObject request, String pointer) {
         if (request == null || pointer == null || !pointer.startsWith(REF_PREFIX))
-            throw new ServiceException("原生目录引用无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.8"));
         String[] path = pointer.substring(REF_PREFIX.length()).split("/", -1);
         if (path.length != 2 || path[0].isBlank() || !path[1].matches("^[0-9a-f]{64}$"))
-            throw new ServiceException("原生目录引用无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.8"));
         JSONObject limits = request.getJSONObject("contextLimits");
         JSONObject definitions = limits == null ? null : limits.getJSONObject(DEFINITIONS_FIELD);
         JSONObject contract = limits == null ? null : limits.getJSONObject(CONTRACT_FIELD);
@@ -225,11 +244,13 @@ public final class NativeAssistantContextProjection {
                 || !SCHEMA_VERSION.equals(contract.getString("schemaVersion"))
                 || definitions == null
                 || !Objects.equals(contract.getString("definitionsDigest"), SecureUtil.sha256(canonical(definitions))))
-            throw new ServiceException("原生目录引用契约无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.9"));
         JSONObject values = definitions == null ? null : definitions.getJSONObject(path[0]);
         Object value = values == null ? null : values.get(path[1]);
         if (value == null || !path[1].equals(SecureUtil.sha256(canonical(value))))
-            throw new ServiceException("原生目录引用已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_context_projection.10"));
         return value;
     }
 

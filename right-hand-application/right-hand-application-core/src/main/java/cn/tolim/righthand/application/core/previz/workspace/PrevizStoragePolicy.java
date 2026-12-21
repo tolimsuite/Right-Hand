@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
+
 @FunctionalInterface
 public interface PrevizStoragePolicy {
     PrevizStoragePolicy DEFAULT = (key, fallback) -> fallback;
@@ -49,7 +51,8 @@ public interface PrevizStoragePolicy {
                 if (parsed >= minimum && parsed <= maximum) return parsed;
             } catch (NumberFormatException ignored) {
             }
-            throw new IllegalArgumentException("工作区存储参数无效：" + configKey());
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_storage_policy.1"));
         }
     }
 }

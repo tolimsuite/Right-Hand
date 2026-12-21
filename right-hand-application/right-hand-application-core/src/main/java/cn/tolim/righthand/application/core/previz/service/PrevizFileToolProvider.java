@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.previz.workspace.*;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -134,7 +135,8 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
 
     private String project(RuntimeToolInvocation invocation) {
         if (invocation == null || invocation.getUserId() == null || invocation.getRunId() == null)
-            throw new ServiceException("缺少项目运行身份");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_file_tool_provider.1"));
         String id = PrevizRuntimeToolProvider.bound(invocation).getString("previzProjectId");
         projects.requireWrite(invocation.getUserId(), id);
         return id;
@@ -144,7 +146,9 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
     public RuntimeToolResult execute(RuntimeToolInvocation invocation) {
         String project = project(invocation);
         JSONObject args = JSON.parseObject(invocation.getArgumentsJson());
-        if (args == null) throw new ServiceException("文件工具参数无效");
+        if (args == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_file_tool_provider.2"));
         try {
             String version = args.getString("workspaceVersion");
             if (version == null && !mutating(invocation.getToolCode()))
@@ -191,7 +195,9 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
                             args.getString("include"),
                             args.getIntValue("before_context", 0),
                             args.getIntValue("after_context", 0));
-                default -> throw new ServiceException("未知文件工具");
+                default ->
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_file_tool_provider.3"));
             };
             result.put("projectId", project);
             RuntimeToolResult outcome =
@@ -200,9 +206,14 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
                     && !result.getJSONArray("failed").isEmpty()) {
                 outcome.setStatus("FAILED");
                 outcome.setErrorCode("WORKSPACE_COPY_PARTIAL");
-                outcome.setSafeSummary("部分文件未复制，已成功文件保留，请核对逐文件回执");
+                outcome.setSafeSummary(
+                        Messages.get("error.application_core.previz.service.previz_file_tool_provider.5"));
                 outcome.setRetryable(false);
-            } else outcome.setSafeSummary(mutating(invocation.getToolCode()) ? "项目文件已保存" : "项目文件已读取");
+            } else
+                outcome.setSafeSummary(
+                        mutating(invocation.getToolCode())
+                                ? Messages.get("error.application_core.previz.service.previz_file_tool_provider.10")
+                                : Messages.get("error.application_core.previz.service.previz_file_tool_provider.11"));
             return outcome;
         } catch (java.io.IOException failure) {
             String code = Objects.toString(failure.getMessage(), "");
@@ -216,12 +227,18 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
                 rejected.setRetryable(false);
                 rejected.setErrorCode(
                         code.contains("CONFLICT") ? "WORKSPACE_VERSION_CONFLICT" : "WORKSPACE_QUOTA_EXCEEDED");
-                rejected.setSafeSummary(code.contains("CONFLICT") ? "工作区版本已变化，本次未覆盖文件，请重新读取目录" : "工作区文件容量达到限制，本次未发布文件");
+                rejected.setSafeSummary(
+                        code.contains("CONFLICT")
+                                ? Messages.get("error.application_core.previz.service.previz_file_tool_provider.12")
+                                : Messages.get("error.application_core.previz.service.previz_file_tool_provider.13"));
                 return rejected;
             }
             if (mutating(invocation.getToolCode()))
-                return RuntimeToolResult.unknown("WORKSPACE_FILE_RECEIPT_PENDING", "文件操作状态待核对，不能重复覆盖");
-            throw new ServiceException("项目文件不可读取，请核对路径、版本和权限");
+                return RuntimeToolResult.unknown(
+                        "WORKSPACE_FILE_RECEIPT_PENDING",
+                        Messages.get("error.application_core.previz.service.previz_file_tool_provider.6"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_file_tool_provider.4"));
         }
     }
 
@@ -287,7 +304,9 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
                     byte[] actual = files.readBytes(
                             prepared.getUserId(), project, current, "/workspace/files/" + target.getValue());
                     if (!Arrays.equals(expected, actual))
-                        return RuntimeToolResult.unknown("WORKSPACE_FILE_RECEIPT_PENDING", "复制目标已变化，不能自动重复覆盖");
+                        return RuntimeToolResult.unknown(
+                                "WORKSPACE_FILE_RECEIPT_PENDING",
+                                Messages.get("error.application_core.previz.service.previz_file_tool_provider.7"));
                     copied.add(JSONObject.of(
                             "path",
                             "/workspace/files/" + target.getValue(),
@@ -314,8 +333,12 @@ public final class PrevizFileToolProvider implements RuntimeToolProvider {
                         .toJSONString());
             }
         } catch (java.io.IOException | IllegalArgumentException invalid) {
-            return RuntimeToolResult.unknown("WORKSPACE_FILE_RECEIPT_PENDING", "文件回执尚不可核验");
+            return RuntimeToolResult.unknown(
+                    "WORKSPACE_FILE_RECEIPT_PENDING",
+                    Messages.get("error.application_core.previz.service.previz_file_tool_provider.8"));
         }
-        return RuntimeToolResult.unknown("WORKSPACE_FILE_RECEIPT_PENDING", "文件操作回执待核对，不重复复制已成功文件");
+        return RuntimeToolResult.unknown(
+                "WORKSPACE_FILE_RECEIPT_PENDING",
+                Messages.get("error.application_core.previz.service.previz_file_tool_provider.9"));
     }
 }

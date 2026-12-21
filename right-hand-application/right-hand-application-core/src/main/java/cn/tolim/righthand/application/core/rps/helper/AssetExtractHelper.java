@@ -27,6 +27,7 @@ import cn.tolim.righthand.application.core.rps.service.impl.TextTaskExecutionRej
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -240,7 +241,8 @@ public class AssetExtractHelper {
                 RightHandComicScript::getId, RightHandComicScript::getEpisodeId, RightHandComicScript::getOriginalText);
         List<RightHandComicScript> scripts = scriptService.list(wrapper);
 
-        log.info("字数统计查询: projectId={}, episodeId={}, 查到{}条剧本记录", projectId, episodeId, scripts.size());
+        log.info(Messages.get(
+                "log.application_core.rps.helper.asset_extract_helper.1", projectId, episodeId, scripts.size()));
 
         int totalChars = 0;
         for (RightHandComicScript script : scripts) {
@@ -248,16 +250,20 @@ public class AssetExtractHelper {
             int len = StrUtil.isNotBlank(text) ? text.length() : 0;
             if (len > 0) {
                 totalChars += len;
-                log.info(
-                        "字数统计明细: scriptId={}, episodeId={}, 使用字段=originalText, 长度={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.helper.asset_extract_helper.2",
                         script.getId(),
                         script.getEpisodeId(),
-                        len);
+                        len));
             } else {
-                log.warn("字数统计跳过空剧本: scriptId={}, episodeId={}", script.getId(), script.getEpisodeId());
+                log.warn(Messages.get(
+                        "log.application_core.rps.helper.asset_extract_helper.3",
+                        script.getId(),
+                        script.getEpisodeId()));
             }
         }
-        log.info("字数统计结果: projectId={}, episodeId={}, 总字数={}", projectId, episodeId, totalChars);
+        log.info(Messages.get(
+                "log.application_core.rps.helper.asset_extract_helper.4", projectId, episodeId, totalChars));
         return totalChars;
     }
 
@@ -470,8 +476,8 @@ public class AssetExtractHelper {
 
         String textContent = finalResponse.getTextContent();
         if (StrUtil.isBlank(textContent)) {
-            log.error("LLM返回内容为空");
-            throw new RuntimeException("AI提取失败");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.5"));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.1"));
         }
         return parseAiResponse(textContent);
     }
@@ -502,8 +508,8 @@ public class AssetExtractHelper {
 
         String textContent = finalResponse.getTextContent();
         if (StrUtil.isBlank(textContent)) {
-            log.error("LLM返回内容为空");
-            throw new RuntimeException("AI提取失败");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.5"));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.1"));
         }
         return parseAiResponse(textContent);
     }
@@ -1020,8 +1026,8 @@ public class AssetExtractHelper {
                 businessFuncCode,
                 true);
         if (StrUtil.isBlank(textContent)) {
-            log.error("LLM返回内容为空");
-            throw new RuntimeException("AI提取失败");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.5"));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.1"));
         }
         return parseAiResponse(textContent);
     }
@@ -1072,25 +1078,25 @@ public class AssetExtractHelper {
         for (MediaTaskResponse replay : replayCandidates) {
             try {
                 if (validator != null && !validator.test(replay.getTextContent())) {
-                    log.warn(
-                            "历史文本结果未通过业务校验: parentTaskId={}, callIdentity={}, mediaTaskId={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.helper.asset_extract_helper.6",
                             bizTaskId,
                             callIdentity,
-                            replay.getTaskId());
+                            replay.getTaskId()));
                     continue;
                 }
-                log.info(
-                        "复用已成功文本调用结果: parentTaskId={}, callIdentity={}, mediaTaskId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.helper.asset_extract_helper.7",
                         bizTaskId,
                         callIdentity,
-                        replay.getTaskId());
+                        replay.getTaskId()));
                 return replay;
             } catch (Exception validationEx) {
-                log.warn(
-                        "历史文本结果业务校验异常: parentTaskId={}, callIdentity={}, mediaTaskId={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.helper.asset_extract_helper.8",
                         bizTaskId,
                         callIdentity,
-                        replay.getTaskId());
+                        replay.getTaskId()));
             }
         }
         return null;
@@ -1177,11 +1183,11 @@ public class AssetExtractHelper {
                 }
                 slotResults.putIfAbsent(stableCallSlot(identity), List.of(response));
             } catch (Exception replayEx) {
-                log.warn(
-                        "历史文本结果索引跳过: parentTaskId={}, mediaTaskId={}, err={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.helper.asset_extract_helper.9",
                         cacheKey.parentTaskId(),
                         candidate.getId(),
-                        replayEx.getMessage());
+                        replayEx.getMessage()));
             }
         }
         Map<String, List<MediaTaskResponse>> immutableResults = new LinkedHashMap<>();
@@ -1425,8 +1431,9 @@ public class AssetExtractHelper {
     public String businessFunctionForAgent(String agentCode) {
         RightHandAgent agent = rightHandAgentService.getByAgentCode(agentCode);
         if (agent == null || StrUtil.isBlank(agent.getBizCategoryCode())) {
-            log.info("智能体未配置业务分类: agentCode={}", agentCode);
-            throw new cn.tolim.righthand.support.exception.ServiceException("业务绑定缺失");
+            log.info(Messages.get("log.application_core.rps.helper.asset_extract_helper.10", agentCode));
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.rps.helper.asset_extract_helper.2"));
         }
         return agent.getBizCategoryCode();
     }
@@ -1434,7 +1441,9 @@ public class AssetExtractHelper {
     private void applyBusinessModelContext(MediaTextGenerateRequest request, String functionCode) {
         if (StrUtil.isBlank(functionCode)) return;
         AiModelConfigVo config = aiModelConfigService.selectForBusiness(request.getModelName(), functionCode, null);
-        if (config == null) throw new cn.tolim.righthand.support.exception.ServiceException("模型不可用");
+        if (config == null)
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.agent.agent_model_resolver.3"));
         request.setBusinessFuncCode(functionCode);
         request.setCapabilityCode(config.getCapabilityCode());
         modelInvocationResolver.normalize(config, request);
@@ -1470,7 +1479,8 @@ public class AssetExtractHelper {
             return context;
         }
         if (StrUtil.isBlank(callIdentity)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("调用身份缺失");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.rps.helper.asset_extract_helper.3"));
         }
         String normalizedIdentity = request.getCallIdentity();
         String identityMaterial = String.join(
@@ -1506,8 +1516,9 @@ public class AssetExtractHelper {
                     + (invocationIdentity == null ? "" : "|" + invocationIdentity);
             return baseIdentity + CALL_INPUT_SHA_MARKER + SecureUtil.sha256(inputMaterial);
         } catch (Exception e) {
-            log.error("文本调用身份摘要失败: callIdentity={}", baseIdentity, e);
-            throw new cn.tolim.righthand.support.exception.ServiceException("调用身份异常");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.11", baseIdentity), e);
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.rps.helper.asset_extract_helper.4"));
         }
     }
 
@@ -1541,16 +1552,7 @@ public class AssetExtractHelper {
             userMsg.setContent(merged.toString());
             messages.add(userMsg);
 
-            log.info(
-                    "\n"
-                            + "╔══════════════════════════════════════════════════════════════════╗\n"
-                            + "║   ⚙️  模型不支持 system role，已合并为单条 user 消息\n"
-                            + "║   合并后 length={}\n"
-                            + "╠══════════════════════════════════════════════════════════════════╣\n"
-                            + "{}\n"
-                            + "╚══════════════════════════════════════════════════════════════════╝",
-                    merged.length(),
-                    merged);
+            log.info(Messages.get("log.application_core.rps.helper.asset_extract_helper.12", merged.length(), merged));
         }
         return messages;
     }
@@ -1571,7 +1573,8 @@ public class AssetExtractHelper {
                 supports = config.getSupportsSystemPrompt();
             }
         } catch (Exception e) {
-            log.warn("查询模型 supports_system_prompt 失败，默认按支持处理: modelCode={}, err={}", modelCode, e.getMessage());
+            log.warn(
+                    Messages.get("log.application_core.rps.helper.asset_extract_helper.13", modelCode, e.getMessage()));
         }
         supportsSystemPromptCache.put(modelCode, new CachedFlag(supports, now + SUPPORTS_SYSTEM_CACHE_TTL_MS));
         return supports;
@@ -1599,7 +1602,8 @@ public class AssetExtractHelper {
         }
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> entry : inputs.entrySet()) {
-            String value = StrUtil.blankToDefault(entry.getValue(), "无");
+            String value = StrUtil.blankToDefault(
+                    entry.getValue(), Messages.get("error.application_core.rps.helper.asset_extract_helper.11"));
             if (sb.length() > 0) {
                 sb.append("\n\n");
             }
@@ -1611,28 +1615,30 @@ public class AssetExtractHelper {
 
     private MediaTaskResponse resolveLlmResponse(MediaTaskResponse taskResponse) {
         if (Objects.isNull(taskResponse)) {
-            log.error("LLM调用返回空响应");
-            throw new RuntimeException("AI生成失败: 上游响应为空");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.14"));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.5"));
         }
         if (Objects.equals(LLM_STATUS_SUCCEEDED, taskResponse.getStatus())) {
             return taskResponse;
         }
         if ("FAILED".equals(taskResponse.getStatus())) {
             String errorMsg = taskResponse.getErrorMessage();
-            log.error("LLM调用失败: error={}", errorMsg);
-            throw new RuntimeException(StrUtil.blankToDefault(errorMsg, "AI生成失败"));
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.15", errorMsg));
+            throw new RuntimeException(StrUtil.blankToDefault(
+                    errorMsg, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.55")));
         }
         Long mediaTaskId = taskResponse.getTaskId();
         if (mediaTaskId == null) {
-            log.error("LLM非终态但无taskId, status={}", taskResponse.getStatus());
-            throw new RuntimeException("AI生成失败: 任务ID缺失");
+            log.error(
+                    Messages.get("log.application_core.rps.helper.asset_extract_helper.16", taskResponse.getStatus()));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.6"));
         }
 
-        log.info(
-                "LLM任务异步中, 开始轮询: mediaTaskId={}, status={}, timeoutSeconds={}",
+        log.info(Messages.get(
+                "log.application_core.rps.helper.asset_extract_helper.17",
                 mediaTaskId,
                 taskResponse.getStatus(),
-                llmPollTimeoutSeconds);
+                llmPollTimeoutSeconds));
         long deadline = System.currentTimeMillis() + llmPollTimeoutSeconds * 1000L;
 
         while (System.currentTimeMillis() < deadline) {
@@ -1640,28 +1646,32 @@ public class AssetExtractHelper {
                 Thread.sleep(llmPollIntervalSeconds * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException("AI生成被中断");
+                throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.7"));
             }
 
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
 
             if (Objects.isNull(polled)) {
-                log.error("LLM轮询返回空: mediaTaskId={}", mediaTaskId);
-                throw new RuntimeException("AI生成失败: 轮询返回空");
+                log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.18", mediaTaskId));
+                throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.8"));
             }
             if (Objects.equals(LLM_STATUS_SUCCEEDED, polled.getStatus())) {
-                log.info("LLM异步任务成功: mediaTaskId={}", mediaTaskId);
+                log.info(Messages.get("log.application_core.rps.helper.asset_extract_helper.19", mediaTaskId));
                 return polled;
             }
             if ("FAILED".equals(polled.getStatus())) {
                 String errorMsg = polled.getErrorMessage();
-                log.error("LLM异步任务失败: mediaTaskId={}, error={}", mediaTaskId, errorMsg);
-                throw new RuntimeException(StrUtil.blankToDefault(errorMsg, "AI生成失败"));
+                log.error(
+                        Messages.get("log.application_core.rps.helper.asset_extract_helper.20", mediaTaskId, errorMsg));
+                throw new RuntimeException(StrUtil.blankToDefault(
+                        errorMsg,
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.55")));
             }
         }
 
-        log.error("LLM异步任务超时: mediaTaskId={}, timeout={}s", mediaTaskId, llmPollTimeoutSeconds);
-        throw new RuntimeException("AI生成超时");
+        log.error(Messages.get(
+                "log.application_core.rps.helper.asset_extract_helper.21", mediaTaskId, llmPollTimeoutSeconds));
+        throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.9"));
     }
 
     public JsonNode parseAiResponse(String textContent) {
@@ -1680,7 +1690,7 @@ public class AssetExtractHelper {
         } catch (Exception e) {
             String preview = json.length() > 100 ? json.substring(0, 100) + "..." : json;
             String errorMsg = "AI返回内容JSON解析失败: " + preview;
-            log.error("JSON解析异常: content前100字符={}, 原因={}", preview, e.getMessage());
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.22", preview, e.getMessage()));
             throw new RuntimeException(errorMsg);
         }
     }
@@ -1719,18 +1729,20 @@ public class AssetExtractHelper {
     private String loadPromptByName(String promptName, boolean writeCache) {
         cn.tolim.righthand.application.core.diagnostics.DiagnosticCapture.promptSource(promptName);
         if (StrUtil.isBlank(promptName)) {
-            log.error("提示词加载失败：agentCode 为空");
-            throw new RuntimeException("系统配置异常");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.23"));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.10"));
         }
 
         RightHandAgent meta = rightHandAgentService.getPromptMetaByAgentCode(promptName);
         if (Objects.isNull(meta)) {
-            log.error("提示词加载失败：智能体不存在, agentCode={}", promptName);
-            throw new RuntimeException("系统配置异常");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.24", promptName));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.10"));
         }
         if (Objects.nonNull(meta.getStatus()) && !Objects.equals(AGENT_STATUS_ENABLED, meta.getStatus())) {
-            log.error("提示词加载失败：智能体已停用, agentCode={}, status={}", promptName, meta.getStatus());
-            throw new RuntimeException("智能体停用");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.asset_extract_helper.25", promptName, meta.getStatus()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.3"));
         }
 
         String basePath = RightHandAppConfig.getProfile() + "/" + PROMPT_LIB_DIR;
@@ -1741,13 +1753,14 @@ public class AssetExtractHelper {
             if (StrUtil.isNotBlank(cached)) {
                 return cached;
             }
-            log.info("提示词缓存文件为空，回源 right_hand_agent: agentCode={}, path={}", promptName, zhFile.getAbsolutePath());
+            log.info(Messages.get(
+                    "log.application_core.rps.helper.asset_extract_helper.26", promptName, zhFile.getAbsolutePath()));
         }
 
         RightHandAgent agent = rightHandAgentService.getByAgentCode(promptName);
         if (Objects.isNull(agent) || StrUtil.isBlank(agent.getPromptContent())) {
-            log.error("提示词加载失败: agentCode={}", promptName);
-            throw new RuntimeException("系统配置异常");
+            log.error(Messages.get("log.application_core.rps.helper.asset_extract_helper.27", promptName));
+            throw new RuntimeException(Messages.get("error.application_core.rps.helper.asset_extract_helper.10"));
         }
 
         if (!writeCache) {
@@ -1756,9 +1769,12 @@ public class AssetExtractHelper {
         try {
             FileUtil.mkdir(basePath);
             writePromptCache(zhFile, agent.getPromptContent(), agentVersion, promptName);
-            log.info("提示词缓存回写成功: agentCode={}, path={}", promptName, zhFile.getAbsolutePath());
+            log.info(Messages.get(
+                    "log.application_core.rps.helper.asset_extract_helper.28", promptName, zhFile.getAbsolutePath()));
         } catch (Exception e) {
-            log.error("提示词缓存回写失败: agentCode={}, error={}", promptName, e.getMessage(), e);
+            log.error(
+                    Messages.get("log.application_core.rps.helper.asset_extract_helper.29", promptName, e.getMessage()),
+                    e);
         }
         return agent.getPromptContent();
     }
@@ -1769,7 +1785,7 @@ public class AssetExtractHelper {
         try {
             FileUtil.writeString(content, temp, StandardCharsets.UTF_8);
             if (versionMillis > 0 && !temp.setLastModified(versionMillis)) {
-                log.warn("提示词缓存版本戳写入失败，后续每次都会回源: agentCode={}", promptName);
+                log.warn(Messages.get("log.application_core.rps.helper.asset_extract_helper.30", promptName));
             }
             try {
                 Files.move(

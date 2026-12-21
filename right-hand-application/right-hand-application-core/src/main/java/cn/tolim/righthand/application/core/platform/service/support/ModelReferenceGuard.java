@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.platform.service.support;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -37,7 +38,8 @@ public class ModelReferenceGuard {
                 .orderByAsc(RightHandAiModel::getId)
                 .last("FOR UPDATE"));
         if (rows.size() != ids.size() || rows.stream().anyMatch(row -> !"0".equals(row.getDelFlag())))
-            throw new ServiceException("部分模型不存在", 400);
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.13"), 400);
     }
 
     public void assertDeletable(Collection<Long> modelIds) {
@@ -57,14 +59,19 @@ public class ModelReferenceGuard {
                         RightHandAiModel::getDelFlag)
                 .eq(RightHandAiModel::getId, modelId)
                 .last("LOCK IN SHARE MODE"));
-        if (current == null || !"0".equals(current.getDelFlag())) throw new ServiceException("模型已不可用", 400);
+        if (current == null || !"0".equals(current.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.1"), 400);
         long version = current.getConfigVersion() == null ? 0L : current.getConfigVersion();
         if (!"0".equals(current.getStatus()) || version != (expectedVersion == null ? 0L : expectedVersion)) {
             ApiErrorDetails detail = new ApiErrorDetails();
             detail.setErrorCode("MODEL_CONFIGURATION_CHANGED");
             detail.setField("modelName");
-            detail.setReason("模型配置已变更，请刷新模型目录及报价后重新提交。");
-            throw new ServiceException("模型配置已变更", 409).setClientErrorData(detail);
+            detail.setReason(Messages.get("error.application_core.platform.service.support.model_reference_guard.7"));
+            throw new ServiceException(
+                            Messages.get("error.application_core.platform.service.support.model_reference_guard.2"),
+                            409)
+                    .setClientErrorData(detail);
         }
     }
 
@@ -75,15 +82,20 @@ public class ModelReferenceGuard {
     }
 
     public ApiErrorDetails page(Collection<Long> modelIds, String capabilityCode, int page, int pageSize) {
-        if (page < 1 || pageSize < 1 || pageSize > 100) throw new ServiceException("分页参数无效", 400);
+        if (page < 1 || pageSize < 1 || pageSize > 100)
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.3"), 400);
         if (capabilityCode != null && !capabilityCode.matches("[a-z][a-z0-9_-]{0,95}"))
-            throw new ServiceException("能力编码格式无效", 400);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.4"), 400);
         Set<Long> ids = validateIds(modelIds);
         if (!ids.isEmpty()
                 && models.selectCount(Wrappers.<RightHandAiModel>lambdaQuery()
                                 .in(RightHandAiModel::getId, ids)
                                 .eq(RightHandAiModel::getDelFlag, "0"))
-                        != ids.size()) throw new ServiceException("部分模型不存在", 400);
+                        != ids.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.13"), 400);
         return page(
                 modelIds,
                 capabilityCode == null || capabilityCode.isBlank() ? Set.of() : Set.of(capabilityCode),
@@ -113,16 +125,24 @@ public class ModelReferenceGuard {
     private static void reject(ApiErrorDetails detail, String errorCode) {
         if (detail.getTotalReferences() == 0) return;
         detail.setErrorCode(errorCode);
-        detail.setReason("请先在对应配置中调整绑定，再重新删除；系统不会自动解绑。");
+        detail.setReason(Messages.get("error.application_core.platform.service.support.model_reference_guard.8"));
         detail.setRetryable(false);
-        log.info("删除被有效绑定阻止: code={}, references={}", errorCode, detail.getTotalReferences());
-        throw new ServiceException("仍有绑定，无法删除", 409).setClientErrorData(detail);
+        log.info(Messages.get(
+                "log.application_core.platform.service.support.model_reference_guard.1",
+                errorCode,
+                detail.getTotalReferences()));
+        throw new ServiceException(
+                        Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.36"), 409)
+                .setClientErrorData(detail);
     }
 
     private static Set<Long> validateIds(Collection<Long> modelIds) {
-        if (modelIds == null) throw new ServiceException("模型编号不能为空", 400);
+        if (modelIds == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.5"), 400);
         if (modelIds.size() > MAX_BATCH || modelIds.stream().anyMatch(id -> id == null || id <= 0))
-            throw new ServiceException("模型编号无效", 400);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.6"), 400);
         return new LinkedHashSet<>(modelIds.stream().sorted().toList());
     }
 }

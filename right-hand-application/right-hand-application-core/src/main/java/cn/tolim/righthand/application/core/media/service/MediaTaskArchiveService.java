@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -77,7 +78,7 @@ public class MediaTaskArchiveService {
             },
             (runnable, executor) -> {
                 long dropped = droppedArchiveCount.incrementAndGet();
-                log.warn("媒体任务归档队列已满，本次留档丢弃, dropped={}", dropped);
+                log.warn(Messages.get("log.application_core.media.service.media_task_archive_service.1", dropped));
             });
 
     private final Object writerMonitor = new Object();
@@ -190,7 +191,9 @@ public class MediaTaskArchiveService {
                             .set(RightHandMediaTask::getUpdateBy, operator)
                             .set(RightHandMediaTask::getUpdateTime, new java.util.Date()));
         } catch (Exception exception) {
-            log.warn("媒体任务扇入上下文清理异常, taskId={}, contextKey={}", taskId, contextKey, exception);
+            log.warn(
+                    Messages.get("log.application_core.media.service.media_task_archive_service.2", taskId, contextKey),
+                    exception);
         }
     }
 
@@ -216,7 +219,8 @@ public class MediaTaskArchiveService {
                         false);
                 enabled = Objects.nonNull(config) && parseEnabled(config.getConfigValue());
             } catch (Exception exception) {
-                log.warn("读取媒体任务归档开关失败，本轮按关闭处理, error={}", exception.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.media_task_archive_service.3", exception.getMessage()));
             }
             cachedArchiveEnabled = enabled;
             archiveConfigExpireAt = now + CONFIG_CACHE_TTL_MILLIS;
@@ -247,7 +251,10 @@ public class MediaTaskArchiveService {
             byte[] lineBytes = (line + "\n").getBytes(StandardCharsets.UTF_8);
             long maxFileBytes = effectiveMaxFileBytes();
             if (lineBytes.length > maxFileBytes) {
-                log.warn("媒体任务单条归档超过文件上限，已丢弃, taskId={}, bytes={}", archiveRecord.taskId, lineBytes.length);
+                log.warn(Messages.get(
+                        "log.application_core.media.service.media_task_archive_service.4",
+                        archiveRecord.taskId,
+                        lineBytes.length));
                 return;
             }
             synchronized (writerMonitor) {
@@ -261,7 +268,10 @@ public class MediaTaskArchiveService {
             synchronized (writerMonitor) {
                 closeCurrentWriter();
             }
-            log.warn("媒体任务请求响应归档失败, taskId={}, error={}", archiveRecord.taskId, exception.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.media_task_archive_service.5",
+                    archiveRecord.taskId,
+                    exception.getMessage()));
         }
     }
 
@@ -327,28 +337,28 @@ public class MediaTaskArchiveService {
                 + ".jsonl";
         Path file = archiveDirectory.resolve(fileName).normalize();
         if (!file.startsWith(archiveDirectory)) {
-            throw new IOException("归档路径非法");
+            throw new IOException(Messages.get("error.application_core.media.service.media_task_archive_service.1"));
         }
         currentWriter = Files.newBufferedWriter(
                 file, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-        log.info("媒体任务归档文件已创建, path={}", file);
+        log.info(Messages.get("log.application_core.media.service.media_task_archive_service.6", file));
     }
 
     private Path resolveArchiveDirectory() throws IOException {
         if (StrUtil.isBlank(RightHandAppConfig.getProfile())) {
-            throw new IOException("存储目录未配置");
+            throw new IOException(Messages.get("error.application_core.media.service.media_task_archive_service.2"));
         }
         Path profile =
                 Paths.get(RightHandAppConfig.getProfile()).toAbsolutePath().normalize();
         Path profileName = profile.getFileName();
         if (Objects.isNull(profileName)) {
-            throw new IOException("存储目录非法");
+            throw new IOException(Messages.get("error.application_core.media.service.media_task_archive_service.3"));
         }
         Path privateRoot =
                 Path.of(RightHandAppConfig.getPrivateProfile()).toAbsolutePath().normalize();
         Path archiveDirectory = privateRoot.resolve(archiveSubPath).normalize();
         if (!archiveDirectory.startsWith(privateRoot)) {
-            throw new IOException("归档子路径非法");
+            throw new IOException(Messages.get("error.application_core.media.service.media_task_archive_service.4"));
         }
         return archiveDirectory;
     }
@@ -390,7 +400,8 @@ public class MediaTaskArchiveService {
             currentWriter.flush();
             currentWriter.close();
         } catch (IOException exception) {
-            log.warn("关闭媒体任务归档文件失败, error={}", exception.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.media_task_archive_service.7", exception.getMessage()));
         } finally {
             currentWriter = null;
             currentFileBytes = 0L;

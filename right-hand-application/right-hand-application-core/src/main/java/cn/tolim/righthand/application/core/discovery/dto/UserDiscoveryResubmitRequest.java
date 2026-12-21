@@ -8,9 +8,9 @@ import lombok.EqualsAndHashCode;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
-@Schema(description = "C端发现视频重新投稿请求")
+@Schema(description = "Consumer discovery video resubmission request")
 public class UserDiscoveryResubmitRequest extends UserDiscoverySubmitRequest {
-    @NotNull(message = "内容ID不能为空")
-    @Positive(message = "内容ID必须大于0")
+    @NotNull(message = "{validation.application_core.discovery.dto.admin_discovery_review_request.1}")
+    @Positive(message = "{validation.application_core.discovery.dto.admin_discovery_review_request.2}")
     private Long id;
 }

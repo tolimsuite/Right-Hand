@@ -6,10 +6,10 @@ import lombok.Data;
 
 @Data
 public class FormImageGenerateRequest {
-    @NotEmpty(message = "形态ID不能为空")
+    @NotEmpty(message = "{validation.application_core.rps.dto.form_image_generate_request.1}")
     private List<Long> formIds;
 
-    @jakarta.validation.constraints.NotBlank(message = "智能体编码不能为空")
+    @jakarta.validation.constraints.NotBlank(message = "{validation.application_core.agent.dto.agent_info_request.1}")
     private String agentCode;
 
     private String modelCode;

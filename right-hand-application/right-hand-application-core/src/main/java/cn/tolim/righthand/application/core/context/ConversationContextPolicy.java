@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.context;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -60,7 +61,7 @@ public final class ConversationContextPolicy {
             if (size > textByteBudget - used)
                 throw cn.tolim.righthand.application.core.common.error.TaskErrorPresentation.fromCode(
                         cn.tolim.righthand.application.core.common.error.TaskErrorCode.USER_INPUT_TOO_LONG,
-                        "必要原文超过上下文预算，请分段处理；原始对话已保留");
+                        Messages.get("error.application_core.context.conversation_context_policy.1"));
             used += size;
         }
         int optional = 0;

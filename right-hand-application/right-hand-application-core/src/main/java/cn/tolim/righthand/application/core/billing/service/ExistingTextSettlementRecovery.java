@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.platform.mapper.MediaExecutionPermitM
 import cn.tolim.righthand.application.core.platform.mapper.RightHandBalanceLogMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -72,12 +73,17 @@ public class ExistingTextSettlementRecovery {
                                 || !amounts.containsKey(entry.getChangeType())
                                 || entry.getAmount() == null
                                 || amounts.get(entry.getChangeType()).compareTo(entry.getAmount()) != 0))
-            throw new ServiceException("原结算流水已变化，请重新核对");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.existing_text_settlement_recovery.1"));
         if (tasks.selectCount(Wrappers.<RightHandMediaTask>lambdaQuery()
                         .eq(RightHandMediaTask::getBillingTraceId, original.getBillingTraceId()))
-                != 1L) throw new ServiceException("原结算流水关联不唯一，不能恢复");
+                != 1L)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.existing_text_settlement_recovery.2"));
         BillingSnapshot snapshot = JSONUtil.toBean(terminal.getBillingSnapshotJson(), BillingSnapshot.class);
-        if (snapshot == null) throw new ServiceException("原结算快照缺失");
+        if (snapshot == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.existing_text_settlement_recovery.3"));
         snapshot.setActualAmount(ledger.netConsumedAmount());
         snapshot.setRefundAmount(ledger.settleRefundedAmount());
         snapshot.setTextSettleDone(true);
@@ -99,7 +105,9 @@ public class ExistingTextSettlementRecovery {
                         .set(RightHandMediaTask::getBillingStatus, "SUCCESS")
                         .set(RightHandMediaTask::getTextSettleStatus, TextSettleStatus.DONE)
                         .set(RightHandMediaTask::getBillingSnapshotJson, terminal.getBillingSnapshotJson()));
-        if (changed != 1) throw new ServiceException("原结算恢复状态已变化");
+        if (changed != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.existing_text_settlement_recovery.4"));
         budgets.recoverSettledTextFromLedger(terminal, ledger, "system");
         return true;
     }

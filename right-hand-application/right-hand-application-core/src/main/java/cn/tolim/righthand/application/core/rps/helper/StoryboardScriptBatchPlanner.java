@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandScenePlot;
 import cn.tolim.righthand.application.core.rps.helper.StoryboardScriptCoveragePlanner.CoverageBatch;
 import cn.tolim.righthand.application.core.rps.helper.StoryboardScriptCoveragePlanner.StructureCue;
 import cn.tolim.righthand.application.core.rps.helper.StoryboardScriptCoveragePlanner.VisualDirective;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -28,7 +29,7 @@ public class StoryboardScriptBatchPlanner {
             List<RightHandScenePlot> plots, Map<Long, RightHandRolePropScene> sceneIndex) {
         List<BatchPlanItem> result = new ArrayList<>();
         if (CollectionUtil.isEmpty(plots)) {
-            log.info("StoryboardScriptBatchPlanner 拆批输入为空");
+            log.info(Messages.get("log.application_core.rps.helper.storyboard_script_batch_planner.1"));
             return result;
         }
 
@@ -45,7 +46,8 @@ public class StoryboardScriptBatchPlanner {
             globalIndex++;
         }
 
-        log.info("StoryboardScriptBatchPlanner 拆批完成（按场次）: 输入plot={}, 输出batch={}（一场次一批）", plots.size(), result.size());
+        log.info(Messages.get(
+                "log.application_core.rps.helper.storyboard_script_batch_planner.2", plots.size(), result.size()));
         return result;
     }
 

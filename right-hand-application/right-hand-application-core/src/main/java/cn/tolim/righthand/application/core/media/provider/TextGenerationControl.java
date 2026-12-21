@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.provider;
 
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -40,14 +41,15 @@ public final class TextGenerationControl {
                 && Boolean.TRUE.equals(request.getReasoningEnabled()));
         Integer reasoningBudgetTokens = request.getReasoningBudgetTokens();
         if (reasoningBudgetTokens != null && reasoningBudgetTokens < 0) {
-            throw new ServiceException("思考预算无效");
+            throw new ServiceException(Messages.get("error.application_core.media.provider.text_generation_control.1"));
         }
         if (Integer.valueOf(0).equals(reasoningBudgetTokens)) {
             request.setReasoningBudgetTokens(null);
         }
         if (streamingEntry) {
             if (Boolean.FALSE.equals(request.getStream())) {
-                throw new ServiceException("流式参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.text_generation_control.2"));
             }
             request.setStream(Boolean.TRUE);
         } else if (request.getStream() == null) {
@@ -83,7 +85,7 @@ public final class TextGenerationControl {
                     ? Integer.MAX_VALUE
                     : parsed < Integer.MIN_VALUE ? Integer.MIN_VALUE : (int) parsed;
         } catch (Exception ignored) {
-            throw new ServiceException("思考预算无效");
+            throw new ServiceException(Messages.get("error.application_core.media.provider.text_generation_control.1"));
         }
     }
 }

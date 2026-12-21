@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -55,12 +56,16 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
 
     @Override
     public void validateRequest(AiModelConfigVo config, MediaVideoGenerateRequest request) {
-        if (request.getMiniMaxRegenerationInputSeconds() == null) throw new ServiceException("请选择可验证的 H3 源任务");
+        if (request.getMiniMaxRegenerationInputSeconds() == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.1"));
     }
 
     @Override
     public ProviderSubmitResult submit(AiModelConfigVo config, MediaVideoGenerateRequest request) {
-        if (request.getMiniMaxRegenerationBody() == null) throw ProviderSubmissionFailures.notSent("请选择可验证的 H3 源任务");
+        if (request.getMiniMaxRegenerationBody() == null)
+            throw ProviderSubmissionFailures.notSent(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.1"));
         validateBaseUrl(config);
         requireApiKey(config.getApiKey());
         try {
@@ -70,14 +75,18 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
                     JSON.toJSONString(request.getMiniMaxRegenerationBody()));
             return parseSubmitResponse(result.statusCode(), result.body());
         } catch (RuntimeException ex) {
-            return ProviderSubmissionFailures.unknownResponse("MiniMax 视频再生成提交结果待确认");
+            return ProviderSubmissionFailures.unknownResponse(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.13"));
         }
     }
 
     private Prepared prepare(AiModelConfigVo config, MediaVideoGenerateRequest request) {
         if (!MinimaxH3Constants.REAL_MODEL_CODE.equals(config.getRealModelCode()))
-            throw new ServiceException("MiniMax 视频再生成仅支持标准 H3");
-        if (request.getUserId() == null || request.getProjectId() == null) throw new ServiceException("视频再生成需要用户和项目归属");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.2"));
+        if (request.getUserId() == null || request.getProjectId() == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.3"));
         Map<String, Object> options = request.getOptions() == null ? Map.of() : request.getOptions();
         Long localId = sourceId(options.get("sourceTaskId"));
         RightHandMediaTask source = tasks.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
@@ -96,14 +105,17 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
                 .eq(RightHandMediaTask::getMediaType, "VIDEO")
                 .eq(RightHandMediaTask::getStatus, "SUCCEEDED"));
         if (source == null || !ModelTaskRouteSnapshot.supports(source.getProviderRouteSnapshotJson()))
-            throw new ServiceException("请选择当前项目中自己生成成功的 H3 768P 视频");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.4"));
         JSONObject route = JSON.parseObject(source.getProviderRouteSnapshotJson());
         JSONObject billing = JSON.parseObject(source.getBillingSnapshotJson());
         MediaVideoGenerateRequest original = JSON.parseObject(source.getRequestJson(), MediaVideoGenerateRequest.class);
         if (original == null
                 || billing == null
                 || !MinimaxH3Constants.REAL_MODEL_CODE.equals(route.getString("realModelCode"))
-                || !sourceIs768p(original)) throw new ServiceException("源视频不是标准 H3 768P 成片");
+                || !sourceIs768p(original))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.5"));
         Integer seconds = billing.getInteger("actualDurationSeconds");
         if (seconds == null
                 && source.getOutputDurationSeconds() != null
@@ -119,7 +131,9 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
                 || inputSeconds == null
                 || inputSeconds < 0
                 || images == null
-                || images < 0) throw new ServiceException("源任务缺少已结算的时长或素材用量");
+                || images < 0)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.6"));
 
         var body = new LinkedHashMap<String, Object>();
         body.put("model", MinimaxH3Constants.REAL_MODEL_CODE);
@@ -134,17 +148,20 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
                     || source.getCreateTime() == null
                     || source.getCreateTime().toInstant().isBefore(Instant.now().minus(Duration.ofDays(7)))
                     || !sameRoute(config, route)) {
-                throw new ServiceException("按任务编号再生成需要同一上游账号近 7 天内的任务");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.7"));
             }
             body.put("source_task_id", source.getProviderTaskId());
         } else if ("base_video".equals(mode)) {
             if (original.getPrompt() == null || original.getPrompt().isBlank())
-                throw new ServiceException("该源任务未保留原始提示词，请使用新生成的 H3 768P 视频");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.8"));
             String url = mediaUrls.toFullUrl(source.getOssUrl());
             if (url == null
                     || !url.startsWith("https://")
                     || Boolean.FALSE.equals(MinimaxH3VideoRequestBuilder.resolveGenerateAudio(original))) {
-                throw new ServiceException("按源视频再生成需要带音轨的已保存 H3 768P 成片");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.9"));
             }
             var originalConfig = new AiModelConfigVo();
             originalConfig.setProviderId(route.getLong("providerId"));
@@ -156,12 +173,14 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
                     MinimaxH3VideoRequestBuilder.buildSubmissionBody(originalConfig, original),
                     original);
             if (!(originalBody.get("content") instanceof List<?> inputs) || inputs.isEmpty())
-                throw new ServiceException("未找到源任务的多模态输入");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.10"));
             List<Object> content = new ArrayList<>(inputs);
             content.add(Map.of("type", "video_url", "video_url", Map.of("url", url), "role", "base_video"));
             body.put("content", content);
         } else {
-            throw new ServiceException("MiniMax 视频再生成模式无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.11"));
         }
         return new Prepared(body, seconds, inputSeconds, images);
     }
@@ -186,7 +205,8 @@ public class MinimaxH3RegenerationProviderClient extends MinimaxH3VideoProviderC
             if (sourceId > 0) return sourceId;
         } catch (NumberFormatException ignored) {
         }
-        throw new ServiceException("请选择源 H3 视频任务");
+        throw new ServiceException(
+                Messages.get("error.application_core.media.provider.impl.minimax_h3_regeneration_provider_client.12"));
     }
 
     private record Prepared(Map<String, Object> body, int seconds, int inputSeconds, int images) {}

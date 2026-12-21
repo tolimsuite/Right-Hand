@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.net.URLEncoder;
@@ -35,10 +36,14 @@ public final class ProbeHttpSupport {
 
     public static ProbeResult validateProvider(RightHandAiProvider provider) {
         if (Objects.isNull(provider) || StrUtil.isBlank(provider.getBaseUrl())) {
-            return ProbeResult.fail("未配置网关地址", "baseUrl 为空");
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.1"),
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.2"));
         }
         if (StrUtil.isBlank(provider.getApiKey())) {
-            return ProbeResult.fail("未配置密钥", "apiKey 为空");
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.3"),
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.4"));
         }
         return null;
     }
@@ -93,13 +98,16 @@ public final class ProbeHttpSupport {
         int status = response.status();
         String detail = detail(response);
         if (status == HTTP_UNAUTHORIZED || status == HTTP_FORBIDDEN || isStructuredAuthError(response.body())) {
-            return ProbeResult.fail("密钥无效或无权限", detail);
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.5"), detail);
         }
         if (status == HTTP_TOO_MANY_REQUESTS) {
-            return ProbeResult.fail("请求过于频繁", detail);
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.6"), detail);
         }
         if (status >= HTTP_SERVER_ERROR_MIN) {
-            return ProbeResult.fail("上游服务异常", detail);
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.7"), detail);
         }
         return null;
     }
@@ -127,8 +135,9 @@ public final class ProbeHttpSupport {
     }
 
     public static ProbeResult gatewayOnlyForUnavailableReadOnlyRoute() {
-        ProbeResult result = ProbeResult.ok("仅网关可达");
-        result.setDetail("代理未开放只读探测接口，未验证密钥或模型");
+        ProbeResult result = ProbeResult.ok(
+                Messages.get("message.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
+        result.setDetail(Messages.get("error.application_core.model.probe.impl.probe_http_support.8"));
         return result;
     }
 
@@ -141,16 +150,20 @@ public final class ProbeHttpSupport {
     }
 
     public static ProbeResult gatewayOnlyForRedirect(ProbeHttpResponse response) {
-        ProbeResult result = ProbeResult.ok("仅网关可达");
-        result.setDetail("网关根路径返回 HTTP " + response.status() + " 重定向，未验证密钥或模型");
+        ProbeResult result = ProbeResult.ok(
+                Messages.get("message.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
+        result.setDetail(
+                Messages.get("error.application_core.model.probe.impl.probe_http_support.9", response.status()));
         return result;
     }
 
     public static ProbeResult unexpected(ProbeHttpResponse response) {
         if (response.status() == HTTP_NOT_FOUND) {
-            return ProbeResult.fail("接口地址不存在", detail(response));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.probe_http_support.10"), detail(response));
         }
-        return ProbeResult.fail("网关返回异常", detail(response));
+        return ProbeResult.fail(
+                Messages.get("error.application_core.model.probe.impl.probe_http_support.11"), detail(response));
     }
 
     public static JSONObject parseObject(String body) {

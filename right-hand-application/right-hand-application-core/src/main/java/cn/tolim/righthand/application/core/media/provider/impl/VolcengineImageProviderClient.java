@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.media.util.Seedream55;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -95,17 +96,21 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
         }
         if (!isLayerRequest(request)) return;
         if (!seedream55 && (modelConfig == null || !LAYER_MODEL.equals(modelConfig.getModelCode()))) {
-            throw new ServiceException("所选模型暂不支持图层分离");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.1"));
         }
         if (request.getMaskImageUrl() != null || request.getNegativePrompt() != null) {
-            throw new ServiceException("图层分离不支持蒙版或负向提示词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.2"));
         }
         String size = request.getSize();
         if (size != null && !List.of("auto", "1K", "1.5K", "2K").contains(size)) {
-            throw new ServiceException("图层分离分辨率仅支持 auto、1K、1.5K、2K");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.3"));
         }
         if (!seedream55 && request.getExpectedImageCount() != null && request.getExpectedImageCount() != 17) {
-            throw new ServiceException("图层分离预估输出数量必须为 17");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.13"));
         }
         Map<String, Object> options = request.getOptions();
         if (options != null
@@ -118,10 +123,12 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                                         "aspect_ratio",
                                         "background")
                                 .contains(key))) {
-            throw new ServiceException("图层分离不支持额外参考图或供应商参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.4"));
         }
         if (resolveSeedreamImageInputs(request, modelConfig).size() != 1) {
-            throw new ServiceException("图层分离必须且只能提供一张原图");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.5"));
         }
     }
 
@@ -139,10 +146,10 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
         validateRequest(modelConfig, request);
         boolean seedream55 = Seedream55.matches(modelConfig.getModelCode());
 
-        log.info(
-                "Volcengine 图片生成提交(Seedream), model={}, promptLen={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_image_provider_client.1",
                 effectiveModel,
-                StringUtils.length(request.getPrompt()));
+                StringUtils.length(request.getPrompt())));
 
         ImagesResponse response;
         String raw;
@@ -152,17 +159,21 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                     doPost(buildSubmitUrl(modelConfig), modelConfig.getApiKey(), body, timeoutSeconds);
             raw = httpResponse.body();
             if (httpResponse.statusCode() < 200 || httpResponse.statusCode() >= 300) {
-                log.error(
-                        "Volcengine 图片生成调用失败, model={}, httpStatus={}, responseLength={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.volcengine_image_provider_client.2",
                         effectiveModel,
                         httpResponse.statusCode(),
-                        StringUtils.length(raw));
+                        StringUtils.length(raw)));
                 return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.httpResponse(
                         httpResponse.statusCode(), raw, effectiveModel);
             }
             response = OBJECT_MAPPER.readValue(raw, ImagesResponse.class);
         } catch (Exception e) {
-            log.error("Volcengine 图片生成调用失败, model={}", effectiveModel, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.volcengine_image_provider_client.3",
+                            effectiveModel),
+                    e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     e.getMessage());
         }
@@ -192,18 +203,28 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                 }
                 int maximum = layer ? (seedream55 ? Seedream55.layerCount(request) : 17) : 1;
                 if (imageOutputs.isEmpty() || imageOutputs.size() > maximum) {
-                    throw new IllegalArgumentException("图片结果数量与请求不符");
+                    throw new IllegalArgumentException(Messages.get(
+                            "error.application_core.media.provider.impl.volcengine_image_provider_client.6"));
                 }
                 resultUrls = imageOutputs.stream().map(ImageOutputItem::getUrl).toList();
                 directUrl = resultUrls.get(0);
             } catch (Exception invalid) {
-                log.error("Seedream 图片结果结构无效, model={}", effectiveModel, invalid);
-                return ProviderSubmitResult.builder().rawResponse("图片结果结构无效").build();
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.provider.impl.volcengine_image_provider_client.4",
+                                effectiveModel),
+                        invalid);
+                return ProviderSubmitResult.builder()
+                        .rawResponse(Messages.get(
+                                "error.application_core.media.provider.impl.volcengine_image_provider_client.11"))
+                        .build();
             }
         }
 
         if (StringUtils.isBlank(directUrl) && response.getError() != null) {
-            log.error("Volcengine 图片生成返回错误, error={}", response.getError());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_image_provider_client.5",
+                    response.getError()));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.reportedFailure(
                     raw, effectiveModel);
         }
@@ -265,11 +286,14 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
 
     static List<ImageOutputItem> readImageOutputs(JsonNode response, boolean layer) {
         JsonNode data = response.path("data");
-        if (!data.isArray()) throw new IllegalArgumentException("data 缺失");
+        if (!data.isArray())
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.7"));
         List<ImageOutputItem> outputs = new ArrayList<>();
         for (JsonNode item : data) {
             if (!item.isObject() || item.path("url").asText("").isBlank()) {
-                throw new IllegalArgumentException("图层地址缺失");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.8"));
             }
             ImageOutputItem output = new ImageOutputItem();
             output.setUrl(item.path("url").asText());
@@ -292,7 +316,8 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                     || output.getHeight() == null
                     || output.getWidth() <= 0
                     || output.getHeight() <= 0) {
-                throw new IllegalArgumentException("图层尺寸缺失");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.9"));
             }
             output.setName(item.path("name").asText(null));
             output.setDescription(item.path("description").asText(null));
@@ -311,7 +336,8 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                 ImageOutputItem::getZIndex, java.util.Comparator.nullsLast(Integer::compareTo)));
         for (int index = 0; index < outputs.size(); index++) {
             if (outputs.get(index).getZIndex() == null || outputs.get(index).getZIndex() != index) {
-                throw new IllegalArgumentException("图层顺序无效");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.10"));
             }
         }
         return outputs;
@@ -321,7 +347,7 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无上游查询状态")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.3"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -334,7 +360,8 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                 && !imageInputs.isEmpty()) {
             imageInputs = cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toDataUris(
                     imageInputs);
-            log.info("Seedream 参考图按 base64 内联下发, count={}", imageInputs.size());
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_image_provider_client.6", imageInputs.size()));
         }
 
         GenerateImagesRequest.Builder builder = GenerateImagesRequest.builder()
@@ -475,10 +502,15 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
                 : ("2K".equalsIgnoreCase(size) ? SEEDREAM_2K_SIZES : Collections.emptyMap());
         String explicitSize = table.get(ratio);
         if (StringUtils.isBlank(explicitSize)) {
-            log.warn("Seedream 图片尺寸映射未命中, size={}, aspectRatio={}", size, ratio);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_image_provider_client.7", size, ratio));
             return size;
         }
-        log.info("Seedream 图片翻译 size={} + aspectRatio={} -> size={}", size, ratio, explicitSize);
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_image_provider_client.8",
+                size,
+                ratio,
+                explicitSize));
         return explicitSize;
     }
 
@@ -521,7 +553,8 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
 
     static String buildSubmitUrl(AiModelConfigVo modelConfig) {
         if (modelConfig == null) {
-            throw new IllegalArgumentException("模型配置不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.1"));
         }
         return ProviderEndpointUtils.buildSubmitUrl(modelConfig.getBaseUrl(), modelConfig.getApiSuffix());
     }
@@ -529,7 +562,8 @@ public class VolcengineImageProviderClient implements ImageProviderClient {
     private HttpResult doPost(String url, String apiKey, String body, int timeoutSeconds)
             throws java.io.IOException, InterruptedException {
         if (StringUtils.isBlank(apiKey)) {
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("方舟密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.volcengine_image_provider_client.12"));
         }
         int timeoutMs = Math.max(timeoutSeconds, 1) * 1000;
         var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))

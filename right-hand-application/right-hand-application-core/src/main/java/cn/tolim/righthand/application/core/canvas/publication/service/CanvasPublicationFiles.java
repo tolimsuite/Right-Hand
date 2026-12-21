@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.canvas.publication.mapper.CanvasPubli
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.file.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -24,10 +25,14 @@ public class CanvasPublicationFiles {
     private String storageRoot;
 
     public Path root() {
-        if (storageRoot == null || storageRoot.isBlank()) throw new ServiceException("未配置发布私有目录");
+        if (storageRoot == null || storageRoot.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_files.1"));
         Path root = Path.of(storageRoot).toAbsolutePath().normalize(),
                 pub = Path.of(RightHandAppConfig.getProfile()).toAbsolutePath().normalize();
-        if (root.startsWith(pub) || Files.isSymbolicLink(root)) throw new ServiceException("发布目录不属于私有存储");
+        if (root.startsWith(pub) || Files.isSymbolicLink(root))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_files.2"));
         return root;
     }
 
@@ -57,23 +62,31 @@ public class CanvasPublicationFiles {
         oss.writeManaged(plan, id, extension, bytes);
         new TransactionTemplate(transactions).execute(status -> {
             CanvasPublicationFileIntent current = mapper.lockIntent(id);
-            if (current == null || !"STAGED".equals(current.getStatus())) throw new ServiceException("文件写入凭据已失效");
+            if (current == null || !"STAGED".equals(current.getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.publication.service.canvas_publication_files.3"));
             return null;
         });
         return plan.location();
     }
 
     public void renew(String scope) {
-        if (mapper.renew(scope) == 0) throw new ServiceException("文件准备租约已失效");
+        if (mapper.renew(scope) == 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_files.4"));
     }
 
     public void attach(String scope, Long publication, Long project) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("File attachment requires business transaction");
         List<CanvasPublicationFileIntent> files = mapper.scope(scope);
-        if (files.isEmpty()) throw new ServiceException("文件写入凭据不存在");
+        if (files.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_files.5"));
         for (CanvasPublicationFileIntent f : files)
-            if (mapper.attach(f.getId(), publication, project) != 1) throw new ServiceException("文件准备已超时或正在回收，请重试");
+            if (mapper.attach(f.getId(), publication, project) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.publication.service.canvas_publication_files.6"));
     }
 
     public void abandon(String scope) {

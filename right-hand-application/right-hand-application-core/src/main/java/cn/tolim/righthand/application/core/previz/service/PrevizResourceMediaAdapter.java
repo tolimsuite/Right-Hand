@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep;
 import cn.tolim.righthand.application.core.runtime.mapper.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.*;
@@ -34,14 +35,17 @@ public final class PrevizResourceMediaAdapter implements AssistantExecutionMedia
         Long id = info.getLong("runId");
         var run = id == null ? null : runs.selectById(id);
         if (run == null || !Objects.equals(actor, run.getUserId()) || !"0".equals(run.getDelFlag()))
-            throw new ServiceException("资源读取运行身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_resource_media_adapter.1"));
         String project = null;
         var refs = context.getJSONObject("executionContext")
                 .getJSONObject("manifest")
                 .getJSONArray("refs");
         for (Object raw : refs)
             if (raw instanceof JSONObject ref && "PREVIZ_PROJECT".equals(ref.getString("kind"))) {
-                if (project != null) throw new ServiceException("资源项目不唯一");
+                if (project != null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_resource_media_adapter.2"));
                 project = ref.getJSONObject("canonicalRef").getString("previzProjectId");
             }
         projects.requireWrite(actor, project);
@@ -56,12 +60,17 @@ public final class PrevizResourceMediaAdapter implements AssistantExecutionMedia
         if (latest.isEmpty()) return List.of();
         JSONObject receipt = JSON.parseObject(latest.get(0).getOutputJson());
         if (receipt == null || !Objects.equals(project, receipt.getString("projectId")))
-            throw new ServiceException("资源回执项目不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_resource_media_adapter.3"));
         JSONArray previews = receipt.getJSONArray("images");
-        if (previews == null || previews.size() > 8) throw new ServiceException("资源图片回执无效");
+        if (previews == null || previews.size() > 8)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_resource_media_adapter.4"));
         var result = new ArrayList<MediaTextGenerateRequest.TextContentPart>();
         for (Object raw : previews) {
-            if (!(raw instanceof JSONObject preview)) throw new ServiceException("资源图片回执无效");
+            if (!(raw instanceof JSONObject preview))
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_resource_media_adapter.4"));
             String image = preview.getString("imageId");
             var label = new MediaTextGenerateRequest.TextContentPart();
             label.setType("text");

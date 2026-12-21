@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class UserEpisodeDetailRequest {
 
-    @NotNull(message = "剧集ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_delete_request.1}")
     private Long id;
 }

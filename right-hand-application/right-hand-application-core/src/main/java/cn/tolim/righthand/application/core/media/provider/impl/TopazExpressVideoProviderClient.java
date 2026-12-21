@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -131,7 +132,8 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
     private static Map<String, Object> buildBody(
             AiModelConfigVo model, MediaVideoGenerateRequest request, boolean preflight) {
         if (model == null || !"prob-4".equals(model.getRealModelCode())) {
-            throw new ServiceException("Topaz 视频模型编码无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.1"));
         }
         if (request == null
                 || request.getReferenceVideoRecordIds() == null
@@ -140,11 +142,13 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                 || !request.getReferenceVideoRecordIds()
                         .get(0)
                         .equals(source(request).getRecordId())) {
-            throw new ServiceException("请提供一条有权访问的源视频记录");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.2"));
         }
         ReferenceVideoInput input = source(request);
         if (!ProviderMediaAddress.isWebAddress(input.getVideoUrl(), true, preflight)) {
-            throw new ServiceException("源视频不可访问，请检查所引用的素材");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.3"));
         }
         if (input.getDurationMs() == null
                 || input.getDurationMs() < 1000
@@ -153,55 +157,73 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                 || input.getHeight() == null
                 || input.getWidth() < 16
                 || input.getHeight() < 16) {
-            throw new ServiceException("源视频时长或尺寸未完成可信探测");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.4"));
         }
         if (request.getDurationSeconds() == null
                 || request.getDurationSeconds() != (int) ((input.getDurationMs() + 999L) / 1000L)) {
-            throw new ServiceException("处理时长必须与源视频一致");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_mps_subtitle_erase_video_provider_client.13"));
         }
         if (StrUtil.isNotBlank(request.getPrompt())
                 || StrUtil.isNotBlank(request.getImageUrl())
                 || request.getReferenceAudios() != null
                         && !request.getReferenceAudios().isEmpty()) {
-            throw new ServiceException("Topaz 高清仅支持源视频与高清参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.5"));
         }
         String container =
                 StrUtil.trimToEmpty(input.getFormat()).toLowerCase(Locale.ROOT).replace("video/", "");
-        if (!CONTAINERS.contains(container)) throw new ServiceException("源视频格式不受 Topaz 支持");
+        if (!CONTAINERS.contains(container))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.6"));
         Map<String, Object> options = request.getOptions();
         if (options == null || options.keySet().stream().anyMatch(key -> !OPTION_KEYS.contains(key))) {
-            throw new ServiceException("Topaz 高清参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.7"));
         }
         Object sources = options.get("referenceVideos");
         if (!(sources instanceof List<?> list)
                 || list.size() != 1
                 || !input.getVideoUrl().equals(list.get(0))) {
-            throw new ServiceException("源视频记录与请求素材不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.8"));
         }
         String resolution = textOption(options, "targetResolution");
         int[] bounds = switch (resolution.toLowerCase(Locale.ROOT)) {
             case "1080p" -> new int[] {1920, 1080};
             case "2k" -> new int[] {2560, 1440};
             case "4k" -> new int[] {3840, 2160};
-            default -> throw new ServiceException("Topaz 目标分辨率不支持");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.9"));
         };
         int[] size = fitToBounds(input.getWidth(), input.getHeight(), bounds[0], bounds[1]);
         String interpolation = textOption(options, "interpolationMode").toUpperCase(Locale.ROOT);
         if (!Set.of("NONE", "HIGH_QUALITY").contains(interpolation)) {
-            throw new ServiceException("补帧模式不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.10"));
         }
         int slowmo = intOption(options, "slowMotionFactor", 1);
-        if (slowmo < 1 || slowmo > 16) throw new ServiceException("慢放倍数须为 1 至 16");
+        if (slowmo < 1 || slowmo > 16)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.11"));
         int sourceFps = input.getFps() == null ? 0 : input.getFps().intValue();
-        if (sourceFps < 1 || sourceFps > 240) throw new ServiceException("源视频帧率未完成可信探测");
+        if (sourceFps < 1 || sourceFps > 240)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.12"));
         int outputFps = intOption(options, "targetFps", sourceFps);
-        if (outputFps < 15 || outputFps > 240) throw new ServiceException("目标帧率须为 15 至 240");
+        if (outputFps < 15 || outputFps > 240)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.13"));
         if ("NONE".equals(interpolation) && (slowmo != 1 || outputFps != sourceFps)) {
-            throw new ServiceException("调节帧率或慢放需要启用补帧");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.14"));
         }
         BigDecimal submittedCredits = decimalCredits(options.get("estimatedProviderCredits"));
         if (submittedCredits == null || submittedCredits.compareTo(estimateCredits(request, options)) != 0) {
-            throw new ServiceException("Topaz 处理成本估算与可信源视频不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.15"));
         }
         List<Map<String, Object>> filters = new ArrayList<>();
         Map<String, Object> proteus = new LinkedHashMap<>();
@@ -228,7 +250,8 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                 "output",
                 output);
         if (com.alibaba.fastjson2.JSON.toJSONBytes(body).length > 3_000) {
-            throw new ServiceException("视频访问地址过长，超出 Topaz 请求限制");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.16"));
         }
         return body;
     }
@@ -259,10 +282,10 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
         } catch (ServiceException | ProviderSubmissionOutcomeUnknownException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn(
-                    "Topaz 视频提交状态待核, modelCode={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.topaz_express_video_provider_client.1",
                     model.getModelCode(),
-                    ex.getClass().getSimpleName());
+                    ex.getClass().getSimpleName()));
             throw new ProviderSubmissionOutcomeUnknownException();
         }
     }
@@ -270,7 +293,10 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
     @Override
     public ProviderTaskResult query(AiModelConfigVo model, String taskId) {
         if (StrUtil.isBlank(taskId) || !taskId.matches("[0-9a-fA-F-]{36}")) {
-            return unknown("上游任务编号无效", null);
+            return unknown(
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.27"),
+                    null);
         }
         try {
             String url =
@@ -282,11 +308,11 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                     .timeout(TIMEOUT_MS)
                     .execute()) {
                 if (response.getStatus() != 200) {
-                    log.warn(
-                            "Topaz 视频状态查询HTTP异常, modelCode={}, taskId={}, httpStatus={}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.topaz_express_video_provider_client.2",
                             model.getModelCode(),
                             taskId,
-                            response.getStatus());
+                            response.getStatus()));
                 }
                 ProviderTaskResult status = parseQuery(response.getStatus(), response.body());
                 if (!"SUCCEEDED".equals(status.getStatus())) return status;
@@ -298,14 +324,18 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                         .timeout(TIMEOUT_MS)
                         .execute()) {
                     if (detail.getStatus() != 200) {
-                        log.warn(
-                                "Topaz 视频结算查询HTTP异常, modelCode={}, taskId={}, httpStatus={}",
+                        log.warn(Messages.get(
+                                "log.application_core.media.provider.impl.topaz_express_video_provider_client.3",
                                 model.getModelCode(),
                                 taskId,
-                                detail.getStatus());
+                                detail.getStatus()));
                     }
                     BigDecimal committed = committedCredits(detail.getStatus(), detail.body(), taskId);
-                    if (committed == null) return unknown("供应商积分结算记录尚未就绪", "complete");
+                    if (committed == null)
+                        return unknown(
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.25"),
+                                "complete");
                     return ProviderTaskResult.builder()
                             .status("SUCCEEDED")
                             .resultUrl(status.getResultUrl())
@@ -319,19 +349,29 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                 }
             }
         } catch (Exception ex) {
-            log.warn(
-                    "Topaz 视频查询暂不可用, modelCode={}, taskId={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.topaz_express_video_provider_client.4",
                     model == null ? null : model.getModelCode(),
                     taskId,
-                    ex.getClass().getSimpleName());
-            return unknown("上游查询暂不可用", null);
+                    ex.getClass().getSimpleName()));
+            return unknown(
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
     }
 
     static ProviderTaskResult parseQuery(int statusCode, String raw) {
-        if (statusCode != 200) return unknown("上游查询暂不可用", null);
+        if (statusCode != 200)
+            return unknown(
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         JsonNode root = ProviderResponseHelper.readTree(raw);
-        if (root == null || !root.isObject()) return unknown("上游状态响应异常", null);
+        if (root == null || !root.isObject())
+            return unknown(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.26"),
+                    null);
         String status = root.path("status").asText();
         return switch (status) {
             case "requested",
@@ -359,7 +399,10 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
             case "complete" -> {
                 String url = ProviderResponseHelper.readText(root, "download.url");
                 if (StrUtil.isBlank(url) || !url.startsWith("https://")) {
-                    yield unknown("上游产物尚未就绪", status);
+                    yield unknown(
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"),
+                            status);
                 }
                 yield ProviderTaskResult.builder()
                         .status("SUCCEEDED")
@@ -375,13 +418,17 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
                 ProviderTaskResult.builder()
                         .status("FAILED")
                         .providerStatus(status)
-                        .errorMessage("上游视频处理失败")
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.topaz_express_video_provider_client.27"))
                         .rawErrorMessage(ProviderResponseHelper.readText(root, "message", "errorCode"))
                         .rawResponse(raw)
                         .querySuccessful(true)
                         .terminalConfirmed(true)
                         .build();
-            default -> unknown("上游任务状态未知", status);
+            default ->
+                unknown(
+                        Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.5"),
+                        status);
         };
     }
 
@@ -389,35 +436,42 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
         double scale = Math.min((double) maxWidth / sourceWidth, (double) maxHeight / sourceHeight);
         int width = (int) Math.round(sourceWidth * scale / 4) * 4;
         int height = (int) Math.round(sourceHeight * scale / 4) * 4;
-        if (width < 16 || height < 16) throw new ServiceException("目标视频尺寸过小");
+        if (width < 16 || height < 16)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.17"));
         return new int[] {Math.min(maxWidth, width), Math.min(maxHeight, height)};
     }
 
     private static Map<String, Object> enhancementOptions(Object raw) {
         if (raw == null) return Map.of();
         if (!(raw instanceof Map<?, ?> source)) {
-            throw new ServiceException("Topaz 高清调节参数格式无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.18"));
         }
         Map<String, Object> values = new LinkedHashMap<>();
         for (Map.Entry<?, ?> entry : source.entrySet()) {
             if (!(entry.getKey() instanceof String key)) {
-                throw new ServiceException("Topaz 高清调节参数名称无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.19"));
             }
             Set<String> choices = ENHANCEMENT_ENUMS.get(key);
             if (choices != null) {
                 if (!(entry.getValue() instanceof String choice) || !choices.contains(choice)) {
-                    throw new ServiceException("Topaz 高清调节参数无效: " + key);
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.topaz_express_video_provider_client.20"));
                 }
                 values.put(key, choice);
                 continue;
             }
             double[] range = ENHANCEMENT_RANGES.get(key);
             if (range == null || !(entry.getValue() instanceof Number number)) {
-                throw new ServiceException("Topaz 不支持的高清调节参数: " + key);
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.21"));
             }
             double value = number.doubleValue();
             if (!Double.isFinite(value) || value < range[0] || value > range[1]) {
-                throw new ServiceException("Topaz 高清调节参数超出范围: " + key);
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.22"));
             }
             values.put(key, value);
         }
@@ -451,7 +505,9 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
             case "1080p" -> new int[] {1920, 1080};
             case "2k" -> new int[] {2560, 1440};
             case "4k" -> new int[] {3840, 2160};
-            default -> throw new ServiceException("Topaz 目标分辨率不支持");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.9"));
         };
         int[] size = fitToBounds(input.getWidth(), input.getHeight(), bounds[0], bounds[1]);
         double outputPixels = (double) size[0] * size[1];
@@ -471,7 +527,8 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
     private static String textOption(Map<String, Object> options, String key) {
         Object value = options.get(key);
         if (!(value instanceof String text) || StrUtil.isBlank(text)) {
-            throw new ServiceException("缺少 Topaz 参数: " + key);
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.23"));
         }
         return text.trim();
     }
@@ -480,7 +537,8 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
         Object value = options.get(key);
         if (value == null) return fallback;
         if (value instanceof Number number && number.doubleValue() == number.intValue()) return number.intValue();
-        throw new ServiceException("Topaz 数值参数无效: " + key);
+        throw new ServiceException(
+                Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.24"));
     }
 
     private static BigDecimal decimalCredits(Object value) {
@@ -503,7 +561,7 @@ public class TopazExpressVideoProviderClient implements VideoProviderClient {
     private static String requireKey(AiModelConfigVo model) {
         if (model == null || StrUtil.isBlank(model.getApiKey()))
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "Topaz API 密钥未配置");
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.28"));
         return model.getApiKey().trim();
     }
 

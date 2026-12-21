@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.config;
 
 import cn.tolim.righthand.application.core.businessscene.BusinessSceneStorageProvider;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizStoragePolicy;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
@@ -81,7 +82,9 @@ public class PrevizStoragePolicyProvider implements BusinessSceneStorageProvider
                     name = "上传记录数量";
                     fallback = 32768;
                 }
-                default -> throw new IllegalStateException("存储字段未定义");
+                default ->
+                    throw new IllegalStateException(
+                            Messages.get("error.application_core.previz.config.previz_storage_policy_provider.1"));
             }
             long value = environment.getProperty(key.configKey(), Long.class, fallback);
             result.add(new Field(

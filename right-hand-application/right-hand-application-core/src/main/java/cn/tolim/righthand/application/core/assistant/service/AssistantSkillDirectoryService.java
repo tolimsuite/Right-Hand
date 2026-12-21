@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.assistant.service;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.runtime.domain.AssistantSkillDirectoryEntry;
 import cn.tolim.righthand.application.core.runtime.mapper.AssistantSkillDirectoryMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,11 @@ public class AssistantSkillDirectoryService {
                 || userId <= 0
                 || request == null
                 || !AssistantEntryTransport.supported(request.getTransport()))
-            throw new AssistantServiceException(403, "ASSISTANT_DIRECTORY_SCOPE_DENIED", "目录访问范围无效", Map.of());
+            throw new AssistantServiceException(
+                    403,
+                    "ASSISTANT_DIRECTORY_SCOPE_DENIED",
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.1"),
+                    Map.of());
         if (request.getModuleCode() == null
                 || !List.of("UNIVERSAL", "SCREENWRITER").contains(request.getModuleCode())
                 || request.getScope() == null
@@ -69,21 +74,37 @@ public class AssistantSkillDirectoryService {
                 || request.getPageSize() > 20
                 || request.getKeyword() != null && request.getKeyword().length() > 100
                 || request.getCode() != null && request.getCode().length() > 100)
-            throw new AssistantServiceException(422, "ASSISTANT_DIRECTORY_INPUT_INVALID", "目录查询参数无效", Map.of());
+            throw new AssistantServiceException(
+                    422,
+                    "ASSISTANT_DIRECTORY_INPUT_INVALID",
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.2"),
+                    Map.of());
         if ("OWNED".equals(request.getScope())
                 && (!"CANVAS".equals(request.getTransport()) || !"UNIVERSAL".equals(request.getModuleCode())))
-            throw new AssistantServiceException(403, "ASSISTANT_DIRECTORY_SCOPE_DENIED", "目录访问范围无效", Map.of());
+            throw new AssistantServiceException(
+                    403,
+                    "ASSISTANT_DIRECTORY_SCOPE_DENIED",
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.1"),
+                    Map.of());
         List<String> codes = request.getCodes();
         if (codes != null
                 && (codes.size() > 20
                         || request.getCode() != null
                         || codes.stream().anyMatch(value -> value == null || value.isBlank() || value.length() > 100)))
-            throw new AssistantServiceException(422, "ASSISTANT_DIRECTORY_INPUT_INVALID", "目录查询参数无效", Map.of());
+            throw new AssistantServiceException(
+                    422,
+                    "ASSISTANT_DIRECTORY_INPUT_INVALID",
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.2"),
+                    Map.of());
         if (codes != null && codes.isEmpty()) return new Page(List.of(), 1, request.getPageSize(), false);
         if (codes != null) codes = codes.stream().map(String::trim).distinct().toList();
         List<Long> versions = mapper.selectActiveAgentVersions(request.getModuleCode());
         if (versions.size() != 1)
-            throw new AssistantServiceException(422, "ASSISTANT_DIRECTORY_BINDING_UNAVAILABLE", "当前助手绑定不可用", Map.of());
+            throw new AssistantServiceException(
+                    422,
+                    "ASSISTANT_DIRECTORY_BINDING_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.3"),
+                    Map.of());
         String keyword = text(request.getKeyword());
         if (keyword != null)
             keyword = keyword.replace("=", "==").replace("%", "=%").replace("_", "=_");

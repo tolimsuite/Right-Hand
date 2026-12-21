@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.relay;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.spi.ProviderUpstreamAccountOperationsExtension;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,8 @@ public class OfficialRelayAccountOperations implements ProviderUpstreamAccountOp
             return Map.of("unlimited", true);
         }
         if (usage.remaining() == null) {
-            throw new ServiceException("Relay 未返回当前 Key 的剩余额度");
+            throw new ServiceException(
+                    Messages.get("error.application_core.relay.official_relay_account_operations.1"));
         }
         List<Map<String, Object>> amounts = new ArrayList<>(2);
         amounts.add(Map.of("currency", "QUOTA", "total_balance", usage.remaining()));

@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,11 +18,21 @@ public class HeartGatewayConnectionService {
     private final HeartGatewayProperties properties;
 
     public void apply(AiModelConfigVo config, String routeKey) {
-        if (config == null) throw new ServiceException("模型配置不能为空", 400);
-        if (StrUtil.isBlank(routeKey)) throw new ServiceException("Heart 模型路由键未配置", 400);
-        if (!properties.isEnabled()) throw new ServiceException("Heart 网关未启用", 500);
-        if (StrUtil.isBlank(properties.getBaseUrl())) throw new ServiceException("Heart 网关地址未配置", 500);
-        if (StrUtil.isBlank(properties.getServiceToken())) throw new ServiceException("Heart 网关服务令牌未配置", 500);
+        if (config == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.1"), 400);
+        if (StrUtil.isBlank(routeKey))
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.2"), 400);
+        if (!properties.isEnabled())
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.3"), 500);
+        if (StrUtil.isBlank(properties.getBaseUrl()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.4"), 500);
+        if (StrUtil.isBlank(properties.getServiceToken()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.5"), 500);
         String relayBaseUrl = properties.relayBaseUrl(routeKey);
         validateRelayUri(relayBaseUrl);
         config.setInvocationMode(ModelInvocationModes.HEART);
@@ -48,7 +59,8 @@ public class HeartGatewayConnectionService {
                 throw new IllegalArgumentException("invalid relay url");
             }
         } catch (IllegalArgumentException invalid) {
-            throw new ServiceException("Heart 网关地址无效", 500);
+            throw new ServiceException(
+                    Messages.get("error.application_core.heart.heart_gateway_connection_service.6"), 500);
         }
     }
 }

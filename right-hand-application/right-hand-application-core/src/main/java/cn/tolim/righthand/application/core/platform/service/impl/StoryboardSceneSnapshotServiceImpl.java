@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.service.IStoryboardSceneSnap
 import cn.tolim.righthand.communal.utils.AssetNameNormalizer;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,8 +70,13 @@ public class StoryboardSceneSnapshotServiceImpl implements IStoryboardSceneSnaps
                 updates.add(update);
             }
             if (CollectionUtil.isNotEmpty(updates) && !storyboardService.updateBatchById(updates, PAGE_SIZE)) {
-                log.error("场景改名同步分镜快照失败: projectId={}, userId={}, count={}", projectId, userId, updates.size());
-                throw new ServiceException("场景改名失败");
+                log.error(Messages.get(
+                        "log.application_core.platform.service.impl.storyboard_scene_snapshot_service_impl.1",
+                        projectId,
+                        userId,
+                        updates.size()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.storyboard_scene_snapshot_service_impl.1"));
             }
             updatedCount += updates.size();
             if (page.size() < PAGE_SIZE) {
@@ -96,7 +102,10 @@ public class StoryboardSceneSnapshotServiceImpl implements IStoryboardSceneSnaps
             params.put(SCENE_NAME_KEY, newName);
             return OBJECT_MAPPER.writeValueAsString(params);
         } catch (Exception e) {
-            log.warn("场景改名跳过非法分镜快照: storyboardId={}, err={}", storyboardId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.platform.service.impl.storyboard_scene_snapshot_service_impl.2",
+                    storyboardId,
+                    e.getMessage()));
             return null;
         }
     }

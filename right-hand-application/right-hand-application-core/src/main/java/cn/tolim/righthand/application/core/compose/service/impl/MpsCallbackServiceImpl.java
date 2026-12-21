@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.media.service.TaskDispatchService;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -50,32 +51,32 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
         try {
             JSONObject root = parse(rawBody);
             if (root == null) {
-                log.warn("MPS 回调体为空或非法 JSON");
+                log.warn(Messages.get("log.application_core.compose.service.impl.mps_callback_service_impl.1"));
                 return;
             }
             String providerTaskId = resolveProviderTaskId(root);
             String sessionContext = resolveSessionContext(root);
             String sessionId = resolveSessionId(root);
             if (StrUtil.isBlank(providerTaskId) && StrUtil.isBlank(sessionContext)) {
-                log.warn("MPS 回调缺少 TaskId/SessionContext，忽略");
+                log.warn(Messages.get("log.application_core.compose.service.impl.mps_callback_service_impl.2"));
                 return;
             }
 
             RightHandMediaTask task = findActiveComposeTask(providerTaskId, sessionContext);
             if (task == null) {
-                log.info(
-                        "MPS 回调未命中待处理 COMPOSE 任务, providerTaskId={}, sessionContext={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.mps_callback_service_impl.3",
                         providerTaskId,
-                        sessionContext);
+                        sessionContext));
                 return;
             }
 
             if (!verifyConsistency(task, providerTaskId, sessionContext)) {
-                log.warn(
-                        "MPS 回调来源校验不通过, taskId={}, providerTaskId={}, sessionContext={}",
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.mps_callback_service_impl.4",
                         task.getId(),
                         providerTaskId,
-                        sessionContext);
+                        sessionContext));
                 return;
             }
 
@@ -84,7 +85,10 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
                 taskResult = mpsVideoProviderClient.query(null, providerTaskId);
                 if (!isSafeRecoveredProviderTask(task, providerTaskId, sessionId, sessionContext, taskResult)
                         || !bindRecoveredProviderTask(task, providerTaskId, sessionId, sessionContext)) {
-                    log.warn("MPS 回调无法认领待确认任务, taskId={}, providerTaskId={}", task.getId(), providerTaskId);
+                    log.warn(Messages.get(
+                            "log.application_core.compose.service.impl.mps_callback_service_impl.5",
+                            task.getId(),
+                            providerTaskId));
                     return;
                 }
             }
@@ -101,24 +105,30 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
                     taskDispatchService.markUpstreamProgress(task);
                     composeCompletionService.onProgress(task, taskResult.getProgress());
                 }
-                log.info(
-                        "MPS 回调任务仍处理中, taskId={}, status={}, progress={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.mps_callback_service_impl.6",
                         task.getId(),
                         taskResult == null ? null : taskResult.getStatus(),
-                        taskResult == null ? null : taskResult.getProgress());
+                        taskResult == null ? null : taskResult.getProgress()));
                 return;
             }
 
             String replayKey = StrUtil.isNotBlank(providerTaskId) ? providerTaskId : String.valueOf(task.getId());
             if (!checkAndStoreNonce(replayKey)) {
-                log.info("MPS 回调重放，幂等忽略, taskId={}, replayKey={}", task.getId(), replayKey);
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.mps_callback_service_impl.7",
+                        task.getId(),
+                        replayKey));
                 return;
             }
 
             taskCompletionService.completeTask(task.getId(), taskResult);
-            log.info("MPS 回调收口完成, taskId={}, status={}", task.getId(), taskResult.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.mps_callback_service_impl.8",
+                    task.getId(),
+                    taskResult.getStatus()));
         } catch (Exception ex) {
-            log.error("MPS 回调处理异常，交轮询兜底", ex);
+            log.error(Messages.get("log.application_core.compose.service.impl.mps_callback_service_impl.9"), ex);
         }
     }
 
@@ -147,7 +157,10 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
                     : readOfficialOutputPath(result.getRawResponse());
             return outputPathMatches(expectedPath, actualPath);
         } catch (Exception e) {
-            log.warn("MPS回调恢复任务输出路径校验失败, taskId={}, providerTaskId={}", task.getId(), providerTaskId);
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.mps_callback_service_impl.10",
+                    task.getId(),
+                    providerTaskId));
             return false;
         }
     }
@@ -246,7 +259,10 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
         update.set(RightHandMediaTask::getUpdateTime, now);
         boolean bound = rightHandMediaTaskMapper.update(null, update) == 1;
         if (bound) {
-            log.info("MPS 回调已恢复提交任务, taskId={}, providerTaskId={}", task.getId(), providerTaskId);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.mps_callback_service_impl.11",
+                    task.getId(),
+                    providerTaskId));
         }
         return bound;
     }
@@ -321,7 +337,8 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
             redisCache.setCacheObject(key, "1", NONCE_TTL_MINUTES, TimeUnit.MINUTES);
             return true;
         } catch (Exception ex) {
-            log.warn("MPS 回调 nonce 缓存异常, err={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.mps_callback_service_impl.12", ex.getMessage()));
             return true;
         }
     }

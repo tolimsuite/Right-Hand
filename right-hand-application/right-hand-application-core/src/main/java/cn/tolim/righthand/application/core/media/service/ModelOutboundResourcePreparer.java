@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -90,7 +91,7 @@ public class ModelOutboundResourcePreparer {
                             || uri.getHost() == null) throw new IllegalArgumentException();
                 } catch (IllegalArgumentException invalid) {
                     throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                            "当前模型需要可访问的图片资源地址，请核对存储访问配置");
+                            Messages.get("error.application_core.media.service.model_outbound_resource_preparer.1"));
                 }
             }
     }

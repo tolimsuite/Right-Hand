@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.provider.volcengine;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -40,10 +41,12 @@ public final class VolcengineVisualSigner {
             String contentType,
             String body) {
         if (StrUtil.isBlank(accessKey) || StrUtil.isBlank(secretKey)) {
-            throw new IllegalArgumentException("火山视觉签名缺少 AK/SK");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.volcengine.volcengine_visual_signer.1"));
         }
         if (StrUtil.isBlank(region) || StrUtil.isBlank(service) || StrUtil.isBlank(host)) {
-            throw new IllegalArgumentException("火山视觉签名缺少 region/service/host");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.volcengine.volcengine_visual_signer.2"));
         }
 
         ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
@@ -149,7 +152,8 @@ public final class VolcengineVisualSigner {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return toHex(digest.digest(data));
         } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 不可用", e);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.volcengine.volcengine_visual_signer.3"), e);
         }
     }
 
@@ -159,7 +163,8 @@ public final class VolcengineVisualSigner {
             mac.init(new SecretKeySpec(key, HMAC_SHA256));
             return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            throw new IllegalStateException("HmacSHA256 计算失败", e);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.volcengine.volcengine_visual_signer.4"), e);
         }
     }
 

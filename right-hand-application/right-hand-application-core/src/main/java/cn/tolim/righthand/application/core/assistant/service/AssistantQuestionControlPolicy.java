@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.assistant.service;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests.Question;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests.QuestionOption;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +80,8 @@ public final class AssistantQuestionControlPolicy {
     }
 
     private static void fail() {
-        log.info("助手问题暂停选项无效");
-        throw new ServiceException("问题选项无效");
+        log.info(Messages.get("log.application_core.assistant.service.assistant_question_control_policy.1"));
+        throw new ServiceException(
+                Messages.get("error.application_core.assistant.service.assistant_question_control_policy.1"));
     }
 }

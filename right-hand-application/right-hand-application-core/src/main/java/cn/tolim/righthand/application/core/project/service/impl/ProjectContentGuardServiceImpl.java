@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicProjectService;
 import cn.tolim.righthand.application.core.project.service.IProjectContentGuardService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -43,8 +44,10 @@ public class ProjectContentGuardServiceImpl implements IProjectContentGuardServi
             return;
         }
         if (Objects.equals(IS_PUBLIC_YES, project.getIsPublic())) {
-            log.info("项目已公开，内容修改被拒绝: projectId={}", project.getId());
-            throw new ServiceException("请先关闭项目公开");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.project_content_guard_service_impl.1", project.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.project_content_guard_service_impl.1"));
         }
     }
 }

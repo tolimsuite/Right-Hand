@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.assistant.scope.ResolvedContextRef;
 import cn.tolim.righthand.application.core.assistant.scope.RuntimeScopeAccess;
 import cn.tolim.righthand.application.core.assistant.service.AssistantContextReferenceProjector;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
@@ -72,11 +73,13 @@ public final class PrevizEditorReferenceAdapter implements RuntimeScopeAccess, A
         try {
             return editors.read(actor, project, version);
         } catch (java.io.IOException | IllegalArgumentException e) {
-            throw new ServiceException("三维编辑版本不可读取");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_editor_reference_adapter.1"));
         }
     }
 
     private static void invalid() {
-        throw new ServiceException("三维编辑引用无效");
+        throw new ServiceException(
+                Messages.get("error.application_core.previz.service.previz_editor_reference_adapter.2"));
     }
 }

@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.model.probe.ProviderProbe;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.net.URI;
@@ -49,11 +50,15 @@ public class JimengProbe implements ProviderProbe {
             return invalidProvider;
         }
         if (StrUtil.isBlank(provider.getApiSecret())) {
-            return ProbeResult.fail("未配置AK/SK", "apiKey/apiSecret 为空");
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.jimeng_probe.1"),
+                    Messages.get("error.application_core.model.probe.impl.jimeng_probe.2"));
         }
         String reqKey = resolveReqKey(model);
         if (StrUtil.isBlank(reqKey)) {
-            return ProbeResult.fail("模型不支持", "无法解析模型实际 req_key");
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"),
+                    Messages.get("error.application_core.model.probe.impl.jimeng_probe.3"));
         }
         String signedPath;
         String fullUrl;
@@ -63,8 +68,12 @@ public class JimengProbe implements ProviderProbe {
             fullUrl = ProviderEndpointUtils.buildSubmitUrl(provider.getBaseUrl(), signedPath);
             host = URI.create(fullUrl).getHost();
         } catch (IllegalArgumentException e) {
-            log.error("即梦探测配置无效, providerCode={}, err={}", provider.getProviderCode(), e.getMessage());
-            return ProbeResult.fail("探测配置无效", e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.model.probe.impl.jimeng_probe.1",
+                    provider.getProviderCode(),
+                    e.getMessage()));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.jimeng_probe.4"), e.getMessage());
         }
         Map<String, String> query = new LinkedHashMap<>();
         query.put(JimengConstants.QUERY_ACTION, JimengConstants.ACTION_QUERY);
@@ -98,8 +107,13 @@ public class JimengProbe implements ProviderProbe {
                     JimengConstants.CONTENT_TYPE_JSON,
                     jsonBody);
         } catch (Exception e) {
-            log.error("即梦探测签名失败, providerCode={}, err={}", provider.getProviderCode(), e.getMessage());
-            return ProbeResult.fail("签名失败", e.getClass().getSimpleName() + ": " + e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.model.probe.impl.jimeng_probe.2",
+                    provider.getProviderCode(),
+                    e.getMessage()));
+            return ProbeResult.fail(
+                    Messages.get("error.communal.integration.oss.core.oss_template.8"),
+                    e.getClass().getSimpleName() + ": " + e.getMessage());
         }
 
         HttpRequest request = HttpRequest.post(fullUrl).body(jsonBody);
@@ -120,12 +134,18 @@ public class JimengProbe implements ProviderProbe {
                     && Objects.equals(JimengConstants.RESP_CODE_SUCCESS, root.getInteger(JimengConstants.RESP_CODE))
                     && Objects.equals(
                             JimengConstants.VENDOR_STATUS_NOT_FOUND, data.getString(JimengConstants.RESP_STATUS))) {
-                return ProbeResult.ok("鉴权查询正常");
+                return ProbeResult.ok(Messages.get(
+                        "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
             }
             return ProbeHttpSupport.unexpected(response);
         } catch (Exception e) {
-            log.error("即梦探测网关不可达, providerCode={}, err={}", provider.getProviderCode(), e.getMessage());
-            return ProbeResult.fail("网关连接失败", e.getClass().getSimpleName() + ": " + e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.model.probe.impl.jimeng_probe.3",
+                    provider.getProviderCode(),
+                    e.getMessage()));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.4"),
+                    e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -161,7 +181,8 @@ public class JimengProbe implements ProviderProbe {
         String path = Objects.isNull(model) ? null : model.getApiSuffix();
         String normalized = ProviderEndpointUtils.normalizeSubmitPath(path);
         if (normalized.contains("?")) {
-            throw new IllegalArgumentException("即梦路径无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.4"));
         }
         return normalized;
     }

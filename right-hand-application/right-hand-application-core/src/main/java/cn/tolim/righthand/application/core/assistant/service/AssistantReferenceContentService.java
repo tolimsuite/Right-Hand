@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.assistant.scope.AssistantContextLimits;
 import cn.tolim.righthand.application.core.assistant.scope.ResolvedContextRef;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.nio.charset.StandardCharsets;
@@ -76,6 +77,10 @@ public class AssistantReferenceContentService {
     }
 
     private AssistantServiceException invalid(String code, Object details) {
-        return new AssistantServiceException(HttpStatus.UNPROCESSABLE_ENTITY.value(), code, "引用内容不可用于助手", details);
+        return new AssistantServiceException(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                code,
+                Messages.get("error.application_core.assistant.service.assistant_reference_content_service.1"),
+                details);
     }
 }

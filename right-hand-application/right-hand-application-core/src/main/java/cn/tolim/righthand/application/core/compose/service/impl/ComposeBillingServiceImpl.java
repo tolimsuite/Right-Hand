@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.compose.config.MpsConfigManager;
 import cn.tolim.righthand.application.core.compose.config.MpsProperties;
 import cn.tolim.righthand.application.core.compose.domain.ComposeBillingSnapshot;
 import cn.tolim.righthand.application.core.compose.service.ComposeBillingService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -35,14 +36,16 @@ public class ComposeBillingServiceImpl implements ComposeBillingService {
     @Override
     public ComposeBillingSnapshot quote(long estimatedSeconds, String resolution) {
         if (estimatedSeconds <= 0 || estimatedSeconds > 3600) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("合成时长必须在1至3600秒内");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.compose_billing_service_impl.1"));
         }
         ComposeBillingSnapshot snapshot = buildSnapshot(estimatedSeconds, resolution);
         if (snapshot.getFrozenCredits() == null
                 || snapshot.getFrozenCredits().signum() < 0
                 || snapshot.getCreditPerMinute() == null
                 || snapshot.getCreditPerMinute().signum() < 0) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("合成计价配置无效");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.compose_billing_service_impl.2"));
         }
         return snapshot;
     }
@@ -52,71 +55,89 @@ public class ComposeBillingServiceImpl implements ComposeBillingService {
         ComposeBillingSnapshot snapshot = buildSnapshot(estimatedSeconds, resolution);
         BigDecimal frozen = snapshot.getFrozenCredits();
         if (isZero(frozen)) {
-            log.info(
-                    "合成预冻结积分为0,跳过冻结, userId={}, traceId={}, seconds={}, resolution={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.1",
                     userId,
                     traceId,
                     estimatedSeconds,
-                    snapshot.getResolution());
+                    snapshot.getResolution()));
             return snapshot;
         }
         accountUpdateService.freeze(userId, frozen, traceId, BIZ_TYPE, "视频合成预冻结");
-        log.info(
-                "合成预冻结成功, userId={}, traceId={}, frozen={}, seconds={}, resolution={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.compose_billing_service_impl.2",
                 userId,
                 traceId,
                 frozen,
                 estimatedSeconds,
-                snapshot.getResolution());
+                snapshot.getResolution()));
         return snapshot;
     }
 
     @Override
     public void settle(Long userId, long actualSeconds, ComposeBillingSnapshot snapshot, String traceId) {
         if (Objects.isNull(snapshot)) {
-            log.error("合成结算缺少计费快照, userId={}, traceId={}", userId, traceId);
-            throw new RuntimeException("结算异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.3", userId, traceId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.compose_billing_service_impl.3"));
         }
         BigDecimal frozen = BillingConstants.normalizeAccountAmount(nullToZero(snapshot.getFrozenCredits()));
         BigDecimal actualCredits =
                 BillingConstants.normalizeAccountAmount(computeCredits(actualSeconds, snapshot.getCreditPerMinute()));
         BigDecimal settleAmount = actualCredits.min(frozen);
         if (isZero(settleAmount)) {
-            log.info("合成结算实扣为0,跳过结算, userId={}, traceId={}, actualSeconds={}", userId, traceId, actualSeconds);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.4",
+                    userId,
+                    traceId,
+                    actualSeconds));
         } else {
             accountUpdateService.settle(userId, settleAmount, traceId, BIZ_TYPE, "视频合成结算");
-            log.info(
-                    "合成结算成功, userId={}, traceId={}, settle={}, actualSeconds={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.5",
                     userId,
                     traceId,
                     settleAmount,
-                    actualSeconds);
+                    actualSeconds));
         }
         BigDecimal refundDiff = frozen.subtract(actualCredits);
         if (refundDiff.compareTo(BigDecimal.ZERO) > 0) {
             accountUpdateService.settleRefundFromFrozen(userId, refundDiff, traceId, BIZ_TYPE, "视频合成差额退款");
-            log.info("合成结算差额退款, userId={}, traceId={}, refund={}", userId, traceId, refundDiff);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.6",
+                    userId,
+                    traceId,
+                    refundDiff));
         }
         BigDecimal extra = actualCredits.subtract(frozen);
         if (extra.compareTo(BigDecimal.ZERO) > 0) {
             accountUpdateService.settleExtraCharge(userId, extra, traceId, BIZ_TYPE, "视频合成补扣");
-            log.info("合成结算补扣, userId={}, traceId={}, extra={}", userId, traceId, extra);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.7",
+                    userId,
+                    traceId,
+                    extra));
         }
     }
 
     @Override
     public void refund(Long userId, ComposeBillingSnapshot snapshot, String traceId) {
         if (Objects.isNull(snapshot)) {
-            log.error("合成退款缺少计费快照, userId={}, traceId={}", userId, traceId);
-            throw new RuntimeException("退款异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.8", userId, traceId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.compose_billing_service_impl.4"));
         }
         BigDecimal frozen = BillingConstants.normalizeAccountAmount(nullToZero(snapshot.getFrozenCredits()));
         if (isZero(frozen)) {
-            log.info("合成失败退款原冻结为0,跳过退款, userId={}, traceId={}", userId, traceId);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.compose_billing_service_impl.9", userId, traceId));
             return;
         }
         accountUpdateService.refund(userId, frozen, traceId, BIZ_TYPE, "视频合成失败退款");
-        log.info("合成失败全额退款成功, userId={}, traceId={}, refund={}", userId, traceId, frozen);
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.compose_billing_service_impl.10", userId, traceId, frozen));
     }
 
     private ComposeBillingSnapshot buildSnapshot(long estimatedSeconds, String resolution) {

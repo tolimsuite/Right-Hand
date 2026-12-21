@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.compute;
 
 import cn.tolim.righthand.core.service.ISysConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +28,7 @@ public class ComputeHealthPolicy {
             if (parsed >= min && parsed <= max) return parsed;
         } catch (NumberFormatException ignored) {
         }
-        throw new ServiceException("计算健康参数无效：" + key, 400);
+        throw new ServiceException(Messages.get("error.application_core.compute.compute_health_policy.1"), 400);
     }
 
     public long intervalMillis() {

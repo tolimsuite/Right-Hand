@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.billing.service;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Map;
@@ -44,7 +45,8 @@ public interface IAccountUpdateService {
     WalletLedgerEvidence inspectLedger(String traceId);
 
     default Map<String, WalletLedgerEvidence> inspectLedgerBatch(Collection<String> traceIds) {
-        throw new UnsupportedOperationException("批量账本不可用");
+        throw new UnsupportedOperationException(
+                Messages.get("error.application_core.billing.service.i_account_update_service.1"));
     }
 
     BigDecimal resolveFrozenAmount(String traceId, BigDecimal fallbackAmount);

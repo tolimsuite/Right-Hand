@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.util.*;
 
@@ -93,6 +94,7 @@ final class NativeHostCompletionInputContract {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("完成条件与当前批准计划或实际证据不一致");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_host_completion_input_contract.1"));
     }
 }

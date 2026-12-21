@@ -4,6 +4,7 @@ import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.context.*;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -118,7 +119,8 @@ public class ContextPreparationRuntimeToolProvider implements RuntimeToolProvide
             RuntimeToolResult failure = new RuntimeToolResult();
             failure.setStatus("FAILED");
             failure.setErrorCode(code);
-            failure.setSafeSummary("历史内容准备未通过校验；原始对话已保留，可按当前批次继续。");
+            failure.setSafeSummary(
+                    Messages.get("error.application_core.runtime.tool.context_preparation_runtime_tool_provider.1"));
             failure.setRetryable(!"CONTEXT_PREPARATION_BATCH_STALE".equals(code));
             return failure;
         }
@@ -127,7 +129,9 @@ public class ContextPreparationRuntimeToolProvider implements RuntimeToolProvide
     @Override
     public RuntimeToolResult reconcilePrepared(RuntimeToolPreparedInvocation prepared) {
         if (prepared == null || !descriptor().equals(prepared.getDescriptor()))
-            return RuntimeToolResult.unknown("CONTEXT_PREPARATION_IDENTITY_INVALID", "上下文准备身份无法核验");
+            return RuntimeToolResult.unknown(
+                    "CONTEXT_PREPARATION_IDENTITY_INVALID",
+                    Messages.get("error.application_core.runtime.tool.context_preparation_runtime_tool_provider.2"));
         return executePrepared(prepared, null);
     }
 

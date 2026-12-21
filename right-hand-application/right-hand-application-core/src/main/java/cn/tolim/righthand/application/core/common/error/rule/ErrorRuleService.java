@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErrorRule;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandProviderErrorRuleMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.util.Date;
 import java.util.List;
@@ -56,7 +57,7 @@ public class ErrorRuleService {
     public RightHandProviderErrorRule get(Long id) {
         RightHandProviderErrorRule rule = errorRuleMapper.selectById(id);
         if (rule == null) {
-            log.warn("[ErrorRuleService] 规则不存在 id={}", id);
+            log.warn(Messages.get("log.application_core.common.error.rule.error_rule_service.1", id));
             throw new ServiceException(RULE_NOT_FOUND);
         }
         return rule;
@@ -104,7 +105,7 @@ public class ErrorRuleService {
                 continue;
             }
             if (Objects.equals(rule.getIsBuiltin(), 1)) {
-                log.warn("[ErrorRuleService] 拒绝删除内置规则 id={}", id);
+                log.warn(Messages.get("log.application_core.common.error.rule.error_rule_service.2", id));
                 throw new ServiceException(DELETE_BUILTIN_TIP);
             }
         }
@@ -128,49 +129,53 @@ public class ErrorRuleService {
 
     void validate(RightHandProviderErrorRule rule) {
         if (rule == null) {
-            log.info("[ErrorRuleService] 规则参数缺失");
-            throw new ServiceException("参数缺失");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_service.3"));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         if (StringUtils.isBlank(rule.getRuleName())) {
-            log.info("[ErrorRuleService] 规则名为空");
-            throw new ServiceException("规则名不能为空");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_service.4"));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.2"));
         }
         if (StringUtils.isBlank(rule.getMatchType())) {
-            log.info("[ErrorRuleService] 匹配类型为空");
-            throw new ServiceException("匹配类型不能为空");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_service.5"));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.3"));
         }
         String upperMatchType = rule.getMatchType().toUpperCase();
         if (!VALID_MATCH_TYPES.contains(upperMatchType)) {
-            log.warn("[ErrorRuleService] 非法 matchType={}", rule.getMatchType());
-            throw new ServiceException("匹配类型不支持");
+            log.warn(Messages.get("log.application_core.common.error.rule.error_rule_service.6", rule.getMatchType()));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.4"));
         }
         rule.setMatchType(upperMatchType);
         if (StringUtils.isBlank(rule.getMatchPattern())) {
-            log.info("[ErrorRuleService] 匹配内容为空, ruleName={}", rule.getRuleName());
-            throw new ServiceException("匹配内容不能为空");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_service.7", rule.getRuleName()));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.5"));
         }
         if (ErrorRuleEngine.MATCH_REGEX.equals(upperMatchType)) {
             try {
                 Pattern.compile(rule.getMatchPattern());
             } catch (PatternSyntaxException pse) {
-                log.warn("[ErrorRuleService] 正则表达式非法, pattern={}, err={}", rule.getMatchPattern(), pse.getMessage());
-                throw new ServiceException("规则格式有误");
+                log.warn(Messages.get(
+                        "log.application_core.common.error.rule.error_rule_service.8",
+                        rule.getMatchPattern(),
+                        pse.getMessage()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.common.error.rule.error_rule_service.6"));
             }
         }
         if (ErrorRuleEngine.MATCH_JSON_PATH.equals(upperMatchType) && StringUtils.isBlank(rule.getMatchField())) {
-            log.info("[ErrorRuleService] JSON_PATH 字段路径为空, ruleName={}", rule.getRuleName());
-            throw new ServiceException("参数缺失");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_service.9", rule.getRuleName()));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         if (StringUtils.isBlank(rule.getErrorCode())) {
-            log.info("[ErrorRuleService] 错误码为空, ruleName={}", rule.getRuleName());
-            throw new ServiceException("错误码不能为空");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_service.10", rule.getRuleName()));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.7"));
         }
         String errorCode = rule.getErrorCode().trim();
         try {
             TaskErrorCode.valueOf(errorCode);
         } catch (IllegalArgumentException iae) {
-            log.warn("[ErrorRuleService] 错误码不存在, errorCode={}", rule.getErrorCode());
-            throw new ServiceException("错误码格式有误");
+            log.warn(Messages.get("log.application_core.common.error.rule.error_rule_service.11", rule.getErrorCode()));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.8"));
         }
         rule.setErrorCode(errorCode);
     }

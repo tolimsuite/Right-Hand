@@ -7,6 +7,7 @@ import cn.tolim.righthand.communal.constant.CacheConstants;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.core.domain.SysConfig;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +41,9 @@ public class BusinessSceneStorageService {
     private List<BusinessSceneStorageProvider.Field> fields(String scene) {
         cn.tolim.righthand.application.core.compute.ComputeResourcePolicy.key(scene);
         var selected = providers.stream().filter(p -> p.supports(scene)).toList();
-        if (selected.size() > 1) throw new ServiceException("业务存储配置来源重复", 409);
+        if (selected.size() > 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_storage_service.1"), 409);
         var fields = selected.isEmpty()
                 ? List.<BusinessSceneStorageProvider.Field>of()
                 : List.copyOf(selected.get(0).fields(scene));
@@ -49,7 +52,9 @@ public class BusinessSceneStorageService {
                                 .map(BusinessSceneStorageProvider.Field::key)
                                 .distinct()
                                 .count()
-                        != fields.size()) throw new ServiceException("业务存储定义无效", 409);
+                        != fields.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_storage_service.2"), 409);
         return fields;
     }
 
@@ -91,11 +96,14 @@ public class BusinessSceneStorageService {
     @Transactional(rollbackFor = Exception.class)
     public View save(Save input, String actor) {
         if (input == null || input.values() == null || scenes.lockScene(input.sceneCode()) == null)
-            throw new ServiceException("业务存储配置不存在", 404);
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_storage_service.3"), 404);
         var definitions = fields(input.sceneCode());
         var keys = new HashSet<String>();
         definitions.forEach(f -> keys.add(f.key()));
-        if (keys.isEmpty() || !keys.equals(input.values().keySet())) throw new ServiceException("存储字段与业务定义不一致", 400);
+        if (keys.isEmpty() || !keys.equals(input.values().keySet()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_storage_service.4"), 400);
         var selected = new HashMap<String, Long>();
         definitions.forEach(field -> {
             Object raw = input.values().get(field.key());
@@ -105,14 +113,18 @@ public class BusinessSceneStorageService {
                         || raw instanceof Short
                         || raw instanceof Integer
                         || raw instanceof Long
-                        || raw instanceof java.math.BigInteger)) throw new ServiceException("存储配置必须为整数或留空", 400);
+                        || raw instanceof java.math.BigInteger))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.businessscene.business_scene_storage_service.5"), 400);
                 try {
                     value = raw instanceof java.math.BigInteger number
                             ? number.longValueExact()
                             : ((Number) raw).longValue();
                     field.validate(value);
                 } catch (IllegalArgumentException | ArithmeticException invalid) {
-                    throw new ServiceException(field.name() + "超出允许范围", 400);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.businessscene.business_scene_storage_provider.2"),
+                            400);
                 }
             }
             selected.put(field.key(), value);
@@ -123,7 +135,8 @@ public class BusinessSceneStorageService {
                         && Objects.equals(
                                 value.value(), selected.get(value.definition().key())));
         if (!Objects.equals(input.expectedRevision(), current.revision()) && !same)
-            throw new ServiceException("存储配置已变化，请重新读取", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_storage_service.6"), 409);
         for (var field : definitions) {
             String value = selected.get(field.key()) == null ? "" : String.valueOf(selected.get(field.key()));
             SysConfig prior = stored(field.key());
@@ -138,7 +151,9 @@ public class BusinessSceneStorageService {
                     configs.insertConfig(prior);
                 } else {
                     if (scenes.writeParameterValue(prior.getConfigId(), field.key(), value, actor) != 1)
-                        throw new ServiceException("存储参数已变化，请重新读取", 409);
+                        throw new ServiceException(
+                                Messages.get("error.application_core.businessscene.business_scene_storage_service.7"),
+                                409);
                 }
             }
         }

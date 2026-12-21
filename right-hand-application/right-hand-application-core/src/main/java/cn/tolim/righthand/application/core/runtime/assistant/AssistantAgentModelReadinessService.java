@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.provider.TextNativeToolTranspor
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.runtime.dto.RuntimeAgentRequests;
 import cn.tolim.righthand.application.core.skill.service.SkillModelService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.math.BigInteger;
@@ -55,10 +56,16 @@ public class AssistantAgentModelReadinessService {
             String responseMode,
             Integer maxRepairAttempts,
             Map<String, RightHandAiModel> preloadedActiveModels) {
-        if (!TEXT_CHAT.equals(modelCapabilityCode)) return failure(Failure.MODEL_CAPABILITY, "模型能力必须为text.chat");
+        if (!TEXT_CHAT.equals(modelCapabilityCode))
+            return failure(
+                    Failure.MODEL_CAPABILITY,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.1"));
         if (selectableModelCodes == null
                 || selectableModelCodes.isEmpty()
-                || selectableModelCodes.size() > MAX_CANDIDATES) return failure(Failure.MODEL_CONFIG, "候选模型配置无效");
+                || selectableModelCodes.size() > MAX_CANDIDATES)
+            return failure(
+                    Failure.MODEL_CONFIG,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.2"));
 
         Set<String> unique = new LinkedHashSet<>();
         for (String code : selectableModelCodes) {
@@ -66,18 +73,27 @@ public class AssistantAgentModelReadinessService {
             if (StrUtil.isBlank(code)
                     || code.length() > MAX_MODEL_CODE_LENGTH
                     || !Objects.equals(code, trimmed)
-                    || !unique.add(code)) return failure(Failure.MODEL_CONFIG, "候选模型配置无效");
+                    || !unique.add(code))
+                return failure(
+                        Failure.MODEL_CONFIG,
+                        Messages.get(
+                                "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.2"));
         }
         if (StrUtil.isBlank(defaultModelCode)
                 || defaultModelCode.length() > MAX_MODEL_CODE_LENGTH
                 || !Objects.equals(defaultModelCode, StrUtil.trim(defaultModelCode))
-                || !unique.contains(defaultModelCode)) return failure(Failure.MODEL_CONFIG, "默认模型配置无效");
+                || !unique.contains(defaultModelCode))
+            return failure(
+                    Failure.MODEL_CONFIG,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.3"));
         if (maxRepairAttempts == null
                 || maxRepairAttempts != 0
                 || !(RuntimeAgentRequests.STRICT_LOCAL_JSON.equals(responseMode)
                         || RuntimeAgentRequests.NATIVE_JSON_SCHEMA.equals(responseMode)
                         || RuntimeAgentRequests.NATIVE_TOOL_STREAM.equals(responseMode)))
-            return failure(Failure.RESPONSE_POLICY, "响应策略无效");
+            return failure(
+                    Failure.RESPONSE_POLICY,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.4"));
 
         Map<String, RightHandAiModel> active = preloadedActiveModels == null
                 ? modelService.activeModels(unique, TEXT_OUTPUT_KIND)
@@ -89,9 +105,14 @@ public class AssistantAgentModelReadinessService {
                                 (left, right) -> left,
                                 LinkedHashMap::new));
         if (active.size() != unique.size() || unique.stream().anyMatch(code -> !active.containsKey(code)))
-            return failure(Failure.MODEL_UNAVAILABLE, "候选模型包含已停用、不可用或非文本模型");
+            return failure(
+                    Failure.MODEL_UNAVAILABLE,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.5"));
         RightHandAiModel verifiedDefault = active.get(defaultModelCode);
-        if (verifiedDefault == null) return failure(Failure.MODEL_UNAVAILABLE, "默认模型当前不可用");
+        if (verifiedDefault == null)
+            return failure(
+                    Failure.MODEL_UNAVAILABLE,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.6"));
 
         if (RuntimeAgentRequests.NATIVE_JSON_SCHEMA.equals(responseMode)) {
             for (String code : unique) {
@@ -99,7 +120,10 @@ public class AssistantAgentModelReadinessService {
                 if (!capability(model, NATIVE_CAPABILITY)
                         || !capability(model, StructuredOutputSupport.CAPABILITY_SUPPORTS_JSON_OBJECT)
                         || !nativeTransports.supports(model.getProtocol()))
-                    return failure(Failure.NATIVE_UNAVAILABLE, "候选模型不支持原生Schema传输");
+                    return failure(
+                            Failure.NATIVE_UNAVAILABLE,
+                            Messages.get(
+                                    "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.7"));
             }
         }
         if (RuntimeAgentRequests.NATIVE_TOOL_STREAM.equals(responseMode)) {
@@ -108,7 +132,10 @@ public class AssistantAgentModelReadinessService {
                 if (!capability(model, STREAMING_CAPABILITY)
                         || !capability(model, TOOL_CAPABILITY)
                         || !nativeToolTransports.supports(model.getProtocol()))
-                    return failure(Failure.NATIVE_TOOL_UNAVAILABLE, "候选模型不支持原生流式工具调用");
+                    return failure(
+                            Failure.NATIVE_TOOL_UNAVAILABLE,
+                            Messages.get(
+                                    "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.8"));
             }
         }
 
@@ -126,38 +153,58 @@ public class AssistantAgentModelReadinessService {
         try {
             model = JSON.parseObject(modelConfigJson);
         } catch (RuntimeException invalid) {
-            return failure(Failure.MODEL_CONFIG, "模型配置不可读取");
+            return failure(
+                    Failure.MODEL_CONFIG,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.9"));
         }
         if (model == null
                 || !(model.get("modelCapabilityCode") instanceof String capabilityCode)
                 || !(model.get("defaultModelCode") instanceof String defaultCode))
-            return failure(Failure.MODEL_CONFIG, "模型配置不可读取");
+            return failure(
+                    Failure.MODEL_CONFIG,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.9"));
 
         List<String> candidates = stringList(model.get("selectableModelCodes"));
-        if (candidates == null) return failure(Failure.MODEL_CONFIG, "候选模型配置无效");
+        if (candidates == null)
+            return failure(
+                    Failure.MODEL_CONFIG,
+                    Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.2"));
 
         JSONObject definition;
         try {
             definition = JSON.parseObject(definitionJson);
         } catch (RuntimeException invalid) {
-            return failure(Failure.RESPONSE_POLICY, "响应策略不可读取");
+            return failure(
+                    Failure.RESPONSE_POLICY,
+                    Messages.get(
+                            "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.10"));
         }
         if (definition == null
                 || !(definition.get("responsePolicy") instanceof Map<?, ?> policy)
                 || !(policy.get("mode") instanceof String mode)
-                || !zeroInteger(policy.get("maxRepairAttempts"))) return failure(Failure.RESPONSE_POLICY, "响应策略不可读取");
+                || !zeroInteger(policy.get("maxRepairAttempts")))
+            return failure(
+                    Failure.RESPONSE_POLICY,
+                    Messages.get(
+                            "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.10"));
 
         Verification verified = verify(capabilityCode, defaultCode, candidates, mode, 0, preloadedActiveModels);
         if (verified.ready()
                 && RuntimeAgentRequests.NATIVE_JSON_SCHEMA.equals(mode)
                 && !Boolean.TRUE.equals(model.get("nativeJsonSchemaSupported")))
-            return failure(Failure.NATIVE_UNAVAILABLE, "固定版本未声明原生Schema传输");
+            return failure(
+                    Failure.NATIVE_UNAVAILABLE,
+                    Messages.get(
+                            "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.11"));
         if (verified.ready()
                 && RuntimeAgentRequests.NATIVE_TOOL_STREAM.equals(mode)
                 && (!Boolean.TRUE.equals(model.get("supportsStreaming"))
                         || !Boolean.TRUE.equals(model.get("supportsToolCalling"))
                         || !Boolean.TRUE.equals(model.get("nativeToolCallingSupported"))))
-            return failure(Failure.NATIVE_TOOL_UNAVAILABLE, "固定版本未声明原生流式工具调用");
+            return failure(
+                    Failure.NATIVE_TOOL_UNAVAILABLE,
+                    Messages.get(
+                            "error.application_core.runtime.assistant.assistant_agent_model_readiness_service.12"));
         return verified;
     }
 

@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.Resource;
@@ -209,7 +210,8 @@ public final class NativeAssistantTurnArchive {
     }
 
     private static ServiceException unavailable() {
-        return new ServiceException("原生工具续轮记录暂不可用，尚未提交下一轮模型请求");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_assistant_turn_archive.1"));
     }
 
     private static void require(boolean value, String code) {

@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.media.service.ModelResourceUrlSigner;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,7 +65,8 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
         ImageDialect dialect = resolveDialect(effectiveModel);
         if (dialect == WanxImageEditAsyncDialect.INSTANCE && ImageEditAssetSupport.isInpainting(request)) {
             if (resourceUrlSigner == null) {
-                throw new ServiceException("模型资源处理器未配置");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.dashscope_image_provider_client.1"));
             }
             String normalizedMask = ImageEditAssetSupport.toWanMaskUrl(request);
             request.setMaskImageUrl(resourceUrlSigner.signImageUrl(normalizedMask));
@@ -122,13 +124,22 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
         String raw = doGet(queryUrl, modelConfig.getApiKey());
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null) {
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         String taskStatus =
                 ProviderResponseHelper.readText(root, "output.task_status", "task_status", "data.status", "status");
         String normalized = normalizeStatus(taskStatus);
         if (!isAuthoritativeStatus(taskStatus)) {
-            return queryAnomaly(raw, StrUtil.isBlank(taskStatus) ? "上游响应缺少状态" : "上游返回未知状态:" + taskStatus, taskStatus);
+            return queryAnomaly(
+                    raw,
+                    StrUtil.isBlank(taskStatus)
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                            : Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                    + taskStatus,
+                    taskStatus);
         }
         String url = ProviderResponseHelper.readText(
                 root,
@@ -146,7 +157,10 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
             resultUrls = Collections.singletonList(url);
         }
         if (DashscopeConstants.TASK_STATUS_SUCCEEDED.equals(normalized) && resultUrls.isEmpty()) {
-            return queryAnomaly(raw, "上游成功但结果链接未就绪", taskStatus);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.13"),
+                    taskStatus);
         }
         return ProviderTaskResult.builder()
                 .status(normalized)
@@ -583,8 +597,12 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
                 return DashscopeConstants.DEFAULT_N;
             }
             if (expected > DashscopeConstants.WAN_NEW_MAX_OUTPUT_N) {
-                log.info("DashScope 图片输出数量超限: max={}, actual={}", DashscopeConstants.WAN_NEW_MAX_OUTPUT_N, expected);
-                throw new ServiceException("生成图片数量超限");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.dashscope_image_provider_client.1",
+                        DashscopeConstants.WAN_NEW_MAX_OUTPUT_N,
+                        expected));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.7"));
             }
             return expected;
         }
@@ -664,20 +682,21 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
             boolean sequential = options != null
                     && Boolean.parseBoolean(String.valueOf(options.get(DashscopeConstants.JSON_ENABLE_SEQUENTIAL)));
             if (isWan27Pro && "4K".equalsIgnoreCase(size) && (hasReferenceImages || sequential)) {
-                log.info(
-                        "万相2.7 Pro 非纯文生图不支持4K: model={}, hasReferenceImages={}, sequential={}",
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.dashscope_image_provider_client.2",
                         modelName,
                         hasReferenceImages,
-                        sequential);
-                throw new ServiceException("参考图最高2K");
+                        sequential));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.dashscope_image_provider_client.2"));
             }
             if (!StrUtil.isBlank(size) && size.contains("*")) {
                 if (StrUtil.isNotBlank(ratio)) {
-                    log.info(
-                            "DashscopeImageProviderClient wan新版已显式 size={}，剔除 options.aspect_ratio={}, model={}",
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.impl.dashscope_image_provider_client.3",
                             size,
                             ratio,
-                            request.getModelName());
+                            request.getModelName()));
                 }
             } else if (StrUtil.isBlank(size)
                     || "1K".equalsIgnoreCase(size)
@@ -693,26 +712,29 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
                         : ("4K".equalsIgnoreCase(size) ? WAN_NEW_RATIO_TO_4K_SIZE : WAN_NEW_RATIO_TO_2K_SIZE);
                 String explicit = table.get(ratio);
                 if (explicit == null) {
-                    log.warn(
-                            "DashscopeImageProviderClient wan新版未知 aspect_ratio={}，按方图兜底, size={}, model={}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.dashscope_image_provider_client.4",
                             ratio,
                             size,
-                            request.getModelName());
+                            request.getModelName()));
                     explicit = table.get(WAN_NEW_DEFAULT_RATIO);
                 }
                 request.setSize(explicit);
-                log.info(
-                        "DashscopeImageProviderClient wan新版翻译 aspect_ratio={} + size={} -> size={}, model={}",
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.dashscope_image_provider_client.5",
                         ratio,
-                        StrUtil.isBlank(size) ? "(默认2K)" : size,
+                        StrUtil.isBlank(size)
+                                ? Messages.get(
+                                        "error.application_core.media.provider.impl.dashscope_image_provider_client.6")
+                                : size,
                         explicit,
-                        request.getModelName());
+                        request.getModelName()));
             } else {
-                log.warn(
-                        "DashscopeImageProviderClient wan新版无法识别的 size={}，原样下发, ratio={}, model={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.dashscope_image_provider_client.6",
                         size,
                         ratio,
-                        request.getModelName());
+                        request.getModelName()));
             }
             removeAspectRatioOptions(options);
         }
@@ -832,7 +854,8 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
 
             if ("description_edit_with_mask".equals(function)) {
                 if (StrUtil.isBlank(request.getMaskImageUrl())) {
-                    throw new ServiceException("蒙版不能为空");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.dashscope_image_provider_client.3"));
                 }
                 input.put("mask_image_url", request.getMaskImageUrl());
             }
@@ -871,14 +894,21 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
                     if (configured != null && StrUtil.isNotBlank(String.valueOf(configured))) {
                         String value = String.valueOf(configured).trim();
                         if (CAPABILITY_FUNCTIONS.containsValue(value)) return value;
-                        log.warn("Wanx function 配置无效, modelCode={}, function={}", modelConfig.getModelCode(), value);
-                        throw new ServiceException("模型能力配置无效");
+                        log.warn(Messages.get(
+                                "log.application_core.media.provider.impl.dashscope_image_provider_client.7",
+                                modelConfig.getModelCode(),
+                                value));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.dashscope_image_provider_client.4"));
                     }
                 } catch (ServiceException ex) {
                     throw ex;
                 } catch (Exception ex) {
-                    log.warn("Wanx function 配置解析失败, modelCode={}", modelConfig.getModelCode());
-                    throw new ServiceException("模型能力配置无效");
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.dashscope_image_provider_client.8",
+                            modelConfig.getModelCode()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.dashscope_image_provider_client.4"));
                 }
             }
             String capabilityCode = request == null ? null : request.getCapabilityCode();
@@ -900,8 +930,12 @@ public class DashscopeImageProviderClient implements ImageProviderClient {
         }
 
         private java.math.BigDecimal scale(int pixels, int sourcePixels) {
-            if (sourcePixels <= 0 || pixels < 0) throw new ServiceException("扩图区域无效");
-            if (pixels > sourcePixels) throw new ServiceException("单侧扩图范围不能超过原图尺寸");
+            if (sourcePixels <= 0 || pixels < 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.12"));
+            if (pixels > sourcePixels)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.dashscope_image_provider_client.5"));
             return java.math.BigDecimal.ONE.add(java.math.BigDecimal.valueOf(pixels)
                     .divide(java.math.BigDecimal.valueOf(sourcePixels), 4, java.math.RoundingMode.HALF_UP)
                     .stripTrailingZeros());

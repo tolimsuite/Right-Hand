@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMap
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvocation;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -68,7 +69,9 @@ public class PrevizBuildArtifactWriter {
                 }
         }
         if (logicalId == null || !logicalId.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}"))
-            return result.failOutputContract("PREVIZ_BUILD_OUTPUT_REQUIRED", "生成已完成，但结果整理未完成；原结果已保留");
+            return result.failOutputContract(
+                    "PREVIZ_BUILD_OUTPUT_REQUIRED",
+                    Messages.get("error.application_core.previz.service.previz_build_artifact_writer.1"));
         receipt.put("runtimeStepId", String.valueOf(prepared.getRuntimeStepId()));
         JSONObject context = JSON.parseObject(prepared.getContextManifestJson());
         var references = context == null ? null : context.getJSONArray("refs");

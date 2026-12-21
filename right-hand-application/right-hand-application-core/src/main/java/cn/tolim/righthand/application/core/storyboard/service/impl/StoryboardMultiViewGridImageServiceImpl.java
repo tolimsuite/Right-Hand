@@ -33,6 +33,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -160,8 +161,11 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         RightHandAiModel model = validateModelInPool(request.getModelCode(), funcCode);
         AiModelConfigVo modelConfig = aiModelConfigService.selectForBusiness(model.getModelCode(), funcCode, null);
         if (Objects.isNull(modelConfig)) {
-            log.error("分镜机位生图模型配置缺失: modelCode={}", model.getModelCode());
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.1",
+                    model.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
 
         String aspectRatio = ModelCapabilityResolver.resolveAspectRatio(modelConfig, request.getAspectRatio());
@@ -172,12 +176,13 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
                 ? buildGridPrompt(anglesBlock, aspectRatio, agentCode, funcCode)
                 : buildSinglePrompt(anglePrompt, aspectRatio, agentCode, funcCode);
         if (StrUtil.isBlank(finalPrompt)) {
-            log.error(
-                    "分镜机位生图模板为空: storyboardId={}, angleCount={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.2",
                     storyboard.getId(),
                     angleCount,
-                    request.getModelCode());
-            throw new RuntimeException("模板异常");
+                    request.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
         }
 
         String lockKey = FORM_LOCK_PREFIX + taskType + ":" + storyboard.getId();
@@ -187,8 +192,12 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
                 .opsForValue()
                 .setIfAbsent(lockKey, lockToken, FORM_LOCK_TTL_SECONDS, TimeUnit.SECONDS);
         if (locked == null || !locked) {
-            log.info("分镜机位生图并发拦截: storyboardId={}, lockKey={}", storyboard.getId(), lockKey);
-            throw new RuntimeException("任务处理中");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.3",
+                    storyboard.getId(),
+                    lockKey));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
 
         try {
@@ -225,7 +234,8 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         RightHandAiModel model = validateModelInPool(request.getModelCode(), funcCode);
         AiModelConfigVo modelConfig = aiModelConfigService.selectForBusiness(model.getModelCode(), funcCode, null);
         if (modelConfig == null) {
-            throw new RuntimeException("模型无效");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         String aspectRatio = ModelCapabilityResolver.resolveAspectRatio(modelConfig, request.getAspectRatio());
         String anglesBlock = grid ? buildAnglesBlock(request.getAngles()) : null;
@@ -256,55 +266,92 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
             redisCache.redisTemplate.execute(
                     new DefaultRedisScript<>(script, Long.class), java.util.Collections.singletonList(key), token);
         } catch (Exception e) {
-            log.warn("分镜机位生图锁释放失败: key={}, msg={}", key, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.4",
+                    key,
+                    e.getMessage()));
         }
     }
 
     private void validateUserId(Long userId) {
         if (Objects.isNull(userId) || userId <= 0) {
-            log.error("分镜机位生图登录态缺失: userId={}", userId);
-            throw new RuntimeException("未登录");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.5",
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_edit_image_service_impl.1"));
         }
     }
 
     private void validateBasicRequest(
             StoryboardMultiViewGridImageGenerateRequest request, Long userId, boolean validateRemoteImage) {
         if (Objects.isNull(request)) {
-            log.info("分镜机位生图入参为空: userId={}", userId);
-            throw new RuntimeException("参数异常");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.6",
+                    userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.2"));
         }
         if (Objects.isNull(request.getStoryboardId())) {
-            log.info("分镜机位生图storyboardId为空: userId={}", userId);
-            throw new RuntimeException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.7",
+                    userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (StrUtil.isBlank(request.getImageUrl())) {
-            log.info("分镜机位生图参考图为空: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("参考图缺失");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.8",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_multi_view_image_service_impl.1"));
         }
         String url = request.getImageUrl().trim();
         if (!mediaUrlResolver.isSiteImageUrl(url)) {
-            log.info("分镜机位生图参考图非本站资源: storyboardId={}, userId={}, url={}", request.getStoryboardId(), userId, url);
-            throw new RuntimeException("图片无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.9",
+                    request.getStoryboardId(),
+                    userId,
+                    url));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         String fullUrl = mediaUrlResolver.toFullUrl(url);
         if (validateRemoteImage && !ImageUrlValidator.isValidRemoteImageUrl(fullUrl)) {
-            log.info("分镜机位生图参考图非法: storyboardId={}, userId={}, url={}", request.getStoryboardId(), userId, fullUrl);
-            throw new RuntimeException("图片无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.10",
+                    request.getStoryboardId(),
+                    userId,
+                    fullUrl));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         if (StrUtil.isBlank(request.getModelCode())) {
-            log.info("分镜机位生图modelCode为空: storyboardId={}", request.getStoryboardId());
-            throw new RuntimeException("模型不能空");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.11",
+                    request.getStoryboardId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.6"));
         }
         List<String> angles = request.getAngles();
         int angleCount = (angles == null) ? 0 : angles.size();
         if (angleCount != 1 && angleCount != 9) {
-            log.info("分镜机位生图机位数不合法: storyboardId={}, count={}", request.getStoryboardId(), angleCount);
-            throw new RuntimeException("机位必须1或9个");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.12",
+                    request.getStoryboardId(),
+                    angleCount));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.1"));
         }
         for (int i = 0; i < angleCount; i++) {
             if (StrUtil.isBlank(angles.get(i))) {
-                log.info("分镜机位生图第{}个机位为空: storyboardId={}", i + 1, request.getStoryboardId());
-                throw new RuntimeException("机位不能空");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.13",
+                        i + 1,
+                        request.getStoryboardId()));
+                throw new RuntimeException(
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.2"));
             }
         }
     }
@@ -322,16 +369,20 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
                         .last("limit 1"),
                 false);
         if (Objects.isNull(storyboard) || !DEL_FLAG_NORMAL.equals(storyboard.getDelFlag())) {
-            log.info("分镜机位生图分镜不存在: storyboardId={}", storyboardId);
-            throw new RuntimeException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.14",
+                    storyboardId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (!Objects.equals(userId, storyboard.getUserId())) {
-            log.info(
-                    "分镜机位生图归属校验失败: storyboardId={}, owner={}, request={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.15",
                     storyboardId,
                     storyboard.getUserId(),
-                    userId);
-            throw new RuntimeException("无权访问");
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return storyboard;
     }
@@ -344,7 +395,9 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         rightHandAgentService.getByAgentCodeAndAssertBizCategory(agentCode, funcCode);
         String template = helper.loadPromptByName(agentCode);
         if (StrUtil.isBlank(template)) {
-            log.error("分镜单机位智能体 prompt_content 为空: agentCode={}", agentCode);
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.16",
+                    agentCode));
             return null;
         }
         Map<String, String> vars = new HashMap<>();
@@ -359,10 +412,15 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
             rightHandAgentService.getByAgentCodeAndAssertBizCategory(agentCode, funcCode);
             template = helper.loadPromptByName(agentCode);
         } catch (Exception e) {
-            log.warn("分镜九宫格智能体加载失败, 使用内置兜底模板: agentCode={}, err={}", agentCode, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.17",
+                    agentCode,
+                    e.getMessage()));
         }
         if (StrUtil.isBlank(template)) {
-            log.warn("分镜九宫格智能体 prompt_content 为空, 使用内置兜底模板: agentCode={}", agentCode);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.18",
+                    agentCode));
             template = FALLBACK_GRID_TEMPLATE;
         }
         Map<String, String> vars = new HashMap<>();
@@ -454,7 +512,11 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
             genParamsMap.put("imageUrl", referenceImageUrl);
             genParamsJson = OBJECT_MAPPER.writeValueAsString(genParamsMap);
         } catch (Exception e) {
-            log.warn("分镜机位生图 genParams 序列化失败, 降级最小快照: storyboardId={}", storyboard.getId(), e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.19",
+                            storyboard.getId()),
+                    e);
             genParamsJson = "{\"storyboardId\":" + storyboard.getId() + "}";
         }
         final String genParamsJsonFinal = genParamsJson;
@@ -483,10 +545,17 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
                         lockKey,
                         lockToken));
         if (!enqueued) {
-            log.error("分镜机位生图入队失败: taskId={}, storyboardId={}, taskType={}", taskId, storyboard.getId(), taskType);
-            updateTaskFailed(taskId, "提交失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.20",
+                    taskId,
+                    storyboard.getId(),
+                    taskType));
+            updateTaskFailed(
+                    taskId,
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             releaseLockSafely(lockKey, lockToken);
-            throw new RuntimeException("提交失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
         }
 
         return StoryboardMultiViewGridImageGenerateVO.builder()
@@ -514,25 +583,36 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         String dispatchToken = taskQueueService.currentLocalDispatchToken(taskId);
         try {
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info(
-                        "分镜机位生图启动前检测到取消: taskId={}, storyboardId={}, taskType={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.21",
                         taskId,
                         storyboard.getId(),
-                        taskType);
+                        taskType));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return;
             }
             if (!updateTaskStatus(taskId, TASK_STATUS_PROCESSING, null, TASK_STATUS_PENDING)) {
-                log.warn("分镜机位生图任务已被其他线程处理: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.22",
+                        taskId));
                 return;
             }
             assetExtractService.markTaskProcessing(taskId);
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜机位生图进入PROCESSING后检测到取消: taskId={}, storyboardId={}", taskId, storyboard.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.23",
+                        taskId,
+                        storyboard.getId()));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
                 return;
             }
@@ -550,8 +630,12 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
                     isGrid,
                     taskType);
             if (StrUtil.isBlank(imageUrl)) {
-                log.error("分镜机位生图URL为空: taskId={}, storyboardId={}", taskId, storyboard.getId());
-                throw new RuntimeException("图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.24",
+                        taskId,
+                        storyboard.getId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
 
             String genType = isGrid ? GEN_TYPE_GRID : GEN_TYPE_IMAGE;
@@ -569,32 +653,47 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
 
             if (assetExtractService.isTaskCancelled(taskId)) {
                 if (updateTaskCancelledWithResult(taskId, resultJson)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
-                    log.info(
-                            "分镜机位生图完成但检测到取消(resultData已保留): taskId={}, storyboardId={}, recordId={}",
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.25",
                             taskId,
                             storyboard.getId(),
-                            recordId);
+                            recordId));
                 }
                 return;
             }
 
             if (updateTaskSuccess(taskId, 1, resultJson)) {
                 sseManager.sendComplete(taskId, resultMap);
-                log.info(
-                        "分镜机位生图完成: taskId={}, storyboardId={}, recordId={}, taskType={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.26",
                         taskId,
                         storyboard.getId(),
                         recordId,
-                        taskType);
+                        taskType));
             }
         } catch (TaskCancelledException e) {
-            log.info("分镜机位生图任务执行中被取消: taskId={}, storyboardId={}", taskId, storyboard.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.27",
+                    taskId,
+                    storyboard.getId()));
             if (updateTaskCancelled(taskId)) {
-                sseManager.sendCancelled(taskId, "用户取消");
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             }
         } catch (Exception e) {
-            log.error("分镜机位生图任务失败: taskId={}, storyboardId={}, taskType={}", taskId, storyboard.getId(), taskType, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.28",
+                            taskId,
+                            storyboard.getId(),
+                            taskType),
+                    e);
             cn.tolim.righthand.application.core.common.error.TaskErrorResult errorResult =
                     cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
             if (updateTaskFailed(taskId, errorResult)) {
@@ -676,8 +775,11 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         AiModelConfigVo defaultModelConfig = aiModelConfigService.selectForBusiness(
                 modelCode, isGrid ? FUNC_CODE_IMAGE_MULTI_GRID : FUNC_CODE_IMAGE_MULTI_VIEW, null);
         if (Objects.isNull(defaultModelConfig)) {
-            log.error("分镜机位生图模型配置缺失: modelCode={}", modelCode);
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.1",
+                    modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         ModelCapabilityResolver.ImageSizeSpec sizeSpec =
                 ModelCapabilityResolver.resolveImageSpec(defaultModelConfig, null, aspectRatio);
@@ -696,29 +798,38 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
 
     private String resolveImageUrl(Long taskId, MediaTaskResponse imageResponse) {
         if (Objects.isNull(imageResponse)) {
-            throw new RuntimeException("图片生成失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
         if (TASK_STATUS_SUCCEEDED.equals(imageResponse.getStatus())) {
             if (StrUtil.isBlank(imageResponse.getOssUrl())) {
-                log.error("分镜机位生图同步成功但 ossUrl 为空: mediaTaskId={}", imageResponse.getTaskId());
-                throw new RuntimeException("存储失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.29",
+                        imageResponse.getTaskId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.13"));
             }
             return imageResponse.getOssUrl();
         }
         if (!IMAGE_IN_PROGRESS_STATUSES.contains(imageResponse.getStatus())) {
             String errorMsg = imageResponse.getErrorMessage();
-            log.error(
-                    "分镜机位生图失败: mediaTaskId={}, status={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.30",
                     imageResponse.getTaskId(),
                     imageResponse.getStatus(),
-                    errorMsg);
-            throw new RuntimeException(StrUtil.isNotBlank(errorMsg) ? errorMsg : "图片生成失败");
+                    errorMsg));
+            throw new RuntimeException(
+                    StrUtil.isNotBlank(errorMsg)
+                            ? errorMsg
+                            : Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         Long mediaTaskId = imageResponse.getTaskId();
         if (Objects.isNull(mediaTaskId)) {
-            log.error("分镜机位生图异步任务缺少 taskId");
-            throw new RuntimeException("图片生成失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.31"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         long deadline = System.currentTimeMillis() + IMAGE_POLL_TIMEOUT_SECONDS * 1000L;
@@ -727,32 +838,52 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
                 Thread.sleep(IMAGE_POLL_INTERVAL_SECONDS * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException("图片生成被中断");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.64"));
             }
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜机位生图轮询期间检测到取消, 停止等待: taskId={}, mediaTaskId={}", taskId, mediaTaskId);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.32",
+                        taskId,
+                        mediaTaskId));
                 throw new TaskCancelledException();
             }
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
             if (Objects.isNull(polled)) {
-                log.error("分镜机位生图轮询返回空: mediaTaskId={}", mediaTaskId);
-                throw new RuntimeException("图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.33",
+                        mediaTaskId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
             if (TASK_STATUS_SUCCEEDED.equals(polled.getStatus())) {
                 if (StrUtil.isBlank(polled.getOssUrl())) {
-                    log.warn("分镜机位生图成功但 ossUrl 暂空: mediaTaskId={}", mediaTaskId);
+                    log.warn(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.34",
+                            mediaTaskId));
                     continue;
                 }
                 return polled.getOssUrl();
             }
             if (TASK_STATUS_FAILED.equals(polled.getStatus())) {
                 String errorMsg = polled.getErrorMessage();
-                log.error("分镜机位生图异步失败: mediaTaskId={}, error={}", mediaTaskId, errorMsg);
-                throw new RuntimeException(StrUtil.isNotBlank(errorMsg) ? errorMsg : "图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.35",
+                        mediaTaskId,
+                        errorMsg));
+                throw new RuntimeException(
+                        StrUtil.isNotBlank(errorMsg)
+                                ? errorMsg
+                                : Messages.get(
+                                        "error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
         }
-        log.error("分镜机位生图异步超时: mediaTaskId={}, timeout={}s", mediaTaskId, IMAGE_POLL_TIMEOUT_SECONDS);
-        throw new RuntimeException("图片生成超时");
+        log.error(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.36",
+                mediaTaskId,
+                IMAGE_POLL_TIMEOUT_SECONDS));
+        throw new RuntimeException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.65"));
     }
 
     private Long persistGenRecord(
@@ -808,7 +939,9 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜机位生图成功CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.37",
+                    taskId));
             return false;
         }
         return true;
@@ -827,7 +960,9 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜机位生图失败CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.38",
+                    taskId));
             return false;
         }
         return true;
@@ -846,11 +981,17 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜机位生图取消CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.39",
+                    taskId));
             return false;
         }
         return true;
@@ -862,14 +1003,20 @@ public class StoryboardMultiViewGridImageServiceImpl implements IStoryboardMulti
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         if (StrUtil.isNotBlank(resultJson)) {
             update.set(RightHandExtractTask::getResultData, resultJson);
         }
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("分镜机位生图取消(保留结果)CAS未命中: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_multi_view_grid_image_service_impl.40",
+                    taskId));
             return false;
         }
         return true;

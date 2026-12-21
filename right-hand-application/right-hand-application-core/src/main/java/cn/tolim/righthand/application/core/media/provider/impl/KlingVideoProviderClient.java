@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -85,7 +86,8 @@ public class KlingVideoProviderClient implements VideoProviderClient {
         }
         if (StrUtil.isBlank(taskId)) {
             log.error("Kling submit succeeded without task id, responseLength={}", StrUtil.length(raw));
-            throw new ServiceException("上游任务号缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.1"));
         }
         return ProviderSubmitResult.builder()
                 .providerTaskId(taskId)
@@ -97,7 +99,11 @@ public class KlingVideoProviderClient implements VideoProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         validateBaseUrl(modelConfig);
         if (StrUtil.isBlank(providerTaskId)) {
-            return anomaly(null, "任务编号为空", null);
+            return anomaly(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.8"),
+                    null);
         }
         String url = buildQueryUrl(modelConfig, providerTaskId);
         HttpResult response;
@@ -108,7 +114,11 @@ public class KlingVideoProviderClient implements VideoProviderClient {
                     "Kling query network anomaly, taskId={}, error={}",
                     providerTaskId,
                     ex.getClass().getSimpleName());
-            return anomaly(null, "上游查询暂不可用", null);
+            return anomaly(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
         return parseQueryResponse(response.statusCode(), response.body(), providerTaskId);
     }
@@ -139,18 +149,27 @@ public class KlingVideoProviderClient implements VideoProviderClient {
             task = matched;
         }
         if (task == null || !task.isObject()) {
-            return anomaly(raw, "上游响应缺少任务数据", null);
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.5"),
+                    null);
         }
         String providerStatus = firstText(task, "status", "task_status");
         if (!KlingStatusMapper.isKnown(providerStatus)) {
             log.warn("Kling query unknown status, taskId={}, status={}", providerTaskId, providerStatus);
-            return anomaly(raw, "上游返回未知任务状态", providerStatus);
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.6"),
+                    providerStatus);
         }
         String normalized = KlingStatusMapper.normalize(providerStatus);
         VideoOutput output = findVideoOutput(task);
         if (KlingConstants.TASK_STATUS_SUCCEEDED.equals(normalized) && StrUtil.isBlank(output.url())) {
             log.warn("Kling succeeded task has no video output yet, taskId={}", providerTaskId);
-            return anomaly(raw, "上游成功产物尚未就绪", providerStatus);
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.7"),
+                    providerStatus);
         }
         String rawError = KlingConstants.TASK_STATUS_FAILED.equals(normalized)
                 ? firstText(task, "message", "task_status_msg")
@@ -211,7 +230,8 @@ public class KlingVideoProviderClient implements VideoProviderClient {
                 log.warn(
                         "Kling submit outcome unknown; POST will not retry, error={}",
                         ex.getClass().getSimpleName());
-                throw new ServiceException("提交结果未知");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.2"));
             }
         }
         return last;
@@ -270,7 +290,8 @@ public class KlingVideoProviderClient implements VideoProviderClient {
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             log.warn("Kling submit backoff interrupted");
-            throw new ServiceException("任务提交已取消");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.3"));
         }
     }
 
@@ -316,7 +337,8 @@ public class KlingVideoProviderClient implements VideoProviderClient {
     private static void requireConfig(AiModelConfigVo config) {
         if (config == null || StrUtil.isBlank(config.getBaseUrl())) {
             log.warn("Kling base URL missing");
-            throw new ServiceException("可灵地址未配置");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.4"));
         }
     }
 
@@ -327,7 +349,12 @@ public class KlingVideoProviderClient implements VideoProviderClient {
                     : ProviderEndpointUtils.buildSubmitUrl(baseUrl, endpoint);
         } catch (IllegalArgumentException ex) {
             log.warn("Kling endpoint rejected, query={}, reason={}", query, ex.getMessage());
-            throw new ServiceException(query ? "查询路径无效" : "模型路径无效");
+            throw new ServiceException(
+                    query
+                            ? Messages.get(
+                                    "error.application_core.media.provider.impl.minimax_h3_video_provider_client.2")
+                            : Messages.get(
+                                    "error.application_core.media.provider.impl.minimax_h3_video_provider_client.1"));
         }
     }
 
@@ -423,7 +450,7 @@ public class KlingVideoProviderClient implements VideoProviderClient {
         if (StrUtil.isBlank(apiKey)) {
             log.warn("Kling API key missing");
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "可灵 API Key 未配置");
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.8"));
         }
     }
 

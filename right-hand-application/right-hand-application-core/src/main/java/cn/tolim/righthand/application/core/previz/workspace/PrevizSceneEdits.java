@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -44,9 +45,11 @@ public final class PrevizSceneEdits {
             if (field.equals("position")
                     && node.getJSONObject("camera") != null
                     && node.getJSONObject("camera").getBooleanValue("followPosition"))
-                throw new IllegalArgumentException("机位正在跟随主体，请先调整跟随偏移或解除跟随");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.1"));
             if (!fields.add(JSON.toJSONString(Arrays.asList(nodeId, objectId, field))))
-                throw new IllegalArgumentException("同一批次不能重复修改同一字段");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.2"));
             if (mode == null) mode = "SET";
             if (!Set.of("SET", "OFFSET").contains(mode) || !OFFSETS.containsKey(field) && !mode.equals("SET"))
                 invalid();
@@ -109,19 +112,26 @@ public final class PrevizSceneEdits {
             JSONObject edit = (JSONObject) raw;
             JSONObject node = nodes.get(edit.getString("nodeId"));
             String id = edit.getString("objectId"), field = edit.getString("field");
-            if (node == null || node.getBooleanValue("locked")) throw new IllegalArgumentException("编辑目标已删除或锁定");
+            if (node == null || node.getBooleanValue("locked"))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.3"));
             if (!Objects.equals(node.get("kind"), edit.get("targetKind"))
                     || !Objects.equals(node.get("assetId"), edit.get("assetId"))
                     || !Objects.equals(node.get("parentId"), edit.get("parentId"))
                     || !Objects.equals(node.get("assetObjectIds"), edit.get("assetObjectIds")))
-                throw new IllegalArgumentException("编辑目标或来源模型已变化，原编辑未覆盖新版本");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.4"));
             if (edit.getIntValue("frame") >= scene.getJSONObject("timeline").getIntValue("frameCount"))
-                throw new IllegalArgumentException("时间轴范围已变化，未写入超出范围的关键帧");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.5"));
             if (field.equals("position")
                     && node.getJSONObject("camera") != null
                     && node.getJSONObject("camera").getBooleanValue("followPosition"))
-                throw new IllegalArgumentException("机位跟随关系已变化，原编辑未覆盖跟随设置");
-            if (id != null && !hasObject.apply(node, id)) throw new IllegalArgumentException("内部对象不存在或已不属于当前采用范围");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.6"));
+            if (id != null && !hasObject.apply(node, id))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.7"));
             Object current = value(scene, node, id, field, edit.getIntValue("frame")),
                     base = edit.get("baseValue"),
                     desired = edit.get("value");
@@ -133,15 +143,18 @@ public final class PrevizSceneEdits {
                             next = values.getDoubleValue(axis);
                     if (Math.abs(next - before) < 1e-6) continue;
                     if (Math.abs(now - before) > 1e-6 && Math.abs(now - next) > 1e-6)
-                        throw new IllegalArgumentException("同一坐标已被其他编辑修改，未覆盖当前结果");
+                        throw new IllegalArgumentException(
+                                Messages.get("error.application_core.previz.workspace.previz_scene_edits.8"));
                     merged.set(axis, next);
                 }
                 desired = merged;
             } else if (!Objects.equals(current, base) && !Objects.equals(current, desired))
-                throw new IllegalArgumentException("同一属性已被其他编辑修改，未覆盖当前结果");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.9"));
             JSONObject track = track(scene, node.getString("id"), id, field);
             if (track == null && edit.getBooleanValue("existingTrack"))
-                throw new IllegalArgumentException("原动画轨道已被删除，未将旧编辑重新写入静态姿态");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_scene_edits.10"));
             if (track != null || edit.getBooleanValue("keyframe")) {
                 if (track == null) {
                     track = JSONObject.of(
@@ -304,6 +317,7 @@ public final class PrevizSceneEdits {
     }
 
     private static void invalid() {
-        throw new IllegalArgumentException("场景编辑字段、数值或目标无效，未写入工程");
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.previz.workspace.previz_scene_edits.11"));
     }
 }

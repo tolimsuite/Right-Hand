@@ -9,17 +9,17 @@ import lombok.Data;
 @Data
 public class ReferenceAudioUploadRequest {
 
-    @NotNull(message = "项目不能空")
+    @NotNull(message = "{validation.application_core.asset.audio.dto.reference_audio_list_request.1}")
     private Long projectId;
 
     private Long episodeId;
 
-    @NotBlank(message = "名称不能空")
-    @Size(max = 128, message = "名称过长")
+    @NotBlank(message = "{validation.application_core.asset.audio.dto.reference_audio_rename_request.1}")
+    @Size(max = 128, message = "{validation.application_core.asset.audio.dto.reference_audio_rename_request.2}")
     private String audioName;
 
     @MediaUrl
-    @NotBlank(message = "音频不能空")
-    @Size(max = 500, message = "音频地址过长")
+    @NotBlank(message = "{validation.application_core.asset.audio.dto.reference_audio_upload_request.1}")
+    @Size(max = 500, message = "{validation.application_core.asset.audio.dto.reference_audio_upload_request.2}")
     private String audioUrl;
 }

@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMap
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -135,7 +136,8 @@ public class SkillResultReferenceToolProvider implements RuntimeToolProvider {
             output.put(
                     "nextBeforeStepId", String.valueOf(candidates.get(count - 1).getId()));
         RuntimeToolResult result = RuntimeToolResult.succeeded(output.toJSONString());
-        result.setSafeSummary("已查询本对话中可引用的成功 Skill 结果；未重新运行 Skill");
+        result.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.skill_result_reference_tool_provider.1"));
         return result;
     }
 

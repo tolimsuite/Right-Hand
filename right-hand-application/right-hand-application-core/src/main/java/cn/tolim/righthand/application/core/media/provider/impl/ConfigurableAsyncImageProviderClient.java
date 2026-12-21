@@ -20,6 +20,7 @@ import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -68,10 +69,10 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
                     .localPreparationFailure(preparation.getCause());
         }
         if (!isSuccess(response.statusCode())) {
-            log.error(
-                    "可配置异步图片提交失败, modelCode={}, detail={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.1",
                     modelConfig.getModelCode(),
-                    ProviderErrorSanitizer.fromHttp(response.statusCode(), response.body()));
+                    ProviderErrorSanitizer.fromHttp(response.statusCode(), response.body())));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.httpResponse(
                     response.statusCode(), response.body(), modelConfig.getModelCode());
         }
@@ -92,43 +93,63 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
                     .rawResponse(response.body())
                     .build();
         }
-        log.error(
-                "可配置异步图片提交响应缺少任务编号, modelCode={}, responseLength={}",
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.configurable_async_image_provider_client.2",
                 modelConfig.getModelCode(),
-                StrUtil.length(response.body()));
-        throw new ServiceException("上游提交失败");
+                StrUtil.length(response.body())));
+        throw new ServiceException(
+                Messages.get("error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
     }
 
     @Override
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         requireConfig(modelConfig);
         if (StrUtil.isBlank(providerTaskId)) {
-            return queryAnomaly(null, null, "任务编号为空");
+            return queryAnomaly(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.8"));
         }
         HttpResult response;
         try {
             response = executeGet(buildQueryUrl(modelConfig, providerTaskId), modelConfig);
         } catch (Exception ex) {
-            log.warn(
-                    "可配置异步图片查询不可用, taskId={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.3",
                     providerTaskId,
-                    ex.getClass().getSimpleName());
-            return queryAnomaly(null, null, "上游查询暂不可用");
+                    ex.getClass().getSimpleName()));
+            return queryAnomaly(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"));
         }
         if (!isSuccess(response.statusCode())) {
-            log.warn(
-                    "可配置异步图片查询异常, taskId={}, httpStatus={}, responseLength={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.4",
                     providerTaskId,
                     response.statusCode(),
-                    StrUtil.length(response.body()));
-            return queryAnomaly(response.body(), null, "上游查询暂不可用");
+                    StrUtil.length(response.body())));
+            return queryAnomaly(
+                    response.body(),
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"));
         }
         JsonNode root = ProviderResponseHelper.readTree(response.body());
         String providerStatus = ProviderResponseHelper.readText(root, "status", "data.status");
         String normalizedStatus = normalizeStatus(providerStatus);
         if (normalizedStatus == null) {
-            log.warn("可配置异步图片返回未知任务状态, taskId={}, status={}", providerTaskId, providerStatus);
-            return queryAnomaly(response.body(), providerStatus, "上游返回未知状态");
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.5",
+                    providerTaskId,
+                    providerStatus));
+            return queryAnomaly(
+                    response.body(),
+                    providerStatus,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.10"));
         }
         if (ConfigurableAsyncMediaConstants.STATUS_PROCESSING.equals(normalizedStatus)) {
             return ProviderTaskResult.builder()
@@ -145,8 +166,13 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
                     root, "error.message", "message", "detail", "error", "data.error.message", "data.message");
             return ProviderTaskResult.builder()
                     .status(normalizedStatus)
-                    .errorMessage("上游任务执行失败")
-                    .rawErrorMessage(ProviderErrorSanitizer.safeMessage(rawError, "上游任务执行失败"))
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.11"))
+                    .rawErrorMessage(
+                            ProviderErrorSanitizer.safeMessage(
+                                    rawError,
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.11")))
                     .rawResponse(response.body())
                     .querySuccessful(Boolean.TRUE)
                     .providerStatus(providerStatus)
@@ -155,8 +181,14 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
         }
         List<String> urls = resultUrls(modelConfig, root);
         if (urls.isEmpty()) {
-            log.warn("可配置异步图片成功响应缺少产物地址, taskId={}", providerTaskId);
-            return queryAnomaly(response.body(), providerStatus, "上游产物尚未就绪");
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.6",
+                    providerTaskId));
+            return queryAnomaly(
+                    response.body(),
+                    providerStatus,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"));
         }
         return ProviderTaskResult.builder()
                 .status(normalizedStatus)
@@ -192,7 +224,8 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
         int first = normalized.indexOf(ConfigurableAsyncMediaConstants.OPERATION_PLACEHOLDER);
         if (first >= 0) {
             if (first != normalized.lastIndexOf(ConfigurableAsyncMediaConstants.OPERATION_PLACEHOLDER)) {
-                throw new IllegalArgumentException("模型路径模板无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.2"));
             }
             return normalized.replace(ConfigurableAsyncMediaConstants.OPERATION_PLACEHOLDER, operation);
         }
@@ -237,7 +270,9 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
             byte[] imageBytes = image.bytes();
             if (imageBytes.length > ConfigurableAsyncMediaConstants.MAX_REFERENCE_IMAGE_BYTES)
                 throw cn.tolim.righthand.application.core.common.error.TaskErrorPresentation.fromCode(
-                        cn.tolim.righthand.application.core.common.error.TaskErrorCode.USER_FILE_TOO_LARGE, "参考图过大");
+                        cn.tolim.righthand.application.core.common.error.TaskErrorCode.USER_FILE_TOO_LARGE,
+                        Messages.get(
+                                "error.application_core.media.provider.impl.configurable_async_image_provider_client.13"));
             var scope = cn.tolim.righthand.application.core.media.provider.ImageInputExecutionScope.current();
             if (scope != null)
                 scope.recordDelivery(
@@ -266,11 +301,12 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
                 .execute()) {
             return new HttpResult(response.getStatus(), response.body());
         } catch (Exception ex) {
-            log.error(
-                    "可配置异步图片编辑提交网络异常, modelCode={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.7",
                     modelConfig.getModelCode(),
-                    ex.getClass().getSimpleName());
-            throw new ServiceException("上游提交失败");
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
         }
     }
 
@@ -283,25 +319,30 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
     static byte[] downloadReferenceImage(String imageUrl) {
         if (!ImageUrlValidator.validateImageUrlFormat(imageUrl).isValid()
                 || !ImageUrlValidator.validateRemoteImageUrl(imageUrl).isValid()) {
-            throw new ServiceException("参考图地址无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.3"));
         }
         try (HttpResponse response = HttpRequest.get(imageUrl)
                 .setFollowRedirects(false)
                 .timeout(ConfigurableAsyncMediaConstants.IMAGE_DOWNLOAD_TIMEOUT_MS)
                 .executeAsync()) {
             if (!response.isOk()) {
-                throw new ServiceException("参考图下载失败");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.4"));
             }
             String contentType =
                     StrUtil.trimToEmpty(response.header("Content-Type")).toLowerCase(Locale.ROOT);
             if (!contentType.startsWith("image/")) {
-                throw new ServiceException("参考图格式无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.5"));
             }
             String contentLength = response.header("Content-Length");
             if (StrUtil.isNotBlank(contentLength)) {
                 try {
                     if (Long.parseLong(contentLength) > ConfigurableAsyncMediaConstants.MAX_REFERENCE_IMAGE_BYTES) {
-                        throw new ServiceException("参考图文件过大");
+                        throw new ServiceException(
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.6"));
                     }
                 } catch (NumberFormatException ignored) {
                 }
@@ -312,21 +353,27 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn("可配置异步图片参考图下载失败, error={}", ex.getClass().getSimpleName());
-            throw new ServiceException("参考图下载失败");
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.8",
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.4"));
         }
     }
 
     static byte[] readBoundedReferenceImage(InputStream input) throws Exception {
         if (input == null) {
-            throw new ServiceException("参考图下载失败");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.4"));
         }
         byte[] bytes = input.readNBytes(ConfigurableAsyncMediaConstants.MAX_REFERENCE_IMAGE_BYTES + 1);
         if (bytes.length == 0) {
-            throw new ServiceException("参考图下载失败");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.4"));
         }
         if (bytes.length > ConfigurableAsyncMediaConstants.MAX_REFERENCE_IMAGE_BYTES) {
-            throw new ServiceException("参考图文件过大");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.6"));
         }
         return bytes;
     }
@@ -361,12 +408,13 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
                 : Math.max(1, request.getExpectedImageCount());
         if (modelConfig.getMaxOutputCount() != null && modelConfig.getMaxOutputCount() > 0) {
             if (count > modelConfig.getMaxOutputCount()) {
-                log.info(
-                        "可配置异步图片输出数量超限: modelCode={}, max={}, actual={}",
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.configurable_async_image_provider_client.9",
                         modelConfig.getModelCode(),
                         modelConfig.getMaxOutputCount(),
-                        count);
-                throw new ServiceException("生成图片数量超限");
+                        count));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.7"));
             }
         }
         return count;
@@ -486,11 +534,12 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
                 .execute()) {
             return new HttpResult(response.getStatus(), response.body());
         } catch (Exception ex) {
-            log.error(
-                    "可配置异步图片提交网络异常, modelCode={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.10",
                     modelConfig.getModelCode(),
-                    ex.getClass().getSimpleName());
-            throw new ServiceException("上游提交失败");
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
         }
     }
 
@@ -514,8 +563,11 @@ public class ConfigurableAsyncImageProviderClient implements ImageProviderClient
         if (modelConfig == null
                 || StrUtil.isBlank(modelConfig.getBaseUrl())
                 || StrUtil.isBlank(modelConfig.getApiKey())) {
-            log.error("可配置异步图片配置不完整, modelCode={}", modelConfig == null ? null : modelConfig.getModelCode());
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("模型地址或密钥未配置");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.configurable_async_image_provider_client.11",
+                    modelConfig == null ? null : modelConfig.getModelCode()));
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.14"));
         }
     }
 

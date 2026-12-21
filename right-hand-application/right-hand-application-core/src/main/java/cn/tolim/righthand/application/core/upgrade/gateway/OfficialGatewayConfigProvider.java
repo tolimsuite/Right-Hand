@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.upgrade.gateway;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.upgrade.constant.UpgradeConfigKeys;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
@@ -38,7 +39,11 @@ public class OfficialGatewayConfigProvider {
             lastLoadMs = now;
             return fresh;
         } catch (Exception e) {
-            log.error("加载官方网关配置失败(category={})", UpgradeConfigKeys.CATEGORY_OFFICIAL_GATEWAY, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.upgrade.gateway.official_gateway_config_provider.1",
+                            UpgradeConfigKeys.CATEGORY_OFFICIAL_GATEWAY),
+                    e);
             if (cached != null) {
                 return cached;
             }
@@ -92,7 +97,8 @@ public class OfficialGatewayConfigProvider {
         try {
             return Long.parseLong(value);
         } catch (NumberFormatException e) {
-            log.warn("忽略非法官方网关例外ID: length={}", value.length());
+            log.warn(Messages.get(
+                    "log.application_core.upgrade.gateway.official_gateway_config_provider.2", value.length()));
             return null;
         }
     }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.domain.model.ModelCapability
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameterRule;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -60,7 +61,8 @@ public final class ModelParameterValidator {
     private ModelParameterValidator() {}
 
     public static void validateDefinition(ModelCapabilityDefinition definition) {
-        if (definition == null) fail("能力不能为空");
+        if (definition == null)
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.1"));
         Set<String> paths = new HashSet<>();
         validateFields(definition.getParameters(), "", paths, 0);
         paths.addAll(ModelMaterialStatistics.FIELDS);
@@ -68,7 +70,8 @@ public final class ModelParameterValidator {
             validateBusinessDefaults(definition, Map.of());
             return;
         }
-        if (definition.getRules().size() > 100) fail("条件规则过多");
+        if (definition.getRules().size() > 100)
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.2"));
         for (ModelParameterRule rule : definition.getRules()) {
             if (rule == null
                     || rule.getMatch() == null
@@ -76,7 +79,8 @@ public final class ModelParameterValidator {
                     || rule.getConditions() == null
                     || rule.getConditions().isEmpty()
                     || rule.getActions() == null
-                    || rule.getActions().isEmpty()) fail("条件规则不完整");
+                    || rule.getActions().isEmpty())
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.3"));
             for (ModelParameterRule.Condition condition : rule.getConditions()) {
                 validateCondition(condition, paths, 0);
                 validateConditionType(definition, condition);
@@ -85,19 +89,24 @@ public final class ModelParameterValidator {
                 if (action == null
                         || !paths.contains(action.getField())
                         || action.getOperator() == null
-                        || !ACTIONS.contains(action.getOperator())) fail("约束字段无效");
+                        || !ACTIONS.contains(action.getOperator()))
+                    fail(Messages.get("error.application_core.model.definition.model_parameter_validator.4"));
                 if (Set.of("minimum", "maximum").contains(action.getOperator())) decimal(action.getValue());
                 if (ModelMaterialStatistics.isField(action.getField())
-                        && !Set.of("minimum", "maximum").contains(action.getOperator())) fail("素材统计仅支持范围约束");
+                        && !Set.of("minimum", "maximum").contains(action.getOperator()))
+                    fail(Messages.get("error.application_core.model.definition.model_parameter_validator.5"));
                 if ("maximum_sum".equals(action.getOperator())) {
                     decimal(action.getValue());
-                    if (!ModelMaterialStatistics.isField(action.getValueField())) fail("请选择合计统计项");
+                    if (!ModelMaterialStatistics.isField(action.getValueField()))
+                        fail(Messages.get("error.application_core.model.definition.model_parameter_validator.6"));
                     ModelParameter field = fieldAt(definition.getParameters(), action.getField());
-                    if (field == null || !Set.of("number", "integer").contains(field.getType())) fail("合计约束必须作用于数字参数");
+                    if (field == null || !Set.of("number", "integer").contains(field.getType()))
+                        fail(Messages.get("error.application_core.model.definition.model_parameter_validator.7"));
                 }
-                if ("choices".equals(action.getOperator()) && !(action.getValue() instanceof List<?>)) fail("选项必须为列表");
+                if ("choices".equals(action.getOperator()) && !(action.getValue() instanceof List<?>))
+                    fail(Messages.get("error.application_core.model.definition.model_parameter_validator.8"));
                 if (ModelMaterialStatistics.usesStatistics(rule) && "fixed".equals(action.getOperator()))
-                    fail("素材统计规则只校验参数，不能改写已核验的请求");
+                    fail(Messages.get("error.application_core.model.definition.model_parameter_validator.9"));
                 validateActionValue(definition, action);
             }
             validateActionConflicts(rule.getActions());
@@ -115,14 +124,19 @@ public final class ModelParameterValidator {
         ModelParameter field = fieldAt(definition.getParameters(), action.getField());
         if (field == null) return;
         if (Set.of("minimum", "maximum").contains(action.getOperator())
-                && Set.of("object", "boolean").contains(field.getType())) failField(action.getField(), "此类型不支持范围约束");
+                && Set.of("object", "boolean").contains(field.getType()))
+            failField(
+                    action.getField(),
+                    Messages.get("error.application_core.model.definition.model_parameter_validator.10"));
         if ("fixed".equals(action.getOperator())) {
-            if (action.getValue() == null) fail("固定值不能为空");
+            if (action.getValue() == null)
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.11"));
             checkValue(field, action.getValue(), action.getField());
         }
         if ("choices".equals(action.getOperator())) {
             List<?> choices = (List<?>) action.getValue();
-            if (choices.isEmpty()) fail("允许的选项不能为空");
+            if (choices.isEmpty())
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.12"));
             ModelParameter item = "array".equals(field.getType()) ? field.getItems() : field;
             for (Object choice : choices) checkValue(item, choice, action.getField());
         }
@@ -139,9 +153,13 @@ public final class ModelParameterValidator {
         String operator = condition.getOperator();
         if (Set.of("gt", "gte", "lt", "lte").contains(operator)
                 && !Set.of("integer", "number").contains(field.getType()))
-            failField(condition.getField(), "此字段应使用数量条件或相等条件");
+            failField(
+                    condition.getField(),
+                    Messages.get("error.application_core.model.definition.model_parameter_validator.13"));
         if (operator.startsWith("count_") && !Set.of("array", "string").contains(field.getType()))
-            failField(condition.getField(), "数量条件仅适用于列表或文本");
+            failField(
+                    condition.getField(),
+                    Messages.get("error.application_core.model.definition.model_parameter_validator.14"));
     }
 
     private static void validateActionConflicts(List<ModelParameterRule.Action> actions) {
@@ -156,9 +174,9 @@ public final class ModelParameterValidator {
                     .map(ModelParameterRule.Action::getValue)
                     .toList();
             if (forbidden && (required || fixed.stream().anyMatch(value -> !empty(value))))
-                failField(field, "必填、固定与禁用规则冲突");
+                failField(field, Messages.get("error.application_core.model.definition.model_parameter_validator.15"));
             if (!fixed.isEmpty() && fixed.stream().anyMatch(value -> !same(value, fixed.get(0))))
-                failField(field, "固定参数规则冲突");
+                failField(field, Messages.get("error.application_core.model.definition.model_parameter_validator.16"));
             BigDecimal minimum = constraints.stream()
                     .filter(action -> "minimum".equals(action.getOperator()))
                     .map(action -> decimal(action.getValue()))
@@ -169,7 +187,8 @@ public final class ModelParameterValidator {
                     .map(action -> decimal(action.getValue()))
                     .min(BigDecimal::compareTo)
                     .orElse(null);
-            if (minimum != null && maximum != null && minimum.compareTo(maximum) > 0) failField(field, "条件范围冲突");
+            if (minimum != null && maximum != null && minimum.compareTo(maximum) > 0)
+                failField(field, Messages.get("error.application_core.model.definition.model_parameter_validator.17"));
             var choiceSets = constraints.stream()
                     .filter(action -> "choices".equals(action.getOperator()))
                     .map(action -> (List<?>) action.getValue())
@@ -177,33 +196,39 @@ public final class ModelParameterValidator {
             if (!choiceSets.isEmpty()
                     && choiceSets.get(0).stream()
                             .noneMatch(value -> choiceSets.stream().allMatch(choices -> allowed(value, choices))))
-                failField(field, "条件选项没有交集");
+                failField(field, Messages.get("error.application_core.model.definition.model_parameter_validator.18"));
             for (Object value : fixed) {
                 if (minimum != null && magnitude(value).compareTo(minimum) < 0
                         || maximum != null && magnitude(value).compareTo(maximum) > 0
                         || choiceSets.stream().anyMatch(choices -> !allowed(value, choices)))
-                    failField(field, "固定值不符合条件约束");
+                    failField(
+                            field,
+                            Messages.get("error.application_core.model.definition.model_parameter_validator.19"));
             }
         });
     }
 
     private static void validateCondition(ModelParameterRule.Condition condition, Set<String> paths, int depth) {
-        if (condition == null || depth > 8) fail("条件组层级无效");
+        if (condition == null || depth > 8)
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.20"));
         if (condition.getMatch() != null) {
             if (!Set.of("all", "any").contains(condition.getMatch())
                     || condition.getConditions() == null
                     || condition.getConditions().isEmpty()
-                    || condition.getConditions().size() > 100) fail("条件组不完整");
+                    || condition.getConditions().size() > 100)
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.21"));
             for (var child : condition.getConditions()) validateCondition(child, paths, depth + 1);
             return;
         }
         if (!paths.contains(condition.getField())
                 || condition.getOperator() == null
-                || !CONDITIONS.contains(condition.getOperator())) fail("条件字段无效");
+                || !CONDITIONS.contains(condition.getOperator()))
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.22"));
         String operator = condition.getOperator();
         if (operator.startsWith("count_") || Set.of("gt", "gte", "lt", "lte").contains(operator))
             decimal(condition.getValue());
-        if ("in".equals(operator) && !(condition.getValue() instanceof List<?>)) fail("条件选项必须为列表");
+        if ("in".equals(operator) && !(condition.getValue() instanceof List<?>))
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.23"));
     }
 
     public static Set<String> parameterPaths(ModelCapabilityDefinition definition) {
@@ -249,12 +274,14 @@ public final class ModelParameterValidator {
         for (ModelParameterRule.Action action : actions) {
             if (!"fixed".equals(action.getOperator())) continue;
             if (fixed.containsKey(action.getField()) && !same(fixed.get(action.getField()), action.getValue())) {
-                fail("固定参数规则冲突");
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.16"));
             }
             fixed.put(action.getField(), action.getValue());
             Object requested = read(values, action.getField());
             if (knownPath(values, action.getField()) && !same(requested, action.getValue())) {
-                failField(action.getField(), "参数不符合约束");
+                failField(
+                        action.getField(),
+                        Messages.get("error.application_core.model.definition.model_parameter_validator.24"));
             }
         }
         for (ModelParameterRule.Action action : actions) {
@@ -289,7 +316,10 @@ public final class ModelParameterValidator {
                     .filter(item -> Objects.equals(item.getName(), entry.getKey()))
                     .findFirst()
                     .orElse(null);
-            if (field == null) failField(prefix + entry.getKey(), "默认参数未在能力中声明");
+            if (field == null)
+                failField(
+                        prefix + entry.getKey(),
+                        Messages.get("error.application_core.model.definition.model_parameter_validator.25"));
             if (field.getAlternatives() != null && !field.getAlternatives().isEmpty()) {
                 checkValue(field, entry.getValue(), prefix + field.getName());
                 continue;
@@ -301,25 +331,31 @@ public final class ModelParameterValidator {
 
     private static void validateFields(List<ModelParameter> fields, String prefix, Set<String> paths, int depth) {
         if (fields == null) return;
-        if (depth > 16 || fields.size() > 100) fail("参数层级过多");
+        if (depth > 16 || fields.size() > 100)
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.26"));
         for (ModelParameter field : fields) {
             if (field == null
                     || field.getName() == null
                     || !field.getName().matches("[a-zA-Z][a-zA-Z0-9_]*")
                     || reserved(field.getName(), depth)
                     || field.getType() == null
-                    || !TYPES.contains(field.getType())) fail("参数定义无效");
+                    || !TYPES.contains(field.getType()))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.27"));
             String path = prefix + field.getName();
-            if (!paths.add(path)) fail("参数名称重复");
+            if (!paths.add(path))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.28"));
             if (field.getAlternatives() != null) {
-                if (field.getAlternatives().isEmpty() || field.getAlternatives().size() > 16) fail("联合参数分支无效");
+                if (field.getAlternatives().isEmpty() || field.getAlternatives().size() > 16)
+                    fail(Messages.get("error.application_core.model.definition.model_parameter_validator.29"));
                 for (var alternative : field.getAlternatives())
                     validateFields(List.of(alternative), "", new HashSet<>(), depth + 1);
             }
             if (field.getMinimum() != null
                     && field.getMaximum() != null
-                    && field.getMinimum().compareTo(field.getMaximum()) > 0) fail("参数范围无效");
-            if (field.getStep() != null && field.getStep().signum() <= 0) fail("参数步长无效");
+                    && field.getMinimum().compareTo(field.getMaximum()) > 0)
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.30"));
+            if (field.getStep() != null && field.getStep().signum() <= 0)
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.31"));
             String role = ModelMaterialValidator.materialRole(field);
             boolean timedMedia = "reference_video".equals(role) || "reference_audio".equals(role);
             if (role != null
@@ -330,47 +366,66 @@ public final class ModelParameterValidator {
                                     "reference_video",
                                     "reference_audio",
                                     "mask")
-                            .contains(role)) failField(path, "素材角色无效");
+                            .contains(role))
+                failField(path, Messages.get("error.application_core.model.definition.model_parameter_validator.32"));
             if (role != null && !Set.of("string", "object", "array").contains(field.getType()))
-                failField(path, "素材参数类型无效");
+                failField(path, Messages.get("error.application_core.model.definition.model_parameter_validator.33"));
             if (role != null
                     && !timedMedia
                     && (field.getMinDurationSeconds() != null
                             || field.getMaxDurationSeconds() != null
-                            || field.getMaxTotalDurationSeconds() != null)) fail("图片不支持时长限制");
+                            || field.getMaxTotalDurationSeconds() != null))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.34"));
             for (BigDecimal bound : new BigDecimal[] {
                 field.getMinDurationSeconds(),
                 field.getMaxDurationSeconds(),
                 field.getMaxTotalDurationSeconds(),
                 field.getMaxFileSizeMb()
-            }) if (bound != null && (role == null || bound.signum() < 0)) failField(path, "请为素材配置合法限制");
+            })
+                if (bound != null && (role == null || bound.signum() < 0))
+                    failField(
+                            path, Messages.get("error.application_core.model.definition.model_parameter_validator.35"));
             if (field.getMinDurationSeconds() != null
                     && field.getMaxDurationSeconds() != null
-                    && field.getMinDurationSeconds().compareTo(field.getMaxDurationSeconds()) > 0) fail("素材时长范围无效");
+                    && field.getMinDurationSeconds().compareTo(field.getMaxDurationSeconds()) > 0)
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.36"));
             if (field.getMaxFileSizeBytes() != null) {
-                if (role == null) failField(path, "设置素材大小上限时必须指定素材角色");
-                if (field.getMaxFileSizeBytes() <= 0) failField(path, "素材大小上限必须大于 0 字节");
+                if (role == null)
+                    failField(
+                            path, Messages.get("error.application_core.model.definition.model_parameter_validator.37"));
+                if (field.getMaxFileSizeBytes() <= 0)
+                    failField(
+                            path, Messages.get("error.application_core.model.definition.model_parameter_validator.38"));
             }
             if (field.getClipDurationSeconds() != null
-                    && (!timedMedia || field.getClipDurationSeconds().signum() <= 0)) fail("素材裁切时长无效");
+                    && (!timedMedia || field.getClipDurationSeconds().signum() <= 0))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.39"));
             if (field.getFormats() != null && !field.getFormats().isEmpty()) {
-                if (role == null) failField(path, "设置素材格式时必须指定素材角色");
+                if (role == null)
+                    failField(
+                            path, Messages.get("error.application_core.model.definition.model_parameter_validator.40"));
                 if (field.getFormats().stream().anyMatch(format -> format == null || !format.matches("[A-Za-z0-9]+")))
-                    failField(path, "素材格式无效");
+                    failField(
+                            path, Messages.get("error.application_core.model.definition.model_parameter_validator.41"));
             }
             if ((field.getMinimum() != null || field.getMaximum() != null)
-                    && Set.of("boolean", "object").contains(field.getType())) fail("此类型不支持范围");
-            if (field.getStep() != null && !Set.of("number", "integer").contains(field.getType())) fail("此类型不支持步长");
+                    && Set.of("boolean", "object").contains(field.getType()))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.42"));
+            if (field.getStep() != null && !Set.of("number", "integer").contains(field.getType()))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.43"));
             if (Set.of("integer", "string", "array").contains(field.getType())) {
                 for (BigDecimal bound : new BigDecimal[] {field.getMinimum(), field.getMaximum(), field.getStep()})
-                    if (bound != null && bound.stripTrailingZeros().scale() > 0) fail("整数或数量范围必须是整数");
+                    if (bound != null && bound.stripTrailingZeros().scale() > 0)
+                        fail(Messages.get("error.application_core.model.definition.model_parameter_validator.44"));
             }
             if (Set.of("string", "array").contains(field.getType())
                     && field.getMinimum() != null
-                    && field.getMinimum().signum() < 0) fail("长度和数量不能为负数");
+                    && field.getMinimum().signum() < 0)
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.45"));
             if ("object".equals(field.getType())) validateFields(field.getProperties(), path + ".", paths, depth + 1);
             if ("array".equals(field.getType())) {
-                if (field.getItems() == null) fail("请配置列表项");
+                if (field.getItems() == null)
+                    fail(Messages.get("error.application_core.model.definition.model_parameter_validator.46"));
                 validateFields(List.of(field.getItems()), "", new HashSet<>(), depth + 1);
             }
             if (field.getDefaultValue() != null) checkValue(field, field.getDefaultValue(), path);
@@ -426,20 +481,29 @@ public final class ModelParameterValidator {
         for (ModelParameterRule.Action action : actions) {
             if (!"fixed".equals(action.getOperator())) continue;
             if (fixed.containsKey(action.getField()) && !same(fixed.get(action.getField()), action.getValue()))
-                fail("固定参数规则冲突");
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.16"));
             fixed.put(action.getField(), action.getValue());
             Object requested = read(requestedValues, action.getField());
-            if (requested != null && !same(requested, action.getValue())) failField(action.getField(), "参数不符合约束");
+            if (requested != null && !same(requested, action.getValue()))
+                failField(
+                        action.getField(),
+                        Messages.get("error.application_core.model.definition.model_parameter_validator.24"));
             write(parameters, action.getField(), action.getValue());
         }
         for (ModelParameterRule.Action action : actions) {
             Object value = read(parameters, action.getField());
             switch (action.getOperator()) {
                 case "required" -> {
-                    if (empty(value)) failField(action.getField(), "缺少必填参数");
+                    if (empty(value))
+                        failField(
+                                action.getField(),
+                                Messages.get("error.application_core.model.definition.model_parameter_validator.47"));
                 }
                 case "forbidden" -> {
-                    if (!empty(value)) failField(action.getField(), "参数组合不支持");
+                    if (!empty(value))
+                        failField(
+                                action.getField(),
+                                Messages.get("error.application_core.model.definition.model_parameter_validator.48"));
                 }
                 case "minimum" -> {
                     if (value != null && magnitude(value).compareTo(decimal(action.getValue())) < 0)
@@ -451,11 +515,16 @@ public final class ModelParameterValidator {
                 }
                 case "maximum_sum" -> {
                     Object other = read(parameters, action.getValueField());
-                    if (other == null) fail("缺少素材统计，请先完成元数据校验");
+                    if (other == null)
+                        fail(Messages.get("error.application_core.model.definition.model_parameter_validator.49"));
                     if (value != null
                             && decimal(value).signum() >= 0
                             && decimal(value).add(decimal(other)).compareTo(decimal(action.getValue())) > 0)
-                        failField(action.getField(), "输入与输出合计超过允许上限，最大合计为 " + displayConstraint(action.getValue()));
+                        failField(
+                                action.getField(),
+                                Messages.get(
+                                        "error.application_core.model.definition.model_parameter_validator.50",
+                                        displayConstraint(action.getValue())));
                 }
                 case "choices" -> {
                     if (value != null && !allowed(value, (List<?>) action.getValue()))
@@ -533,10 +602,16 @@ public final class ModelParameterValidator {
         Object value = read(values, field);
         switch (action.getOperator()) {
             case "required" -> {
-                if (empty(value)) failField(field, "缺少必填参数");
+                if (empty(value))
+                    failField(
+                            field,
+                            Messages.get("error.application_core.model.definition.model_parameter_validator.47"));
             }
             case "forbidden" -> {
-                if (!empty(value)) failField(field, "参数组合不支持");
+                if (!empty(value))
+                    failField(
+                            field,
+                            Messages.get("error.application_core.model.definition.model_parameter_validator.48"));
             }
             case "minimum" -> {
                 if (value != null && magnitude(value).compareTo(decimal(action.getValue())) < 0)
@@ -553,7 +628,11 @@ public final class ModelParameterValidator {
                         && other != null
                         && decimal(value).signum() >= 0
                         && decimal(value).add(decimal(other)).compareTo(decimal(action.getValue())) > 0) {
-                    failField(field, "输入与输出合计超过允许上限，最大合计为 " + displayConstraint(action.getValue()));
+                    failField(
+                            field,
+                            Messages.get(
+                                    "error.application_core.model.definition.model_parameter_validator.50",
+                                    displayConstraint(action.getValue())));
                 }
             }
             case "choices" -> {
@@ -599,7 +678,8 @@ public final class ModelParameterValidator {
         for (ModelParameter field : safe(fields)) {
             Object value = data.get(field.getName());
             String path = prefix + field.getName();
-            if (Boolean.TRUE.equals(field.getRequired()) && empty(value)) failField(path, "缺少必填参数");
+            if (Boolean.TRUE.equals(field.getRequired()) && empty(value))
+                failField(path, Messages.get("error.application_core.model.definition.model_parameter_validator.47"));
             if (value != null) checkValue(field, value, path);
         }
     }
@@ -612,7 +692,7 @@ public final class ModelParameterValidator {
                     return;
                 } catch (ServiceException incompatible) {
                 }
-            failField(path, "参数不符合任何允许的联合类型");
+            failField(path, Messages.get("error.application_core.model.definition.model_parameter_validator.51"));
         }
         boolean valid = switch (field.getType()) {
             case "string" -> value instanceof String;
@@ -624,7 +704,12 @@ public final class ModelParameterValidator {
             case "array" -> value instanceof List<?>;
             default -> false;
         };
-        if (!valid) failField(path, "参数类型错误，应为" + typeLabel(field.getType()));
+        if (!valid)
+            failField(
+                    path,
+                    Messages.get(
+                            "error.application_core.model.definition.model_parameter_validator.52",
+                            typeLabel(field.getType())));
         if (field.getChoices() != null && !field.getChoices().isEmpty() && !allowed(value, field.getChoices()))
             failField(path, choicesMessage(field.getChoices()));
         if (field.getMinimum() != null && magnitude(value).compareTo(field.getMinimum()) < 0)
@@ -637,12 +722,19 @@ public final class ModelParameterValidator {
                                 .subtract(field.getMinimum() == null ? BigDecimal.ZERO : field.getMinimum())
                                 .remainder(field.getStep())
                                 .signum()
-                        != 0) failField(path, "参数步长无效，应按 " + displayConstraint(field.getStep()) + " 递增");
+                        != 0)
+            failField(
+                    path,
+                    Messages.get(
+                            "error.application_core.model.definition.model_parameter_validator.53",
+                            displayConstraint(field.getStep())));
         if (value instanceof Map<?, ?> map && "object".equals(field.getType()))
             checkFields(field.getProperties(), map, path + ".");
         if (value instanceof List<?> list && field.getItems() != null) {
             for (int i = 0; i < list.size(); i++) {
-                if (list.get(i) == null) failField(path, "列表项不能为空");
+                if (list.get(i) == null)
+                    failField(
+                            path, Messages.get("error.application_core.model.definition.model_parameter_validator.54"));
                 checkValue(field.getItems(), list.get(i), path + "[" + i + "]");
             }
         }
@@ -664,7 +756,8 @@ public final class ModelParameterValidator {
                 nested = new LinkedHashMap<String, Object>();
                 current.put(parts[i], nested);
             }
-            if (!(nested instanceof Map<?, ?>)) fail("参数路径冲突");
+            if (!(nested instanceof Map<?, ?>))
+                fail(Messages.get("error.application_core.model.definition.model_parameter_validator.55"));
             current = (Map<String, Object>) nested;
         }
         current.put(parts[parts.length - 1], value);
@@ -703,7 +796,7 @@ public final class ModelParameterValidator {
         try {
             return new BigDecimal(String.valueOf(value));
         } catch (RuntimeException ex) {
-            fail("数字参数无效");
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.56"));
             return BigDecimal.ZERO;
         }
     }
@@ -758,13 +851,13 @@ public final class ModelParameterValidator {
     }
 
     private static void failField(String field, String message) {
-        log.info("模型参数校验失败: field={}, reason={}", field, message);
+        log.info(Messages.get("log.application_core.model.definition.model_parameter_validator.1", field, message));
         throw new ServiceException(field + "：" + message)
                 .setDetailMessage(MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.name());
     }
 
     private static void fail(String message) {
-        log.info("模型参数定义无效: {}", message);
+        log.info(Messages.get("log.application_core.model.definition.model_parameter_validator.2", message));
         throw new ServiceException(message).setDetailMessage(MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.name());
     }
 }

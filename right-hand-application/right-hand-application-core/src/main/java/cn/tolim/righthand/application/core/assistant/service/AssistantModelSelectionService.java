@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.model.dto.AiModelListRequest;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.Resource;
@@ -57,7 +58,7 @@ public class AssistantModelSelectionService {
         return new AssistantServiceException(
                 422,
                 "ASSISTANT_SELECTED_MODEL_UNAVAILABLE",
-                "所选模型当前不可用或类型不匹配，请重新选择；不会自动替换模型",
+                Messages.get("error.application_core.assistant.service.assistant_model_selection_service.1"),
                 Map.of("field", "selectedModels"));
     }
 }

@@ -6,9 +6,9 @@ import lombok.Data;
 @Data
 public class AdminPublishPermissionRequest {
 
-    @NotNull(message = "用户ID不能为空")
+    @NotNull(message = "{validation.application_core.publish.dto.admin_publish_permission_request.1}")
     private Long userId;
 
-    @NotNull(message = "发布权限不能为空")
+    @NotNull(message = "{validation.application_core.publish.dto.admin_publish_permission_request.2}")
     private Integer publishEnabled;
 }

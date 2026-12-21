@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorPresentation;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceVideoInput;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.List;
@@ -28,14 +29,26 @@ public final class ReferenceVideoCapabilityValidator {
         BigDecimal totalSeconds = BigDecimal.ZERO;
         for (ReferenceVideoInput input : inputs) {
             if (input == null || !input.isTrusted() || input.getDurationMs() == null || input.getDurationMs() <= 0) {
-                if (requireMetadata) throw invalid("视频元数据不可用");
+                if (requireMetadata)
+                    throw invalid(
+                            Messages.get("error.application_core.media.util.reference_video_capability_validator.1"));
                 continue;
             }
             BigDecimal seconds = BigDecimal.valueOf(input.getDurationMs()).divide(MILLIS_PER_SECOND);
-            range(rule, "referenceVideoMinDurationSeconds", null, seconds, "参考视频时长超限");
+            range(
+                    rule,
+                    "referenceVideoMinDurationSeconds",
+                    null,
+                    seconds,
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.3"));
             BigDecimal clip = number(rule, "referenceVideoClipDurationSeconds");
             BigDecimal counted = clip == null || clip.signum() <= 0 ? seconds : seconds.min(clip);
-            range(rule, null, "referenceVideoMaxDurationSeconds", counted, "参考视频时长超限");
+            range(
+                    rule,
+                    null,
+                    "referenceVideoMaxDurationSeconds",
+                    counted,
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.3"));
             totalSeconds = totalSeconds.add(counted);
             if (!requireMetadata) continue;
             range(
@@ -45,7 +58,7 @@ public final class ReferenceVideoCapabilityValidator {
                     input.getFileSizeBytes() == null
                             ? null
                             : BigDecimal.valueOf(input.getFileSizeBytes()).divide(BYTES_PER_MB),
-                    "参考视频大小超限");
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.4"));
             range(
                     rule,
                     null,
@@ -53,34 +66,59 @@ public final class ReferenceVideoCapabilityValidator {
                     input.getFileSizeBytes() == null
                             ? null
                             : BigDecimal.valueOf(input.getFileSizeBytes()).divide(BYTES_PER_MB),
-                    "参考视频大小超限");
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.4"));
             range(
                     rule,
                     "referenceVideoMinDimensionPixels",
                     "referenceVideoMaxDimensionPixels",
                     decimal(input.getWidth()),
-                    "参考视频尺寸超限");
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.5"));
             range(
                     rule,
                     "referenceVideoMinDimensionPixels",
                     "referenceVideoMaxDimensionPixels",
                     decimal(input.getHeight()),
-                    "参考视频尺寸超限");
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.5"));
             BigDecimal pixels = input.getWidth() != null
                             && input.getHeight() != null
                             && input.getWidth() > 0
                             && input.getHeight() > 0
                     ? BigDecimal.valueOf(input.getWidth()).multiply(BigDecimal.valueOf(input.getHeight()))
                     : null;
-            range(rule, "referenceVideoMinPixels", "referenceVideoMaxPixels", pixels, "参考视频像素超限");
+            range(
+                    rule,
+                    "referenceVideoMinPixels",
+                    "referenceVideoMaxPixels",
+                    pixels,
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.6"));
             BigDecimal ratio = input.getWidth() != null && input.getHeight() != null && input.getHeight() > 0
                     ? BigDecimal.valueOf(input.getWidth())
                             .divide(BigDecimal.valueOf(input.getHeight()), 12, java.math.RoundingMode.HALF_UP)
                     : null;
-            range(rule, "referenceVideoMinAspectRatio", "referenceVideoMaxAspectRatio", ratio, "参考视频比例超限");
-            range(rule, "referenceVideoMinWidth", "referenceVideoMaxWidth", decimal(input.getWidth()), "参考视频宽度超限");
-            range(rule, "referenceVideoMinHeight", "referenceVideoMaxHeight", decimal(input.getHeight()), "参考视频高度超限");
-            range(rule, "referenceVideoMinFps", "referenceVideoMaxFps", input.getFps(), "参考视频帧率超限");
+            range(
+                    rule,
+                    "referenceVideoMinAspectRatio",
+                    "referenceVideoMaxAspectRatio",
+                    ratio,
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.7"));
+            range(
+                    rule,
+                    "referenceVideoMinWidth",
+                    "referenceVideoMaxWidth",
+                    decimal(input.getWidth()),
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.8"));
+            range(
+                    rule,
+                    "referenceVideoMinHeight",
+                    "referenceVideoMaxHeight",
+                    decimal(input.getHeight()),
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.9"));
+            range(
+                    rule,
+                    "referenceVideoMinFps",
+                    "referenceVideoMaxFps",
+                    input.getFps(),
+                    Messages.get("error.application_core.media.util.reference_video_capability_validator.10"));
             JsonNode formats = rule.get("referenceVideoFormats");
             if (formats != null && formats.isArray() && !formats.isEmpty()) {
                 String format = normalizeFormat(input.getFormat());
@@ -90,19 +128,31 @@ public final class ReferenceVideoCapabilityValidator {
                             && ("*".equals(allowed.asText())
                                     || normalizeFormat(allowed.asText()).equals(format))) accepted = true;
                 }
-                if (!accepted || format.isEmpty()) throw invalid("参考视频格式不支持");
+                if (!accepted || format.isEmpty())
+                    throw invalid(
+                            Messages.get("error.application_core.media.util.reference_video_capability_validator.2"));
             }
         }
-        range(rule, null, "referenceVideoMaxTotalDurationSeconds", totalSeconds, "参考视频总时长超限");
+        range(
+                rule,
+                null,
+                "referenceVideoMaxTotalDurationSeconds",
+                totalSeconds,
+                Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.4"));
         BigDecimal combined = totalSeconds;
         if (request.getDurationSeconds() != null && request.getDurationSeconds() > 0) {
             combined = combined.add(BigDecimal.valueOf(request.getDurationSeconds()));
         } else if (request.getDurationSeconds() != null && request.getDurationSeconds() == -1) {
             return;
         } else if (number(rule, "maxInputOutputVideoDurationSeconds") != null && requireMetadata) {
-            throw invalid("请指定输出时长");
+            throw invalid(Messages.get("error.application_core.media.util.reference_video_capability_validator.3"));
         }
-        range(rule, null, "maxInputOutputVideoDurationSeconds", combined, "输入输出总时长超限");
+        range(
+                rule,
+                null,
+                "maxInputOutputVideoDurationSeconds",
+                combined,
+                Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.5"));
     }
 
     private static BigDecimal decimal(Integer value) {
@@ -113,14 +163,15 @@ public final class ReferenceVideoCapabilityValidator {
         BigDecimal min = number(rule, minKey);
         BigDecimal max = number(rule, maxKey);
         if (min == null && max == null) return;
-        if (value == null) throw invalid("视频元数据不可用");
+        if (value == null)
+            throw invalid(Messages.get("error.application_core.media.util.reference_video_capability_validator.1"));
         if ((min != null && value.compareTo(min) < 0) || (max != null && value.compareTo(max) > 0)) {
             throw invalid(message);
         }
     }
 
     private static ServiceException invalid(String message) {
-        log.info("参考视频前置校验未通过: {}", message);
+        log.info(Messages.get("log.application_core.media.util.reference_video_capability_validator.1", message));
         return TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, message);
     }
 

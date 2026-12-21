@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.providerbalance.service;
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceDelivery;
 import cn.tolim.righthand.application.core.platform.domain.ProviderBalanceRecipient;
 import cn.tolim.righthand.application.core.platform.mapper.ProviderBalanceDeliveryMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
 import java.util.List;
@@ -123,7 +124,10 @@ class ProviderBalanceDispatch {
         try {
             outcome = sender.get();
         } catch (RuntimeException ex) {
-            log.warn("余额通知结果待核实: deliveryId={}, errorType={}", id, ex.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.providerbalance.service.provider_balance_dispatch.1",
+                    id,
+                    ex.getClass().getSimpleName()));
             outcome = new Outcome(State.UNKNOWN, null, "未能确认渠道受理结果");
         }
         return finish(id, outcome);

@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject
 import cn.tolim.righthand.application.core.platform.mapper.RightHandComicEpisodeMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandComicProjectMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -97,7 +98,8 @@ public class GenerationResourceResolver {
             Workspace workspace =
                     canvasAccessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR", "VIEWER");
             if (projectId != null && !Objects.equals(projectId, workspace.getProjectId())) {
-                throw new ServiceException("工作区与项目不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.1"));
             }
             resolvedProjectId = workspace.getProjectId();
         } else if (projectId != null) {
@@ -108,22 +110,29 @@ public class GenerationResourceResolver {
                             RightHandComicProject::getProjectType)
                     .eq(RightHandComicProject::getId, projectId)
                     .eq(RightHandComicProject::getDelFlag, "0"));
-            if (project == null) throw new ServiceException("项目不存在或无权访问");
+            if (project == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.2"));
             if (!Objects.equals(project.getUserId(), userId)) {
                 if (!"canvas".equalsIgnoreCase(project.getProjectType())) {
-                    throw new ServiceException("项目不存在或无权访问");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.2"));
                 }
                 canvasAccessService.requireProject(projectId, userId);
             }
         }
         if (episodeId != null && episodeId > 0) {
-            if (resolvedProjectId == null) throw new ServiceException("指定剧集时项目必填");
+            if (resolvedProjectId == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.2"));
             RightHandComicEpisode episode = episodeMapper.selectOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
                     .select(RightHandComicEpisode::getId)
                     .eq(RightHandComicEpisode::getId, episodeId)
                     .eq(RightHandComicEpisode::getProjectId, resolvedProjectId)
                     .eq(RightHandComicEpisode::getDelFlag, "0"));
-            if (episode == null) throw new ServiceException("剧集不存在或不属于该项目");
+            if (episode == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.3"));
         }
         return resolvedProjectId;
     }
@@ -131,12 +140,16 @@ public class GenerationResourceResolver {
     public List<ResolvedResource> resolve(
             Long workspaceId, List<GenerationRequests.ResourceReference> references, Long userId) {
         if (CollectionUtil.isEmpty(references)) return List.of();
-        if (workspaceId == null) throw new ServiceException("引用素材时工作区必填");
+        if (workspaceId == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.4"));
         Set<String> mentions = new LinkedHashSet<>();
         List<Long> ids = new ArrayList<>(references.size());
         for (GenerationRequests.ResourceReference reference : references) {
             String mention = StrUtil.trim(reference.getMention());
-            if (!mentions.add(mention)) throw new ServiceException("引用别名不能重复");
+            if (!mentions.add(mention))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.5"));
             ids.add(reference.getResourceId());
         }
         List<CanvasResource> resources = canvasResourceService.requireResources(workspaceId, ids, userId);
@@ -145,9 +158,12 @@ public class GenerationResourceResolver {
             CanvasResource resource = resources.get(i);
             GenerationRequests.ResourceReference reference = references.get(i);
             if (!"ACTIVE".equals(resource.getStatus()) || StrUtil.isBlank(resource.getStorageUrl())) {
-                throw new ServiceException("引用素材不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.6"));
             }
-            if (StrUtil.isBlank(resource.getMediaType())) throw new ServiceException("引用素材类型缺失");
+            if (StrUtil.isBlank(resource.getMediaType()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.7"));
             result.add(new ResolvedResource(
                     reference.getResourceId(),
                     reference.getMention().trim(),
@@ -163,14 +179,18 @@ public class GenerationResourceResolver {
     }
 
     public ResolvedResource resolveImage(Long workspaceId, Long resourceId, String role, Long userId) {
-        if (workspaceId == null || resourceId == null) throw new ServiceException("图片资源缺失");
+        if (workspaceId == null || resourceId == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.8"));
         GenerationRequests.ResourceReference reference = new GenerationRequests.ResourceReference();
         reference.setResourceId(resourceId);
         reference.setMention(role.toLowerCase(Locale.ROOT));
         reference.setRole("REFERENCE");
         ResolvedResource resolved =
                 resolve(workspaceId, List.of(reference), userId).get(0);
-        if (!"IMAGE".equals(resolved.mediaType())) throw new ServiceException("图片资源类型错误");
+        if (!"IMAGE".equals(resolved.mediaType()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.9"));
         return new ResolvedResource(
                 resolved.resourceId(),
                 resolved.mention(),
@@ -187,7 +207,9 @@ public class GenerationResourceResolver {
             Long workspaceId, List<GenerationRequests.CanvasTextReference> references, Long userId) {
         if (CollectionUtil.isEmpty(references)) return "";
         if (workspaceId == null)
-            throw new ServiceException("节点引用缺少工作区", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.10"),
+                    cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
         canvasAccessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR", "VIEWER");
         Set<String> mentions = new LinkedHashSet<>();
         StringBuilder context = new StringBuilder();
@@ -196,22 +218,32 @@ public class GenerationResourceResolver {
                     || reference.getObjectId() == null
                     || reference.getExpectedVersion() == null
                     || reference.getMention() == null)
-                throw new ServiceException("节点引用字段缺失", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.11"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
             if (!mentions.add(reference.getMention()))
-                throw new ServiceException("节点引用别名不能重复", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.12"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
             CanvasObject object = canvasMapper.selectCanvasObject(workspaceId, reference.getObjectId());
             if (object == null
                     || object.getDeleted() == 1
                     || !"NODE".equals(object.getObjectType())
                     || !Objects.equals(object.getObjectVersion(), reference.getExpectedVersion())) {
-                throw new ServiceException("引用节点不存在或版本已变化", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.13"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
             }
             JSONObject payload = JSON.parseObject(object.getContentJson());
             if (!"TEXT".equalsIgnoreCase(payload.getString("nodeType")))
-                throw new ServiceException("引用节点不是文本节点", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.14"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
             Object raw = payload.containsKey("textContent") ? payload.get("textContent") : payload.get("content");
             if (!(raw instanceof String body))
-                throw new ServiceException("引用节点正文无效", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.15"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
             String plain = CanvasPlainText.normalize(body, payload.getString("textFormat"));
             Integer start = reference.getSelectionStart();
             Integer end = reference.getSelectionEnd();
@@ -222,7 +254,9 @@ public class GenerationResourceResolver {
                                     || end > plain.length()
                                     || splitsSurrogate(plain, start)
                                     || splitsSurrogate(plain, end)))) {
-                throw new ServiceException("节点引用选区越界", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.16"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
             }
             if (start != null) plain = plain.substring(start, end);
             context.append("\n[节点 @")
@@ -233,7 +267,9 @@ public class GenerationResourceResolver {
                     .append(plain)
                     .append("\n");
             if (context.length() > 100000)
-                throw new ServiceException("节点引用文字超过上下文限制", cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.17"),
+                        cn.tolim.righthand.support.constant.HttpStatus.BAD_REQUEST);
         }
         return context.toString();
     }
@@ -252,16 +288,21 @@ public class GenerationResourceResolver {
             if (CollectionUtil.isEmpty(message.getParts())) continue;
             for (GenerationRequests.Part part : message.getParts()) {
                 if (!"text".equalsIgnoreCase(part.getType())) {
-                    if (part.getResourceId() == null) throw new ServiceException("媒体内容缺少资源ID");
+                    if (part.getResourceId() == null)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.generation_resource_resolver.18"));
                     resourceIds.add(part.getResourceId());
                 } else if (part.getResourceId() != null) {
-                    throw new ServiceException("文本内容不能引用资源");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_resource_resolver.19"));
                 }
             }
         }
         Map<Long, CanvasResource> indexed = new LinkedHashMap<>();
         if (CollectionUtil.isNotEmpty(resourceIds)) {
-            if (workspaceId == null) throw new ServiceException("引用素材时工作区必填");
+            if (workspaceId == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.4"));
             List<Long> uniqueIds = new ArrayList<>(new LinkedHashSet<>(resourceIds));
             for (CanvasResource resource : canvasResourceService.requireResources(workspaceId, uniqueIds, userId)) {
                 indexed.put(resource.getId(), resource);
@@ -270,7 +311,9 @@ public class GenerationResourceResolver {
         List<MediaTextGenerateRequest.TextMessageItem> result = new ArrayList<>(messages.size());
         List<GenerationConversationStore.StoredMessage> stored = new ArrayList<>(messages.size());
         for (GenerationRequests.Message message : messages) {
-            if ("system".equalsIgnoreCase(message.getRole())) throw new ServiceException("系统提示词不可覆盖");
+            if ("system".equalsIgnoreCase(message.getRole()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.20"));
             MediaTextGenerateRequest.TextMessageItem target = new MediaTextGenerateRequest.TextMessageItem();
             target.setRole(message.getRole().trim().toLowerCase(Locale.ROOT));
             target.setContent(message.getContent());
@@ -301,7 +344,9 @@ public class GenerationResourceResolver {
     public List<MediaTextGenerateRequest.TextContentPart> toTextParts(List<ResolvedResource> resources) {
         List<MediaTextGenerateRequest.TextContentPart> result = new ArrayList<>();
         for (ResolvedResource resource : resources) {
-            if (!"REFERENCE".equals(resource.role())) throw new ServiceException("文本素材角色错误");
+            if (!"REFERENCE".equals(resource.role()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.21"));
             MediaTextGenerateRequest.TextContentPart part = new MediaTextGenerateRequest.TextContentPart();
             part.setType(resource.mediaType().toLowerCase(Locale.ROOT));
             part.setUrl(resource.url());
@@ -343,15 +388,19 @@ public class GenerationResourceResolver {
         String type = part.getType().trim().toLowerCase(Locale.ROOT);
         target.setType(type);
         if ("text".equals(type)) {
-            if (StrUtil.isBlank(part.getText())) throw new ServiceException("文本内容不能为空");
+            if (StrUtil.isBlank(part.getText()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.22"));
             target.setText(part.getText());
         } else {
             CanvasResource resource = indexed.get(part.getResourceId());
             if (resource == null || !type.equalsIgnoreCase(resource.getMediaType())) {
-                throw new ServiceException("内容类型与资源不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.23"));
             }
             if (!"ACTIVE".equals(resource.getStatus()) || StrUtil.isBlank(resource.getStorageUrl())) {
-                throw new ServiceException("引用素材不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.6"));
             }
             target.setUrl(resource.getStorageUrl());
             target.setMimeType(resource.getMimeType());
@@ -382,25 +431,33 @@ public class GenerationResourceResolver {
     }
 
     private void inspectParameters(Object value, int depth, int[] count) {
-        if (depth > MAX_PARAMETER_DEPTH) throw new ServiceException("参数嵌套过深");
-        if (++count[0] > MAX_PARAMETER_ITEMS) throw new ServiceException("参数项数过多");
+        if (depth > MAX_PARAMETER_DEPTH)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.24"));
+        if (++count[0] > MAX_PARAMETER_ITEMS)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.25"));
         if (value instanceof Map<?, ?> map) {
             for (Map.Entry<?, ?> entry : map.entrySet()) {
                 String key = Objects.toString(entry.getKey(), "").toLowerCase(Locale.ROOT);
                 if (FORBIDDEN_PARAMETER_KEYS.contains(key) || key.endsWith("url") || key.endsWith("_url")) {
-                    throw new ServiceException("参数包含受保护字段");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_resource_resolver.26"));
                 }
                 inspectParameters(entry.getValue(), depth + 1, count);
             }
         } else if (value instanceof Collection<?> collection) {
             for (Object item : collection) inspectParameters(item, depth + 1, count);
         } else if (value instanceof String text) {
-            if (text.length() > MAX_PARAMETER_STRING_LENGTH) throw new ServiceException("参数字符串过长");
+            if (text.length() > MAX_PARAMETER_STRING_LENGTH)
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.27"));
             String normalized = text.trim().toLowerCase(Locale.ROOT);
             if (normalized.startsWith("http://")
                     || normalized.startsWith("https://")
                     || normalized.startsWith("data:")) {
-                throw new ServiceException("参数不能包含裸资源地址");
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.28"));
             }
         }
     }
@@ -415,7 +472,8 @@ public class GenerationResourceResolver {
         try {
             metadata = JSON.parseObject(metadataJson);
         } catch (RuntimeException error) {
-            throw new ServiceException("素材元数据无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.29"));
         }
         target.setPageCount(metadataInteger(metadata, "pageCount"));
         java.math.BigDecimal seconds = metadataNumber(metadata, "durationSeconds");
@@ -465,7 +523,9 @@ public class GenerationResourceResolver {
         for (ResolvedResource resource : resources) {
             AuthorizedImageAssetSnapshot snapshot = resource.imageSnapshot();
             try {
-                snapshot.requireValid(resource.url(), "图片素材");
+                snapshot.requireValid(
+                        resource.url(),
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.31"));
             } catch (ServiceException rejected) {
                 if (MediaPreparationErrorCode.read(rejected.getDetailMessage())
                         != MediaPreparationErrorCode.MEDIA_INPUT_METADATA_REQUIRED) throw rejected;
@@ -515,14 +575,17 @@ public class GenerationResourceResolver {
         public AuthorizedImageAssetSnapshot authorizedImageSnapshot() {
             AuthorizedImageAssetSnapshot snapshot = imageSnapshot();
             try {
-                snapshot.requireValid(url, "图片素材");
+                snapshot.requireValid(
+                        url, Messages.get("error.application_core.generation.service.generation_resource_resolver.31"));
             } catch (ServiceException rejected) {
                 if (MediaPreparationErrorCode.read(rejected.getDetailMessage())
                         != MediaPreparationErrorCode.MEDIA_INPUT_METADATA_REQUIRED) throw rejected;
                 String field = switch (role) {
                     case "SOURCE" -> "imageEdit.sourceResourceId";
                     case "MASK" -> "imageEdit.maskResourceId";
-                    default -> throw new ServiceException("图片素材角色无效");
+                    default ->
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.generation_resource_resolver.30"));
                 };
                 throw MediaPreparationErrorCode.imageMetadataRequired(field, List.of(Long.toString(resourceId)));
             }

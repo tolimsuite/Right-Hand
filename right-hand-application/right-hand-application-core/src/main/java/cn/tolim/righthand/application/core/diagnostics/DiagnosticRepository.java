@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.diagnostics;
 import cn.tolim.righthand.application.core.platform.domain.*;
 import cn.tolim.righthand.application.core.platform.mapper.*;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -206,7 +207,8 @@ public class DiagnosticRepository {
                 .eq(RightHandConfig::getCategory, DiagnosticSettings.CATEGORY)
                 .eq(RightHandConfig::getConfigName, "queue_lock")
                 .last("FOR UPDATE"));
-        if (lock == null) throw new IllegalStateException("诊断数据库尚未升级");
+        if (lock == null)
+            throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_repository.1"));
     }
 
     public long pending() {

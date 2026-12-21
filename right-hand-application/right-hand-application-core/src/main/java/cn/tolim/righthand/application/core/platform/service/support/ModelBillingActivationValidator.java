@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.platform.service.support;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +38,10 @@ public final class ModelBillingActivationValidator {
         boolean protectedBefore = isRequired(previous);
         boolean protectedAfter = isRequired(effective);
         if (protectedBefore && !protectedAfter) {
-            throw failure("billing protection removed, modelCode=" + previous.getModelCode(), "计费保护不可关闭");
+            throw failure(
+                    "billing protection removed, modelCode=" + previous.getModelCode(),
+                    Messages.get(
+                            "error.application_core.platform.service.support.model_billing_activation_validator.1"));
         }
         if (effective != null && "0".equals(effective.getStatus()) && (protectedBefore || protectedAfter)) {
             validate(effective);
@@ -46,18 +50,27 @@ public final class ModelBillingActivationValidator {
 
     public static void validate(RightHandAiModel model) {
         if (model == null) {
-            throw failure("null model", "模型配置为空");
+            throw failure(
+                    "null model",
+                    Messages.get(
+                            "error.application_core.platform.service.support.model_billing_activation_validator.2"));
         }
         String mode =
                 StrUtil.blankToDefault(model.getBillingMode(), "FIXED").trim().toUpperCase();
         if ("FIXED".equals(mode)) {
             if (model.getCostCredits() == null || model.getCostCredits().compareTo(BigDecimal.ZERO) < 0) {
-                throw failure("fixed price missing, modelCode=" + model.getModelCode(), "模型价格未配置");
+                throw failure(
+                        "fixed price missing, modelCode=" + model.getModelCode(),
+                        Messages.get(
+                                "error.application_core.platform.service.support.model_billing_activation_validator.3"));
             }
             return;
         }
         if (!"SKU".equals(mode)) {
-            throw failure("invalid billing mode=" + mode, "计费模式无效");
+            throw failure(
+                    "invalid billing mode=" + mode,
+                    Messages.get(
+                            "error.application_core.platform.service.support.model_billing_activation_validator.4"));
         }
         ModelBillingRuleValidator.validate(model);
     }

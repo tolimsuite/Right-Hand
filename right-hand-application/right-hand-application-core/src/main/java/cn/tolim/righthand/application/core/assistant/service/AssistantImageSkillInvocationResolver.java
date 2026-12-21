@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.skill.service.SkillModelConfiguration
 import cn.tolim.righthand.application.core.skill.service.SkillModelService;
 import cn.tolim.righthand.application.core.skill.service.SkillPackageResourceLoader;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -100,7 +101,8 @@ public class AssistantImageSkillInvocationResolver {
                 throw new cn.tolim.righthand.application.core.assistant.error.AssistantServiceException(
                         422,
                         "ASSISTANT_SELECTED_MODEL_SKILL_MISMATCH",
-                        "所选图片模型不在当前Skill的候选范围，请调整模型后发送",
+                        Messages.get(
+                                "error.application_core.assistant.service.assistant_image_skill_invocation_resolver.1"),
                         Map.of(
                                 "field",
                                 "selectedModels",
@@ -507,7 +509,9 @@ public class AssistantImageSkillInvocationResolver {
     }
 
     private ServiceException failure(String code) {
-        return new ServiceException("图片Skill当前不可执行").setDetailMessage(code);
+        return new ServiceException(Messages.get(
+                        "error.application_core.assistant.service.assistant_image_skill_invocation_resolver.2"))
+                .setDetailMessage(code);
     }
 
     public record ImageCatalogEntry(

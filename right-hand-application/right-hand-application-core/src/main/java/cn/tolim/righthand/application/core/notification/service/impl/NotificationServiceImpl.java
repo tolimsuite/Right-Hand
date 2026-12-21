@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.notification.service.NotificationStat
 import cn.tolim.righthand.application.core.notification.vo.NotificationViews;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import com.alibaba.fastjson2.JSON;
 import java.nio.charset.StandardCharsets;
@@ -97,7 +98,11 @@ public class NotificationServiceImpl implements NotificationService {
     public NotificationViews.Notification adminDetail(String id) {
         RightHandSystemNotification item = mapper.selectById(parseId(id, "id"));
         if (item == null) {
-            throw failure(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND", "通知不存在", "id");
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "NOTIFICATION_NOT_FOUND",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.1"),
+                    "id");
         }
         return toAdminView(item);
     }
@@ -120,7 +125,11 @@ public class NotificationServiceImpl implements NotificationService {
         RightHandSystemNotification item;
         if (StrUtil.isBlank(request.getId())) {
             if (StrUtil.isNotBlank(request.getExpectedVersion())) {
-                throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_VERSION_UNEXPECTED", "版本号多余", "expectedVersion");
+                throw failure(
+                        HttpStatus.BAD_REQUEST,
+                        "NOTIFICATION_VERSION_UNEXPECTED",
+                        Messages.get("error.application_core.notification.service.impl.notification_service_impl.2"),
+                        "expectedVersion");
             }
             item = new RightHandSystemNotification();
             item.setTitle(request.getTitle());
@@ -142,7 +151,11 @@ public class NotificationServiceImpl implements NotificationService {
             mapper.insert(item);
         } else {
             if (StrUtil.isBlank(request.getExpectedVersion())) {
-                throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_VERSION_REQUIRED", "版本号不能为空", "expectedVersion");
+                throw failure(
+                        HttpStatus.BAD_REQUEST,
+                        "NOTIFICATION_VERSION_REQUIRED",
+                        Messages.get("error.application_core.notification.service.impl.notification_service_impl.3"),
+                        "expectedVersion");
             }
             Long id = parseId(request.getId(), "id");
             long expectedVersion = parseVersion(request.getExpectedVersion());
@@ -242,7 +255,11 @@ public class NotificationServiceImpl implements NotificationService {
     public NotificationViews.UserNotification userDetail(Long userId, String id) {
         NotificationQueryRow row = mapper.selectUserDetail(userId, parseId(id, "id"));
         if (row == null) {
-            throw failure(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND", "通知不存在", "id");
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "NOTIFICATION_NOT_FOUND",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.1"),
+                    "id");
         }
         return toUserView(row);
     }
@@ -260,7 +277,11 @@ public class NotificationServiceImpl implements NotificationService {
         Date now = databaseNow();
         NotificationQueryRow visible = mapper.selectUserDetail(userId, notificationId);
         if (visible == null) {
-            throw failure(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND", "通知不存在", "id");
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "NOTIFICATION_NOT_FOUND",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.1"),
+                    "id");
         }
         if (!Boolean.TRUE.equals(visible.getRead())) {
             if (mapper.insertRead(userId, notificationId, now) == 1) {
@@ -297,7 +318,9 @@ public class NotificationServiceImpl implements NotificationService {
             try {
                 transaction.executeWithoutResult(status -> publishDueScheduledOne(id));
             } catch (RuntimeException error) {
-                log.error("定时通知发布失败，稍后重试, notificationId={}", id, error);
+                log.error(
+                        Messages.get("log.application_core.notification.service.impl.notification_service_impl.1", id),
+                        error);
             }
         }
     }
@@ -319,7 +342,8 @@ public class NotificationServiceImpl implements NotificationService {
         }
         if (!storedRecipientsValid(item)) {
             mapper.cancelSchedule(item.getId(), item.getVersion(), 0L, "system", now);
-            log.warn("定时通知收件人失效，已恢复草稿, notificationId={}", item.getId());
+            log.warn(Messages.get(
+                    "log.application_core.notification.service.impl.notification_service_impl.2", item.getId()));
             return;
         }
         publishLocked(item, item.getUpdaterId(), item.getUpdaterName(), STATUS_SCHEDULED);
@@ -420,10 +444,18 @@ public class NotificationServiceImpl implements NotificationService {
         RightHandNotificationOperation operation =
                 mapper.selectOperationForUpdate(operatorId, actionType, clientRequestId);
         if (operation == null) {
-            throw failure(HttpStatus.ERROR, "NOTIFICATION_IDEMPOTENCY_UNAVAILABLE", "请求暂不可用", null);
+            throw failure(
+                    HttpStatus.ERROR,
+                    "NOTIFICATION_IDEMPOTENCY_UNAVAILABLE",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.4"),
+                    null);
         }
         if (!Objects.equals(operation.getRequestHash(), requestHash)) {
-            throw failure(HttpStatus.CONFLICT, "NOTIFICATION_IDEMPOTENCY_CONFLICT", "请求编号冲突", "clientRequestId");
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "NOTIFICATION_IDEMPOTENCY_CONFLICT",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.5"),
+                    "clientRequestId");
         }
         return operation;
     }
@@ -435,7 +467,7 @@ public class NotificationServiceImpl implements NotificationService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "NOTIFICATION_OPERATION_RESULT_CHANGED",
-                    "原操作已完成，通知已变更，请刷新核实",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.6"),
                     "clientRequestId");
         }
         return toAdminView(current);
@@ -446,7 +478,10 @@ public class NotificationServiceImpl implements NotificationService {
         if (RECIPIENT_ALL.equals(recipientType)) {
             if (CollUtil.isNotEmpty(values)) {
                 throw failure(
-                        HttpStatus.BAD_REQUEST, "NOTIFICATION_RECIPIENTS_UNEXPECTED", "全员无需收件人", "recipientUserIds");
+                        HttpStatus.BAD_REQUEST,
+                        "NOTIFICATION_RECIPIENTS_UNEXPECTED",
+                        Messages.get("error.application_core.notification.service.impl.notification_service_impl.7"),
+                        "recipientUserIds");
             }
             return List.of();
         }
@@ -456,11 +491,19 @@ public class NotificationServiceImpl implements NotificationService {
         }
         int maxRecipients = Math.max(1, Math.min(configuredMaxSelectedRecipients, 5000));
         if (unique.isEmpty() || unique.size() > maxRecipients) {
-            throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_RECIPIENTS_INVALID", "收件人数量无效", "recipientUserIds");
+            throw failure(
+                    HttpStatus.BAD_REQUEST,
+                    "NOTIFICATION_RECIPIENTS_INVALID",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.8"),
+                    "recipientUserIds");
         }
         List<Long> ids = new ArrayList<>(unique);
         if (mapper.countValidRecipients(ids) != ids.size()) {
-            throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_RECIPIENT_INVALID", "收件人已失效", "recipientUserIds");
+            throw failure(
+                    HttpStatus.BAD_REQUEST,
+                    "NOTIFICATION_RECIPIENT_INVALID",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.9"),
+                    "recipientUserIds");
         }
         return ids;
     }
@@ -471,7 +514,11 @@ public class NotificationServiceImpl implements NotificationService {
         }
         List<Long> ids = mapper.selectRecipientIds(item.getId());
         if (ids.isEmpty() || mapper.countValidRecipients(ids) != ids.size()) {
-            throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_RECIPIENT_INVALID", "收件人已失效", "recipientUserIds");
+            throw failure(
+                    HttpStatus.BAD_REQUEST,
+                    "NOTIFICATION_RECIPIENT_INVALID",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.9"),
+                    "recipientUserIds");
         }
     }
 
@@ -494,7 +541,11 @@ public class NotificationServiceImpl implements NotificationService {
         request.setSummary(StrUtil.isBlank(summary) ? generateSummary(request.getContent()) : summary);
         if (!FORMAT_MARKDOWN.equals(request.getContentFormat())
                 && !FORMAT_PLAIN_TEXT.equals(request.getContentFormat())) {
-            throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_FORMAT_INVALID", "正文格式无效", "contentFormat");
+            throw failure(
+                    HttpStatus.BAD_REQUEST,
+                    "NOTIFICATION_FORMAT_INVALID",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.10"),
+                    "contentFormat");
         }
     }
 
@@ -596,7 +647,11 @@ public class NotificationServiceImpl implements NotificationService {
     private RightHandSystemNotification requireLocked(Long id) {
         RightHandSystemNotification item = mapper.selectByIdForUpdate(id);
         if (item == null) {
-            throw failure(HttpStatus.NOT_FOUND, "NOTIFICATION_NOT_FOUND", "通知不存在", "id");
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "NOTIFICATION_NOT_FOUND",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.1"),
+                    "id");
         }
         return item;
     }
@@ -604,14 +659,22 @@ public class NotificationServiceImpl implements NotificationService {
     private RightHandNotificationSequence requireSequenceLocked() {
         RightHandNotificationSequence sequence = mapper.selectSequenceForUpdate();
         if (sequence == null) {
-            throw failure(HttpStatus.ERROR, "NOTIFICATION_SEQUENCE_MISSING", "通知服务异常", null);
+            throw failure(
+                    HttpStatus.ERROR,
+                    "NOTIFICATION_SEQUENCE_MISSING",
+                    Messages.get("error.application_core.notification.service.notification_state_query_service.1"),
+                    null);
         }
         return sequence;
     }
 
     private void requireStatus(RightHandSystemNotification item, String expectedStatus) {
         if (!Objects.equals(item.getStatus(), expectedStatus)) {
-            throw failure(HttpStatus.CONFLICT, "NOTIFICATION_STATUS_CONFLICT", "通知状态冲突", "status");
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "NOTIFICATION_STATUS_CONFLICT",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.11"),
+                    "status");
         }
     }
 
@@ -622,7 +685,11 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     private ServiceException versionConflict() {
-        return failure(HttpStatus.CONFLICT, "NOTIFICATION_VERSION_CONFLICT", "版本已变化", "expectedVersion");
+        return failure(
+                HttpStatus.CONFLICT,
+                "NOTIFICATION_VERSION_CONFLICT",
+                Messages.get("error.application_core.notification.service.impl.notification_service_impl.12"),
+                "expectedVersion");
     }
 
     private ServiceException failure(int httpCode, String errorCode, String message, String field) {
@@ -638,7 +705,11 @@ public class NotificationServiceImpl implements NotificationService {
     private Date databaseNow() {
         Date now = mapper.selectDatabaseNow();
         if (now == null) {
-            throw failure(HttpStatus.ERROR, "NOTIFICATION_CLOCK_UNAVAILABLE", "通知服务异常", null);
+            throw failure(
+                    HttpStatus.ERROR,
+                    "NOTIFICATION_CLOCK_UNAVAILABLE",
+                    Messages.get("error.application_core.notification.service.notification_state_query_service.1"),
+                    null);
         }
         return now;
     }
@@ -680,7 +751,11 @@ public class NotificationServiceImpl implements NotificationService {
             }
             return parsed;
         } catch (RuntimeException error) {
-            throw failure(HttpStatus.BAD_REQUEST, "NOTIFICATION_ID_INVALID", "编号格式错误", field);
+            throw failure(
+                    HttpStatus.BAD_REQUEST,
+                    "NOTIFICATION_ID_INVALID",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.13"),
+                    field);
         }
     }
 
@@ -711,7 +786,11 @@ public class NotificationServiceImpl implements NotificationService {
         mapper.ensureUserState(userId);
         RightHandNotificationUserState state = mapper.selectUserStateForUpdate(userId);
         if (state == null) {
-            throw failure(HttpStatus.ERROR, "NOTIFICATION_USER_STATE_UNAVAILABLE", "通知阅读状态暂不可用", null);
+            throw failure(
+                    HttpStatus.ERROR,
+                    "NOTIFICATION_USER_STATE_UNAVAILABLE",
+                    Messages.get("error.application_core.notification.service.impl.notification_service_impl.14"),
+                    null);
         }
         return state;
     }
@@ -733,7 +812,7 @@ public class NotificationServiceImpl implements NotificationService {
         try {
             action.run();
         } catch (RuntimeException error) {
-            log.warn("通知事务已提交，实时信号发送失败，将由权威同步修复", error);
+            log.warn(Messages.get("log.application_core.notification.service.impl.notification_service_impl.3"), error);
         }
     }
 

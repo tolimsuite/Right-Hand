@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.*;
 import cn.tolim.righthand.application.core.platform.mapper.*;
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.github.pagehelper.PageHelper;
@@ -89,13 +90,15 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
             int pageNum,
             int pageSize) {
         if (start != null && end != null && start.after(end)) {
-            throw new ServiceException("时间范围错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.1"));
         }
         String normalizedStatus = normalize(anomalyStatus);
         if (normalizedStatus != null
                 && !List.of("OBSERVING", "PENDING", "WAITING", "COMPENSATION_PENDING", "CLOSED")
                         .contains(normalizedStatus)) {
-            throw new ServiceException("异常状态无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.2"));
         }
         PageHelper.startPage(Math.max(1, pageNum), Math.min(100, Math.max(1, pageSize)));
         List<Map<String, Object>> rows = anomalyMapper.selectAdminRows(
@@ -109,7 +112,9 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
     public Map<String, Object> detail(Long id) {
         require(id);
         Map<String, Object> row = anomalyMapper.selectAdminRowById(id);
-        if (row == null) throw new ServiceException("异常关联任务不存在");
+        if (row == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.3"));
         Map<String, Object> result = adminRowView(row);
         result.put(
                 "audits",
@@ -135,11 +140,17 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
     @Override
     public Map<String, Object> recheckTask(
             Long taskId, MediaTaskAnomalyRequests.TaskRecheck request, Long uid, String operator) {
-        if (taskId == null || taskId <= 0) throw new ServiceException("任务 ID 无效");
+        if (taskId == null || taskId <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.4"));
         String reason = request == null ? null : limit(request.getReason());
-        if (reason == null || reason.length() < 2) throw new ServiceException("请填写复查原因");
+        if (reason == null || reason.length() < 2)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.5"));
         RightHandMediaTask task = taskMapper.selectById(taskId);
-        if (task == null) throw new ServiceException("任务不存在");
+        if (task == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         boolean terminal = task.getStatus() != null
                 && List.of("SUCCEEDED", "FAILED", "CANCELLED").contains(task.getStatus());
         if (!terminal
@@ -150,7 +161,8 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
                         || (!"PENDING".equals(task.getStatus())
                                 && (task.getProviderTaskId() == null
                                         || task.getProviderTaskId().isBlank())))) {
-            throw new ServiceException("仅可复查已开始提交或正在生成的任务；排队任务请等待正常调度");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.6"));
         }
         TaskRecheckResult result = dispatchService.recheckTask(taskId, false, null);
         RightHandMediaTaskAnomaly a = findByTaskId(taskId);
@@ -163,7 +175,8 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
             } else {
                 if (a == null) {
                     if (!Boolean.TRUE.equals(currentConfig().getEnabled())) {
-                        throw new ServiceException("上游状态无法确认；请先启用异常治理后重新复查");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_task_anomaly_service_impl.7"));
                     }
                     anomalyRegistry.recordQueryFailure(currentTask, result.getMessage(), null);
                     a = findByTaskId(taskId);
@@ -231,7 +244,9 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
                         .set(RightHandMediaTaskAnomaly::getNextRecheckTime, r.getNextReviewTime())
                         .set(RightHandMediaTaskAnomaly::getUpdateBy, operator)
                         .set(RightHandMediaTaskAnomaly::getUpdateTime, new Date()));
-        if (changed == 0) throw new ServiceException("异常状态已变化");
+        if (changed == 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.8"));
         taskMapper.update(
                 null,
                 new LambdaUpdateWrapper<RightHandMediaTask>()
@@ -337,14 +352,17 @@ public class MediaTaskAnomalyServiceImpl implements MediaTaskAnomalyAdminService
 
     private RightHandMediaTaskAnomaly require(Long id) {
         RightHandMediaTaskAnomaly a = anomalyMapper.selectById(id);
-        if (a == null) throw new ServiceException("异常记录不存在");
+        if (a == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.9"));
         return a;
     }
 
     private RightHandMediaTaskAnomaly requireActionable(Long id) {
         RightHandMediaTaskAnomaly a = require(id);
         if (!List.of("PENDING", "WAITING").contains(a.getStatus())) {
-            throw new ServiceException("异常记录不可操作");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_task_anomaly_service_impl.10"));
         }
         return a;
     }

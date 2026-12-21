@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import com.google.re2j.Pattern;
 import java.nio.ByteBuffer;
@@ -15,7 +16,8 @@ public final class PrevizSourceSearch {
         try {
             return Pattern.compile(expression);
         } catch (com.google.re2j.PatternSyntaxException invalid) {
-            throw new IllegalArgumentException("RE2模式无效或使用了不支持的语法", invalid);
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.1"), invalid);
         }
     }
 
@@ -24,13 +26,16 @@ public final class PrevizSourceSearch {
                 || value.length() > 1024
                 || value.contains("\\")
                 || value.contains(":")
-                || value.indexOf('\0') >= 0) throw new IllegalArgumentException("工程路径无效");
+                || value.indexOf('\0') >= 0)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.2"));
         if (value.equals("/workspace")) return "";
         if (value.startsWith("/workspace/")) value = value.substring(11);
         while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
         if (value.startsWith("/")
                 || Arrays.stream(value.split("/", -1)).anyMatch(part -> part.equals(".") || part.equals("..")))
-            throw new IllegalArgumentException("工程路径越界");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.3"));
         return value;
     }
 
@@ -42,7 +47,9 @@ public final class PrevizSourceSearch {
             String item = pending.removeFirst();
             int open = item.indexOf('{');
             if (open < 0) {
-                if (item.indexOf('}') >= 0) throw new IllegalArgumentException("路径模式括号无效");
+                if (item.indexOf('}') >= 0)
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_search.4"));
                 result.add(item);
             } else {
                 int depth = 1, close = open + 1;
@@ -51,7 +58,9 @@ public final class PrevizSourceSearch {
                     if (c == '{') depth++;
                     else if (c == '}') depth--;
                 }
-                if (depth != 0) throw new IllegalArgumentException("路径模式括号无效");
+                if (depth != 0)
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_search.4"));
                 close--;
                 String inner = item.substring(open + 1, close);
                 int start = 0;
@@ -68,7 +77,9 @@ public final class PrevizSourceSearch {
                     }
                 }
             }
-            if (result.size() + pending.size() > 64) throw new IllegalArgumentException("路径模式展开最多64项");
+            if (result.size() + pending.size() > 64)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_search.5"));
         }
         return result;
     }
@@ -88,9 +99,13 @@ public final class PrevizSourceSearch {
             } else if (c == '?') regex.append("[^/]");
             else if (c == '[') {
                 int end = glob.indexOf(']', i + 1);
-                if (end < 0) throw new IllegalArgumentException("路径字符集合未闭合");
+                if (end < 0)
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_search.6"));
                 String chars = glob.substring(i + 1, end);
-                if (chars.isEmpty() || chars.contains("/")) throw new IllegalArgumentException("路径字符集合无效");
+                if (chars.isEmpty() || chars.contains("/"))
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.workspace.previz_source_search.7"));
                 regex.append('[')
                         .append(chars.startsWith("!") ? "^" + chars.substring(1) : chars)
                         .append(']');
@@ -133,7 +148,8 @@ public final class PrevizSourceSearch {
     public static JSONObject list(List<PrevizSourceStore.FileInfo> files, String requested) {
         String directory = path(requested), prefix = directory.isEmpty() ? "" : directory + "/";
         if (files.stream().anyMatch(file -> file.path().equals(directory)))
-            throw new IllegalArgumentException("需要目录路径，不能传入文件");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.8"));
         Map<String, JSONObject> entries = new TreeMap<>();
         for (var file : files)
             if (file.path().startsWith(prefix)) {
@@ -150,7 +166,9 @@ public final class PrevizSourceSearch {
                                 "size",
                                 slash < 0 ? file.size() : 0));
             }
-        if (!directory.isEmpty() && entries.isEmpty()) throw new IllegalArgumentException("目录不存在");
+        if (!directory.isEmpty() && entries.isEmpty())
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.9"));
         var sorted = entries.values().stream()
                 .sorted(Comparator.comparing((JSONObject item) -> !item.getBooleanValue("isDirectory"))
                         .thenComparing(item -> item.getString("path")))
@@ -172,10 +190,14 @@ public final class PrevizSourceSearch {
                 || before < 0
                 || before > 10
                 || after < 0
-                || after > 10) throw new IllegalArgumentException("搜索参数无效");
+                || after > 10)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.10"));
         compile(expression);
         if (include != null) {
-            if (include.contains("{") || include.contains("}")) throw new IllegalArgumentException("搜索include不支持花括号展开");
+            if (include.contains("{") || include.contains("}"))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_search.11"));
             compileGlob(path(include));
         }
     }
@@ -184,18 +206,24 @@ public final class PrevizSourceSearch {
             Map<String, byte[]> files, String requested, String expression, String include, int before, int after)
             throws java.io.IOException {
         String directory = path(requested), prefix = directory.isEmpty() ? "" : directory + "/";
-        if (files.containsKey(directory)) throw new IllegalArgumentException("需要目录路径，不能传入文件");
+        if (files.containsKey(directory))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.8"));
         if (!directory.isEmpty() && files.keySet().stream().noneMatch(name -> name.startsWith(prefix)))
-            throw new IllegalArgumentException("目录不存在");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.9"));
         if (expression == null
                 || expression.isEmpty()
                 || expression.length() > 8192
                 || before < 0
                 || before > 10
                 || after < 0
-                || after > 10) throw new IllegalArgumentException("搜索参数无效");
+                || after > 10)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.10"));
         if (include != null && (include.contains("{") || include.contains("}")))
-            throw new IllegalArgumentException("搜索include不支持花括号展开");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_search.11"));
         Pattern pattern = compile(expression), filter = include == null ? null : compileGlob(path(include));
         JSONArray matches = new JSONArray();
         int scanned = 0, skipped = 0, total = 0;

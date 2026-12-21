@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.service;
 
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Set;
@@ -71,6 +72,10 @@ public final class AssistantObservationSanitizer {
     }
 
     private static AssistantServiceException tooLarge() {
-        return new AssistantServiceException(422, "ASSISTANT_RESULT_OBSERVATION_TOO_LARGE", "助手运行上下文不完整", null);
+        return new AssistantServiceException(
+                422,
+                "ASSISTANT_RESULT_OBSERVATION_TOO_LARGE",
+                Messages.get("error.application_core.assistant.service.assistant_observation_sanitizer.1"),
+                null);
     }
 }

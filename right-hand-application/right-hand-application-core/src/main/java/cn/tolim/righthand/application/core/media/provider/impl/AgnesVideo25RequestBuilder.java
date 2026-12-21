@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.provider.ModelCodeResolver;
 import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitizer;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -63,9 +64,14 @@ public final class AgnesVideo25RequestBuilder {
         if (isFlash(modelConfig)) {
             String mode = resolveMode(modelConfig, request, inputs);
             if ("reference".equals(mode)) {
-                require(referenceImages(request, inputs).size() <= AgnesConstants.VIDEO_25_FLASH_MAX_IMAGES, "参考图超限");
+                require(
+                        referenceImages(request, inputs).size() <= AgnesConstants.VIDEO_25_FLASH_MAX_IMAGES,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.3"));
             }
-            require(!hasVideoInput(request), "模型不支持参考视频");
+            require(
+                    !hasVideoInput(request),
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_video_provider_client.1"));
         }
     }
 
@@ -79,39 +85,61 @@ public final class AgnesVideo25RequestBuilder {
             return;
         }
         Inputs inputs = collect(request);
-        require(promptPending || StrUtil.isNotBlank(request.getPrompt()), "提示词不能为空");
+        require(
+                promptPending || StrUtil.isNotBlank(request.getPrompt()),
+                Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.1"));
         validateN(request);
 
         int seconds = duration(request);
         require(
                 seconds >= AgnesConstants.VIDEO_25_MIN_SECONDS && seconds <= AgnesConstants.VIDEO_25_MAX_SECONDS,
-                "时长不支持");
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.4"));
         Set<String> supportedSizes = isFlash(modelConfig) ? FLASH_SIZES : STANDARD_SIZES;
-        require(supportedSizes.contains(size(request)), "分辨率不支持");
-        require(RATIOS.contains(ratio(request)), "比例不支持");
+        require(
+                supportedSizes.contains(size(request)),
+                Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
+        require(
+                RATIOS.contains(ratio(request)),
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.5"));
 
         String mode = resolveMode(modelConfig, request, inputs);
-        require(MODES.contains(mode), "生成模式不支持");
+        require(
+                MODES.contains(mode),
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.6"));
         boolean hasFrames = StrUtil.isNotBlank(request.getImageUrl()) || StrUtil.isNotBlank(inputs.lastFrame());
         boolean hasReferences = !referenceImages(request, inputs).isEmpty()
                 || !inputs.videos().isEmpty()
                 || !inputs.audios().isEmpty();
         if ("text".equals(mode)) {
-            require(!hasFrames && !hasReferences, "素材组合错误");
+            require(
+                    !hasFrames && !hasReferences,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.7"));
         } else if ("keyframe".equals(mode)) {
-            require(hasFrames, "缺少关键帧");
+            require(
+                    hasFrames,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.8"));
             require(
                     inputs.referenceImages().isEmpty()
                             && inputs.videos().isEmpty()
                             && inputs.audios().isEmpty(),
-                    "素材组合错误");
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.7"));
         } else {
-            require(hasReferences, "缺少参考素材");
-            require(StrUtil.isBlank(inputs.lastFrame()), "素材组合错误");
+            require(
+                    hasReferences,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.9"));
+            require(
+                    StrUtil.isBlank(inputs.lastFrame()),
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.7"));
         }
         if (isFlash(modelConfig)) {
-            require(referenceImages(request, inputs).size() <= AgnesConstants.VIDEO_25_FLASH_MAX_IMAGES, "参考图超限");
-            require(inputs.videos().isEmpty(), "模型不支持视频");
+            require(
+                    referenceImages(request, inputs).size() <= AgnesConstants.VIDEO_25_FLASH_MAX_IMAGES,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.3"));
+            require(
+                    inputs.videos().isEmpty(),
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.17"));
         }
         validateVideoMetadata(request, inputs.videos().size());
     }
@@ -196,12 +224,18 @@ public final class AgnesVideo25RequestBuilder {
     private static void validateVideoMetadata(MediaVideoGenerateRequest request, int videoCount) {
         List<BigDecimal> starts = decimalList(option(request.getOptions(), "referenceVideoStartSeconds"));
         if (!starts.isEmpty()) {
-            require(starts.size() == videoCount, "视频参数不完整");
-            starts.forEach(value -> require(value != null && value.signum() >= 0, "视频参数无效"));
+            require(
+                    starts.size() == videoCount,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.10"));
+            starts.forEach(value -> require(
+                    value != null && value.signum() >= 0,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.2")));
         }
         List<Boolean> requireAudios = booleanList(option(request.getOptions(), "referenceVideoRequireAudio"));
         if (!requireAudios.isEmpty()) {
-            require(requireAudios.size() == videoCount, "视频参数不完整");
+            require(
+                    requireAudios.size() == videoCount,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.10"));
         }
     }
 
@@ -256,7 +290,9 @@ public final class AgnesVideo25RequestBuilder {
                 };
         if (StrUtil.isNotBlank(configured)) {
             configured = configured.trim().toLowerCase(Locale.ROOT);
-            require(selected == null || selected.equals(configured), "生成模式与所选能力不一致");
+            require(
+                    selected == null || selected.equals(configured),
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.11"));
             return configured;
         }
         if (selected != null) return selected;
@@ -295,7 +331,9 @@ public final class AgnesVideo25RequestBuilder {
 
     private static void validateN(MediaVideoGenerateRequest request) {
         Integer n = integerOption(request.getOptions(), "n");
-        require(n == null || n == 1, "生成数量仅支持1");
+        require(
+                n == null || n == 1,
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.12"));
     }
 
     private static Integer integerOption(Map<String, Object> options, String key) {
@@ -306,7 +344,8 @@ public final class AgnesVideo25RequestBuilder {
         try {
             return Integer.valueOf(String.valueOf(value));
         } catch (NumberFormatException ex) {
-            throw new ServiceException("参数格式错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.1"));
         }
     }
 
@@ -315,12 +354,15 @@ public final class AgnesVideo25RequestBuilder {
         if (value == null) {
             return result;
         }
-        require(value instanceof List<?>, "视频参数格式错");
+        require(
+                value instanceof List<?>,
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.13"));
         for (Object item : (List<?>) value) {
             try {
                 result.add(new BigDecimal(String.valueOf(item)));
             } catch (NumberFormatException ex) {
-                throw new ServiceException("视频参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.2"));
             }
         }
         return result;
@@ -331,10 +373,14 @@ public final class AgnesVideo25RequestBuilder {
         if (value == null) {
             return result;
         }
-        require(value instanceof List<?>, "视频参数格式错");
+        require(
+                value instanceof List<?>,
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.13"));
         for (Object item : (List<?>) value) {
             String text = String.valueOf(item);
-            require("true".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text), "视频参数无效");
+            require(
+                    "true".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text),
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.2"));
             result.add(Boolean.valueOf(text));
         }
         return result;

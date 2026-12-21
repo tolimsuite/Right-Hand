@@ -18,6 +18,7 @@ import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.oss.entity.UploadResult;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -88,9 +89,11 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         }
         String apiKey = modelConfig != null ? modelConfig.getApiKey() : null;
         if (StringUtils.isBlank(apiKey)) {
-            log.error("Agnes 图片提交失败: apiKey 为空, modelCode={}", modelConfig == null ? null : modelConfig.getModelCode());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.1",
+                    modelConfig == null ? null : modelConfig.getModelCode()));
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "Agnes 图片模型未配置 API 密钥");
+                    Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.1"));
         }
 
         String model = resolveEffectiveModel(modelConfig, request);
@@ -104,8 +107,11 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                     cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody.apply(
                             modelConfig, body, request));
         } catch (Exception e) {
-            log.error("Agnes 图片请求体序列化失败, model={}", model, e);
-            return ProviderSubmitResult.builder().rawResponse("序列化失败").build();
+            log.error(Messages.get("log.application_core.media.provider.impl.agnes_image_provider_client.2", model), e);
+            return ProviderSubmitResult.builder()
+                    .rawResponse(
+                            Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.2"))
+                    .build();
         }
         Object extraForLog = body.get(AgnesConstants.JSON_EXTRA_BODY);
         List<?> imgsForLog =
@@ -113,13 +119,13 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                         ? el
                         : null;
         Object finalPromptForLog = body.get(AgnesConstants.JSON_PROMPT);
-        log.info(
-                "Agnes 图片提交, url={}, model={}, hasImage={}, imageCount={}, promptLen={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.agnes_image_provider_client.3",
                 url,
                 model,
                 imgsForLog != null,
                 imgsForLog != null ? imgsForLog.size() : 0,
-                finalPromptForLog == null ? 0 : finalPromptForLog.toString().length());
+                finalPromptForLog == null ? 0 : finalPromptForLog.toString().length()));
 
         String respBody;
         try {
@@ -131,7 +137,12 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                         response.status(), response.body(), model);
             respBody = response.body();
         } catch (Exception e) {
-            log.error("Agnes 图片提交网络异常, model={}, error={}", model, e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.agnes_image_provider_client.4",
+                            model,
+                            e.getMessage()),
+                    e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     e.getMessage());
         }
@@ -139,7 +150,7 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         try {
             return parseImageResponse(respBody, model);
         } catch (Exception e) {
-            log.error("Agnes 图片响应解析失败, model={}", model, e);
+            log.error(Messages.get("log.application_core.media.provider.impl.agnes_image_provider_client.5", model), e);
             return ProviderSubmitResult.builder()
                     .rawResponse(StringUtils.abbreviate(respBody, AgnesConstants.LOG_RESPONSE_SNIPPET_MAX))
                     .build();
@@ -150,7 +161,7 @@ public class AgnesImageProviderClient implements ImageProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无上游查询状态")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.3"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -187,7 +198,10 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                 effectiveImages =
                         cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toDataUris(
                                 images);
-                log.info("Agnes 参考图按 base64 内联下发, model={}, count={}", model, effectiveImages.size());
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.agnes_image_provider_client.6",
+                        model,
+                        effectiveImages.size()));
             }
             Map<String, Object> extraBody = new LinkedHashMap<>();
             extraBody.put(AgnesConstants.JSON_IMAGE, effectiveImages);
@@ -217,7 +231,8 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         try {
             return MAPPER.readValue(json, new TypeReference<List<ResolvedImageReference>>() {});
         } catch (Exception e) {
-            log.warn("Agnes referenceManifest 反序列化失败, 退回现状渲染逻辑, err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.7", e.getMessage()));
             return null;
         }
     }
@@ -301,7 +316,8 @@ public class AgnesImageProviderClient implements ImageProviderClient {
 
     private void validateImage20Parameters(String model, String size, String ratio) {
         if (StringUtils.isNotBlank(ratio)) {
-            log.error("Agnes 图片参数校验失败: 模型不支持比例, model={}, ratio={}", model, ratio);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.8", model, ratio));
             throw new IllegalArgumentException(AgnesConstants.ERROR_RATIO_DISABLED);
         }
         if (StringUtils.isBlank(size)) {
@@ -309,7 +325,8 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         }
         String normalizedSize = normalizeSize(size);
         if (!AgnesConstants.IMAGE_20_SIZES.contains(normalizedSize)) {
-            log.error("Agnes 图片参数校验失败: 图片尺寸不支持, model={}, size={}", model, size);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.9", model, size));
             throw new IllegalArgumentException(AgnesConstants.ERROR_SIZE_UNSUPPORTED);
         }
     }
@@ -318,15 +335,18 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         String sizeTier = normalizeSizeTier(size);
         String normalizedSize = normalizeSize(size);
         if (StringUtils.isNotBlank(size) && sizeTier == null && normalizedSize == null) {
-            log.error("Agnes 图片参数校验失败: 图片尺寸不支持, model={}, size={}", model, size);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.9", model, size));
             throw new IllegalArgumentException(AgnesConstants.ERROR_SIZE_UNSUPPORTED);
         }
         if (StringUtils.isNotBlank(ratio) && !AgnesConstants.SUPPORTED_RATIOS.contains(ratio.trim())) {
-            log.error("Agnes 图片参数校验失败: 图片比例不支持, model={}, ratio={}", model, ratio);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.10", model, ratio));
             throw new IllegalArgumentException(AgnesConstants.ERROR_RATIO_UNSUPPORTED);
         }
         if (normalizedSize != null && StringUtils.isNotBlank(ratio)) {
-            log.error("Agnes 图片参数校验失败: 精确尺寸与比例不能同时下发, model={}, size={}, ratio={}", model, size, ratio);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.11", model, size, ratio));
             throw new IllegalArgumentException(AgnesConstants.ERROR_SIZE_RATIO_CONFLICT);
         }
     }
@@ -385,7 +405,7 @@ public class AgnesImageProviderClient implements ImageProviderClient {
 
     private ProviderSubmitResult parseImageResponse(String respBody, String model) throws Exception {
         if (StringUtils.isBlank(respBody)) {
-            log.error("Agnes 图片响应为空, model={}", model);
+            log.error(Messages.get("log.application_core.media.provider.impl.agnes_image_provider_client.12", model));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     AgnesConstants.ERROR_NO_IMAGE);
         }
@@ -394,18 +414,22 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         JsonNode errorNode = root.path("error");
         if (errorNode.isObject() && !errorNode.isNull()) {
             String errMsg = errorNode.path("message").asText("未知错误");
-            log.error("Agnes 图片上游错误, model={}, error={}", model, errMsg);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.13", model, errMsg));
             JsonNode outputs = root.path("data");
             if (outputs.isArray() && !outputs.isEmpty())
                 return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                        "上游同时返回错误和图片数据，需核实结果");
+                        Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.4"));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.reportedFailure(
                     respBody, model);
         }
 
         JsonNode data = root.path("data");
         if (!data.isArray() || data.isEmpty()) {
-            log.error("Agnes 图片未返回 data, model={}, responseLen={}", model, respBody.length());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.14",
+                    model,
+                    respBody.length()));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     AgnesConstants.ERROR_NO_IMAGE);
         }
@@ -428,7 +452,8 @@ public class AgnesImageProviderClient implements ImageProviderClient {
         }
 
         if (!ossUrls.isEmpty()) {
-            log.info("Agnes 图片生成成功(b64→OSS), model={}, imageCount={}", model, ossUrls.size());
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.15", model, ossUrls.size()));
             return ProviderSubmitResult.builder()
                     .ossUrl(ossUrls.get(0))
                     .resultUrls(ossUrls)
@@ -437,7 +462,10 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                     .build();
         }
         if (!directUrls.isEmpty()) {
-            log.info("Agnes 图片生成成功(url), model={}, imageCount={}", model, directUrls.size());
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.agnes_image_provider_client.16",
+                    model,
+                    directUrls.size()));
             return ProviderSubmitResult.builder()
                     .directUrl(directUrls.get(0))
                     .resultUrls(directUrls)
@@ -446,7 +474,8 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                     .build();
         }
 
-        log.error("Agnes 图片生成未返回图片, model={}, responseLen={}", model, respBody.length());
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.agnes_image_provider_client.17", model, respBody.length()));
         return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                 AgnesConstants.ERROR_NO_IMAGE);
     }
@@ -466,7 +495,10 @@ public class AgnesImageProviderClient implements ImageProviderClient {
                     .uploadSuffix(imageBytes, AgnesConstants.IMAGE_SUFFIX_PNG, AgnesConstants.IMAGE_CONTENT_TYPE_PNG);
             return uploadResult.getUrl();
         } catch (Exception e) {
-            log.error("Agnes 图片 OSS 上传失败, error={}", e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.agnes_image_provider_client.18", e.getMessage()),
+                    e);
             return null;
         }
     }

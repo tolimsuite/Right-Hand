@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -85,15 +86,21 @@ public class TopazImageProviderClient implements ImageProviderClient {
         appendOptions(post, config, request);
         try (HttpResponse response = post.execute()) {
             if (!response.isOk()) {
-                log.warn("Topaz 图片提交失败: modelCode={}, httpStatus={}", config.getModelCode(), response.getStatus());
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.topaz_image_provider_client.1",
+                        config.getModelCode(),
+                        response.getStatus()));
                 return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.httpResponse(
                         response.getStatus(), response.body(), config.getModelCode());
             }
             JsonNode json = ProviderResponseHelper.readTree(response.body());
             String taskId = ProviderResponseHelper.readText(json, "process_id");
             if (StringUtils.isBlank(taskId)) {
-                log.warn("Topaz 图片提交缺少 process_id: modelCode={}", config.getModelCode());
-                throw new ServiceException("Topaz 响应无任务编号");
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.topaz_image_provider_client.2",
+                        config.getModelCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.1"));
             }
             return ProviderSubmitResult.builder()
                     .providerTaskId(taskId)
@@ -102,11 +109,12 @@ public class TopazImageProviderClient implements ImageProviderClient {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn(
-                    "Topaz 图片提交网络异常: modelCode={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.topaz_image_provider_client.3",
                     config.getModelCode(),
-                    ex.getClass().getSimpleName());
-            throw new ServiceException("Topaz 连接暂不可用");
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.2"));
         }
     }
 
@@ -141,8 +149,12 @@ public class TopazImageProviderClient implements ImageProviderClient {
                 return ProviderTaskResult.builder()
                         .status("FAILED")
                         .providerStatus(upstream)
-                        .errorMessage("Topaz 处理失败")
-                        .rawErrorMessage(ProviderErrorSanitizer.safeMessage(detail, "Topaz 处理失败"))
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.topaz_image_provider_client.21"))
+                        .rawErrorMessage(ProviderErrorSanitizer.safeMessage(
+                                detail,
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.topaz_image_provider_client.21")))
                         .rawResponse(statusBody)
                         .querySuccessful(true)
                         .terminalConfirmed(true)
@@ -169,11 +181,11 @@ public class TopazImageProviderClient implements ImageProviderClient {
                         .build();
             }
         } catch (Exception ex) {
-            log.warn(
-                    "Topaz 图片查询暂不可用: modelCode={}, taskId={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.topaz_image_provider_client.4",
                     config.getModelCode(),
                     taskId,
-                    ex.getClass().getSimpleName());
+                    ex.getClass().getSimpleName()));
             return anomaly(null, null);
         }
     }
@@ -186,12 +198,12 @@ public class TopazImageProviderClient implements ImageProviderClient {
                 .timeout(HTTP_TIMEOUT_MS)
                 .execute();
         if (response.getStatus() != 200) {
-            log.warn(
-                    "Topaz 图片查询HTTP异常, modelCode={}, taskId={}, path={}, httpStatus={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.topaz_image_provider_client.5",
                     config.getModelCode(),
                     taskId,
                     path,
-                    response.getStatus());
+                    response.getStatus()));
         }
         return response;
     }
@@ -204,68 +216,91 @@ public class TopazImageProviderClient implements ImageProviderClient {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
                 .providerStatus(upstream)
-                .errorMessage(StringUtils.defaultIfBlank(reason, "上游状态暂不可用"))
+                .errorMessage(StringUtils.defaultIfBlank(
+                        reason,
+                        Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.22")))
                 .querySuccessful(false)
                 .terminalConfirmed(false)
                 .build();
     }
 
     private Prepared check(AiModelConfigVo config, MediaImageGenerateRequest request, boolean validateSourceUrl) {
-        if (request == null) throw new ServiceException("Topaz 请求不能为空");
+        if (request == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.3"));
         if (config == null || StringUtils.isBlank(config.getApiKey())) {
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "Topaz API Key 未配置");
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.23"));
         }
         String path = StringUtils.defaultIfBlank(config.getApiSuffix(), "/image/v1/enhance/async");
-        if (!IMAGE_PATHS.contains(path)) throw new ServiceException("Topaz 模型接口路径无效");
+        if (!IMAGE_PATHS.contains(path))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.4"));
         List<String> images = images(request);
-        if (images.size() != 1) throw new ServiceException("Topaz 模型需要一张原图");
+        if (images.size() != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.5"));
         String source = images.get(0);
         if (validateSourceUrl) {
             if (request.getAuthorizedReferenceImage() != null) {
-                request.getAuthorizedReferenceImage().requireValid(source, "原图");
+                request.getAuthorizedReferenceImage()
+                        .requireValid(
+                                source,
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.topaz_image_provider_client.24"));
             } else if (!source.startsWith("https://") || !mediaMetadata.isConfiguredStorageUrl(source)) {
                 var urlValidation = ImageUrlValidator.validateImageUrlFormat(source);
                 if (!urlValidation.isValid()) {
-                    log.warn(
-                            "Topaz 原图地址校验失败: modelCode={}, reason={}, length={}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.topaz_image_provider_client.6",
                             config.getModelCode(),
                             urlValidation.getCode(),
-                            source.length());
-                    throw new ServiceException("原图地址无效");
+                            source.length()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.6"));
                 }
             }
         }
         Matcher size = SIZE.matcher(StringUtils.trimToEmpty(request.getSize()));
-        if (!size.matches()) throw new ServiceException("请提供输出宽高");
+        if (!size.matches())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.7"));
         int width = Integer.parseInt(size.group(1));
         int height = Integer.parseInt(size.group(2));
         if (width < 1 || width > 32000 || height < 1 || height > 32000) {
-            throw new ServiceException("输出宽高超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.8"));
         }
         JsonNode caps = ModelCapabilityResolver.parseCapability(config.getCapabilityJson());
         long maxPixels = caps == null ? 0 : caps.path("maxOutputPixels").asLong(0);
         if (maxPixels <= 0 || (long) width * height > maxPixels) {
-            throw new ServiceException("输出像素超出模型配置");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.9"));
         }
         if (request.getExpectedImageCount() != null && request.getExpectedImageCount() != 1) {
-            throw new ServiceException("Topaz 每次只能输出一张图");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.10"));
         }
         if (StringUtils.isNotBlank(request.getPrompt()) && !Boolean.TRUE.equals(config.getSupportsTextInput())) {
-            throw new ServiceException("该模型不支持提示词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.11"));
         }
         if (StringUtils.isNotBlank(request.getNegativePrompt())) {
-            throw new ServiceException("Topaz 图片增强不支持负向提示词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.12"));
         }
         if (request.getOptions() != null
                 && request.getOptions().entrySet().stream()
                         .anyMatch(entry -> !ALLOWED_OPTIONS.contains(entry.getKey())
                                 && !("resolution".equals(entry.getKey())
                                         && request.getSize().equals(entry.getValue())))) {
-            throw new ServiceException("Topaz 图片增强不支持所传参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.13"));
         }
         String model = ModelCodeResolver.resolveUpstreamModel(config, request.getModelName());
-        if (StringUtils.isBlank(model)) throw new ServiceException("Topaz 模型标识缺失");
+        if (StringUtils.isBlank(model))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.14"));
         validateOptions(config, request);
         return new Prepared(path, model, source, width, height);
     }
@@ -290,7 +325,9 @@ public class TopazImageProviderClient implements ImageProviderClient {
     private static void validateOptions(AiModelConfigVo config, MediaImageGenerateRequest request) {
         Object raw = request.getOptions() == null ? null : request.getOptions().get("providerParameters");
         if (raw == null) return;
-        if (!(raw instanceof Map<?, ?> parameters)) throw new ServiceException("Topaz 参数格式无效");
+        if (!(raw instanceof Map<?, ?> parameters))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.15"));
         JsonNode caps = ModelCapabilityResolver.parseCapability(config.getCapabilityJson());
         JsonNode schema = caps == null ? null : caps.path("providerParameters");
         for (var entry : parameters.entrySet()) {
@@ -298,7 +335,8 @@ public class TopazImageProviderClient implements ImageProviderClient {
                     || !key.matches("[a-z][A-Za-z0-9_]{0,63}")
                     || schema == null
                     || !schema.has(key)) {
-                throw new ServiceException("Topaz 参数不受模型支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.16"));
             }
             Object value = entry.getValue();
             JsonNode rule = schema.path(key);
@@ -313,7 +351,8 @@ public class TopazImageProviderClient implements ImageProviderClient {
                                     || value instanceof Integer
                                     || value instanceof Long)
                     || "string".equals(rule.path("type").asText()) && !(value instanceof String)) {
-                throw new ServiceException("Topaz 参数类型无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.17"));
             }
             if (value instanceof Number number
                     && (!Double.isFinite(number.doubleValue())
@@ -321,20 +360,24 @@ public class TopazImageProviderClient implements ImageProviderClient {
                                     && number.doubleValue() < rule.path("min").asDouble()
                             || rule.has("max")
                                     && number.doubleValue() > rule.path("max").asDouble())) {
-                throw new ServiceException("Topaz 参数超出范围");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.18"));
             }
             if (rule.has("enum") && rule.path("enum").isArray()) {
                 boolean found = false;
                 for (JsonNode option : rule.path("enum")) {
                     if (option.asText().equals(String.valueOf(value))) found = true;
                 }
-                if (!found) throw new ServiceException("Topaz 参数值无效");
+                if (!found)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.19"));
             }
         }
         if (Boolean.TRUE.equals(parameters.get("faceEnhancement"))
                 && (!parameters.containsKey("faceEnhancementStrength")
                         || !parameters.containsKey("faceEnhancementCreativity"))) {
-            throw new ServiceException("启用人脸增强时需填写强度与创意度");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_image_provider_client.20"));
         }
     }
 

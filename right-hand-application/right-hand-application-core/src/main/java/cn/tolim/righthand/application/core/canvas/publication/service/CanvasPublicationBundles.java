@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.publication.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.util.*;
 
@@ -71,6 +72,7 @@ public final class CanvasPublicationBundles {
     }
 
     private static void fail() {
-        throw new ServiceException("模型资源闭包不完整或标识无效");
+        throw new ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_bundles.1"));
     }
 }

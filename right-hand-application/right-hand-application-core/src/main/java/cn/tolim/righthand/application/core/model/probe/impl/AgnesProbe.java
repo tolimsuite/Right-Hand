@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -66,10 +67,11 @@ public class AgnesProbe extends AbstractReadOnlyProbe {
 
     private ProbeResult success(RightHandAiModel model) {
         if (Objects.nonNull(model) && Objects.equals(VIDEO_PROTOCOL, model.getProtocol())) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
-        ProbeResult result = ProbeResult.ok("仅供应商鉴权正常");
-        result.setDetail("未验证当前模型权限");
+        ProbeResult result = ProbeResult.ok(Messages.get("message.application_core.model.probe.impl.agnes_probe.1"));
+        result.setDetail(Messages.get("error.application_core.model.probe.impl.agnes_probe.1"));
         return result;
     }
 }

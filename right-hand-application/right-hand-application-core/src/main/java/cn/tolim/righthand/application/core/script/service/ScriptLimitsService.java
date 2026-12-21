@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.script.service;
 
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +37,7 @@ public class ScriptLimitsService {
             }
         } catch (NumberFormatException ignored) {
         }
-        log.warn("剧本字数配置无效, key={}", key);
+        log.warn(Messages.get("log.application_core.script.service.script_limits_service.1", key));
         return defaultValue;
     }
 
@@ -52,7 +53,7 @@ public class ScriptLimitsService {
 
     public static void validate(String text, int maxChars, String label) {
         if (countChars(text) > maxChars) {
-            throw new ServiceException(label + "超过" + maxChars + "字");
+            throw new ServiceException(Messages.get("error.application_core.script.service.script_limits_service.1"));
         }
     }
 

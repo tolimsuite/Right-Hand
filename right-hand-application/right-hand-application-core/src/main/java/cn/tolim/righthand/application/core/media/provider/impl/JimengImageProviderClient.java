@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.media.provider.ReferenceImageLimiter;
 import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitizer;
 import cn.tolim.righthand.application.core.media.provider.volcengine.VolcengineVisualSigner;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.util.ArrayList;
@@ -158,7 +159,10 @@ public class JimengImageProviderClient implements ImageProviderClient {
         if (useBase64 && CollectionUtil.isNotEmpty(imageInputs)) {
             imageInputs = cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toRawBase64s(
                     imageInputs);
-            log.info("即梦参考图按 binary_data_base64 下发, modelCode={}, count={}", modelCode, imageInputs.size());
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.1",
+                    modelCode,
+                    imageInputs.size()));
         } else {
             useBase64 = false;
         }
@@ -167,19 +171,21 @@ public class JimengImageProviderClient implements ImageProviderClient {
                 modelConfig, body, request);
 
         boolean isImg2Img = CollectionUtil.isNotEmpty(imageInputs);
-        log.info(
-                "即梦图片提交请求: modelCode={}, reqKey={}, promptLen={}, refImages={}, mode={}, width={}, height={}, size={}, forceSingle={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.jimeng_image_provider_client.2",
                 modelCode,
                 reqKey,
                 body.containsKey(JimengConstants.JSON_PROMPT)
                         ? String.valueOf(body.get(JimengConstants.JSON_PROMPT)).length()
                         : 0,
                 imageInputs.size(),
-                isImg2Img ? "图生图" : "文生图",
+                isImg2Img
+                        ? Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.5")
+                        : Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.28"),
                 body.get(JimengConstants.JSON_WIDTH),
                 body.get(JimengConstants.JSON_HEIGHT),
                 body.get(JimengConstants.JSON_SIZE),
-                body.get(JimengConstants.JSON_FORCE_SINGLE));
+                body.get(JimengConstants.JSON_FORCE_SINGLE)));
 
         String raw = null;
         JsonNode root = null;
@@ -188,20 +194,28 @@ public class JimengImageProviderClient implements ImageProviderClient {
             try {
                 raw = doSignedPost(modelConfig, JimengConstants.ACTION_SUBMIT, body);
             } catch (IllegalArgumentException e) {
-                log.error("即梦图片提交参数异常, modelCode={}, msg={}", modelCode, e.getMessage());
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.3",
+                        modelCode,
+                        e.getMessage()));
                 throw e;
             } catch (Exception e) {
                 if (attempt < JIMENG_SUBMIT_MAX_ATTEMPTS) {
-                    log.warn(
-                            "即梦图片提交网络异常将重试, modelCode={}, attempt={}/{}, msg={}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.jimeng_image_provider_client.4",
                             modelCode,
                             attempt,
                             JIMENG_SUBMIT_MAX_ATTEMPTS,
-                            e.getMessage());
+                            e.getMessage()));
                     sleepBackoff(attempt);
                     continue;
                 }
-                log.error("即梦图片提交网络/签名异常已达重试上限, modelCode={}, attempt={}", modelCode, attempt, e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.provider.impl.jimeng_image_provider_client.5",
+                                modelCode,
+                                attempt),
+                        e);
                 return ProviderSubmitResult.builder()
                         .rawResponse(e.getMessage())
                         .build();
@@ -213,20 +227,20 @@ public class JimengImageProviderClient implements ImageProviderClient {
                 break;
             }
             if (isTransientSubmitFailure(code, raw) && attempt < JIMENG_SUBMIT_MAX_ATTEMPTS) {
-                log.warn(
-                        "即梦图片提交瞬时失败将重试, modelCode={}, code={}, attempt={}/{}, responseLen={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.6",
                         modelCode,
                         code,
                         attempt,
                         JIMENG_SUBMIT_MAX_ATTEMPTS,
-                        StringUtils.length(raw));
+                        StringUtils.length(raw)));
                 sleepBackoff(attempt);
                 continue;
             }
             String errMsg = ProviderResponseHelper.readText(root, JimengConstants.RESP_MESSAGE);
             String requestId = ProviderResponseHelper.readText(root, JimengConstants.RESP_REQUEST_ID);
-            log.error(
-                    "即梦图片提交失败, modelCode={}, code={}, message={}, request_id={}, attempt={}, promptLen={}, refImages={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.7",
                     modelCode,
                     code,
                     errMsg,
@@ -236,18 +250,22 @@ public class JimengImageProviderClient implements ImageProviderClient {
                             ? String.valueOf(body.get(JimengConstants.JSON_PROMPT))
                                     .length()
                             : 0,
-                    imageInputs.size());
+                    imageInputs.size()));
             return ProviderSubmitResult.builder().rawResponse(raw).build();
         }
 
         String taskId = ProviderResponseHelper.readText(
                 root, JimengConstants.RESP_DATA + "." + JimengConstants.RESP_TASK_ID, JimengConstants.RESP_TASK_ID);
         if (StrUtil.isBlank(taskId)) {
-            log.error("即梦图片提交成功但未返回 task_id, modelCode={}, responseLen={}", modelCode, StringUtils.length(raw));
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.8",
+                    modelCode,
+                    StringUtils.length(raw)));
             return ProviderSubmitResult.builder().rawResponse(raw).build();
         }
 
-        log.info("即梦图片提交成功, modelCode={}, reqKey={}, taskId={}", modelCode, reqKey, taskId);
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.jimeng_image_provider_client.9", modelCode, reqKey, taskId));
         return ProviderSubmitResult.builder()
                 .providerTaskId(
                         modelConfig.getCapabilityCode() == null
@@ -298,7 +316,11 @@ public class JimengImageProviderClient implements ImageProviderClient {
                                 .configuredRequestKey(modelConfig, null);
             if (reqKey == null) reqKey = resolveReqKey(modelCode);
         } catch (IllegalArgumentException e) {
-            log.error("即梦图片查询配置错误, modelCode={}, taskId={}, msg={}", modelCode, providerTaskId, e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.10",
+                    modelCode,
+                    providerTaskId,
+                    e.getMessage()));
             return queryAnomaly(null, e.getMessage(), null);
         }
 
@@ -311,19 +333,45 @@ public class JimengImageProviderClient implements ImageProviderClient {
         try {
             raw = doSignedPost(modelConfig, JimengConstants.ACTION_QUERY, body);
         } catch (IllegalArgumentException e) {
-            log.error("即梦图片查询参数/配置错误, modelCode={}, taskId={}, msg={}", modelCode, providerTaskId, e.getMessage());
-            return queryAnomaly(null, StrUtil.blankToDefault(e.getMessage(), "即梦查询失败"), null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.11",
+                    modelCode,
+                    providerTaskId,
+                    e.getMessage()));
+            return queryAnomaly(
+                    null,
+                    StrUtil.blankToDefault(
+                            e.getMessage(),
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.7")),
+                    null);
         } catch (IllegalStateException e) {
-            log.error("即梦图片签名环境错误, modelCode={}, taskId={}, msg={}", modelCode, providerTaskId, e.getMessage());
-            return queryAnomaly(null, StrUtil.blankToDefault(e.getMessage(), "即梦查询失败"), null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.12",
+                    modelCode,
+                    providerTaskId,
+                    e.getMessage()));
+            return queryAnomaly(
+                    null,
+                    StrUtil.blankToDefault(
+                            e.getMessage(),
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.7")),
+                    null);
         } catch (Exception e) {
-            log.error("即梦图片查询瞬时异常, modelCode={}, taskId={}", modelCode, providerTaskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.jimeng_image_provider_client.13",
+                            modelCode,
+                            providerTaskId),
+                    e);
             return queryAnomaly(null, e.getMessage(), null);
         }
 
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null) {
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         int code = readCode(root);
         String vendorStatus =
@@ -331,29 +379,42 @@ public class JimengImageProviderClient implements ImageProviderClient {
         if (code != JimengConstants.RESP_CODE_SUCCESS) {
             String message = ProviderResponseHelper.readText(root, JimengConstants.RESP_MESSAGE);
             String requestId = ProviderResponseHelper.readText(root, JimengConstants.RESP_REQUEST_ID);
-            log.error(
-                    "即梦图片查询失败, modelCode={}, taskId={}, code={}, message={}, request_id={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.14",
                     modelCode,
                     providerTaskId,
                     code,
                     message,
-                    requestId);
+                    requestId));
             if (isDocumentedTerminalStatus(vendorStatus)) {
                 return ProviderTaskResult.builder()
                         .status(JimengConstants.TASK_STATUS_FAILED)
-                        .errorMessage(StrUtil.blankToDefault(message, "即梦任务失败"))
+                        .errorMessage(StrUtil.blankToDefault(
+                                message,
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.jimeng_image_provider_client.8")))
                         .rawResponse(raw)
                         .querySuccessful(Boolean.TRUE)
                         .providerStatus(vendorStatus)
                         .terminalConfirmed(Boolean.TRUE)
                         .build();
             }
-            return queryAnomaly(raw, StrUtil.blankToDefault(message, "即梦查询失败"), vendorStatus);
+            return queryAnomaly(
+                    raw,
+                    StrUtil.blankToDefault(
+                            message,
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.7")),
+                    vendorStatus);
         }
 
         if (!isKnownStatus(vendorStatus)) {
             return queryAnomaly(
-                    raw, StrUtil.isBlank(vendorStatus) ? "上游响应缺少状态" : "上游返回未知状态:" + vendorStatus, vendorStatus);
+                    raw,
+                    StrUtil.isBlank(vendorStatus)
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                            : Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                    + vendorStatus,
+                    vendorStatus);
         }
         String normalized = normalizeStatus(vendorStatus);
         String resultUrl = null;
@@ -371,12 +432,15 @@ public class JimengImageProviderClient implements ImageProviderClient {
                 }
             }
             if (StrUtil.isBlank(resultUrl)) {
-                log.error(
-                        "即梦图片 status=done 但未解析到结果图 URL, modelCode={}, taskId={}, responseLen={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.15",
                         modelCode,
                         providerTaskId,
-                        StringUtils.length(raw));
-                return queryAnomaly(raw, "上游成功但结果链接未就绪", vendorStatus);
+                        StringUtils.length(raw)));
+                return queryAnomaly(
+                        raw,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.13"),
+                        vendorStatus);
             }
             resultCount = resultUrls.size();
         }
@@ -408,8 +472,11 @@ public class JimengImageProviderClient implements ImageProviderClient {
             if (CollectionUtil.isEmpty(imageInputs)
                     || imageInputs.size() < JimengConstants.MIN_REF_IMAGES_ULTRA
                     || imageInputs.size() > JimengConstants.MAX_REF_IMAGES_ULTRA) {
-                log.error("jimeng-image-ultra 必须且只能传 1 张参考图, 实际={}", imageInputs == null ? 0 : imageInputs.size());
-                throw new IllegalArgumentException("请传单图");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.16",
+                        imageInputs == null ? 0 : imageInputs.size()));
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.1"));
             }
             body.put(imageField, imageInputs);
             applyOptionsUltra(body, request);
@@ -418,10 +485,13 @@ public class JimengImageProviderClient implements ImageProviderClient {
 
         if (JimengConstants.MODEL_CODE_V31.equalsIgnoreCase(modelCode)) {
             if (StrUtil.isBlank(prompt)) {
-                throw new IllegalArgumentException("请填提示词");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.1"));
             }
             if (prompt.length() > JimengConstants.PROMPT_MAX_LENGTH) {
-                throw invalidParameter("提示词长度超过即梦模型上限", "提示词过长");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.9"),
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.10"));
             }
             body.put(JimengConstants.JSON_PROMPT, prompt);
             applyOptionsV31(body, request);
@@ -429,16 +499,21 @@ public class JimengImageProviderClient implements ImageProviderClient {
         }
 
         if (StrUtil.isBlank(prompt)) {
-            throw new IllegalArgumentException("请填提示词");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.1"));
         }
         if (prompt.length() > JimengConstants.PROMPT_MAX_LENGTH) {
-            throw invalidParameter("提示词长度超过即梦模型上限", "提示词过长");
+            throw invalidParameter(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.9"),
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.10"));
         }
         int maxRef = JimengConstants.MODEL_CODE_V46.equalsIgnoreCase(modelCode)
                 ? JimengConstants.MAX_REF_IMAGES_V46
                 : JimengConstants.MAX_REF_IMAGES_V40;
         if (CollectionUtil.isNotEmpty(imageInputs) && imageInputs.size() > maxRef) {
-            throw invalidParameter("参考图片数量超过即梦模型上限", "参考图片超限");
+            throw invalidParameter(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.11"),
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.12"));
         }
         body.put(JimengConstants.JSON_PROMPT, prompt);
         if (CollectionUtil.isNotEmpty(imageInputs)) {
@@ -464,17 +539,23 @@ public class JimengImageProviderClient implements ImageProviderClient {
                     || JimengConstants.ULTRA_RESOLUTION_8K.equals(normalized)) {
                 body.put(JimengConstants.JSON_RESOLUTION, normalized);
             } else {
-                throw invalidParameter("即梦超清分辨率不在 4K/8K 枚举内", "分辨率不支持");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.13"),
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
             }
         }
         Object scaleVal = options.get(JimengConstants.OPTIONS_SCALE);
         if (scaleVal != null) {
             if (!(scaleVal instanceof Number number) || number.doubleValue() != Math.rint(number.doubleValue())) {
-                throw invalidParameter("即梦超清 scale 不是整数", "参数格式错误");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.14"),
+                        Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.1"));
             }
             int value = number.intValue();
             if (value < JimengConstants.SCALE_ULTRA_MIN || value > JimengConstants.SCALE_ULTRA_MAX) {
-                throw invalidParameter("即梦超清 scale 超过 0-100", "参数范围错误");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.15"),
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.16"));
             }
             body.put(JimengConstants.JSON_SCALE, value);
         }
@@ -503,18 +584,23 @@ public class JimengImageProviderClient implements ImageProviderClient {
         double sv;
         if (scaleVal != null) {
             if (!(scaleVal instanceof Number number)) {
-                throw invalidParameter("即梦4.0 scale 不是数字", "参数格式错误");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.17"),
+                        Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.1"));
             }
             sv = number.doubleValue();
             if (sv > JimengConstants.SCALE_V40_MAX) {
                 sv = sv / JimengConstants.SCALE_V46_MAX;
-                log.info("即梦4.0 scale自动换算: 原值={}, 换算后={}", scaleVal, sv);
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.17", scaleVal, sv));
             }
         } else {
             sv = JimengConstants.SCALE_V40_DEFAULT;
         }
         if (sv < JimengConstants.SCALE_V40_MIN || sv > JimengConstants.SCALE_V40_MAX) {
-            throw invalidParameter("即梦4.0 scale 超过 0-1", "参数范围错误");
+            throw invalidParameter(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.18"),
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.16"));
         }
         body.put(JimengConstants.JSON_SCALE, sv);
         putIfPresent(body, options, JimengConstants.JSON_FORCE_SINGLE, JimengConstants.OPTIONS_FORCE_SINGLE);
@@ -534,15 +620,20 @@ public class JimengImageProviderClient implements ImageProviderClient {
         int ivs;
         if (scaleVal != null) {
             if (!(scaleVal instanceof Number number)) {
-                throw invalidParameter("即梦4.6 scale 不是数字", "参数格式错误");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.19"),
+                        Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.1"));
             }
             double sv = number.doubleValue();
             if (sv > 0 && sv <= JimengConstants.SCALE_V40_MAX) {
                 ivs = (int) Math.round(sv * JimengConstants.SCALE_V46_MAX);
-                log.info("即梦4.6 scale自动换算: 原值={}, 换算后={}", scaleVal, ivs);
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.18", scaleVal, ivs));
             } else {
                 if (sv != Math.rint(sv)) {
-                    throw invalidParameter("即梦4.6 scale 不是整数", "参数格式错误");
+                    throw invalidParameter(
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.20"),
+                            Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.1"));
                 }
                 ivs = number.intValue();
             }
@@ -550,7 +641,9 @@ public class JimengImageProviderClient implements ImageProviderClient {
             ivs = JimengConstants.SCALE_V46_DEFAULT;
         }
         if (ivs < JimengConstants.SCALE_V46_MIN || ivs > JimengConstants.SCALE_V46_MAX) {
-            throw invalidParameter("即梦4.6 scale 超过 1-100", "参数范围错误");
+            throw invalidParameter(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.21"),
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.16"));
         }
         body.put(JimengConstants.JSON_SCALE, ivs);
         putIfPresent(body, options, JimengConstants.JSON_FORCE_SINGLE, JimengConstants.OPTIONS_FORCE_SINGLE);
@@ -583,7 +676,9 @@ public class JimengImageProviderClient implements ImageProviderClient {
                     || height.doubleValue() != Math.rint(height.doubleValue())
                     || width.intValue() <= 0
                     || height.intValue() <= 0) {
-                throw invalidParameter("即梦图片宽高没有同时提供正整数", "图片尺寸错误");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.22"),
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.2"));
             }
             body.put(JimengConstants.JSON_WIDTH, width.intValue());
             body.put(JimengConstants.JSON_HEIGHT, height.intValue());
@@ -602,8 +697,11 @@ public class JimengImageProviderClient implements ImageProviderClient {
                     body.put(JimengConstants.JSON_WIDTH, width);
                     body.put(JimengConstants.JSON_HEIGHT, height);
                 } catch (NumberFormatException exception) {
-                    log.info("即梦图片尺寸解析失败: size={}", size);
-                    throw new IllegalArgumentException("图片尺寸错误", exception);
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.impl.jimeng_image_provider_client.19", size));
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.2"),
+                            exception);
                 }
             }
             if (options != null) {
@@ -621,16 +719,23 @@ public class JimengImageProviderClient implements ImageProviderClient {
                 if (dims != null) {
                     body.put(JimengConstants.JSON_WIDTH, dims[0]);
                     body.put(JimengConstants.JSON_HEIGHT, dims[1]);
-                    log.info(
-                            "即梦图片翻译 modelCode={}, aspect_ratio={}, size={} -> width={}, height={}",
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.impl.jimeng_image_provider_client.20",
                             modelCode,
                             ratio,
-                            StrUtil.isBlank(size) ? "(默认2K)" : size,
+                            StrUtil.isBlank(size)
+                                    ? Messages.get(
+                                            "error.application_core.media.provider.impl.dashscope_image_provider_client.6")
+                                    : size,
                             dims[0],
-                            dims[1]);
+                            dims[1]));
                     return;
                 } else {
-                    throw invalidParameter("即梦图片画面比例不支持: " + ratio, "图片比例不支持");
+                    throw invalidParameter(
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.jimeng_image_provider_client.23",
+                                    ratio),
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.24"));
                 }
             }
         }
@@ -648,9 +753,17 @@ public class JimengImageProviderClient implements ImageProviderClient {
             };
             if (area != null) {
                 body.put(JimengConstants.JSON_SIZE, area);
-                log.info("即梦图片翻译 size={} -> area={}, modelCode={}", size, area, modelCode);
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.21",
+                        size,
+                        area,
+                        modelCode));
             } else {
-                throw invalidParameter("即梦图片清晰度档位不支持: " + size, "清晰度不支持");
+                throw invalidParameter(
+                        Messages.get(
+                                "error.application_core.media.provider.impl.jimeng_image_provider_client.25", size),
+                        Messages.get(
+                                "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.7"));
             }
         }
     }
@@ -667,7 +780,10 @@ public class JimengImageProviderClient implements ImageProviderClient {
             body.put(JimengConstants.JSON_WIDTH, V31_2K_DIMENSION);
             body.put(JimengConstants.JSON_HEIGHT, V31_2K_DIMENSION);
         } else {
-            throw invalidParameter("即梦3.1 清晰度不在 1K/2K 枚举内", "清晰度不支持");
+            throw invalidParameter(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.26"),
+                    Messages.get(
+                            "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.7"));
         }
     }
 
@@ -678,7 +794,10 @@ public class JimengImageProviderClient implements ImageProviderClient {
         }
         if ("4K".equalsIgnoreCase(size)) {
             if (isV31) {
-                throw invalidParameter("即梦3.1 收到不支持的 4K 档位", "清晰度不支持");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.27"),
+                        Messages.get(
+                                "error.application_core.projectgenconfig.service.impl.project_gen_config_resolver_impl.7"));
             }
             return JimengConstants.MODEL_CODE_V46.equalsIgnoreCase(modelCode)
                     ? JIMENG_RATIO_TO_4K_SIZE_V46
@@ -735,7 +854,8 @@ public class JimengImageProviderClient implements ImageProviderClient {
         if (Objects.isNull(modelConfig)
                 || StrUtil.isBlank(modelConfig.getApiKey())
                 || StrUtil.isBlank(modelConfig.getApiSecret())) {
-            throw new IllegalArgumentException("即梦未配置 AK/SK");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.3"));
         }
         String requestPath = resolveSignedPath(modelConfig.getApiSuffix());
         String fullUrl = ProviderEndpointUtils.buildSubmitUrl(modelConfig.getBaseUrl(), requestPath);
@@ -775,7 +895,10 @@ public class JimengImageProviderClient implements ImageProviderClient {
         try (HttpResponse response = post.execute()) {
             String raw = response.body();
             if (!response.isOk()) {
-                log.error("即梦 HTTP 非 2xx, status={}, responseLen={}", response.getStatus(), StringUtils.length(raw));
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_image_provider_client.22",
+                        response.getStatus(),
+                        StringUtils.length(raw)));
             }
             return raw;
         }
@@ -784,8 +907,9 @@ public class JimengImageProviderClient implements ImageProviderClient {
     private String resolveSignedPath(String apiSuffix) {
         String normalized = ProviderEndpointUtils.normalizeSubmitPath(apiSuffix);
         if (normalized.contains("?")) {
-            log.warn("即梦图片端点校验失败, reason=query");
-            throw new IllegalArgumentException("即梦路径无效");
+            log.warn(Messages.get("log.application_core.media.provider.impl.jimeng_image_provider_client.23"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.4"));
         }
         return normalized;
     }
@@ -863,7 +987,9 @@ public class JimengImageProviderClient implements ImageProviderClient {
     private ProviderTaskResult queryAnomaly(String raw, String message, String providerStatus) {
         return ProviderTaskResult.builder()
                 .status(JimengConstants.TASK_STATUS_PROCESSING)
-                .errorMessage(StrUtil.blankToDefault(message, "上游状态待确认"))
+                .errorMessage(StrUtil.blankToDefault(
+                        message,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14")))
                 .rawResponse(raw)
                 .querySuccessful(Boolean.FALSE)
                 .providerStatus(providerStatus)
@@ -872,7 +998,7 @@ public class JimengImageProviderClient implements ImageProviderClient {
     }
 
     private static IllegalArgumentException invalidParameter(String detail, String userMessage) {
-        log.info("即梦图片参数校验失败: {}", detail);
+        log.info(Messages.get("log.application_core.media.provider.impl.jimeng_image_provider_client.24", detail));
         return new IllegalArgumentException(userMessage);
     }
 
@@ -883,13 +1009,16 @@ public class JimengImageProviderClient implements ImageProviderClient {
 
     private String resolveReqKey(String modelCode) {
         if (StrUtil.isBlank(modelCode)) {
-            log.error("即梦图片 modelCode 为空");
-            throw new IllegalArgumentException("缺少模型");
+            log.error(Messages.get("log.application_core.media.provider.impl.jimeng_image_provider_client.25"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.5"));
         }
         String reqKey = JimengConstants.MODEL_CODE_TO_REQ_KEY.get(modelCode.toLowerCase(java.util.Locale.ROOT));
         if (StrUtil.isBlank(reqKey)) {
-            log.error("即梦图片 modelCode 未在固定映射中, modelCode={}", modelCode);
-            throw new IllegalArgumentException("模型不支持");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_image_provider_client.26", modelCode));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
         }
         return reqKey;
     }

@@ -35,6 +35,7 @@ import cn.tolim.righthand.application.core.runtime.assistant.admission.RuntimeOp
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -138,20 +139,23 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         Long existing = canvasMapper.selectProjectRequest(userId, request.getOperationId());
         if (existing != null) {
             if (!requestHash.equals(canvasMapper.selectProjectRequestHash(userId, request.getOperationId()))) {
-                throw new ServiceException("operationId 已被不同创建内容使用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.1"));
             }
             if (existing > 0) return projectDetail(existing, userId);
         }
         if (canvasMapper.reserveProjectRequest(userId, request.getOperationId(), requestHash) == 0) {
             Long concurrent = canvasMapper.selectProjectRequest(userId, request.getOperationId());
             if (concurrent != null && concurrent > 0) return projectDetail(concurrent, userId);
-            throw new ServiceException("相同创建请求正在处理中，请稍后查询");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.2"));
         }
         accessService.requireFeature(userId, null, "canvas.enabled");
         canvasMapper.lockCanvasOwnerQuota(userId);
         int maxProjects = capacityLimit(userId, "canvas.project.max", "maxProjectsPerOwner", 20);
         if (maxProjects <= 0 || canvasMapper.countOwnedCanvasProjects(userId) >= maxProjects) {
-            throw new ServiceException("自由画布项目数量已达当前权益上限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.3"));
         }
         RightHandComicProject project = new RightHandComicProject();
         project.setUserId(userId);
@@ -169,7 +173,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         project.setDelFlag("0");
         project.setCreateTime(new Date());
         project.setUpdateTime(new Date());
-        if (projectMapper.insert(project) != 1) throw new ServiceException("创建自由画布项目失败");
+        if (projectMapper.insert(project) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.4"));
 
         Workspace workspace = new Workspace();
         workspace.setProjectId(project.getId());
@@ -219,19 +225,27 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         String importOperationId = request.getOperationId();
         Operation previousImport = canvasMapper.selectOperation(workspace.getId(), importOperationId);
         if (previousImport != null) return JSON.parseObject(previousImport.getPayloadJson(), LinkedHashMap.class);
-        if (workspace.getRevision() > 0) throw new ServiceException("导入项目已存在非导入操作，不能覆盖");
+        if (workspace.getRevision() > 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.5"));
         int limit = capacityLimit(userId, "canvas.node.max", "maxNodesPerWorkspace", 1000);
         long nodeCount = request.getObjects().stream()
                 .filter(o -> "NODE".equals(o.getObjectType()))
                 .count();
-        if (nodeCount > limit) throw new ServiceException("导入画布的节点数量超过当前权益上限");
+        if (nodeCount > limit)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.6"));
         Map<String, String> idMap = new LinkedHashMap<>();
         request.getObjects().forEach(item -> {
-            if (!TYPES.contains(item.getObjectType())) throw new ServiceException("导入对象类型不支持");
+            if (!TYPES.contains(item.getObjectType()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.7"));
             if (idMap.putIfAbsent(
                             item.getLocalObjectId(),
                             UUID.randomUUID().toString().replace("-", ""))
-                    != null) throw new ServiceException("导入对象标识重复");
+                    != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.8"));
         });
         List<CanvasRequests.ImportObject> ordered = request.getObjects().stream()
                 .sorted((a, b) -> Integer.compare(importOrder(a.getObjectType()), importOrder(b.getObjectType())))
@@ -252,7 +266,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             object.setDeleted(0);
             object.setLastActorUserId(userId);
             canvasMapper.upsertObjectFence(workspace.getId(), object.getObjectId(), 0L);
-            if (canvasMapper.insertCanvasObject(object) != 1) throw new ServiceException("导入对象写入失败");
+            if (canvasMapper.insertCanvasObject(object) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.9"));
             imported.add(objectView(object));
         }
         validateGraph(workspace.getId());
@@ -329,27 +345,36 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> updateProjectSetting(CanvasRequests.ProjectSettingUpdate request, Long userId) {
         accessService.requireOwner(request.getProjectId(), userId);
-        if (!PROJECT_SETTING_DEFAULTS.containsKey(request.getSettingKey())) throw new ServiceException("项目设置项不支持客户端修改");
-        if (!(request.getValue() instanceof Boolean)) throw new ServiceException("该项目设置值必须为布尔类型");
+        if (!PROJECT_SETTING_DEFAULTS.containsKey(request.getSettingKey()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.10"));
+        if (!(request.getValue() instanceof Boolean))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.11"));
         canvasMapper.lockProjectMemberQuota(request.getProjectId());
         ProjectSetting existing = canvasMapper.selectProjectSetting(request.getProjectId(), request.getSettingKey());
         String json = JSON.toJSONString(request.getValue());
         long version;
         if (existing == null) {
-            if (request.getExpectedVersion() != 0L) throw new ServiceException("项目设置版本冲突");
+            if (request.getExpectedVersion() != 0L)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.12"));
             ProjectSetting setting = new ProjectSetting();
             setting.setProjectId(request.getProjectId());
             setting.setSettingKey(request.getSettingKey());
             setting.setSettingValue(json);
             setting.setSettingVersion(1L);
             setting.setLastActorUserId(userId);
-            if (canvasMapper.insertProjectSetting(setting) != 1) throw new ServiceException("项目设置保存失败");
+            if (canvasMapper.insertProjectSetting(setting) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.13"));
             version = 1L;
         } else {
             if (canvasMapper.updateProjectSetting(
                             request.getProjectId(), request.getSettingKey(), request.getExpectedVersion(), json, userId)
                     != 1) {
-                throw new ServiceException("项目设置版本冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.12"));
             }
             version = request.getExpectedVersion() + 1;
         }
@@ -360,9 +385,12 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> updateProject(CanvasRequests.UpdateProject request, Long userId) {
         accessService.requireOwner(request.getProjectId(), userId);
-        if (request.getPublicCanvas() != null) throw new ServiceException("公开状态必须通过发布审核管理");
+        if (request.getPublicCanvas() != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.14"));
         if (request.getProjectName() != null && request.getProjectName().trim().isEmpty())
-            throw new ServiceException("项目名称不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.15"));
         int updated = canvasMapper.updateCanvasProject(
                 request.getProjectId(),
                 userId,
@@ -373,7 +401,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                         ? null
                         : request.getProjectDesc().trim(),
                 request.getCoverUrl() == null ? null : request.getCoverUrl().trim());
-        if (updated != 1) throw new ServiceException("项目不存在或已被修改");
+        if (updated != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.16"));
         return projectDetail(request.getProjectId(), userId);
     }
 
@@ -382,12 +412,16 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     public void deleteProject(Long projectId, Long userId) {
         accessService.requireOwner(projectId, userId);
         canvasMapper.lockProjectMemberQuota(projectId);
-        if (canvasMapper.countRunningCanvasTasks(projectId) > 0) throw new ServiceException("项目仍有生成任务运行，请先取消并等待任务终态");
+        if (canvasMapper.countRunningCanvasTasks(projectId) > 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.17"));
         canvasMapper.deactivateProjectWorkspaces(projectId);
         canvasMapper.deactivateProjectMembers(projectId);
         canvasMapper.revokeProjectInvites(projectId);
         canvasMapper.revokeProjectShares(projectId);
-        if (canvasMapper.softDeleteCanvasProject(projectId, userId) != 1) throw new ServiceException("项目删除失败");
+        if (canvasMapper.softDeleteCanvasProject(projectId, userId) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.18"));
         afterCommit(() -> collaborationService
                 .listSessions(projectId, null)
                 .forEach(s -> collaborationService.terminateSession(Objects.toString(s.get("sessionId")), "项目已删除")));
@@ -398,7 +432,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     public Map<String, Object> loadWorkspace(CanvasRequests.LoadWorkspace request, Long userId) {
         accessService.requireProject(request.getProjectId(), userId);
         Workspace workspace = canvasMapper.selectWorkspaceByProject(request.getProjectId());
-        if (workspace == null) throw new ServiceException("项目工作区不存在");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.19"));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("workspace", workspaceView(workspace));
         CanvasPublicationState publicationState = publicationMapper.state(request.getProjectId());
@@ -438,7 +474,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 Long id = ((JSONObject) raw).getLong("resourceId");
                 if (seenBundleResources.add(id)) missing.add(id);
             }
-            if (seenBundleResources.size() > 10000) throw new ServiceException("模型闭包超限");
+            if (seenBundleResources.size() > 10000)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.20"));
             for (int offset = 0; offset < missing.size(); offset += RESOURCE_QUERY_BATCH)
                 loadedResources.addAll(canvasMapper.selectCanvasResources(
                         workspace.getId(),
@@ -469,7 +507,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     public Map<String, Object> mutate(CanvasRequests.Mutate request, Long userId) {
         Workspace allowed = accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         if (request.getMutations() == null || (request.getMutations().isEmpty() && request.getSceneWrite() == null)) {
-            throw new ServiceException("请提供节点或场景修改");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.21"));
         }
         String requestHash = mutationRequestHash(request.getMutations());
         String operationType = "MUTATE";
@@ -486,14 +525,20 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             operationType = "SCENE_MUTATE";
         }
         Workspace workspace = canvasMapper.selectWorkspaceForUpdate(request.getWorkspaceId());
-        if (workspace == null) throw new ServiceException("工作区不存在或已失效");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         if (request.getSceneWrite() != null && request.getSceneWrite().getAdoption() != null) {
             CanvasRequests.SceneAdoption adoption = request.getSceneWrite().getAdoption();
-            if (!request.getMutations().isEmpty()) throw new ServiceException("采纳场景前请先保存其他画布修改");
+            if (!request.getMutations().isEmpty())
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.22"));
             collaborationService.requireEditSession(workspace.getId(), request.getSessionId(), userId);
             JSONObject submitted =
                     JSON.parseObject(JSON.toJSONString(request.getSceneWrite().getDocument()));
-            if (!hasSceneAdoption(submitted, adoption)) throw new ServiceException("场景缺少对应采纳回执");
+            if (!hasSceneAdoption(submitted, adoption))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.23"));
             String key = "adopt_"
                     + sha256(JSON.toJSONString(
                                     List.of(adoption.getSceneId(), adoption.getProjectId(), adoption.getStepId())))
@@ -502,19 +547,23 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             JSONObject current = JSON.parseObject(sceneState.getSceneDocumentJson());
             if (receipt != null) {
                 if (!"SCENE_ADOPT".equals(receipt.getOperationType()) || !hasSceneAdoption(current, adoption)) {
-                    throw new ServiceException("采纳已撤销或场景已变更，请重新核对");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.24"));
                 }
                 Map<String, Object> replay = JSON.parseObject(receipt.getPayloadJson(), LinkedHashMap.class);
                 replay.put("adoptionReplay", true);
                 replay.put("adoptionDocument", current);
                 return replay;
             }
-            if (hasSceneAdoption(current, adoption)) throw new ServiceException("结果已经采纳，请重新读取场景");
+            if (hasSceneAdoption(current, adoption))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.25"));
             if (current == null
                     || current.getJSONArray("scenes") == null
                     || !otherScenes(current, adoption.getSceneId())
                             .equals(otherScenes(submitted, adoption.getSceneId()))) {
-                throw new ServiceException("采纳前请先保存其他场景的修改");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.26"));
             }
             request.setOperationId(key);
             return mutateInternal(
@@ -555,7 +604,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             Long workspaceId, Long userId, String operationId, String objectId, String title, String content) {
         accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR");
         Workspace workspace = canvasMapper.selectWorkspaceForUpdate(workspaceId);
-        if (workspace == null) throw new ServiceException("工作区不存在或已失效");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         Operation existing = canvasMapper.selectOperation(workspaceId, operationId);
         if (existing != null) return duplicateOperation(existing, existing.getPayloadHash(), "AGENT_TEXT", userId);
         CanvasRequests.Mutate request = new CanvasRequests.Mutate();
@@ -729,7 +780,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         CanvasPublicationState sceneState =
                 includesScene ? publicationService.lockWorkspaceSceneWrite(allowed.getProjectId(), userId) : null;
         Workspace workspace = canvasMapper.selectWorkspaceForUpdate(request.getWorkspaceId());
-        if (workspace == null) throw new ServiceException("工作区不存在或已失效");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         String requestHash = sha256(JSON.toJSONString(request.getSources()));
         Operation existing = canvasMapper.selectOperation(workspace.getId(), request.getOperationId());
         if (existing != null) return duplicateOperation(existing, requestHash, "COPY", userId);
@@ -737,13 +790,17 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         Map<String, CanvasObject> sources = new LinkedHashMap<>();
         Map<String, String> idMap = new LinkedHashMap<>();
         for (CanvasRequests.CopySource source : request.getSources()) {
-            if (sources.containsKey(source.getSourceObjectId())) throw new ServiceException("复制对象标识不能重复");
+            if (sources.containsKey(source.getSourceObjectId()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.27"));
             CanvasObject object =
                     canvasMapper.selectCanvasObjectForUpdate(workspace.getId(), source.getSourceObjectId());
             if (object == null || object.getDeleted() == 1)
-                throw new ServiceException("复制源对象不存在: " + source.getSourceObjectId());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.28"));
             if (!Objects.equals(object.getObjectVersion(), source.getExpectedVersion())) {
-                throw new ServiceException("复制源对象版本冲突: " + source.getSourceObjectId());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.29"));
             }
             sources.put(source.getSourceObjectId(), object);
             idMap.put(source.getSourceObjectId(), UUID.randomUUID().toString().replace("-", ""));
@@ -765,11 +822,15 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             stripRuntimeIdentity(content);
             remapReferencesRecursive(content, idMap);
             if ("NODE".equals(source.getObjectType()) && "DIRECTOR".equals(content.getString("nodeType"))) {
-                if (sceneDocument == null) throw new ServiceException("3D预演场景待恢复，无法复制");
+                if (sceneDocument == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.30"));
                 JSONObject metadata = content.getJSONObject("metadata");
                 JSONObject studio = metadata == null ? null : metadata.getJSONObject("studioData");
                 String sceneId = studio == null ? null : studio.getString("directorSceneId");
-                if (blank(sceneId)) throw new ServiceException("3D预演场景待恢复，无法复制");
+                if (blank(sceneId))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.30"));
                 String copiedId = copiedScenes.computeIfAbsent(sceneId, id -> copyScene(sceneDocument, id, idMap));
                 studio.put("directorSceneId", copiedId);
             }
@@ -798,13 +859,16 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
 
     private static String copyScene(JSONObject document, String sourceId, Map<String, String> nodeIds) {
         JSONArray scenes = document.getJSONArray("scenes");
-        if (scenes == null) throw new ServiceException("3D预演场景待恢复，无法复制");
+        if (scenes == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.30"));
         JSONObject source = scenes.stream()
                 .filter(JSONObject.class::isInstance)
                 .map(JSONObject.class::cast)
                 .filter(scene -> sourceId.equals(scene.getString("id")))
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("3D预演场景待恢复，无法复制"));
+                .orElseThrow(() -> new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.30")));
         JSONObject copy = JSON.parseObject(source.toJSONString());
         String id = UUID.randomUUID().toString();
         copy.put("id", id);
@@ -836,23 +900,29 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         Workspace allowed = accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         Operation target = canvasMapper.selectOperation(allowed.getId(), request.getTargetOperationId());
         if (target == null || !Objects.equals(target.getActorUserId(), userId)) {
-            throw new ServiceException("只能撤销本人已提交的画布操作");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.31"));
         }
         Long targetSceneVersion = JSON.parseObject(target.getPayloadJson()).getLong("sceneVersion");
         CanvasPublicationState sceneState = targetSceneVersion == null
                 ? null
                 : publicationService.lockWorkspaceSceneWrite(allowed.getProjectId(), userId);
         Workspace workspace = canvasMapper.selectWorkspaceForUpdate(request.getWorkspaceId());
-        if (workspace == null) throw new ServiceException("工作区不存在或已失效");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         String requestHash = sha256(request.getTargetOperationId());
         Operation existing = canvasMapper.selectOperation(workspace.getId(), request.getOperationId());
         if (existing != null) return duplicateOperation(existing, requestHash, "UNDO", userId);
         List<OperationObject> records = canvasMapper.selectOperationObjects(target.getId());
-        if (records.isEmpty() && sceneState == null) throw new ServiceException("该操作不支持撤销");
+        if (records.isEmpty() && sceneState == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.32"));
         Map<String, String> lockTokens = new LinkedHashMap<>();
         for (CanvasRequests.LockItem lock : request.getLocks()) {
             if (lockTokens.putIfAbsent(lock.getObjectId(), lock.getLockToken()) != null) {
-                throw new ServiceException("撤销锁对象不能重复");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.33"));
             }
         }
         List<CanvasRequests.Mutation> reverse = new ArrayList<>();
@@ -862,10 +932,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             if (current == null
                     || !Objects.equals(current.getObjectVersion(), record.getAfterVersion())
                     || currentDeleted != Objects.equals(record.getAfterDeleted(), 1)) {
-                throw new ServiceException("对象已被后续操作修改，不能覆盖协作者内容: " + record.getObjectId());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.34"));
             }
             String lockToken = lockTokens.get(record.getObjectId());
-            if (blank(lockToken)) throw new ServiceException("撤销缺少对象编辑锁: " + record.getObjectId());
+            if (blank(lockToken))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.35"));
             CanvasRequests.Mutation mutation = new CanvasRequests.Mutation();
             mutation.setObjectId(record.getObjectId());
             mutation.setObjectType(record.getObjectType());
@@ -879,7 +952,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             }
             reverse.add(mutation);
         }
-        if (lockTokens.size() != records.size()) throw new ServiceException("撤销锁集合与目标操作对象不一致");
+        if (lockTokens.size() != records.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.36"));
         CanvasRequests.Mutate mutationRequest = new CanvasRequests.Mutate();
         mutationRequest.setWorkspaceId(workspace.getId());
         mutationRequest.setOperationId(request.getOperationId());
@@ -887,10 +962,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         mutationRequest.setMutations(reverse);
         if (sceneState != null) {
             if (!Objects.equals(sceneState.getSceneVersion(), targetSceneVersion)) {
-                throw new ServiceException("场景已被后续操作修改，不能覆盖当前场景");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.37"));
             }
             String before = publicationMapper.sceneBefore(workspace.getProjectId(), targetSceneVersion);
-            if (blank(before)) throw new ServiceException("该场景的撤销历史已过期");
+            if (blank(before))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.38"));
             CanvasRequests.SceneWrite sceneWrite = new CanvasRequests.SceneWrite();
             sceneWrite.setExpectedVersion(targetSceneVersion);
             JSONObject restored = JSON.parseObject(before);
@@ -937,8 +1015,12 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         Map<String, Object> config = accessService.config();
         int maxBatch = Math.min(100, asInt(config.get("operationBatchMax"), 50));
         int maxBytes = Math.min(1024 * 1024, asInt(config.get("operationPayloadMaxBytes"), 262144));
-        if (request.getMutations().size() > maxBatch) throw new ServiceException("单次画布操作数量超限");
-        if (requestJson.getBytes(StandardCharsets.UTF_8).length > maxBytes) throw new ServiceException("单次画布操作内容过大");
+        if (request.getMutations().size() > maxBatch)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.39"));
+        if (requestJson.getBytes(StandardCharsets.UTF_8).length > maxBytes)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.40"));
         if (request.getMutations().isEmpty() && request.getSceneWrite() != null) {
             collaborationService.requireEditSession(workspace.getId(), request.getSessionId(), userId);
         }
@@ -953,7 +1035,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         for (CanvasRequests.Mutation mutation : request.getMutations()) {
             validateMutation(mutation);
             if (!uniqueObjectIds.add(mutation.getObjectId()))
-                throw new ServiceException("同一批次不能重复操作对象: " + mutation.getObjectId());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.41"));
             Long fence = prevalidatedFences == null
                     ? collaborationService.requireEditFence(
                             workspace.getId(),
@@ -962,7 +1045,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                             mutation.getLockToken(),
                             userId)
                     : prevalidatedFences.get(mutation.getObjectId());
-            if (fence == null) throw new ServiceException("对象编辑凭证缺失: " + mutation.getObjectId());
+            if (fence == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.42"));
             fences.put(mutation.getObjectId(), fence);
         }
 
@@ -975,11 +1060,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             CanvasObject current = canvasMapper.selectCanvasObjectForUpdate(workspace.getId(), mutation.getObjectId());
             long actualVersion = current == null ? 0L : current.getObjectVersion();
             if (actualVersion != mutation.getExpectedVersion()) {
-                throw new ServiceException("对象版本冲突: " + mutation.getObjectId());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.43"));
             }
             boolean delete = "DELETE".equals(mutation.getAction());
             if ("PATCH".equals(mutation.getAction()) && (current == null || current.getDeleted() == 1)) {
-                throw new ServiceException("PATCH 只能更新未删除的对象: " + mutation.getObjectId());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.44"));
             }
             Object payload = mutation.getPayload();
             if ("PATCH".equals(mutation.getAction())) {
@@ -992,7 +1079,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             if (needsSceneWrite && "NODE".equals(mutation.getObjectType())) {
                 String before = current == null || current.getDeleted() == 1 ? null : current.getContentJson();
                 if (!Objects.equals(directorReference(before), directorReference(contentJson))) {
-                    throw new ServiceException("预演台节点引用变更须同时提交场景，请更新客户端");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.45"));
                 }
             }
             int activeDelta = (delete ? 0 : 1) - (current != null && current.getDeleted() == 0 ? 1 : 0);
@@ -1003,7 +1091,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                     - (current == null || current.getDeleted() == 1 ? 0 : utf8Length(current.getContentJson()));
             CanvasObject persisted;
             if (current == null) {
-                if (delete) throw new ServiceException("不能删除不存在的对象: " + mutation.getObjectId());
+                if (delete)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.46"));
                 persisted = new CanvasObject();
                 persisted.setProjectId(workspace.getProjectId());
                 persisted.setWorkspaceId(workspace.getId());
@@ -1015,9 +1105,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 persisted.setContentHash(sha256(contentJson));
                 persisted.setDeleted(0);
                 persisted.setLastActorUserId(userId);
-                if (canvasMapper.insertCanvasObject(persisted) != 1) throw new ServiceException("节点租约已变化，请重新提交");
+                if (canvasMapper.insertCanvasObject(persisted) != 1)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.47"));
             } else {
-                if (!current.getObjectType().equals(mutation.getObjectType())) throw new ServiceException("对象类型不能变更");
+                if (!current.getObjectType().equals(mutation.getObjectType()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.48"));
                 String hash = delete ? null : sha256(contentJson);
                 if (canvasMapper.updateCanvasObject(
                                 workspace.getId(),
@@ -1029,7 +1123,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                                 userId,
                                 fences.get(mutation.getObjectId()))
                         != 1) {
-                    throw new ServiceException("对象已被其他操作修改: " + mutation.getObjectId());
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.49"));
                 }
                 persisted = canvasMapper.selectCanvasObject(workspace.getId(), mutation.getObjectId());
             }
@@ -1053,7 +1148,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 .resolve(EntitlementSubjectResolver.Strategy.PROJECT_OWNER, userId, ownerId, null)
                 .id();
         int ownerLimit = capacityLimit(capacitySubjectId, "canvas.node.max", "maxNodesPerWorkspace", 1000);
-        if (currentNodeCount + nodeDelta > ownerLimit) throw new ServiceException("画布节点数量已达项目所有者权益上限");
+        if (currentNodeCount + nodeDelta > ownerLimit)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.50"));
         boolean graphMayChange = request.getMutations().stream()
                 .anyMatch(
                         mutation -> !"NODE".equals(mutation.getObjectType()) || "DELETE".equals(mutation.getAction()));
@@ -1065,7 +1162,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                         workspace.getProjectId(), userId, request.getSceneWrite(), legacySceneGaps);
 
         if (canvasMapper.applyWorkspaceDelta(workspace.getId(), nodeDelta, edgeDelta, groupDelta, storageByteDelta)
-                != 1) throw new ServiceException("工作区计数状态异常");
+                != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.51"));
         Workspace updated = canvasMapper.selectWorkspace(workspace.getId());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("revision", updated.getRevision());
@@ -1084,13 +1183,16 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         operation.setOperationType(operationType);
         operation.setPayloadJson(resultJson);
         operation.setPayloadHash(requestHash);
-        if (canvasMapper.insertOperation(operation) != 1) throw new ServiceException("画布操作日志写入失败");
+        if (canvasMapper.insertOperation(operation) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.52"));
         for (OperationObject record : operationObjects) {
             record.setOperationRowId(operation.getId());
         }
         if (!operationObjects.isEmpty()
                 && canvasMapper.insertOperationObjects(operationObjects) != operationObjects.size()) {
-            throw new ServiceException("画布撤销快照写入失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.53"));
         }
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("type", "WORKSPACE_COMMITTED");
@@ -1106,7 +1208,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         if (!Objects.equals(actorUserId, operation.getActorUserId())
                 || !requestHash.equals(operation.getPayloadHash())
                 || !operationType.equals(operation.getOperationType())) {
-            throw new ServiceException("operationId 已被不同内容使用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.21"));
         }
         return JSON.parseObject(operation.getPayloadJson(), LinkedHashMap.class);
     }
@@ -1150,11 +1253,15 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     public Map<String, Object> saveView(CanvasRequests.SaveView request, Long userId) {
         accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         String json = JSON.toJSONString(request.getView());
-        if (json.getBytes(StandardCharsets.UTF_8).length > 32 * 1024) throw new ServiceException("个人视角数据不能超过32KB");
+        if (json.getBytes(StandardCharsets.UTF_8).length > 32 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.54"));
         UserView existing = canvasMapper.selectUserView(request.getWorkspaceId(), userId);
         long version;
         if (existing == null) {
-            if (request.getExpectedVersion() != 0) throw new ServiceException("个人视角版本冲突");
+            if (request.getExpectedVersion() != 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.55"));
             UserView view = new UserView();
             view.setWorkspaceId(request.getWorkspaceId());
             view.setUserId(userId);
@@ -1164,7 +1271,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             version = 1L;
         } else {
             if (canvasMapper.updateUserView(request.getWorkspaceId(), userId, request.getExpectedVersion(), json) != 1)
-                throw new ServiceException("个人视角版本冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.55"));
             version = request.getExpectedVersion() + 1;
         }
         return Map.of("viewVersion", version);
@@ -1188,10 +1296,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> saveDraft(CanvasRequests.SaveDraft request, Long userId) {
         Workspace workspace = accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
-        if (canvasMapper.selectWorkspaceForUpdate(workspace.getId()) == null) throw new ServiceException("工作区不存在或已失效");
+        if (canvasMapper.selectWorkspaceForUpdate(workspace.getId()) == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         CanvasObject object = canvasMapper.selectCanvasObject(workspace.getId(), request.getObjectId());
         if (object == null || object.getDeleted() == 1 || !"NODE".equals(object.getObjectType())) {
-            throw new ServiceException("草稿只能保存到未删除的节点");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.56"));
         }
         String json;
         try {
@@ -1204,13 +1315,18 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            throw new ServiceException("草稿内容不是合法 JSON");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.57"));
         }
-        if (utf8Length(json) > MAX_DRAFT_BYTES) throw new ServiceException("单个节点草稿不能超过256KB");
+        if (utf8Length(json) > MAX_DRAFT_BYTES)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.58"));
         NodeDraft existing = canvasMapper.selectNodeDraft(workspace.getId(), request.getObjectId(), userId);
         long version;
         if (existing == null) {
-            if (request.getExpectedDraftVersion() != 0L) throw new ServiceException("草稿版本冲突");
+            if (request.getExpectedDraftVersion() != 0L)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.59"));
             NodeDraft draft = new NodeDraft();
             draft.setProjectId(workspace.getProjectId());
             draft.setWorkspaceId(workspace.getId());
@@ -1220,7 +1336,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             draft.setBaseObjectVersion(request.getBaseObjectVersion());
             draft.setDraftJson(json);
             draft.setDraftHash(sha256(json));
-            if (canvasMapper.insertNodeDraft(draft) != 1) throw new ServiceException("草稿保存失败");
+            if (canvasMapper.insertNodeDraft(draft) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.60"));
             existing = draft;
             version = 1L;
         } else {
@@ -1233,7 +1351,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                             json,
                             sha256(json))
                     != 1) {
-                throw new ServiceException("草稿版本冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.59"));
             }
             existing = canvasMapper.selectNodeDraft(workspace.getId(), request.getObjectId(), userId);
             version = request.getExpectedDraftVersion() + 1;
@@ -1249,7 +1368,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         if (canvasMapper.deleteNodeDraft(
                         request.getWorkspaceId(), request.getObjectId(), userId, request.getExpectedDraftVersion())
-                != 1) throw new ServiceException("草稿不存在或版本冲突");
+                != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.61"));
     }
 
     @Override
@@ -1268,7 +1389,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         accessService.requireOwner(request.getProjectId(), userId);
         String role = normalizeMemberRole(request.getRoleCode());
         if (canvasMapper.updateMemberRole(request.getProjectId(), request.getUserId(), role) != 1)
-            throw new ServiceException("成员不存在或角色不可修改");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.62"));
         if ("VIEWER".equals(role))
             afterCommit(() -> closeMemberSessions(request.getProjectId(), request.getUserId(), "成员权限已调整为只读"));
     }
@@ -1278,7 +1400,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     public void removeMember(CanvasRequests.MemberUser request, Long userId) {
         accessService.requireOwner(request.getProjectId(), userId);
         if (canvasMapper.deactivateMember(request.getProjectId(), request.getUserId()) != 1)
-            throw new ServiceException("成员不存在或不可移除");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.63"));
         afterCommit(() -> closeMemberSessions(request.getProjectId(), request.getUserId(), "项目权限已被移除"));
     }
 
@@ -1286,8 +1409,12 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public void exitProject(Long projectId, Long userId) {
         RightHandComicProject project = accessService.requireProject(projectId, userId);
-        if (Objects.equals(project.getUserId(), userId)) throw new ServiceException("项目所有者不能退出自己的项目");
-        if (canvasMapper.deactivateMember(projectId, userId) != 1) throw new ServiceException("当前用户不是有效成员");
+        if (Objects.equals(project.getUserId(), userId))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.64"));
+        if (canvasMapper.deactivateMember(projectId, userId) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.65"));
         afterCommit(() -> closeMemberSessions(projectId, userId, "已退出项目"));
     }
 
@@ -1329,7 +1456,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public void revokeInvite(Long projectId, Long inviteId, Long userId) {
         accessService.requireOwner(projectId, userId);
-        if (canvasMapper.revokeInvite(inviteId, projectId) != 1) throw new ServiceException("邀请不存在或已失效");
+        if (canvasMapper.revokeInvite(inviteId, projectId) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.66"));
     }
 
     @Override
@@ -1338,16 +1467,23 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         ProjectInvite invite = canvasMapper.selectInviteByTokenHash(sha256(request.getInviteToken()));
         validateInvite(invite);
         RightHandComicProject project = canvasMapper.selectCanvasProject(invite.getProjectId());
-        if (project == null) throw new ServiceException("邀请对应项目不存在");
-        if (Objects.equals(project.getUserId(), userId)) throw new ServiceException("项目所有者无需申请加入");
+        if (project == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.67"));
+        if (Objects.equals(project.getUserId(), userId))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.68"));
         ProjectMember member = canvasMapper.selectMember(project.getId(), userId);
-        if (member != null && "ACTIVE".equals(member.getStatus())) throw new ServiceException("当前用户已经是项目成员");
+        if (member != null && "ACTIVE".equals(member.getStatus()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.69"));
         JoinApplication existing = canvasMapper.selectApplicationByApplicant(invite.getId(), userId);
         if (existing != null) {
             if ("PENDING".equals(existing.getStatus()) || "APPROVED".equals(existing.getStatus()))
                 return applicationView(existing);
             if (canvasMapper.resetApplication(existing.getId(), trimToNull(request.getMessage())) != 1)
-                throw new ServiceException("申请状态已变化");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.70"));
             return applicationView(canvasMapper.selectApplication(existing.getId()));
         }
         JoinApplication application = new JoinApplication();
@@ -1376,15 +1512,20 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public void reviewApplication(CanvasRequests.ReviewApplication request, Long userId) {
         JoinApplication application = canvasMapper.selectApplicationForUpdate(request.getId());
-        if (application == null || !"PENDING".equals(application.getStatus())) throw new ServiceException("申请不存在或已处理");
+        if (application == null || !"PENDING".equals(application.getStatus()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.71"));
         RightHandComicProject project = accessService.requireOwner(application.getProjectId(), userId);
         if ("REJECT".equalsIgnoreCase(request.getDecision())) {
             if (canvasMapper.reviewApplication(application.getId(), "REJECTED", userId, trimToNull(request.getRemark()))
-                    != 1) throw new ServiceException("申请状态已变化");
+                    != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.70"));
             return;
         }
         if (!"APPROVE".equalsIgnoreCase(request.getDecision()))
-            throw new ServiceException("decision 仅支持 APPROVE 或 REJECT");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.72"));
         ProjectInvite invite = canvasMapper.selectInviteForUpdate(application.getInviteId());
         validateInvite(invite);
         canvasMapper.lockProjectMemberQuota(project.getId());
@@ -1393,7 +1534,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 .id();
         int memberLimit = capacityLimit(capacitySubjectId, "canvas.member.max", "maxMembersPerProject", 10);
         if (memberLimit <= 0 || canvasMapper.countActiveMembers(project.getId()) >= memberLimit)
-            throw new ServiceException("项目成员数量已达上限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.73"));
         ProjectMember existing = canvasMapper.selectMember(project.getId(), application.getApplicantUserId());
         if (existing == null) {
             ProjectMember member = new ProjectMember();
@@ -1407,12 +1549,16 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         } else if (canvasMapper.reactivateMember(
                         project.getId(), application.getApplicantUserId(), application.getRequestedRole(), userId)
                 != 1) {
-            throw new ServiceException("成员状态已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.74"));
         }
         if (canvasMapper.incrementInviteUse(invite.getId(), invite.getUsedCount()) != 1)
-            throw new ServiceException("邀请名额已被其他审批占用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.75"));
         if (canvasMapper.reviewApplication(application.getId(), "APPROVED", userId, trimToNull(request.getRemark()))
-                != 1) throw new ServiceException("申请状态已变化");
+                != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.70"));
     }
 
     @Override
@@ -1421,7 +1567,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         accessService.requireOwner(request.getProjectId(), userId);
         accessService.requireFeature(userId, request.getProjectId(), "canvas.share");
         Workspace workspace = canvasMapper.selectWorkspaceByProject(request.getProjectId());
-        if (workspace == null) throw new ServiceException("项目工作区不存在");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.19"));
         int days = request.getValidDays() == null ? 7 : request.getValidDays();
         String token = UUID.randomUUID() + "." + UUID.randomUUID();
         ProjectShare share = new ProjectShare();
@@ -1455,9 +1603,12 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         if (share == null
                 || !"ACTIVE".equals(share.getStatus())
                 || !share.getExpireTime().after(new Date())) {
-            throw new ServiceException("分享链接不存在、已撤销或已过期");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.76"));
         }
-        if (canvasMapper.selectCanvasProject(share.getProjectId()) == null) throw new ServiceException("分享项目不存在");
+        if (canvasMapper.selectCanvasProject(share.getProjectId()) == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.77"));
         return shareView(share, true);
     }
 
@@ -1466,10 +1617,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     public Map<String, Object> updateShare(Long projectId, Long shareId, Long userId) {
         accessService.requireOwner(projectId, userId);
         ProjectShare share = canvasMapper.selectActiveShare(shareId, projectId);
-        if (share == null || !share.getExpireTime().after(new Date())) throw new ServiceException("分享不存在或已过期");
+        if (share == null || !share.getExpireTime().after(new Date()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.78"));
         Workspace workspace = canvasMapper.selectWorkspace(share.getWorkspaceId());
         if (canvasMapper.updateShareSnapshot(shareId, projectId, workspace.getRevision(), snapshotJson(workspace)) != 1)
-            throw new ServiceException("分享状态已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.79"));
         return shareView(canvasMapper.selectActiveShare(shareId, projectId), false);
     }
 
@@ -1477,35 +1631,46 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     @Transactional(rollbackFor = Exception.class)
     public void revokeShare(Long projectId, Long shareId, Long userId) {
         accessService.requireOwner(projectId, userId);
-        if (canvasMapper.revokeShare(shareId, projectId) != 1) throw new ServiceException("分享不存在或已失效");
+        if (canvasMapper.revokeShare(shareId, projectId) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.80"));
     }
 
     private String validatedContent(String objectType, Object payload, Long workspaceId, Long userId) {
-        if (payload == null) throw new ServiceException("UPSERT/PATCH 操作必须提供 payload");
+        if (payload == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.81"));
         JSONObject object;
         try {
             object = JSON.parseObject(JSON.toJSONString(payload));
         } catch (Exception e) {
-            throw new ServiceException("对象内容不是合法 JSON");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.82"));
         }
         Set<String> allowed = switch (objectType) {
             case "NODE" -> null;
             case "EDGE" -> EDGE_KEYS;
             case "GROUP" -> GROUP_KEYS;
-            default -> throw new ServiceException("不支持的对象类型");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.83"));
         };
         if (allowed != null) {
             for (String key : object.keySet())
-                if (!allowed.contains(key)) throw new ServiceException("对象包含不允许的字段: " + key);
+                if (!allowed.contains(key))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.84"));
         }
         if ("NODE".equals(objectType) && blank(object.getString("nodeType")))
-            throw new ServiceException("节点必须提供 nodeType");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.85"));
         if ("NODE".equals(objectType)) {
             normalizeTextNode(object);
             JSONArray resourceIds = object.getJSONArray("resourceIds");
             if (resourceIds != null && !resourceIds.isEmpty()) {
                 if (resourceIds.size() > MAX_NODE_RESOURCE_IDS) {
-                    throw new ServiceException("单个节点最多引用" + MAX_NODE_RESOURCE_IDS + "个素材");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.86"));
                 }
                 List<Long> ids = new ArrayList<>();
                 JSONArray normalizedIds = new JSONArray();
@@ -1522,11 +1687,17 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         rejectForbiddenRecursive(
                 object, "NODE".equals(objectType) && "TEXT".equalsIgnoreCase(object.getString("nodeType")));
         if ("EDGE".equals(objectType)) {
-            if (blank(object.getString("sourceObjectId"))) throw new ServiceException("连线起点不能为空");
-            if (blank(object.getString("targetObjectId"))) throw new ServiceException("连线终点不能为空");
+            if (blank(object.getString("sourceObjectId")))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.87"));
+            if (blank(object.getString("targetObjectId")))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.88"));
         }
         String json = object.toJSONString();
-        if (utf8Length(json) > MAX_OBJECT_BYTES) throw new ServiceException("单个画布对象不能超过128KB");
+        if (utf8Length(json) > MAX_OBJECT_BYTES)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.89"));
         return json;
     }
 
@@ -1534,13 +1705,18 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         if (!"TEXT".equalsIgnoreCase(object.getString("nodeType"))) return;
         if ((object.containsKey("textContent") && object.get("textContent") == null)
                 || (object.containsKey("content") && object.get("content") == null)) {
-            throw new ServiceException("文本正文不能为 null");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.90"));
         }
         Object body = object.containsKey("textContent") ? object.get("textContent") : object.get("content");
         if (body == null) body = "";
-        if (!(body instanceof String text)) throw new ServiceException("文本正文必须是字符串");
+        if (!(body instanceof String text))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.91"));
         Object format = object.get("textFormat");
-        if (object.containsKey("textFormat") && !(format instanceof String)) throw new ServiceException("文本格式无效");
+        if (object.containsKey("textFormat") && !(format instanceof String))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.92"));
         object.put("textContent", CanvasPlainText.normalize(text, (String) format));
         object.remove("textFormat");
         object.remove("content");
@@ -1560,21 +1736,30 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     }
 
     private static void validateJsonShape(Object value, int depth, int[] entries) {
-        if (depth > MAX_JSON_DEPTH) throw new ServiceException("画布对象 JSON 层级过深");
+        if (depth > MAX_JSON_DEPTH)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.93"));
         if (value instanceof Map<?, ?> map) {
             entries[0] += map.size();
-            if (entries[0] > MAX_JSON_ENTRIES) throw new ServiceException("画布对象 JSON 字段过多");
+            if (entries[0] > MAX_JSON_ENTRIES)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.94"));
             for (Map.Entry<?, ?> entry : map.entrySet()) {
-                if (Objects.toString(entry.getKey(), "").length() > 100) throw new ServiceException("画布对象字段名过长");
+                if (Objects.toString(entry.getKey(), "").length() > 100)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.95"));
                 validateJsonShape(entry.getValue(), depth + 1, entries);
             }
         } else if (value instanceof Iterable<?> iterable) {
             for (Object item : iterable) {
-                if (++entries[0] > MAX_JSON_ENTRIES) throw new ServiceException("画布对象 JSON 数组元素过多");
+                if (++entries[0] > MAX_JSON_ENTRIES)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.96"));
                 validateJsonShape(item, depth + 1, entries);
             }
         } else if (value instanceof String text && text.length() > 64 * 1024) {
-            throw new ServiceException("画布对象单个文本字段过长");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.97"));
         }
     }
 
@@ -1584,7 +1769,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 String key = Objects.toString(entry.getKey());
                 String lowerKey = key.toLowerCase();
                 if (FORBIDDEN_KEYS.contains(lowerKey) || lowerKey.endsWith("url") || lowerKey.endsWith("urls")) {
-                    throw new ServiceException("客户端不能写入服务端权威字段或裸资源地址: " + key);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.98"));
                 }
                 if (!(rootTextNode && "textContent".equals(key))) rejectForbiddenRecursive(entry.getValue(), false);
             }
@@ -1598,7 +1784,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                     || normalized.startsWith("blob:")
                     || normalized.startsWith("//")
                     || normalized.startsWith("/profile/")) {
-                throw new ServiceException("客户端不能在节点内容中保存裸资源地址，请使用 resourceIds");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.99"));
             }
         }
     }
@@ -1614,7 +1801,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 JSONObject content = JSON.parseObject(object.getContentJson());
                 if (!nodeIds.contains(content.getString("sourceObjectId"))
                         || !nodeIds.contains(content.getString("targetObjectId"))) {
-                    throw new ServiceException("连线必须引用当前工作区内未删除的节点: " + object.getObjectId());
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.100"));
                 }
             }
             if ("GROUP".equals(object.getObjectType())) {
@@ -1623,24 +1811,39 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 Set<String> unique = new java.util.HashSet<>();
                 for (Object child : children) {
                     String childId = Objects.toString(child, "");
-                    if (!nodeIds.contains(childId)) throw new ServiceException("分组只能引用当前工作区内未删除的节点: " + childId);
-                    if (!unique.add(childId)) throw new ServiceException("分组内节点不能重复: " + childId);
+                    if (!nodeIds.contains(childId))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_project_service_impl.101"));
+                    if (!unique.add(childId))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_project_service_impl.102"));
                 }
             }
         }
     }
 
     private static void validateMutation(CanvasRequests.Mutation mutation) {
-        if (!TYPES.contains(mutation.getObjectType())) throw new ServiceException("objectType 仅支持 NODE、EDGE、GROUP");
-        if (!ACTIONS.contains(mutation.getAction())) throw new ServiceException("action 仅支持 UPSERT、PATCH、DELETE");
-        if (!mutation.getObjectId().matches("[A-Za-z0-9_-]{1,64}")) throw new ServiceException("objectId 格式不合法");
+        if (!TYPES.contains(mutation.getObjectType()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.103"));
+        if (!ACTIONS.contains(mutation.getAction()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.104"));
+        if (!mutation.getObjectId().matches("[A-Za-z0-9_-]{1,64}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.105"));
     }
 
     private void validateInvite(ProjectInvite invite) {
-        if (invite == null || !"ACTIVE".equals(invite.getStatus())) throw new ServiceException("邀请不存在或已撤销");
+        if (invite == null || !"ACTIVE".equals(invite.getStatus()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.106"));
         if (invite.getExpireTime() == null || !invite.getExpireTime().after(new Date()))
-            throw new ServiceException("邀请已过期");
-        if (invite.getUsedCount() >= invite.getMaxUses()) throw new ServiceException("邀请加入名额已用完");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.107"));
+        if (invite.getUsedCount() >= invite.getMaxUses())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.108"));
     }
 
     private String snapshotJson(Workspace workspace) {
@@ -1876,11 +2079,15 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                     if ("MODEL".equals(resource.getMediaType()) || "SCENE_PACKAGE".equals(resource.getMediaType())) {
                         JSONObject bundle = cn.tolim.righthand.application.core.canvas.publication.service
                                 .CanvasPublicationBundles.read(resource.getMetadataJson());
-                        if (bundle == null) throw new ServiceException("模型资源缺少完整依赖清单");
+                        if (bundle == null)
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_project_service_impl.109"));
                         for (Object raw : bundle.getJSONArray("files")) {
                             JSONObject file = (JSONObject) raw;
                             var dependency = byId.get(Long.valueOf(file.getString("resourceId")));
-                            if (dependency == null) throw new ServiceException("模型依赖未完整载入，请刷新后重试");
+                            if (dependency == null)
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.canvas.service.impl.canvas_project_service_impl.110"));
                             file.put(
                                     "resourceUrl",
                                     cn.tolim.righthand.application.core.canvas.runtime.CanvasModelAccessUrl.resolve(
@@ -1990,7 +2197,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
 
     private static String normalizeMemberRole(String role) {
         String normalized = role == null ? "" : role.trim().toUpperCase();
-        if (!Set.of("EDITOR", "VIEWER").contains(normalized)) throw new ServiceException("成员角色仅支持 EDITOR 或 VIEWER");
+        if (!Set.of("EDITOR", "VIEWER").contains(normalized))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.111"));
         return normalized;
     }
 
@@ -2008,7 +2217,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             String old = payload.getString(key);
             if (old != null) {
                 String mapped = idMap.get(old);
-                if (mapped == null) throw new ServiceException("导入对象引用不存在: " + old);
+                if (mapped == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.112"));
                 payload.put(key, mapped);
             }
         }
@@ -2017,7 +2228,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             JSONArray mapped = new JSONArray();
             for (Object child : children) {
                 String id = idMap.get(Objects.toString(child));
-                if (id == null) throw new ServiceException("导入分组引用不存在: " + child);
+                if (id == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.113"));
                 mapped.add(id);
             }
             payload.put("childObjectIds", mapped);
@@ -2070,7 +2283,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     }
 
     private static void mergePatch(JSONObject target, JSONObject patch) {
-        if (patch == null) throw new ServiceException("PATCH 操作必须提供 JSON 对象 payload");
+        if (patch == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.114"));
         for (Map.Entry<String, Object> entry : patch.entrySet()) {
             if (entry.getValue() == null) {
                 target.remove(entry.getKey());
@@ -2126,7 +2341,9 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     }
 
     private static ServiceException assistantFailure(String code) {
-        return new ServiceException("助手请求无效").setDetailMessage(code);
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.115"))
+                .setDetailMessage(code);
     }
 
     private static String firstNonBlank(String first, String second) {

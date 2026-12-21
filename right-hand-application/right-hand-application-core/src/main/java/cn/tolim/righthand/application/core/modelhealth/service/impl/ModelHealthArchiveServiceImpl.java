@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.modelhealth.service.ModelHealthArchiveService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandModelHealthStat;
 import cn.tolim.righthand.application.core.platform.service.IRightHandModelHealthStatService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -89,12 +90,19 @@ public class ModelHealthArchiveServiceImpl implements ModelHealthArchiveService 
                 }
             }
         } catch (Exception e) {
-            log.error("模型健康统计归档异常, 已归档={}", total, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.modelhealth.service.impl.model_health_archive_service_impl.1", total),
+                    e);
         } finally {
             closeQuietly(writer);
         }
         if (total > 0) {
-            log.info("模型健康统计归档完成, keepDays={}, 归档并清理={}, 文件={}", days, total, file);
+            log.info(Messages.get(
+                    "log.application_core.modelhealth.service.impl.model_health_archive_service_impl.2",
+                    days,
+                    total,
+                    file));
         }
         return total;
     }
@@ -120,7 +128,9 @@ public class ModelHealthArchiveServiceImpl implements ModelHealthArchiveService 
                 writer.flush();
                 writer.close();
             } catch (IOException e) {
-                log.warn("模型健康统计归档文件关闭异常: err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.modelhealth.service.impl.model_health_archive_service_impl.3",
+                        e.getMessage()));
             }
         }
     }

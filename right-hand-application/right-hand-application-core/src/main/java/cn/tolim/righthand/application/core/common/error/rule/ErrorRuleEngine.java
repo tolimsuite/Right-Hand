@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.common.error.rule;
 
 import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErrorRule;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.regex.Pattern;
@@ -46,11 +47,16 @@ public class ErrorRuleEngine {
                     return matchJsonPath(
                             rule.getMatchField(), rule.getMatchPattern(), rawMessage, isCaseSensitive(rule));
                 default:
-                    log.warn("未知 match_type={}, ruleId={}", matchType, rule.getId());
+                    log.warn(Messages.get(
+                            "log.application_core.common.error.rule.error_rule_engine.1", matchType, rule.getId()));
                     return false;
             }
         } catch (Exception e) {
-            log.warn("规则匹配异常, ruleId={}, type={}, err={}", rule.getId(), matchType, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.common.error.rule.error_rule_engine.2",
+                    rule.getId(),
+                    matchType,
+                    e.getMessage()));
             return false;
         }
     }

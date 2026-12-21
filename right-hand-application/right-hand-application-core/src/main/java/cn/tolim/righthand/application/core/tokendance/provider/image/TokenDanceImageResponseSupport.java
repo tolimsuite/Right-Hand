@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -34,7 +35,8 @@ final class TokenDanceImageResponseSupport {
 
     static DecodedImages decodeJson(JsonNode root, String requestedOutputFormat) {
         if (root == null || !root.isObject()) {
-            throw new ServiceException("图片响应无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_image_response_support.1"));
         }
         Collector collector = new Collector(requestedOutputFormat);
         collector.captureImages(root);
@@ -49,7 +51,8 @@ final class TokenDanceImageResponseSupport {
         int value;
         while ((value = input.read()) >= 0) {
             if (++total > MAX_STREAM_BYTES) {
-                throw new ServiceException("图片响应过大");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.2"));
             }
             if (value == '\n') {
                 state.line(line.toByteArray());
@@ -57,7 +60,8 @@ final class TokenDanceImageResponseSupport {
                 continue;
             }
             if (line.size() >= MAX_EVENT_BYTES) {
-                throw new ServiceException("图片事件过大");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.3"));
             }
             line.write(value);
         }
@@ -66,7 +70,8 @@ final class TokenDanceImageResponseSupport {
         }
         state.completePending();
         if (!state.completed || !state.done) {
-            throw new ServiceException("图片响应未完成");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_image_response_support.4"));
         }
         return collector.finish(state.terminal, state.partialFailures);
     }
@@ -111,7 +116,8 @@ final class TokenDanceImageResponseSupport {
                 return;
             }
             if (++events > MAX_EVENTS) {
-                throw new ServiceException("图片事件过多");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.5"));
             }
             String event = data.toString();
             data.setLength(0);
@@ -123,10 +129,12 @@ final class TokenDanceImageResponseSupport {
             try {
                 root = MAPPER.readTree(event);
             } catch (Exception exception) {
-                throw new ServiceException("图片事件无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.6"));
             }
             if (root == null || !root.isObject()) {
-                throw new ServiceException("图片事件无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.6"));
             }
             String type = StrUtil.blankToDefault(
                     root.path("type").asText(null), root.path("event").asText(null));
@@ -186,28 +194,33 @@ final class TokenDanceImageResponseSupport {
             if (encoded.regionMatches(true, 0, "data:image/", 0, 11)) {
                 if (comma < 0
                         || !encoded.substring(0, comma).toLowerCase(Locale.ROOT).endsWith(";base64")) {
-                    throw new ServiceException("图片响应无效");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.image.token_dance_image_response_support.1"));
                 }
                 pure = encoded.substring(comma + 1);
             }
             if (pure.length() > ((long) MAX_SINGLE_IMAGE_BYTES + 2L) / 3L * 4L + 4L) {
-                throw new ServiceException("图片响应过大");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.2"));
             }
             byte[] bytes;
             try {
                 bytes = Base64.getDecoder().decode(pure);
             } catch (IllegalArgumentException exception) {
-                throw new ServiceException("图片响应无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.1"));
             }
             try {
                 if (bytes.length == 0
                         || bytes.length > MAX_SINGLE_IMAGE_BYTES
                         || totalDecodedBytes + bytes.length > MAX_TOTAL_IMAGE_BYTES) {
-                    throw new ServiceException("图片响应过大");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.image.token_dance_image_response_support.2"));
                 }
                 ImageType type = ImageType.detect(bytes);
                 if (requestedOutputFormat != null && !type.matches(requestedOutputFormat)) {
-                    throw new ServiceException("图片格式不一致");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.image.token_dance_image_response_support.7"));
                 }
                 String hash = java.util.HexFormat.of()
                         .formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
@@ -220,7 +233,8 @@ final class TokenDanceImageResponseSupport {
             } catch (ServiceException exception) {
                 throw exception;
             } catch (Exception exception) {
-                throw new ServiceException("图片转存失败");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_response_support.8"));
             } finally {
                 java.util.Arrays.fill(bytes, (byte) 0);
             }
@@ -265,7 +279,8 @@ final class TokenDanceImageResponseSupport {
                     && (bytes[2] & 0xff) == 0xff) {
                 return JPEG;
             }
-            throw new ServiceException("图片响应无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_image_response_support.1"));
         }
     }
 
@@ -282,7 +297,8 @@ final class TokenDanceImageResponseSupport {
         try {
             return MAPPER.writeValueAsString(root);
         } catch (Exception exception) {
-            throw new ServiceException("图片响应无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_image_response_support.1"));
         }
     }
 
@@ -322,7 +338,8 @@ final class TokenDanceImageResponseSupport {
                 throw new IllegalArgumentException("invalid result URL");
             }
         } catch (IllegalArgumentException exception) {
-            throw new ServiceException("图片地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.24"));
         }
     }
 

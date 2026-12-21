@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.assistant.creative.series.FlowScreenp
 import cn.tolim.righthand.application.core.script.helper.ScriptEpisodeSplitter;
 import cn.tolim.righthand.application.core.script.service.ScriptLimitsService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -80,13 +81,17 @@ final class FlowScreenplayDecisionContract {
     }
 
     static JSONObject canonical(JSONObject arguments, String body) {
-        if (!VALIDATOR.validate(arguments).isSuccess()) throw new ServiceException("流程剧本回复缺少有效交付类型");
+        if (!VALIDATOR.validate(arguments).isSuccess())
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.flow_screenplay_decision_contract.1"));
         if (body == null || body.isBlank()) throw new AssistantEmptyReplyException();
         String outcome = arguments.getString("outcome");
         boolean draft = "EPISODE_DRAFT".equals(outcome) || "SELECTION_DRAFT".equals(outcome);
         if (draft) {
             int size = ScriptLimitsService.countChars(body);
-            if (size == 0 || size > 10_000) throw new ServiceException("剧本草稿必须在一万字以内且有正文");
+            if (size == 0 || size > 10_000)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.flow_screenplay_decision_contract.2"));
         }
         JSONObject result = new JSONObject(arguments);
         result.put(
@@ -126,11 +131,17 @@ final class FlowScreenplayDecisionContract {
         boolean selection = "SELECTION_DRAFT".equals(outcome);
         if (selection && pin.getJSONObject("selection") == null)
             throw new cn.tolim.righthand.application.core.assistant.error.AssistantServiceException(
-                    422, "FLOW_SCRIPT_SELECTION_REQUIRED", "该草稿没有可核验的单一选段，请重新选择后发送", null);
+                    422,
+                    "FLOW_SCRIPT_SELECTION_REQUIRED",
+                    Messages.get("error.application_core.runtime.assistant.flow_screenplay_decision_contract.3"),
+                    null);
         int count = ScriptLimitsService.countChars(body) + (selection ? pin.getIntValue("outsideCount") : 0);
         if (count > pin.getIntValue("limit"))
             throw new cn.tolim.righthand.application.core.assistant.error.AssistantServiceException(
-                    422, "FLOW_SCRIPT_EPISODE_TOO_LONG", "剧本草稿超过当前单集字数上限", null);
+                    422,
+                    "FLOW_SCRIPT_EPISODE_TOO_LONG",
+                    Messages.get("error.application_core.runtime.assistant.flow_screenplay_decision_contract.4"),
+                    null);
         JSONObject receipt = JSONObject.of("outcome", outcome, "baseline", pin.getString("baseline"));
         if (selection) receipt.put("selection", pin.getJSONObject("selection"));
         return receipt;

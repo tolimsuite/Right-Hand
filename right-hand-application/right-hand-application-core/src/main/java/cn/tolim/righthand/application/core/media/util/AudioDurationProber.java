@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.util;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +25,14 @@ public final class AudioDurationProber {
         }
         MediaBytesFetcher.Content content = MediaBytesFetcher.fetch(fullUrl);
         if (content.isEmpty()) {
-            log.warn("音频时长探测下载为空, url={}", fullUrl);
+            log.warn(Messages.get("log.application_core.media.util.audio_duration_prober.1", fullUrl));
             return null;
         }
         if (content.truncated()) {
-            log.warn("音频超出探测上限仅解析头部, url={}, limit={}", fullUrl, MediaBytesFetcher.DEFAULT_MAX_BYTES);
+            log.warn(Messages.get(
+                    "log.application_core.media.util.audio_duration_prober.2",
+                    fullUrl,
+                    MediaBytesFetcher.DEFAULT_MAX_BYTES));
         }
         return probeDurationMs(content.bytes(), content.truncated());
     }
@@ -47,7 +51,7 @@ public final class AudioDurationProber {
             }
             return parseMp3DurationMs(bytes, truncated);
         } catch (Exception ex) {
-            log.warn("音频时长解析异常, err={}", ex.getMessage());
+            log.warn(Messages.get("log.application_core.media.util.audio_duration_prober.3", ex.getMessage()));
             return null;
         }
     }
@@ -108,7 +112,7 @@ public final class AudioDurationProber {
             }
         }
         if (truncated) {
-            log.warn("mp3 无 Xing 头且字节被截断,放弃时长估算");
+            log.warn(Messages.get("log.application_core.media.util.audio_duration_prober.4"));
             return null;
         }
         long audioBytes = (long) bytes.length - frameStart;

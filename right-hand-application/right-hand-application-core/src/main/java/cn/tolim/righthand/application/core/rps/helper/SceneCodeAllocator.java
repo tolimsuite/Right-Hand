@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.rps.helper;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandScenePlot;
 import cn.tolim.righthand.application.core.platform.service.IRightHandScenePlotService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.List;
@@ -19,7 +20,7 @@ public class SceneCodeAllocator {
         this.projectId = projectId;
         this.episodeId = episodeId;
         this.counter = computeMaxExistingSceneCode(scenePlotService);
-        log.info("SceneCodeAllocator 初始化: projectId={}, episodeId={}, 起始计数={}", projectId, episodeId, counter);
+        log.info(Messages.get("log.application_core.rps.helper.scene_code_allocator.1", projectId, episodeId, counter));
     }
 
     public String next() {

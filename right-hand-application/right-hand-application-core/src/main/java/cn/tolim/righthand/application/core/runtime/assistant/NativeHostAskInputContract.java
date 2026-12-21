@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -150,6 +151,7 @@ final class NativeHostAskInputContract {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("提问业务字段或选择约束无效");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_host_ask_input_contract.1"));
     }
 }

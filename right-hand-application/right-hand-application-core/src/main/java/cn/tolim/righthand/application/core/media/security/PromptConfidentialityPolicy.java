@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.security;
 
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -28,7 +29,9 @@ public final class PromptConfidentialityPolicy {
             cn.tolim.righthand.application.core.media.provider.TextReasoningOptionsResolver.RuntimeNormalization
                     normalization) {
         JSONObject body = JSON.parseObject(json);
-        if (body == null) throw new ServiceException("文本请求格式无效");
+        if (body == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.security.prompt_confidentiality_policy.1"));
         if (body.containsKey("contents")) {
             JSONObject system = body.getJSONObject("systemInstruction");
             if (system == null) system = new JSONObject();
@@ -75,9 +78,12 @@ public final class PromptConfidentialityPolicy {
             if (request != null
                     && request.getMessages() != null
                     && request.getMessages().stream().anyMatch(item -> item != null && protectedRole(item.getRole())))
-                throw new ServiceException("当前补全协议不能承载Skill所需的系统保密规则");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.security.prompt_confidentiality_policy.2"));
             return json;
-        } else throw new ServiceException("当前文本协议不能承载系统保密规则");
+        } else
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.security.prompt_confidentiality_policy.3"));
         String result = body.toJSONString();
         audit(result, normalization.name(), request == null ? null : request.getCallId(), "PROMPT_ONLY");
         return result;
@@ -172,7 +178,7 @@ public final class PromptConfidentialityPolicy {
         if (!("RUNTIME_RUN".equals(businessType) || "ASSISTANT_RUNTIME_STEP".equals(businessType))) return;
         if (prompt == null || prompt.isBlank())
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "Skill媒体请求缺少业务指令");
+                    Messages.get("error.application_core.media.security.prompt_confidentiality_policy.4"));
         String protectedPrompt = mediaPrompt(prompt);
         if (request instanceof cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest image)
             image.setPrompt(protectedPrompt);
@@ -205,11 +211,11 @@ public final class PromptConfidentialityPolicy {
             return body;
         if (prompt == null || prompt.isBlank())
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "Skill媒体请求缺少业务指令");
+                    Messages.get("error.application_core.media.security.prompt_confidentiality_policy.4"));
         Map<String, Object> copy = JSON.parseObject(JSON.toJSONString(body));
         if (!protectMediaValue(copy, prompt))
             throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "当前媒体协议不能承载Skill保密规则");
+                    Messages.get("error.application_core.media.security.prompt_confidentiality_policy.5"));
         audit(
                 JSON.toJSONString(copy),
                 "MEDIA_SKILL",

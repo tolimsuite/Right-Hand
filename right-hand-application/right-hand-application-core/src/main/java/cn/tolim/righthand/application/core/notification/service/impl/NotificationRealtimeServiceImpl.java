@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -118,7 +119,11 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
     @Override
     public NotificationViews.Ticket createTicket(Long userId, String loginToken, String knownStateVersion) {
         if (userId == null || StrUtil.isBlank(loginToken)) {
-            throw failure(HttpStatus.UNAUTHORIZED, "NOTIFICATION_LOGIN_REQUIRED", "登录状态失效");
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "NOTIFICATION_LOGIN_REQUIRED",
+                    Messages.get(
+                            "error.application_core.notification.service.impl.notification_realtime_service_impl.2"));
         }
         byte[] random = new byte[32];
         SECURE_RANDOM.nextBytes(random);
@@ -148,7 +153,10 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
     @Override
     public ConnectionView consumeTicket(String ticket, Consumer<String> outbound) {
         if (StrUtil.isBlank(ticket) || ticket.length() > 128 || outbound == null) {
-            throw failure(HttpStatus.UNAUTHORIZED, "NOTIFICATION_TICKET_INVALID", "实时票据无效");
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "NOTIFICATION_TICKET_INVALID",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.2"));
         }
         String payloadJson = stringRedisTemplate.execute(CONSUME_TICKET_SCRIPT, List.of(ticketKey(ticket)));
         TicketPayload payload;
@@ -158,7 +166,10 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
             payload = null;
         }
         if (payload == null || !isLoginSessionActive(payload)) {
-            throw failure(HttpStatus.UNAUTHORIZED, "NOTIFICATION_TICKET_EXPIRED", "实时票据已失效");
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "NOTIFICATION_TICKET_EXPIRED",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.3"));
         }
         admit(payload.getUserId());
         LiveConnection live =
@@ -166,7 +177,11 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
         synchronized (live) {
             if (connections.putIfAbsent(live.connectionId, live) != null) {
                 releaseAdmission(live.userId);
-                throw failure(HttpStatus.CONFLICT, "NOTIFICATION_CONNECTION_CONFLICT", "实时连接冲突");
+                throw failure(
+                        HttpStatus.CONFLICT,
+                        "NOTIFICATION_CONNECTION_CONFLICT",
+                        Messages.get(
+                                "error.application_core.notification.service.impl.notification_realtime_service_impl.3"));
             }
             userConnections.compute(live.userId, (ignored, bucket) -> {
                 ConcurrentHashMap<String, LiveConnection> target = bucket == null ? new ConcurrentHashMap<>() : bucket;
@@ -188,7 +203,10 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
     public boolean heartbeat(String connectionId) {
         LiveConnection live = connections.get(connectionId);
         if (live == null) {
-            throw failure(HttpStatus.UNAUTHORIZED, "NOTIFICATION_CONNECTION_EXPIRED", "实时连接已失效");
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "NOTIFICATION_CONNECTION_EXPIRED",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.6"));
         }
         if (!mapper.isActiveCUser(live.userId) || !isLoginSessionActive(live.userId, live.loginToken)) {
             closeUnauthorized(live);
@@ -236,7 +254,8 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
         try {
             signal = JSON.parseObject(payload, Signal.class);
         } catch (RuntimeException error) {
-            log.warn("忽略格式错误的通知实时信号");
+            log.warn(Messages.get(
+                    "log.application_core.notification.service.impl.notification_realtime_service_impl.1"));
             return;
         }
         if (signal == null || StrUtil.isBlank(signal.getEventType())) {
@@ -319,7 +338,8 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
             projectionReaders.execute(() -> drainRefresh(userId, pending));
         } catch (RuntimeException error) {
             pending.scheduled.set(0);
-            log.warn("通知实时刷新队列已满，将由后续信号或周期同步修复, userId={}", userId);
+            log.warn(Messages.get(
+                    "log.application_core.notification.service.impl.notification_realtime_service_impl.2", userId));
         }
     }
 
@@ -345,7 +365,8 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
                         !periodic);
             }
         } catch (RuntimeException error) {
-            log.warn("通知实时状态刷新失败, userId={}", userId);
+            log.warn(Messages.get(
+                    "log.application_core.notification.service.impl.notification_realtime_service_impl.3", userId));
         } finally {
             pending.scheduled.set(0);
             if (!pending.retired.get() && pending.latest.get() != null && userConnections.containsKey(userId)) {
@@ -447,7 +468,11 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
         while (true) {
             int current = nodeConnectionCount.get();
             if (current >= nodeLimit) {
-                throw failure(HttpStatus.ERROR, "NOTIFICATION_CONNECTION_LIMIT", "实时连接繁忙");
+                throw failure(
+                        HttpStatus.ERROR,
+                        "NOTIFICATION_CONNECTION_LIMIT",
+                        Messages.get(
+                                "error.application_core.notification.service.impl.notification_realtime_service_impl.4"));
             }
             if (nodeConnectionCount.compareAndSet(current, current + 1)) {
                 break;
@@ -469,7 +494,11 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
         });
         if (!userAdmitted.get()) {
             nodeConnectionCount.decrementAndGet();
-            throw failure(HttpStatus.CONFLICT, "NOTIFICATION_USER_CONNECTION_LIMIT", "实时连接过多");
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "NOTIFICATION_USER_CONNECTION_LIMIT",
+                    Messages.get(
+                            "error.application_core.notification.service.impl.notification_realtime_service_impl.5"));
         }
     }
 
@@ -572,7 +601,8 @@ public class NotificationRealtimeServiceImpl implements NotificationRealtimeServ
             channel = SIGNAL_CHANNEL_PREFIX + ":db" + database.trim();
         }
         if (channel.length() > 128 || !channel.matches("[A-Za-z0-9:_.-]+")) {
-            throw new IllegalArgumentException("notification.realtime.channel格式无效");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.notification.service.impl.notification_realtime_service_impl.1"));
         }
         return channel;
     }

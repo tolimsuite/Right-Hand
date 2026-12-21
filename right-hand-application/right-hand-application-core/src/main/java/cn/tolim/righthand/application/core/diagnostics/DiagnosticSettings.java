@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.diagnostics;
 import cn.tolim.righthand.application.core.platform.domain.RightHandConfig;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandConfigMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -44,7 +45,8 @@ public class DiagnosticSettings {
                 .eq("category", CATEGORY)
                 .eq("config_name", "queue_lock")
                 .last("FOR UPDATE"));
-        if (lock == null) throw new IllegalStateException("诊断数据库尚未升级");
+        if (lock == null)
+            throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_repository.1"));
     }
 
     public boolean enabled() {

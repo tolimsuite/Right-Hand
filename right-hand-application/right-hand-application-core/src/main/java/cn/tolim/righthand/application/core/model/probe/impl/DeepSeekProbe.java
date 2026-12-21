@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
@@ -53,21 +54,26 @@ public class DeepSeekProbe extends AbstractReadOnlyProbe {
                 && StrUtil.isNotBlank(model.getApiSuffix())
                 && Objects.equals("/", resolvePath(model, provider))
                 && ProbeHttpSupport.isHttpSuccess(response)) {
-            ProbeResult result = ProbeResult.ok("仅网关可达");
-            result.setDetail("未验证密钥或模型");
+            ProbeResult result = ProbeResult.ok(
+                    Messages.get("message.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
+            result.setDetail(
+                    Messages.get("error.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
             return result;
         }
         JSONObject root = ProbeHttpSupport.parseObject(response.body());
         JSONArray data = Objects.isNull(root) ? null : root.getJSONArray("data");
         String expected = ProbeHttpSupport.resolveModelCode(model);
         if (StrUtil.isBlank(expected) && ProbeHttpSupport.isHttpSuccess(response) && Objects.nonNull(data)) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
         if (ProbeHttpSupport.isHttpSuccess(response) && Objects.nonNull(data) && containsModel(data, expected)) {
-            return ProbeResult.ok("模型权限正常");
+            return ProbeResult.ok(Messages.get("message.application_core.model.probe.impl.deep_seek_probe.1"));
         }
         if (ProbeHttpSupport.isHttpSuccess(response) && Objects.nonNull(data)) {
-            return ProbeResult.fail("模型不可用", ProbeHttpSupport.detail(response));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.agent.agent_model_resolver.3"),
+                    ProbeHttpSupport.detail(response));
         }
         return ProbeHttpSupport.unexpected(response);
     }

@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.tencent.TencentMediaServiceSettings;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -225,24 +226,36 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
             } catch (CosServiceException ex) {
                 if (submitStarted && ex.getStatusCode() >= 500) {
                     preserveStaging = true;
-                    log.warn("腾讯云数据万象提交结果待核对, status={}, errorCode={}", ex.getStatusCode(), ex.getErrorCode());
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.tencent_ci_async_media_provider_client.1",
+                            ex.getStatusCode(),
+                            ex.getErrorCode()));
                     throw new ProviderSubmissionOutcomeUnknownException();
                 }
-                log.error("腾讯云数据万象提交被拒绝, status={}, errorCode={}", ex.getStatusCode(), ex.getErrorCode());
-                throw new ServiceException("腾讯云数据万象提交失败");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_ci_async_media_provider_client.2",
+                        ex.getStatusCode(),
+                        ex.getErrorCode()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.1"));
             } catch (CosClientException ex) {
                 if (submitStarted) {
                     preserveStaging = true;
-                    log.warn("腾讯云数据万象提交结果待核对, errorType={}", ex.getClass().getSimpleName());
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.tencent_ci_async_media_provider_client.3",
+                            ex.getClass().getSimpleName()));
                     throw new ProviderSubmissionOutcomeUnknownException();
                 }
-                throw new ServiceException("腾讯云数据万象暂存失败");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.2"));
             } catch (ProviderSubmissionOutcomeUnknownException | ServiceException ex) {
                 throw ex;
             } catch (RuntimeException ex) {
                 if (submitStarted) {
                     preserveStaging = true;
-                    log.warn("腾讯云数据万象提交响应无法确认, errorType={}", ex.getClass().getSimpleName());
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.tencent_ci_async_media_provider_client.4",
+                            ex.getClass().getSimpleName()));
                     throw new ProviderSubmissionOutcomeUnknownException();
                 }
                 throw ex;
@@ -265,16 +278,28 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
         try {
             envelope = Envelope.parse(providerTaskId);
         } catch (RuntimeException ex) {
-            return unknown(null, null, "上游任务编号无效");
+            return unknown(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.27"));
         }
         Capability configured;
         try {
             configured = capability(modelConfig);
         } catch (RuntimeException ex) {
-            return unknown(null, null, "任务能力与当前模型配置不一致");
+            return unknown(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.28"));
         }
         if (configured != envelope.capability()) {
-            return unknown(null, null, "任务能力与当前模型配置不一致");
+            return unknown(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.28"));
         }
         try (TencentCiCosMediaGateway.Session session = mediaGateway.open()) {
             QueryDetail detail = envelope.capability().isSegment()
@@ -282,7 +307,11 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                     : queryVoice(session, envelope.jobId());
             if (!envelope.jobId().equals(detail.jobId())
                     || !(envelope.capability().isSegment() ? TAG_SEGMENT : TAG_VOICE).equals(detail.tag())) {
-                return unknown(detail.rawResponse(), detail.state(), "上游任务信息不匹配");
+                return unknown(
+                        detail.rawResponse(),
+                        detail.state(),
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.29"));
             }
             String state = StrUtil.blankToDefault(detail.state(), "");
             if (Set.of("Submitted", "Running", "Pause").contains(state)) {
@@ -299,7 +328,11 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                 List<String> keys = outputObjects(envelope);
                 for (String key : keys) {
                     if (!session.exists(key)) {
-                        return unknown(detail.rawResponse(), state, "上游产物尚未就绪");
+                        return unknown(
+                                detail.rawResponse(),
+                                state,
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"));
                     }
                 }
                 List<String> urls = keys.stream().map(session::signedReadUrl).toList();
@@ -331,10 +364,10 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                         persisted.add(value);
                     }
                 } catch (RuntimeException ex) {
-                    log.warn(
-                            "腾讯云数据万象产物永久存储待重试, jobId={}, errorType={}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.tencent_ci_async_media_provider_client.5",
                             envelope.jobId(),
-                            ex.getClass().getSimpleName());
+                            ex.getClass().getSimpleName()));
                     return ProviderTaskResult.builder()
                             .status("PROCESSING")
                             .providerStatus(state)
@@ -373,20 +406,28 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                 return ProviderTaskResult.builder()
                         .status("FAILED")
                         .providerStatus(state)
-                        .errorMessage("腾讯云数据万象处理失败")
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.30"))
                         .rawErrorMessage(safeFailure(detail.code(), detail.message()))
                         .rawResponse(detail.rawResponse())
                         .querySuccessful(true)
                         .terminalConfirmed(true)
                         .build();
             }
-            return unknown(detail.rawResponse(), state, "上游任务状态未知");
+            return unknown(
+                    detail.rawResponse(),
+                    state,
+                    Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.5"));
         } catch (Exception ex) {
-            log.warn(
-                    "腾讯云数据万象查询暂不可用, jobId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_ci_async_media_provider_client.6",
                     envelope.jobId(),
-                    ex.getClass().getSimpleName());
-            return unknown(null, null, "上游查询暂不可用");
+                    ex.getClass().getSimpleName()));
+            return unknown(
+                    null,
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"));
         }
     }
 
@@ -476,7 +517,9 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
         com.qcloud.cos.model.ciModel.job.v2.MediaJobResponseV2 response =
                 session.client().describeMediaJobV2(request);
         com.qcloud.cos.model.ciModel.job.v2.MediaJobObject detail = response == null ? null : response.getJobsDetail();
-        if (detail == null) throw new ServiceException("上游查询响应为空");
+        if (detail == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.3"));
         return new QueryDetail(
                 detail.getJobId(),
                 detail.getTag(),
@@ -493,7 +536,9 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
         request.setJobId(jobId);
         MediaJobResponse response = session.client().describeMediaJob(request);
         MediaJobObject detail = response == null ? null : response.getJobsDetail();
-        if (detail == null) throw new ServiceException("上游查询响应为空");
+        if (detail == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.3"));
         return new QueryDetail(
                 detail.getJobId(),
                 detail.getTag(),
@@ -506,7 +551,9 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
 
     private Plan buildPlan(AiModelConfigVo model, MediaVideoGenerateRequest request) {
         Capability capability = capability(model);
-        if (request == null) throw new ServiceException("腾讯云数据万象请求不能为空");
+        if (request == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.4"));
         if (StrUtil.isNotBlank(request.getPrompt())
                 || request.getDurationSeconds() != null
                 || StrUtil.isNotBlank(request.getAspectRatio())
@@ -514,12 +561,14 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                 || request.getBgm() != null
                 || StrUtil.isNotBlank(request.getAudioType())
                 || StrUtil.isNotBlank(request.getVoiceId())) {
-            throw new ServiceException("腾讯云数据万象处理不接受生成提示词、时长、比例或音画生成参数");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.5"));
         }
         Map<String, Object> options = request.getOptions() == null ? Map.of() : request.getOptions();
         Set<String> allowed = capability.isSegment() ? SEGMENT_OPTION_KEYS : VOICE_OPTION_KEYS;
         if (options.keySet().stream().anyMatch(key -> !allowed.contains(key))) {
-            throw new ServiceException("腾讯云数据万象包含未声明的处理参数");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.6"));
         }
         List<String> videos = videoUrls(options.get("referenceVideos"));
         List<ReferenceAudioInput> audios = request.getReferenceAudios() == null
@@ -534,7 +583,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                     || request.getReferenceVideoRecordIds().size() != 1
                     || videos.size() != 1
                     || !audios.isEmpty()) {
-                throw new ServiceException("视频人像分割需要一条有权访问的源视频记录");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.7"));
             }
             source = videos.get(0);
             inputDurationMs = validateSegmentDuration(request);
@@ -543,7 +593,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                     || request.getReferenceVideoRecordIds().size() != 1
                     || videos.size() != 1
                     || !audios.isEmpty()) {
-                throw new ServiceException("人声分离只允许一个视频或音频来源");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.8"));
             }
             source = videos.get(0);
             inputDurationMs = validateVoiceDuration(request, null);
@@ -551,7 +602,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
             if (request.getReferenceVideoRecordIds() != null
                             && !request.getReferenceVideoRecordIds().isEmpty()
                     || audios.size() != 1) {
-                throw new ServiceException("人声分离只允许一个视频或音频来源");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.8"));
             }
             ReferenceAudioInput audio = audios.get(0);
             source = audio.getSampleUrl();
@@ -566,28 +618,36 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
             TencentCiCosMediaGateway.validateHttpsSource(backgroundUrl);
             TencentCiCosMediaGateway.extension(backgroundUrl, BACKGROUND_FORMATS);
         } else if (StrUtil.isNotBlank(request.getImageUrl())) {
-            throw new ServiceException("仅人像合成模式接受背景图片");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.9"));
         }
 
         int jobLevel = integer(options, "jobLevel", 0);
-        if (jobLevel < 0 || jobLevel > 2) throw new ServiceException("任务优先级必须为 0、1 或 2");
+        if (jobLevel < 0 || jobLevel > 2)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.10"));
         String userData = text(options, "userData");
         if (userData != null
                 && (userData.length() > 1024 || userData.chars().anyMatch(value -> value < 32 || value > 126))) {
-            throw new ServiceException("透传信息只能使用不超过 1024 个可打印 ASCII 字符");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.11"));
         }
 
         if (capability.isSegment()) {
             String segmentType = canonicalSegmentType(options.get("segmentType"));
-            if (segmentType == null) throw new ServiceException("人像分割类型无效");
+            if (segmentType == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.12"));
             int binary = byteOption(options, "binaryThreshold", 0);
             boolean foreground = capability == Capability.PORTRAIT_FOREGROUND;
             if (!foreground && containsAny(options, "backgroundRed", "backgroundGreen", "backgroundBlue")) {
-                throw new ServiceException("背景颜色参数仅适用于前景输出模式");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.13"));
             }
             boolean solid = "SolidColorSeg".equals(segmentType);
             if (!solid && containsAny(options, "removeRed", "removeGreen", "removeBlue")) {
-                throw new ServiceException("去背景颜色参数仅适用于纯色背景分割");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.14"));
             }
             return new Plan(
                     capability,
@@ -612,17 +672,21 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
 
         String codec =
                 StrUtil.blankToDefault(text(options, "audioCodec"), "aac").toLowerCase(Locale.ROOT);
-        if (!AUDIO_CODECS.contains(codec)) throw new ServiceException("人声分离输出编码不支持");
+        if (!AUDIO_CODECS.contains(codec))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.15"));
         int sampleRate = integer(options, "audioSampleRate", 44100);
         if (!SAMPLE_RATES.contains(sampleRate)
                 || Set.of("aac", "flac").contains(codec) && sampleRate == 8000
                 || "mp3".equals(codec) && (sampleRate == 8000 || sampleRate == 96000)
                 || "amr".equals(codec) && sampleRate != 8000) {
-            throw new ServiceException("人声分离采样率与输出编码不兼容");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.16"));
         }
         Integer bitrate = optionalInteger(options, "audioBitrateKbps");
         if (bitrate != null && (bitrate < 8 || bitrate > 1000)) {
-            throw new ServiceException("人声分离码率必须为 8 至 1000 Kbps");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.17"));
         }
         Integer channels = optionalInteger(options, "audioChannels");
         Set<Integer> supportedChannels = switch (codec) {
@@ -632,7 +696,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
             default -> Set.of();
         };
         if (channels != null && !supportedChannels.contains(channels)) {
-            throw new ServiceException("人声分离声道数与输出编码不兼容");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.18"));
         }
         int inputDurationSeconds = ceilSeconds(inputDurationMs);
         return new Plan(
@@ -661,7 +726,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
                 ? resolvedVideoDuration(request)
                 : audio.getDurationMs().longValue();
         if (durationMs == null || durationMs <= 0 || durationMs >= 2_700_000L) {
-            throw new ServiceException("人声分离源文件时长必须已核验且小于 45 分钟");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.19"));
         }
         return durationMs;
     }
@@ -669,7 +735,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
     private long validateSegmentDuration(MediaVideoGenerateRequest request) {
         Long durationMs = resolvedVideoDuration(request);
         if (durationMs == null || durationMs <= 0) {
-            throw new ServiceException("视频人像分割源视频时长必须由服务端核验");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.20"));
         }
         return durationMs;
     }
@@ -691,24 +758,28 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
 
     private Capability capability(AiModelConfigVo model) {
         if (model == null || !PROTOCOL.equalsIgnoreCase(model.getProtocol())) {
-            throw new ServiceException("腾讯云数据万象协议配置不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.21"));
         }
         Capability capability = Capability.from(model.getCapabilityCode());
         if (capability == null
                 || capability.isSegment() && !SEGMENT_MODEL.equals(model.getRealModelCode())
                 || !capability.isSegment() && !VOICE_MODEL.equals(model.getRealModelCode())) {
-            throw new ServiceException("腾讯云数据万象模型能力配置不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.22"));
         }
         JSONObject configured;
         try {
             configured = JSON.parseObject(model.getCapabilityJson());
         } catch (RuntimeException ex) {
-            throw new ServiceException("腾讯云数据万象模型输出能力配置无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.23"));
         }
         JSONArray outputs = configured == null ? null : configured.getJSONArray("outputModalities");
         String expected = capability.isSegment() ? "VIDEO" : "AUDIO";
         if (outputs == null || outputs.size() != 1 || !expected.equalsIgnoreCase(outputs.getString(0))) {
-            throw new ServiceException("腾讯云数据万象模型输出能力配置不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.24"));
         }
         return capability;
     }
@@ -747,7 +818,15 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
     private void assertServiceEnabled(Plan plan) {
         String service = plan.capability().isSegment() ? "portrait" : "voice";
         if (!serviceSettings.enabled(service))
-            throw new ServiceException("腾讯云" + (plan.capability().isSegment() ? "视频人像分割" : "人声分离") + "未启用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.31")
+                            + (plan.capability().isSegment()
+                                    ? Messages.get(
+                                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.32")
+                                    : Messages.get(
+                                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.33"))
+                            + Messages.get(
+                                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.34"));
     }
 
     private static Long mediaTaskId(String requestKey) {
@@ -785,7 +864,9 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
             case "mp3" -> "audio/mpeg";
             case "flac" -> "audio/flac";
             case "amr" -> "audio/amr";
-            default -> throw new ServiceException("人声分离输出编码不支持");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.15"));
         };
     }
 
@@ -804,7 +885,9 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
 
     private static int byteOption(Map<String, Object> options, String key, int fallback) {
         int value = integer(options, key, fallback);
-        if (value < 0 || value > 255) throw new ServiceException(key + " 必须为 0 至 255");
+        if (value < 0 || value > 255)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.25"));
         return value;
     }
 
@@ -819,7 +902,8 @@ public class TencentCiAsyncMediaProviderClient implements VideoProviderClient {
         try {
             return new BigDecimal(String.valueOf(value)).intValueExact();
         } catch (RuntimeException ex) {
-            throw new ServiceException(key + " 必须为整数");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.26"));
         }
     }
 

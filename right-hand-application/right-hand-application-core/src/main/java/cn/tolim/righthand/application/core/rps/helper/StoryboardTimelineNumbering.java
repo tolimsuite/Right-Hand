@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.rps.helper;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandStoryboard;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,14 +27,16 @@ public final class StoryboardTimelineNumbering {
                                 .getTypeFactory()
                                 .constructMapType(LinkedHashMap.class, String.class, Object.class));
             } catch (Exception e) {
-                throw new ServiceException("分镜编号失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_timeline_numbering.1"));
             }
         }
         params.put("镜号", String.format("%03d", sortOrder));
         try {
             storyboard.setScriptParams(OBJECT_MAPPER.writeValueAsString(params));
         } catch (Exception e) {
-            throw new ServiceException("分镜编号失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_timeline_numbering.1"));
         }
     }
 }

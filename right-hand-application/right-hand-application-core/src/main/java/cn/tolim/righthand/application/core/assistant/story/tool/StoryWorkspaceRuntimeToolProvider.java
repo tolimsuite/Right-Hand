@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvoc
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -895,7 +896,8 @@ public class StoryWorkspaceRuntimeToolProvider implements RuntimeToolProvider {
             RuntimeToolResult result = new RuntimeToolResult();
             result.setStatus("FAILED");
             result.setErrorCode("STORY_REVIEW_UNAVAILABLE");
-            result.setSafeSummary("当前评审不存在或版本无法核验；未修改正文或评审");
+            result.setSafeSummary(Messages.get(
+                    "error.application_core.assistant.story.tool.story_workspace_runtime_tool_provider.1"));
             return result;
         } catch (
                 cn.tolim.righthand.application.core.assistant.story.service.impl.StoryWorkspaceServiceImpl
@@ -904,7 +906,8 @@ public class StoryWorkspaceRuntimeToolProvider implements RuntimeToolProvider {
             RuntimeToolResult result = new RuntimeToolResult();
             result.setStatus("FAILED");
             result.setErrorCode("STORY_WORKSPACE_NOT_INITIALIZED");
-            result.setSafeSummary("当前故事工程尚未初始化；请先初始化故事工程，再继续读取。");
+            result.setSafeSummary(Messages.get(
+                    "error.application_core.assistant.story.tool.story_workspace_runtime_tool_provider.2"));
             result.setRetryable(false);
             return result;
         }
@@ -983,7 +986,8 @@ public class StoryWorkspaceRuntimeToolProvider implements RuntimeToolProvider {
             RuntimeToolResult result = new RuntimeToolResult();
             result.setStatus("FAILED");
             result.setErrorCode("STORY_REVIEW_CORRECTION_STALE");
-            result.setSafeSummary("评审更正前的正文或报告身份无法核验；本次更正未保存，请读取最新状态后重新准备");
+            result.setSafeSummary(Messages.get(
+                    "error.application_core.assistant.story.tool.story_workspace_runtime_tool_provider.3"));
             return result;
         } catch (
                 cn.tolim.righthand.application.core.assistant.story.service.impl.StoryWorkspaceServiceImpl
@@ -1060,7 +1064,8 @@ public class StoryWorkspaceRuntimeToolProvider implements RuntimeToolProvider {
         RuntimeToolResult result = new RuntimeToolResult();
         result.setStatus("FAILED");
         result.setErrorCode(rejected.errorCode());
-        result.setSafeSummary("原文通读参数与当前待处理片段不匹配，或事实引用不在该片段内；本次未写入，请依据当前片段回执重新规划。");
+        result.setSafeSummary(
+                Messages.get("error.application_core.assistant.story.tool.story_workspace_runtime_tool_provider.4"));
         result.setRetryable(false);
         return result;
     }

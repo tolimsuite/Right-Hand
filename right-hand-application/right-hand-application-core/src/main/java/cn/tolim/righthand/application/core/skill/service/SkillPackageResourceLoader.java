@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillRelationMa
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillResourceMapper;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillVersionMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -136,8 +137,8 @@ public class SkillPackageResourceLoader {
                 loadLock.unlock();
             }
         }
-        log.warn("Skill版本并发变化, versionId={}", versionId);
-        throw new ServiceException("Skill版本已变化");
+        log.warn(Messages.get("log.application_core.skill.service.skill_package_resource_loader.1", versionId));
+        throw new ServiceException(Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.2"));
     }
 
     public Map<Long, RightHandSkillVersion> loadVersions(Set<Long> versionIds) {
@@ -169,34 +170,44 @@ public class SkillPackageResourceLoader {
     public AuthorizedPackage loadAuthorizedVersion(
             RightHandSkill identity, Long versionId, Long requesterUserId, boolean admittedRun) {
         if (identity == null) {
-            throw new ServiceException("Skill不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.1"));
         }
         Long resolvedVersionId = versionId == null ? identity.getCurrentVersionId() : versionId;
-        if (resolvedVersionId == null) throw new ServiceException("Skill尚未发布");
+        if (resolvedVersionId == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.2"));
         if (!admittedRun) {
             if (!NORMAL.equals(identity.getStatus()) || !NORMAL.equals(identity.getDelFlag())) {
-                throw new ServiceException("Skill不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.1"));
             }
             if (!Objects.equals(resolvedVersionId, identity.getCurrentVersionId())) {
-                throw new ServiceException("Skill版本不可访问");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.3"));
             }
             if ("USER".equals(identity.getOwnerType())) {
                 if ("PRIVATE".equals(identity.getVisibility())) {
                     if (!Objects.equals(identity.getOwnerUserId(), requesterUserId)) {
-                        throw new ServiceException("无权访问Skill");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.skill.service.skill_package_resource_loader.4"));
                     }
                 } else if (!"PUBLIC".equals(identity.getVisibility())) {
-                    throw new ServiceException("Skill可见性无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.5"));
                 }
             } else if ("PLATFORM".equals(identity.getOwnerType())) {
                 if (!"PUBLIC".equals(identity.getVisibility())) {
-                    throw new ServiceException("无权访问Skill");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.4"));
                 }
             } else {
-                throw new ServiceException("Skill归属无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.6"));
             }
         } else if (!Set.of("PLATFORM", "USER").contains(identity.getOwnerType())) {
-            throw new ServiceException("Skill归属无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.6"));
         }
         RightHandSkillVersion version = loadVersion(resolvedVersionId);
         if (version == null
@@ -210,7 +221,8 @@ public class SkillPackageResourceLoader {
                         && (!Objects.equals(version.getInvocationScope(), identity.getInvocationScope())
                                 || !NORMAL.equals(version.getStatus())
                                 || !NORMAL.equals(version.getDelFlag())))) {
-            throw new ServiceException("Skill版本不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.7"));
         }
         verifyVersionCached(identity.getSkillCode(), version);
         return new AuthorizedPackage(copySkill(identity), copyVersion(version));
@@ -218,7 +230,8 @@ public class SkillPackageResourceLoader {
 
     public AuthorizedPackage loadAuthorizedFixedPublicPlatformVersion(String skillCode, Long versionId) {
         if (StrUtil.isBlank(skillCode) || versionId == null || versionId <= 0) {
-            throw new ServiceException("Skill固定版本无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.8"));
         }
         RightHandSkill identity = selectIdentityByCode(skillCode);
         if (identity == null
@@ -226,7 +239,8 @@ public class SkillPackageResourceLoader {
                 || !"PUBLIC".equals(identity.getVisibility())
                 || !NORMAL.equals(identity.getStatus())
                 || !NORMAL.equals(identity.getDelFlag())) {
-            throw new ServiceException("Skill不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.1"));
         }
         RightHandSkillVersion version = loadVersion(versionId);
         if (version == null
@@ -235,7 +249,8 @@ public class SkillPackageResourceLoader {
                 || !"PUBLISHED".equals(version.getPublishStatus())
                 || !NORMAL.equals(version.getStatus())
                 || !NORMAL.equals(version.getDelFlag())) {
-            throw new ServiceException("Skill固定版本不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.7"));
         }
         verifyVersionCached(identity.getSkillCode(), version);
         return new AuthorizedPackage(copySkill(identity), copyVersion(version));
@@ -243,7 +258,9 @@ public class SkillPackageResourceLoader {
 
     public String readAuthorizedResource(
             String skillCode, Long versionId, String relativePath, Long requesterUserId, boolean admittedRun) {
-        if (!safeRelativePath(relativePath)) throw new ServiceException("Skill资源路径无效");
+        if (!safeRelativePath(relativePath))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         AuthorizedPackage authorized = loadAuthorizedVersion(skillCode, versionId, requesterUserId, admittedRun);
         RightHandSkill skill = authorized.skill();
         RightHandSkillVersion version = authorized.version();
@@ -258,7 +275,9 @@ public class SkillPackageResourceLoader {
         ClasspathPackage classpathContent = database ? null : classpathPackage(skillCode, version);
         if ("SKILL.md".equals(relativePath)) {
             String master = database ? databaseContent.skillMarkdown() : classpathContent.skillMarkdown();
-            if (master == null) throw new ServiceException("Skill旧版本缺少SKILL.md，请重新发布版本");
+            if (master == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.9"));
             return database ? verifiedMirrorOrValue(skill, version, relativePath, master) : master;
         }
         List<RoutedResource> pathMatches = (database ? databaseContent.routes() : classpathContent.routes())
@@ -266,7 +285,9 @@ public class SkillPackageResourceLoader {
                         .filter(resource ->
                                 Objects.equals(relativePath, resource.route().getPath()))
                         .toList();
-        if (pathMatches.size() != 1) throw new ServiceException("Skill资源不存在或路径冲突");
+        if (pathMatches.size() != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.10"));
         SelectedResource matched = pathMatches.get(0).resource();
         String databaseValue = matched.content();
         String mirrored = diskMirror.read(skill, version, relativePath).orElse(null);
@@ -372,13 +393,19 @@ public class SkillPackageResourceLoader {
                     if (identity != null) diskMirror.evictSkill(identity);
                 }
             } catch (RuntimeException error) {
-                log.error("Skill缓存提交后失效失败, skillId={}, versionId={}", skillId, versionId, error);
+                log.error(
+                        Messages.get(
+                                "log.application_core.skill.service.skill_package_resource_loader.2",
+                                skillId,
+                                versionId),
+                        error);
             }
         };
         try {
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
                 if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-                    log.warn("Skill缓存提交后回调不可登记, skillId={}, versionId={}", skillId, versionId);
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.skill_package_resource_loader.3", skillId, versionId));
                     return;
                 }
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -391,7 +418,10 @@ public class SkillPackageResourceLoader {
             }
             refresh.run();
         } catch (RuntimeException error) {
-            log.error("Skill缓存提交后回调登记失败, skillId={}, versionId={}", skillId, versionId, error);
+            log.error(
+                    Messages.get(
+                            "log.application_core.skill.service.skill_package_resource_loader.4", skillId, versionId),
+                    error);
         }
     }
 
@@ -425,10 +455,10 @@ public class SkillPackageResourceLoader {
                         .last("limit " + limit));
             } catch (RuntimeException error) {
                 failed++;
-                log.warn(
-                        "Skill当前版本预热分页失败, afterSkillId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.skill_package_resource_loader.5",
                         lastSkillId,
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
                 break;
             }
             if (page.isEmpty()) {
@@ -454,10 +484,10 @@ public class SkillPackageResourceLoader {
             try {
                 loaded = loadVersions(pageVersionIds);
             } catch (RuntimeException batchError) {
-                log.warn(
-                        "Skill当前版本批量预热失败, afterSkillId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.skill_package_resource_loader.6",
                         lastSkillId,
-                        batchError.getClass().getSimpleName());
+                        batchError.getClass().getSimpleName()));
                 loaded = new LinkedHashMap<>();
                 for (Long versionId : pageVersionIds) {
                     try {
@@ -467,10 +497,10 @@ public class SkillPackageResourceLoader {
                         }
                     } catch (RuntimeException error) {
                         failed++;
-                        log.warn(
-                                "Skill当前版本正文预热失败, versionId={}, errorType={}",
+                        log.warn(Messages.get(
+                                "log.application_core.skill.service.skill_package_resource_loader.7",
                                 versionId,
-                                error.getClass().getSimpleName());
+                                error.getClass().getSimpleName()));
                     }
                 }
             }
@@ -502,10 +532,10 @@ public class SkillPackageResourceLoader {
                 verifyVersions(packages);
                 warmed = packages.size();
             } catch (RuntimeException batchError) {
-                log.warn(
-                        "Skill当前版本包批量预热失败, candidateCount={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.skill_package_resource_loader.8",
                         packages.size(),
-                        batchError.getClass().getSimpleName());
+                        batchError.getClass().getSimpleName()));
                 for (Map.Entry<String, RightHandSkillVersion> entry : packages.entrySet()) {
                     try {
                         verifyVersionCached(entry.getKey(), entry.getValue());
@@ -516,16 +546,21 @@ public class SkillPackageResourceLoader {
                         invalidateCaches(
                                 skill == null ? null : skill.getId(),
                                 entry.getValue().getId());
-                        log.warn(
-                                "Skill当前版本包预热失败, skillCode={}, versionId={}, errorType={}",
+                        log.warn(Messages.get(
+                                "log.application_core.skill.service.skill_package_resource_loader.9",
                                 entry.getKey(),
                                 entry.getValue().getId(),
-                                error.getClass().getSimpleName());
+                                error.getClass().getSimpleName()));
                     }
                 }
             }
         }
-        log.info("Skill当前版本缓存预热完成, warmed={}, skipped={}, failed={}, scanned={}", warmed, skipped, failed, scanned);
+        log.info(Messages.get(
+                "log.application_core.skill.service.skill_package_resource_loader.10",
+                warmed,
+                skipped,
+                failed,
+                scanned));
     }
 
     private VersionMetadata selectVersionMetadata(Long versionId) {
@@ -960,8 +995,10 @@ public class SkillPackageResourceLoader {
         if (!Objects.equals(cached.skillId(), version.getSkillId())
                 || !Objects.equals(cached.packageDigest(), version.getPackageDigest())
                 || !Objects.equals(cached.versionFingerprint(), versionFingerprint(skillCode, version))) {
-            log.error("Skill数据库包缓存摘要冲突, skillCode={}, versionId={}", skillCode, version.getId());
-            throw new ServiceException("Skill版本包摘要不匹配");
+            log.error(Messages.get(
+                    "log.application_core.skill.service.skill_package_resource_loader.11", skillCode, version.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.11"));
         }
         return cached;
     }
@@ -972,7 +1009,8 @@ public class SkillPackageResourceLoader {
                 || version.getId() == null
                 || resource == null
                 || !Objects.equals(version.getId(), resource.getSkillVersionId())) {
-            throw new ServiceException("Skill资源版本不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.12"));
         }
         if (isDatabasePackage(version)) {
             return verifiedDatabaseContent(resource);
@@ -982,14 +1020,16 @@ public class SkillPackageResourceLoader {
                 .filter(value -> Objects.equals(value.route().getKey(), resource.getResourceKey()))
                 .toList();
         if (matches.size() != 1) {
-            throw new ServiceException("Skill资源清单不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.13"));
         }
         RoutedResource matched = matches.get(0);
         String expectedObjectKey = "classpath:" + packageContent.logicalBasePath()
                 + matched.route().getPath();
         if (!Objects.equals(expectedObjectKey, resource.getObjectKey())
                 || !Objects.equals(matched.resource().digest(), resource.getContentDigest())) {
-            throw new ServiceException("Skill资源身份不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.14"));
         }
         verifyResourceDigest(resource, matched.resource().content());
         return matched.resource().content();
@@ -1061,22 +1101,31 @@ public class SkillPackageResourceLoader {
         try {
             calculated = SkillPackageDigestCalculator.calculate(skillCode, version, resources, relations);
         } catch (RuntimeException error) {
-            log.error("Skill数据库包摘要算法无效, skillCode={}, versionId={}", skillCode, version.getId(), error);
-            throw new ServiceException("Skill版本包摘要算法无效");
+            log.error(
+                    Messages.get(
+                            "log.application_core.skill.service.skill_package_resource_loader.12",
+                            skillCode,
+                            version.getId()),
+                    error);
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.15"));
         }
         if (!Objects.equals(calculated, version.getPackageDigest())) {
-            log.error(
-                    "Skill数据库包摘要错误, skillCode={}, versionId={}, expected={}, actual={}",
+            log.error(Messages.get(
+                    "log.application_core.skill.service.skill_package_resource_loader.13",
                     skillCode,
                     version.getId(),
                     version.getPackageDigest(),
-                    calculated);
-            throw new ServiceException("Skill版本包摘要不匹配");
+                    calculated));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.11"));
         }
         List<RightHandSkillResource> masters = resources.stream()
                 .filter(resource -> "__skill_md".equals(resource.getResourceKey()))
                 .toList();
-        if (masters.size() > 1) throw new ServiceException("Skill主文件重复");
+        if (masters.size() > 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.16"));
         String skillMarkdown = masters.isEmpty()
                 ? legacyDatabaseSkillMarkdownOrNull(skillCode, version, resources)
                 : verifiedDatabaseContent(masters.get(0));
@@ -1085,13 +1134,15 @@ public class SkillPackageResourceLoader {
             try {
                 manifest = JSON.parseObject(version.getManifestJson());
             } catch (RuntimeException invalid) {
-                throw new ServiceException("Skill包清单无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.17"));
             }
             if (manifest != null
                     && SkillPackageDigestCalculator.ALGORITHM_V3.equals(manifest.getString("digestAlgorithm"))
                     && (!allowLegacyMissingMaster
                             || !legacyV3DatabasePackageWithoutMaster(skillCode, version, manifest))) {
-                throw new ServiceException("Skill版本缺少SKILL.md");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.18"));
             }
         }
         Set<String> logicalPaths = new HashSet<>();
@@ -1105,11 +1156,13 @@ public class SkillPackageResourceLoader {
                         : JSON.parseObject(resource.getRouteJson(), ResourceRoute.class);
             } catch (RuntimeException error) {
                 log.error(
-                        "Skill数据库资源路由错误, versionId={}, resourceKey={}",
-                        version.getId(),
-                        resource.getResourceKey(),
+                        Messages.get(
+                                "log.application_core.skill.service.skill_package_resource_loader.14",
+                                version.getId(),
+                                resource.getResourceKey()),
                         error);
-                throw new ServiceException("Skill资源路由无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.19"));
             }
             if (route == null) {
                 route = new ResourceRoute();
@@ -1118,7 +1171,8 @@ public class SkillPackageResourceLoader {
             route.setDigest(resource.getContentDigest());
             String logicalPath = logicalPath(resource);
             if (!logicalPaths.add(logicalPath)) {
-                throw new ServiceException("Skill资源路径重复");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.20"));
             }
             route.setPath(logicalPath);
             String content = verifiedDatabaseContent(resource);
@@ -1191,11 +1245,12 @@ public class SkillPackageResourceLoader {
 
     private String verifiedDatabaseContent(RightHandSkillResource resource) {
         if (StrUtil.isBlank(resource.getObjectKey())) {
-            log.error(
-                    "Skill数据库资源地址错误, versionId={}, resourceKey={}",
+            log.error(Messages.get(
+                    "log.application_core.skill.service.skill_package_resource_loader.15",
                     resource.getSkillVersionId(),
-                    resource.getResourceKey());
-            throw new ServiceException("Skill资源地址无效");
+                    resource.getResourceKey()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.21"));
         }
         String content = resource.getContentText();
         if (content == null && inheritedScreenplayClasspathResource(resource.getObjectKey())) {
@@ -1209,21 +1264,24 @@ public class SkillPackageResourceLoader {
                             resource.getSkillVersionId(),
                             resource.getResourceKey(),
                             error);
-                    throw new ServiceException("Skill资源内容缺失");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.22"));
                 }
             }
         }
         if (content != null
                 && !resource.getObjectKey().startsWith("database:")
                 && !resource.getObjectKey().startsWith("classpath:")) {
-            throw new ServiceException("Skill资源地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.21"));
         }
         if (content == null) {
-            log.error(
-                    "Skill数据库资源内容缺失, versionId={}, resourceKey={}",
+            log.error(Messages.get(
+                    "log.application_core.skill.service.skill_package_resource_loader.16",
                     resource.getSkillVersionId(),
-                    resource.getResourceKey());
-            throw new ServiceException("Skill资源内容缺失");
+                    resource.getResourceKey()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.22"));
         }
         verifyResourceDigest(resource, content);
         return content;
@@ -1239,11 +1297,12 @@ public class SkillPackageResourceLoader {
         String digest = SecureUtil.sha256(content);
         if (!Objects.equals(digest, resource.getContentDigest())
                 || !Objects.equals((long) content.getBytes(StandardCharsets.UTF_8).length, resource.getSizeBytes())) {
-            log.error(
-                    "Skill资源完整性错误, versionId={}, resourceKey={}",
+            log.error(Messages.get(
+                    "log.application_core.skill.service.skill_package_resource_loader.17",
                     resource.getSkillVersionId(),
-                    resource.getResourceKey());
-            throw new ServiceException("Skill资源摘要不匹配");
+                    resource.getResourceKey()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.23"));
         }
     }
 
@@ -1256,11 +1315,13 @@ public class SkillPackageResourceLoader {
                     JSON.parseObject(version.getManifestJson()).getString("source"));
         } catch (RuntimeException error) {
             log.error(
-                    "Skill包清单解析失败, versionId={}, manifestLength={}",
-                    version.getId(),
-                    version.getManifestJson().length(),
+                    Messages.get(
+                            "log.application_core.skill.service.skill_package_resource_loader.18",
+                            version.getId(),
+                            version.getManifestJson().length()),
                     error);
-            throw new ServiceException("Skill包清单无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.17"));
         }
     }
 
@@ -1281,13 +1342,15 @@ public class SkillPackageResourceLoader {
 
     private ClasspathPackage classpathPackage(String skillCode, RightHandSkillVersion version) {
         if (version == null || StrUtil.isBlank(version.getVersionCode())) {
-            throw new ServiceException("Skill版本无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.24"));
         }
         validateIdentitySegment(skillCode, "Skill编码无效");
         validateIdentitySegment(version.getVersionCode(), "Skill版本无效");
         String packageDigest = version.getPackageDigest();
         if (StrUtil.isBlank(packageDigest) || !SHA256.matcher(packageDigest).matches()) {
-            throw new ServiceException("Skill版本摘要无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.25"));
         }
         ClasspathPackage packageContent =
                 classpathPackageCache.computeIfAbsent(packageDigest, ignored -> loadVersionPackage(skillCode, version));
@@ -1297,7 +1360,8 @@ public class SkillPackageResourceLoader {
                 || !Objects.equals(packageContent.manifest().getSystemPrompt(), version.getSystemPrompt())
                 || !Objects.equals(
                         packageContent.logicalBasePath(), standardBase(skillCode, version.getVersionCode()))) {
-            throw new ServiceException("Skill版本包身份不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.26"));
         }
         return packageContent;
     }
@@ -1321,14 +1385,16 @@ public class SkillPackageResourceLoader {
                     || StrUtil.isBlank(manifest.getCode())
                     || StrUtil.isBlank(manifest.getVersion())
                     || manifest.getResources() == null) {
-                throw new ServiceException("Skill包清单无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.17"));
             }
             validateIdentitySegment(manifest.getCode(), "Skill包编码无效");
             validateIdentitySegment(manifest.getVersion(), "Skill包版本无效");
             String effectiveLogicalBase =
                     logicalBasePath == null ? standardBase(manifest.getCode(), manifest.getVersion()) : logicalBasePath;
             if (!Objects.equals(effectiveLogicalBase, standardBase(manifest.getCode(), manifest.getVersion()))) {
-                throw new ServiceException("Skill包身份不匹配");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.27"));
             }
 
             Set<String> keys = new HashSet<>();
@@ -1343,12 +1409,14 @@ public class SkillPackageResourceLoader {
                         || !keys.add(route.getKey())
                         || !safeRelativePath(route.getPath())
                         || !paths.add(route.getPath())) {
-                    throw new ServiceException("Skill资源清单无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.28"));
                 }
                 String content = read(manifestResource.createRelative(route.getPath()));
                 String digest = SecureUtil.sha256(content);
                 if (!route.getDigest().equalsIgnoreCase(digest)) {
-                    throw new ServiceException("Skill资源摘要不匹配");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.23"));
                 }
                 routes.add(new RoutedResource(route, new SelectedResource(route.getKey(), digest, content)));
             }
@@ -1364,7 +1432,8 @@ public class SkillPackageResourceLoader {
                     + skillDigest + "|manifest=" + manifestDigest + "|resources=" + resourceLock;
             String calculated = SecureUtil.sha256(basis);
             if (!Objects.equals(calculated, expectedDigest)) {
-                throw new ServiceException("Skill版本包摘要不匹配");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.11"));
             }
             manifest.setCalculatedPackageDigest(calculated);
             return new ClasspathPackage(calculated, effectiveLogicalBase, manifest, skillMarkdown, List.copyOf(routes));
@@ -1373,7 +1442,8 @@ public class SkillPackageResourceLoader {
             if (error instanceof ServiceException serviceException) {
                 throw serviceException;
             }
-            throw new ServiceException("Skill包资源不完整");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.29"));
         }
     }
 
@@ -1382,7 +1452,8 @@ public class SkillPackageResourceLoader {
                 || StrUtil.isBlank(resource.getContentDigest())
                 || !SHA256.matcher(resource.getContentDigest()).matches()
                 || resource.getSizeBytes() == null) {
-            throw new ServiceException("Skill继承资源身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.30"));
         }
         InheritedResourceIdentity identity = new InheritedResourceIdentity(
                 resource.getObjectKey(),
@@ -1394,7 +1465,8 @@ public class SkillPackageResourceLoader {
         String content = matches.get(0).resource().content();
         for (int index = 1; index < matches.size(); index++) {
             if (!Objects.equals(content, matches.get(index).resource().content())) {
-                throw new ServiceException("Skill继承资源归档内容冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.31"));
             }
         }
         return content;
@@ -1427,7 +1499,8 @@ public class SkillPackageResourceLoader {
                 }
                 String packageDigest = archiveDigest(location);
                 if (!packageDigests.add(packageDigest)) {
-                    throw new ServiceException("Skill归档包摘要重复");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.32"));
                 }
                 ClasspathPackage packageContent = loadCompletePackage(manifestResource, packageDigest, null);
                 ClasspathPackage existing = classpathPackageCache.putIfAbsent(packageDigest, packageContent);
@@ -1438,7 +1511,8 @@ public class SkillPackageResourceLoader {
                                 || !Objects.equals(
                                         existing.manifest().getVersion(),
                                         packageContent.manifest().getVersion()))) {
-                    throw new ServiceException("Skill归档缓存身份冲突");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.33"));
                 }
                 for (RoutedResource routed : packageContent.routes()) {
                     String objectKey = "classpath:" + packageContent.logicalBasePath()
@@ -1462,14 +1536,16 @@ public class SkillPackageResourceLoader {
             if (error instanceof ServiceException serviceException) {
                 throw serviceException;
             }
-            throw new ServiceException("Skill归档目录不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.34"));
         }
     }
 
     private String archiveDigest(String location) {
         Matcher matcher = ARCHIVE_MANIFEST_URL.matcher(location.replace('\\', '/'));
         if (!matcher.matches()) {
-            throw new ServiceException("Skill归档路径无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.35"));
         }
         return matcher.group(1);
     }
@@ -1503,7 +1579,10 @@ public class SkillPackageResourceLoader {
             try {
                 return read(roots.iterator().next() + "SKILL.md");
             } catch (IOException error) {
-                log.warn("Skill旧数据库包主文件恢复失败, skillCode={}, versionId={}", skillCode, version.getId());
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.skill_package_resource_loader.19",
+                        skillCode,
+                        version.getId()));
             }
         }
         return null;
@@ -1564,12 +1643,16 @@ public class SkillPackageResourceLoader {
         String path;
         if (index < 0) {
             String key = resource.getResourceKey();
-            if (StrUtil.isBlank(key)) throw new ServiceException("Skill资源路径无效");
+            if (StrUtil.isBlank(key))
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
             path = "references/" + key + (key.contains(".") ? "" : ".md");
         } else {
             path = objectKey.substring(index);
         }
-        if (!safeRelativePath(path)) throw new ServiceException("Skill资源路径无效");
+        if (!safeRelativePath(path))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         return path;
     }
 

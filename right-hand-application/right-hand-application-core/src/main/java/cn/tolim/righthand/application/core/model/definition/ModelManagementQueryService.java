@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiProvider
 import cn.tolim.righthand.application.core.platform.support.ModelInputRequirementResolver;
 import cn.tolim.righthand.application.core.relay.OfficialRelayService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -103,7 +104,8 @@ public class ModelManagementQueryService {
             String poolId,
             String keyword) {
         if (providerId == null || providerId <= 0 || page < 1 || page > 100_000 || pageSize < 1 || pageSize > 50) {
-            throw new ServiceException("供应商或分页参数无效", 400);
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_management_query_service.1"), 400);
         }
         boolean byInput = hasText(input);
         boolean byPool = hasText(poolId);
@@ -113,7 +115,8 @@ public class ModelManagementQueryService {
                 long numericPool = Long.parseLong(poolId);
                 if (numericPool <= 0) throw new NumberFormatException();
             } catch (NumberFormatException ex) {
-                throw new ServiceException("模型池筛选参数无效", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.model.definition.model_management_query_service.2"), 400);
             }
         }
         var query = Wrappers.<RightHandAiModel>lambdaQuery()
@@ -125,7 +128,9 @@ public class ModelManagementQueryService {
                 .orderByAsc(RightHandAiModel::getId);
         if (hasText(keyword)) {
             String term = keyword.trim();
-            if (term.length() > 128) throw new ServiceException("搜索内容最多128个字符", 400);
+            if (term.length() > 128)
+                throw new ServiceException(
+                        Messages.get("error.application_core.model.definition.model_management_query_service.3"), 400);
             query.apply(
                     "(STRPOS(LOWER(model_name), LOWER({0})) > 0 OR STRPOS(LOWER(model_code), LOWER({0})) > 0"
                             + " OR STRPOS(LOWER(real_model_code), LOWER({0})) > 0)",
@@ -205,7 +210,8 @@ public class ModelManagementQueryService {
 
     public PoolListing pools(List<Long> ids) {
         if (ids != null && (ids.size() > 50 || ids.stream().anyMatch(id -> id == null || id <= 0))) {
-            throw new ServiceException("模型池查询最多支持50个有效模型ID", 400);
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_management_query_service.4"), 400);
         }
         return poolListing(
                 ids == null || ids.isEmpty()

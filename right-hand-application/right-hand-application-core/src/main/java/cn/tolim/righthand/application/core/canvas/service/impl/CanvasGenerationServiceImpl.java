@@ -43,6 +43,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunSte
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.nio.charset.StandardCharsets;
@@ -164,9 +165,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             String function = audioFunction(input.getFuncCode());
             var content = JSON.parseObject(target.getContentJson());
             if ("canvas.video.soundtrack".equals(function)) {
-                if (!"VIDEO".equalsIgnoreCase(content.getString("nodeType"))) throw new ServiceException("请选择视频节点");
+                if (!"VIDEO".equalsIgnoreCase(content.getString("nodeType")))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.1"));
             } else if (!isAudioNode(content)) {
-                throw new ServiceException("请选择音频节点");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.2"));
             }
             var resources = resourceService.requireResources(workspace.getId(), input.getResourceIds(), userId);
             var request = audioRequest(input.getRequest(), function, workspace, userId, callId, resources);
@@ -187,7 +191,10 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         BillingCalcResult price =
                 billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
         if (price == null || !price.isMatched())
-            throw new ServiceException(price == null ? "计费规则缺失" : price.getErrorMessage());
+            throw new ServiceException(
+                    price == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : price.getErrorMessage());
         return billingQuoteAssembler.single("MEDIA_AUDIO", prepared.modelConfig(), price, 1);
     }
 
@@ -225,7 +232,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         if (requested == null || requested.isBlank()) return "canvas.audio.generate";
         if (Set.of("canvas.audio.generate", "canvas.audio.separation", "canvas.video.soundtrack")
                 .contains(requested)) return requested;
-        throw new ServiceException("不支持的画布音频业务");
+        throw new ServiceException(
+                Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.3"));
     }
 
     private void validateAudioResourceUrls(Object value, String key, Set<String> allowed) {
@@ -248,9 +256,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                                         "source_audio",
                                         "custom_subtitle")
                                 .contains(key))) {
-            if (!allowed.contains(text)) throw new ServiceException("音频素材未授权");
+            if (!allowed.contains(text))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.4"));
         } else if (key.endsWith("_base64") || key.endsWith("_data")) {
-            throw new ServiceException("请上传素材文件");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.5"));
         }
     }
 
@@ -278,7 +289,10 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         BillingCalcResult price =
                 billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
         if (price == null || !price.isMatched()) {
-            throw new ServiceException(price == null ? "计费规则缺失" : price.getErrorMessage());
+            throw new ServiceException(
+                    price == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : price.getErrorMessage());
         }
         return billingQuoteAssembler.single("MEDIA_VIDEO", prepared.modelConfig(), price, 1);
     }
@@ -321,7 +335,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     unlockSubmissionLock(submitLock);
                 });
                 if (!bound.get()) {
-                    throw new ServiceException("文本生成未返回有效任务编号");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.6"));
                 }
                 return null;
             } catch (RuntimeException failure) {
@@ -413,14 +428,17 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 || roles.values().stream()
                         .anyMatch(role -> role == null
                                 || !Set.of("REFERENCE", "FIRST_FRAME", "LAST_FRAME")
-                                        .contains(role))) throw new ServiceException("引用素材与角色不一致");
+                                        .contains(role)))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.7"));
         Workspace workspace = accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR");
         accessService.requireFeature(userId, workspace.getProjectId(), "canvas.generate");
         List<CanvasResource> resources = resourceService.requireResources(workspaceId, resourceIds, userId);
         if (resources.stream()
                 .anyMatch(resource -> resource.getMediaType() == null
                         || !Set.of("IMAGE", "VIDEO", "AUDIO").contains(resource.getMediaType())))
-            throw new ServiceException("视频生成只接受已登记的图片、视频和参考音频");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.8"));
         sanitize(request, workspace, userId, callId, List.of());
         var resolved = resources.stream()
                 .map(
@@ -566,7 +584,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             validateDuplicate(intent, object, userId, mediaType, requestHash);
             if (intent.getTaskId() != null) return new PreparedSubmission(intent, visibleTask(intent, userId));
             if (TERMINAL.contains(intent.getStatus())) {
-                throw new ServiceException("该生成请求未创建媒体任务，请使用新的 clientRequestId 重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.9"));
             }
             MediaTaskResponse recovered = recoverSubmittedTask(intent, callId, userId);
             if (recovered != null) return new PreparedSubmission(intent, recovered);
@@ -605,7 +624,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
 
     private MediaTaskResponse bindSubmittedResponse(TaskBinding intent, MediaTaskResponse response, Long userId) {
         if (response == null || response.getTaskId() == null) {
-            throw new ServiceException("媒体任务未返回有效任务编号");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.10"));
         }
         TaskBinding bound = bindResponse(intent, response);
         collaborationService.bindTaskLock(
@@ -635,9 +655,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             locked = submitLock.tryLock(10, TimeUnit.SECONDS);
         } catch (InterruptedException failure) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("生成请求等待被中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.11"));
         }
-        if (!locked) throw new ServiceException("相同生成请求正在提交，请稍后重试");
+        if (!locked)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.12"));
         return submitLock;
     }
 
@@ -648,7 +671,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     private static NodeSubmission nodeSubmission(GenerationRequests.Base request) {
         GenerationRequests.CanvasNode node = request.getCanvasNode();
         if (node == null || request.getWorkspaceId() == null) {
-            throw new ServiceException("画布节点生成缺少工作区或节点上下文");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.13"));
         }
         return new NodeSubmission(
                 node.getObjectId(),
@@ -681,17 +705,23 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             long editFence) {
         return tx().execute(status -> {
             canvasMapper.lockProjectMemberQuota(workspace.getProjectId());
-            if (canvasMapper.selectCanvasProject(workspace.getProjectId()) == null) throw new ServiceException("项目已失效");
+            if (canvasMapper.selectCanvasProject(workspace.getProjectId()) == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.28"));
             Long issuedFence = canvasMapper.selectObjectFenceForUpdate(workspace.getId(), object.getObjectId());
-            if (!Objects.equals(issuedFence, editFence)) throw new ServiceException("节点占用已变化，请重新提交");
+            if (!Objects.equals(issuedFence, editFence))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.17"));
             TaskBinding duplicate = canvasMapper.selectTaskBindingByOperation(workspace.getId(), operationId);
             if (duplicate != null) return duplicate;
             CanvasObject current = canvasMapper.selectCanvasObjectForUpdate(workspace.getId(), object.getObjectId());
             if (current == null || current.getDeleted() == 1 || !"NODE".equals(current.getObjectType())) {
-                throw new ServiceException("生成目标节点不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.14"));
             }
             if (!Objects.equals(current.getObjectVersion(), object.getObjectVersion())) {
-                throw new ServiceException("节点内容已变化，请确认最新输入后重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.15"));
             }
             TaskBinding binding = new TaskBinding();
             binding.setProjectId(workspace.getProjectId());
@@ -719,7 +749,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 TaskBinding current =
                         canvasMapper.selectTaskBindingByOperation(intent.getWorkspaceId(), intent.getOperationId());
                 if (current == null || !Objects.equals(current.getTaskId(), response.getTaskId())) {
-                    throw new ServiceException("生成任务绑定状态已变化");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.16"));
                 }
                 return current;
             }
@@ -732,7 +763,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     private MediaTaskResponse bindSubmittedTask(TaskBinding intent, RightHandMediaTask task, Long userId) {
         if (!Objects.equals(intent.getActorUserId(), task.getUserId())
                 || !Objects.equals(intent.getProjectId(), task.getProjectId())) {
-            throw new ServiceException("恢复的媒体任务归属不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.17"));
         }
         MediaTaskResponse response = mediaGenerationService.queryTaskLocal(task.getId());
         TaskBinding bound = bindResponse(intent, response);
@@ -747,7 +779,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR", "VIEWER");
         TaskBinding binding = canvasMapper.selectTaskBinding(taskId);
         if (binding == null || !Objects.equals(binding.getWorkspaceId(), workspaceId))
-            throw new ServiceException("任务不属于当前工作区");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.18"));
         settleTask(taskId);
         return visibleTask(binding, userId);
     }
@@ -776,7 +809,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 settled |= !CanvasImageEditTaskGuard.isProtectionPending(task) && !isMediaResultPending(task);
             } catch (ServiceException failure) {
                 unsettled.add(task.getId());
-                log.warn("工作区任务暂未完成结果登记: workspaceId={}, taskId={}", workspaceId, task.getId(), failure);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.canvas.service.impl.canvas_generation_service_impl.1",
+                                workspaceId,
+                                task.getId()),
+                        failure);
             }
         }
         if (settled) {
@@ -862,7 +900,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         CanvasObject node = canvasMapper.selectCanvasObject(request.getWorkspaceId(), request.getObjectId());
         if (node == null || node.getDeleted() == 1 || !"NODE".equals(node.getObjectType()))
-            throw new ServiceException("节点不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.19"));
         int pageNum = request.getPageNum() == null ? 1 : request.getPageNum();
         int pageSize = request.getPageSize() == null ? 20 : request.getPageSize();
         List<TaskBinding> bindings = canvasMapper.selectObjectTaskBindings(
@@ -997,7 +1036,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                                         CanvasPlainText.normalize(body, preview.getString("textFormat"))));
                     }
                 } catch (RuntimeException invalidStoredResult) {
-                    log.warn("画布运行结果快照无法读取: runId={}", run.getId());
+                    log.warn(Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_generation_service_impl.2", run.getId()));
                 }
             }
             runtimeItems.add(item);
@@ -1013,7 +1053,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         return tx().execute(status -> {
             Workspace accessible = accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
             Workspace workspace = canvasMapper.selectWorkspaceForUpdate(accessible.getId());
-            if (workspace == null) throw new ServiceException("工作区不存在或已失效");
+            if (workspace == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
             String requestHash = sha256(JSON.toJSONString(Map.of(
                     "objectId",
                     request.getObjectId(),
@@ -1025,7 +1067,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             if (duplicate != null) {
                 if (!requestHash.equals(duplicate.getPayloadHash())
                         || !"RESULT_SELECTED".equals(duplicate.getOperationType())) {
-                    throw new ServiceException("operationId 已被不同内容使用");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.21"));
                 }
                 return JSON.parseObject(duplicate.getPayloadJson(), LinkedHashMap.class);
             }
@@ -1034,10 +1077,13 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             CanvasObject node = requireNode(workspace.getId(), request.getObjectId(), request.getExpectedVersion());
             Map<String, Object> mediaResult =
                     canvasMapper.selectMediaResultForNode(workspace.getId(), node.getObjectId(), request.getResultId());
-            if (mediaResult == null) throw new ServiceException("结果不存在或尚未完成持久化");
+            if (mediaResult == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.22"));
             if (isAudioNode(JSON.parseObject(node.getContentJson()))
                     && !"AUDIO".equalsIgnoreCase(Objects.toString(mediaResult.get("mediaType"), "")))
-                throw new ServiceException("请选择音频结果");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.23"));
             Long inputVersion = asLong(mediaResult.get("inputObjectVersion"));
             Long taskId = asLong(mediaResult.get("taskId"));
             NodeResultSelection selection =
@@ -1052,7 +1098,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 selection.setInputObjectVersion(inputVersion);
                 selection.setSelectionVersion(1L);
                 selection.setLastActorUserId(userId);
-                if (canvasMapper.insertNodeResultSelection(selection) != 1) throw new ServiceException("当前结果保存失败");
+                if (canvasMapper.insertNodeResultSelection(selection) != 1)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.24"));
             } else {
                 if (canvasMapper.updateNodeResultSelection(
                                 workspace.getId(),
@@ -1061,7 +1109,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                                 request.getResultId(),
                                 inputVersion,
                                 userId)
-                        != 1) throw new ServiceException("当前结果保存失败");
+                        != 1)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.24"));
                 selection = canvasMapper.selectNodeResultSelection(workspace.getId(), node.getObjectId());
             }
             return persistResultSelectionEvent(
@@ -1083,7 +1133,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 || !"SUCCEEDED".equals(run.getStatus())
                 || run.getNodeObjectId() == null
                 || run.getNodeVersion() == null) {
-            throw new ServiceException("运行结果不存在、未完成或无权采纳");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.25"));
         }
         if (run.getMediaTaskId() != null) {
             RightHandMediaTask source = mediaTaskMapper.selectById(run.getMediaTaskId());
@@ -1098,7 +1149,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     || !Objects.equals(source.getBizTaskId(), run.getId())
                     || !"SUCCEEDED".equals(source.getStatus())
                     || linkedSteps == 0) {
-                throw new ServiceException("运行结果来源不匹配");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.26"));
             }
         }
         boolean create = "CREATE_NODE".equals(request.getMode());
@@ -1106,7 +1158,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 ? request.getExpectedVersion() != 0 || request.getObjectId().equals(run.getNodeObjectId())
                 : !request.getObjectId().equals(run.getNodeObjectId())
                         || !Objects.equals(request.getExpectedVersion(), run.getNodeVersion())) {
-            throw new ServiceException("采纳目标与运行节点版本不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.27"));
         }
         String requestHash = sha256(JSON.toJSONString(List.of(
                 run.getId(),
@@ -1129,14 +1182,19 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             if (!"MUTATE".equals(previous.getOperationType())
                     || !requestHash.equals(previousHash)
                     || !Objects.equals(previous.getActorUserId(), userId)) {
-                throw new ServiceException("operationId 已被不同内容使用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.21"));
             }
             return previousResult;
         }
-        if (run.getResultJson() == null) throw new ServiceException("运行结果正文缺失");
+        if (run.getResultJson() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.28"));
         com.alibaba.fastjson2.JSONObject output = JSON.parseObject(run.getResultJson());
         Object raw = output.get("textContent");
-        if (!(raw instanceof String body)) throw new ServiceException("运行结果正文缺失");
+        if (!(raw instanceof String body))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.28"));
         String plain = CanvasPlainText.normalize(body, output.getString("textFormat"));
         CanvasObject target = canvasMapper.selectCanvasObject(request.getWorkspaceId(), request.getObjectId());
         if (!create) {
@@ -1144,10 +1202,13 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     || target.getDeleted() == 1
                     || !"NODE".equals(target.getObjectType())
                     || !Objects.equals(target.getObjectVersion(), request.getExpectedVersion())) {
-                throw new ServiceException("采纳目标节点版本已变化");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.29"));
             }
             com.alibaba.fastjson2.JSONObject content = JSON.parseObject(target.getContentJson());
-            if (!"TEXT".equalsIgnoreCase(content.getString("nodeType"))) throw new ServiceException("采纳目标不是文本节点");
+            if (!"TEXT".equalsIgnoreCase(content.getString("nodeType")))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.30"));
             if ("APPEND".equals(request.getMode())) {
                 String prior = CanvasPlainText.normalize(
                         content.getString("textContent") == null
@@ -1157,9 +1218,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 plain = prior + (prior.isEmpty() || plain.isEmpty() ? "" : "\n") + plain;
             }
         } else if (target != null && target.getDeleted() == 0) {
-            throw new ServiceException("新节点ID已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.31"));
         }
-        if (plain.length() > 65536) throw new ServiceException("采纳正文超过节点限制");
+        if (plain.length() > 65536)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.32"));
         Map<String, Object> adoption = new LinkedHashMap<>();
         adoption.put("sourceType", "RUNTIME_RUN");
         adoption.put("sourceRunId", run.getId().toString());
@@ -1193,7 +1257,11 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         try {
             settleTask(event.getTaskId());
         } catch (RuntimeException ex) {
-            log.warn("画布任务终态登记待重试, taskId={}", event.getTaskId(), ex);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_generation_service_impl.3",
+                            event.getTaskId()),
+                    ex);
         }
     }
 
@@ -1212,7 +1280,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             if (task == null || !TERMINAL.contains(task.getStatus())) return;
             if (!Objects.equals(binding.getActorUserId(), task.getUserId())
                     || !Objects.equals(binding.getProjectId(), task.getProjectId())) {
-                throw new ServiceException("画布任务归属校验失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.33"));
             }
             if (CanvasImageEditTaskGuard.isProtectionPending(task)) {
                 collaborationService.renewTaskLock(binding.getWorkspaceId(), binding.getObjectId(), taskId);
@@ -1229,7 +1298,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     && !isAudioTextResult(task)
                     && RESOURCE_MEDIA_TYPES.contains(binding.getMediaType())) {
                 if (!matchesTaskMedia(binding, task)) {
-                    throw new ServiceException("画布任务媒体类型不一致");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.34"));
                 }
                 boolean layerSplit = isLayerSplitTask(task);
                 int maximum = layerSplit
@@ -1296,7 +1366,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             return "image_layer_decomposition"
                     .equals(JSON.parseObject(task.getRequestJson()).getString("capabilityCode"));
         } catch (RuntimeException invalid) {
-            throw new ServiceException("图层分离任务参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.35"));
         }
     }
 
@@ -1325,7 +1396,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     private void registerMediaResults(TaskBinding binding, String resultMediaType, boolean layerSplit, int maximum) {
         List<Map<String, Object>> results = canvasMapper.selectMediaResultsByTaskIds(List.of(binding.getTaskId()));
         if (results.isEmpty() || results.size() > maximum) {
-            throw new ServiceException(layerSplit ? "图层分离结果数量无效" : "画布媒体结果数量无效");
+            throw new ServiceException(
+                    layerSplit
+                            ? Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_generation_service_impl.60")
+                            : Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_generation_service_impl.61"));
         }
         for (Map<String, Object> stored : results) {
             Long resultId = asLong(stored.get("resultId"));
@@ -1338,7 +1414,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     || !(RESOURCE_MEDIA_TYPES.contains(mediaType)
                             || "AUDIO".equals(binding.getMediaType()) && "FILE".equals(mediaType))
                     || !"AUDIO".equals(binding.getMediaType()) && !Objects.equals(resultMediaType, mediaType)) {
-                throw new ServiceException("画布媒体结果尚未完整保存");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.36"));
             }
             CanvasResource resource = new CanvasResource();
             resource.setProjectId(binding.getProjectId());
@@ -1356,7 +1433,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             if (canvasMapper.insertCanvasResource(resource) != 1
                     && canvasMapper.selectCanvasResourceBySource(binding.getWorkspaceId(), "MEDIA_RESULT", resultId)
                             == null) {
-                throw new ServiceException("画布媒体结果资源登记失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.37"));
             }
         }
     }
@@ -1387,7 +1465,12 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     canvasMapper.touchTaskBinding(binding.getId());
                 }
             } catch (RuntimeException e) {
-                log.warn("画布生成任务对账失败: bindingId={}, taskId={}", binding.getId(), binding.getTaskId(), e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.canvas.service.impl.canvas_generation_service_impl.4",
+                                binding.getId(),
+                                binding.getTaskId()),
+                        e);
             } finally {
                 if (locked && submitLock.isHeldByCurrentThread()) submitLock.unlock();
             }
@@ -1410,7 +1493,10 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         Date cutoff = new Date(System.currentTimeMillis() - SUBMIT_INTENT_TIMEOUT_MILLIS);
         tx().executeWithoutResult(status -> {
             if (canvasMapper.failStaleTaskIntent(binding.getId(), cutoff) == 1) {
-                log.warn("画布生成提交意图超时且未找到媒体任务，已释放占用: bindingId={}, callId={}", binding.getId(), binding.getCallId());
+                log.warn(Messages.get(
+                        "log.application_core.canvas.service.impl.canvas_generation_service_impl.5",
+                        binding.getId(),
+                        binding.getCallId()));
                 afterCommit(() -> collaborationService.releasePendingTaskLock(
                         binding.getWorkspaceId(),
                         binding.getObjectId(),
@@ -1434,7 +1520,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         if (workspace == null) return;
         String operationId = eventType + ":" + binding.getTaskId();
         if (canvasMapper.selectOperation(workspace.getId(), operationId) != null) return;
-        if (canvasMapper.applyWorkspaceDelta(workspace.getId(), 0, 0, 0, 0L) != 1) throw new ServiceException("工作区已失效");
+        if (canvasMapper.applyWorkspaceDelta(workspace.getId(), 0, 0, 0, 0L) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.38"));
         Workspace updated = canvasMapper.selectWorkspace(workspace.getId());
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("type", eventType);
@@ -1523,7 +1611,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                         fence)
                 != 1) return;
         if (canvasMapper.applyWorkspaceDelta(binding.getWorkspaceId(), 0, 0, 0, delta) != 1) {
-            throw new ServiceException("工作区存储量更新失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.39"));
         }
         Workspace updated = canvasMapper.selectWorkspace(binding.getWorkspaceId());
         Map<String, Object> data = new LinkedHashMap<>();
@@ -1543,7 +1632,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         operation.setOperationType("TEXT_AUTO_APPLIED");
         operation.setPayloadJson(JSON.toJSONString(data));
         operation.setPayloadHash(sha256(binding.getTaskId() + ":" + binding.getInputObjectVersion()));
-        if (canvasMapper.insertOperation(operation) != 1) throw new ServiceException("文本结果日志写入失败");
+        if (canvasMapper.insertOperation(operation) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.40"));
         OperationObject snapshot = new OperationObject();
         snapshot.setOperationRowId(operation.getId());
         snapshot.setProjectId(binding.getProjectId());
@@ -1556,7 +1647,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         snapshot.setBeforeDeleted(0);
         snapshot.setAfterDeleted(0);
         snapshot.setBeforeContentJson(node.getContentJson());
-        if (canvasMapper.insertOperationObjects(List.of(snapshot)) != 1) throw new ServiceException("文本结果快照写入失败");
+        if (canvasMapper.insertOperationObjects(List.of(snapshot)) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.41"));
         Map<String, Object> event = new LinkedHashMap<>(data);
         event.put("type", "TEXT_AUTO_APPLIED");
         event.put("operationId", operationId);
@@ -1621,7 +1714,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             String requestHash,
             String eventType,
             Long actorUserId) {
-        if (canvasMapper.applyWorkspaceDelta(workspace.getId(), 0, 0, 0, 0L) != 1) throw new ServiceException("工作区已失效");
+        if (canvasMapper.applyWorkspaceDelta(workspace.getId(), 0, 0, 0, 0L) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.38"));
         Workspace updated = canvasMapper.selectWorkspace(workspace.getId());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("objectId", selection.getObjectId());
@@ -1643,7 +1738,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         operation.setPayloadJson(json);
         operation.setPayloadHash(requestHash);
         operation.setCreateTime(new Date());
-        if (canvasMapper.insertOperation(operation) != 1) throw new ServiceException("结果选择日志写入失败");
+        if (canvasMapper.insertOperation(operation) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.42"));
         Map<String, Object> event = new LinkedHashMap<>(result);
         event.put("type", eventType);
         event.put("operationId", operationId);
@@ -1709,9 +1806,13 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     }
 
     private MediaTaskResponse visibleTask(TaskBinding binding, Long viewerUserId) {
-        if (binding.getTaskId() == null) throw new ServiceException("生成请求正在提交，请使用相同 operationId 重试");
+        if (binding.getTaskId() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.43"));
         MediaTaskResponse response = mediaGenerationService.queryTaskLocal(binding.getTaskId());
-        if (response == null) throw new ServiceException("媒体任务不存在");
+        if (response == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.44"));
         RightHandMediaTask stored = mediaTaskMapper.selectById(binding.getTaskId());
         boolean saving = isMediaResultPending(stored) || CanvasImageEditTaskGuard.isProtectionPending(stored);
         response.setExecutionPhase(executionPhase(stored, saving));
@@ -1759,9 +1860,11 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
     private CanvasObject requireNode(Long workspaceId, String objectId, Long expectedVersion) {
         CanvasObject object = canvasMapper.selectCanvasObject(workspaceId, objectId);
         if (object == null || object.getDeleted() == 1 || !"NODE".equals(object.getObjectType()))
-            throw new ServiceException("生成目标节点不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.14"));
         if (!Objects.equals(object.getObjectVersion(), expectedVersion))
-            throw new ServiceException("节点内容已变化，请确认最新输入后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.15"));
         return object;
     }
 
@@ -1772,7 +1875,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 || !Objects.equals(binding.getInputObjectVersion(), object.getObjectVersion())
                 || !Objects.equals(binding.getMediaType(), mediaType)
                 || !Objects.equals(binding.getRequestHash(), requestHash)) {
-            throw new ServiceException("operationId 已被不同生成请求使用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.45"));
         }
     }
 
@@ -1796,7 +1900,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 .map(CanvasResource::getStorageUrl)
                 .map(mediaUrlResolver::toFullUrl)
                 .toList();
-        if (resources.size() != images.size()) throw new ServiceException("图片生成只能引用图片素材");
+        if (resources.size() != images.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.46"));
         if (!images.isEmpty()) {
             request.setReferenceImageUrl(images.get(0));
             Map<String, Object> options =
@@ -1836,11 +1942,15 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 resources.stream().filter(r -> "VIDEO".equals(r.getMediaType())).toList();
         List<CanvasResource> audios =
                 resources.stream().filter(r -> "AUDIO".equals(r.getMediaType())).toList();
-        if (images.size() > 16) throw new ServiceException("视频参考图片数量过多");
+        if (images.size() > 16)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.47"));
         boolean firstFrame = !images.isEmpty()
                 && !Set.of("video_edit", "video_extend", "reference_to_video")
                         .contains(Objects.toString(request.getCapabilityCode(), ""));
-        if (firstFrame && images.size() > 1) throw new ServiceException("首帧模式最多引用一张图片");
+        if (firstFrame && images.size() > 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.48"));
         if (firstFrame)
             request.setImageUrl(mediaUrlResolver.toFullUrl(images.get(0).getStorageUrl()));
         if (!images.isEmpty() && "portrait_combination".equals(request.getCapabilityCode())) {
@@ -1850,7 +1960,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             if ("IMAGE".equals(resource.getMediaType())
                     || "VIDEO".equals(resource.getMediaType())
                     || "AUDIO".equals(resource.getMediaType())) continue;
-            throw new ServiceException("视频生成只接受已登记的图片、视频和参考音频");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.8"));
         }
         if (!videos.isEmpty() || !images.isEmpty() && !firstFrame) {
             Map<String, Object> trusted =
@@ -1911,25 +2022,31 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                 || tool.getSourceExpectedVersion() == null
                 || tool.getSourceObjectId() == null
                 || tool.getOperation() == null) {
-            throw new ServiceException("视频工具缺少源节点、版本或资源");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.49"));
         }
         CanvasResource source = resources.stream()
                 .filter(item -> Objects.equals(item.getId(), tool.getSourceResourceId()))
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("源视频资源未登记在当前工作区"));
-        if (!"VIDEO".equals(source.getMediaType())) throw new ServiceException("源资源必须为视频");
+                .orElseThrow(() -> new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.50")));
+        if (!"VIDEO".equals(source.getMediaType()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.51"));
         CanvasObject sourceNode = canvasMapper.selectCanvasObject(workspaceId, tool.getSourceObjectId());
         if (sourceNode == null
                 || !"NODE".equals(sourceNode.getObjectType())
                 || !Objects.equals(sourceNode.getDeleted(), 0)
                 || !Objects.equals(sourceNode.getObjectVersion(), tool.getSourceExpectedVersion())) {
-            throw new ServiceException("源视频节点版本已变化，请重新提交");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.52"));
         }
         com.alibaba.fastjson2.JSONObject content;
         try {
             content = JSON.parseObject(sourceNode.getContentJson());
         } catch (RuntimeException invalid) {
-            throw new ServiceException("源视频节点内容无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.53"));
         }
         com.alibaba.fastjson2.JSONArray ids = content == null ? null : content.getJSONArray("resourceIds");
         boolean referencedInput = ids != null
@@ -1937,13 +2054,15 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         Long selectedResourceId = canvasMapper.selectNodeCurrentResourceId(workspaceId, tool.getSourceObjectId());
         boolean selectedOutput = Objects.equals(selectedResourceId, source.getId());
         if (!referencedInput && !selectedOutput) {
-            throw new ServiceException("源视频节点未引用所选资源");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.54"));
         }
         VideoToolRoute route = videoToolRoute(tool.getOperation());
         if (request.getCapabilityCode() != null
                 && !request.getCapabilityCode().isBlank()
                 && !route.capabilityCode().equals(request.getCapabilityCode())) {
-            throw new ServiceException("视频工具与模型能力不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.55"));
         }
         request.setBusinessFuncCode(route.funcCode());
         request.setCapabilityCode(route.capabilityCode());
@@ -1952,7 +2071,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     ? canvasMapper.selectMediaResultForNode(workspaceId, tool.getSourceObjectId(), source.getSourceId())
                     : null;
             Long sourceTaskId = output == null ? null : asLong(output.get("taskId"));
-            if (sourceTaskId == null) throw new ServiceException("请选择 H3 生成的 768P 视频结果");
+            if (sourceTaskId == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.56"));
             Map<String, Object> options =
                     new LinkedHashMap<>(request.getOptions() == null ? Map.of() : request.getOptions());
             options.put("sourceTaskId", sourceTaskId.toString());
@@ -1962,7 +2083,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             String expected = "SUBTITLE_AUTO".equals(tool.getOperation()) ? "AUTO" : "CUSTOM";
             Object actual =
                     request.getOptions() == null ? null : request.getOptions().get("eraseMode");
-            if (actual != null && !expected.equals(actual)) throw new ServiceException("去字幕模式与操作不匹配");
+            if (actual != null && !expected.equals(actual))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.57"));
             Map<String, Object> options =
                     new LinkedHashMap<>(request.getOptions() == null ? Map.of() : request.getOptions());
             options.put("eraseMode", expected);
@@ -1975,7 +2098,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         if (request.getCapabilityCode() != null
                 && !request.getCapabilityCode().isBlank()
                 && !route.capabilityCode().equals(request.getCapabilityCode())) {
-            throw new ServiceException("视频工具与模型能力不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.55"));
         }
         request.setCapabilityCode(route.capabilityCode());
     }
@@ -1996,7 +2120,9 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             case "CONTINUE" -> new VideoToolRoute("canvas.video.continue", "video_extend");
             case "SUBJECT_REMOVE", "SUBJECT_MODIFY", "SUBJECT_REPLACE" ->
                 new VideoToolRoute("canvas.video.subject_edit", "video_edit");
-            default -> throw new ServiceException("视频工具操作错误");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.58"));
         };
     }
 
@@ -2017,7 +2143,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                         || normalized.contains("userid")
                         || normalized.contains("projectid")
                         || normalized.contains("priority")) {
-                    throw new ServiceException("生成 options 包含仅允许服务端设置的字段: " + key);
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_generation_service_impl.59"));
                 }
                 rejectUntrustedValue(entry.getValue());
             }

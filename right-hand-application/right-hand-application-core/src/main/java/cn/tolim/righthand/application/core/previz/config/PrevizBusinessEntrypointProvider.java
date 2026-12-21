@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.*;
 import cn.tolim.righthand.application.core.skill.domain.*;
 import cn.tolim.righthand.application.core.skill.mapper.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -70,13 +71,17 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
                 .filter(s -> s.defaultEntry() && "AGENT".equals(s.reference().kind()))
                 .map(Selection::reference)
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("请选择当前业务的默认Agent", 400));
+                .orElseThrow(() -> new ServiceException(
+                        Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.1"),
+                        400));
         var descriptor = resolve(scene, chosen);
         var version = agentVersion(scene, chosen);
         for (var selection : selections)
             if ("SKILL".equals(selection.reference().kind())
                     && !descriptor.dependencies().contains(selection.reference()))
-                throw new ServiceException("所选Skill版本必须与默认Agent已发布依赖一致", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.2"),
+                        409);
         if (current != null
                 && "ACTIVE".equals(current.getStatus())
                 && "0".equals(current.getDelFlag())
@@ -120,7 +125,9 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
                 || !"0".equals(version.getStatus())
                 || !"0".equals(version.getDelFlag())
                 || !"FROZEN".equals(version.getPublishStatus())
-                || !supports(scene, version)) throw new ServiceException("Agent固定版本不适用于当前业务", 409);
+                || !supports(scene, version))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.3"), 409);
         return loader.load(version);
     }
 
@@ -164,9 +171,12 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
                 } catch (ServiceException unavailable) {
                 }
             }
-            throw new ServiceException("Skill不属于当前场景的已发布依赖", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.4"), 409);
         }
-        if (!"AGENT".equals(reference.kind())) throw new ServiceException("未知入口类型", 400);
+        if (!"AGENT".equals(reference.kind()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.5"), 400);
         var version = agentVersion(scene, reference);
         var agent = agents.selectById(version.getAgentId());
         var dependencies = refs
@@ -182,7 +192,9 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
                     .eq(RightHandRuntimeAgentSkillRef::getAgentVersionId, version.getId())
                     .eq(RightHandRuntimeAgentSkillRef::getSkillCode, dependency.code()));
             if (fixed == null || !fixed.getPackageDigest().equals(child.packageDigest()))
-                throw new ServiceException("Agent固定Skill依赖摘要不一致", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.6"),
+                        409);
         }
         return descriptor(
                 reference, agent.getName(), version.getPackageDigest(), version.getModelConfigJson(), dependencies);
@@ -199,7 +211,9 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
                 || !"0".equals(skill.getDelFlag())
                 || !"0".equals(version.getStatus())
                 || !"0".equals(version.getDelFlag())
-                || !"PUBLISHED".equals(version.getPublishStatus())) throw new ServiceException("Skill固定版本不可用", 409);
+                || !"PUBLISHED".equals(version.getPublishStatus()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.7"), 409);
         readiness.requireReadyMethod(skill, version.getId(), version.getPackageDigest());
         return descriptor(
                 reference, skill.getName(), version.getPackageDigest(), version.getModelConfigJson(), List.of());
@@ -209,7 +223,9 @@ public class PrevizBusinessEntrypointProvider implements BusinessEntrypointProvi
             Reference ref, String name, String digest, String modelJson, List<Reference> dependencies) {
         JSONObject model = JSON.parseObject(modelJson);
         var codes = model == null ? null : model.getList("selectableModelCodes", String.class);
-        if (codes == null || codes.isEmpty()) throw new ServiceException("固定版本缺少可用模型声明", 409);
+        if (codes == null || codes.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.config.previz_business_entrypoint_provider.8"), 409);
         return new Descriptor(ref, name, digest, model.getString("defaultModelCode"), List.copyOf(codes), dependencies);
     }
 }

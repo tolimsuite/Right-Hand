@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.assistant.creative.service;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -22,20 +23,21 @@ public class CreativeContextAuthorizer {
                 || StrUtil.isBlank(sourceObjectId)
                 || contentHash == null
                 || !contentHash.matches("[0-9a-f]{64}")) {
-            invalid("来源引用无效");
+            invalid(Messages.get("error.application_core.assistant.creative.service.creative_context_authorizer.2"));
         }
         JSONObject manifest;
         try {
             manifest = JSON.parseObject(contextManifestJson);
         } catch (RuntimeException error) {
-            invalid("运行上下文清单无效");
+            invalid(Messages.get("error.application_core.assistant.creative.service.creative_context_authorizer.3"));
             return null;
         }
         if (manifest == null || !SCHEMA_VERSION.equals(manifest.getString("schemaVersion"))) {
-            invalid("运行上下文清单版本无效");
+            invalid(Messages.get("error.application_core.assistant.creative.service.creative_context_authorizer.4"));
         }
         JSONArray refs = manifest.getJSONArray("refs");
-        if (refs == null || refs.size() > 1000) invalid("运行上下文清单缺少来源授权");
+        if (refs == null || refs.size() > 1000)
+            invalid(Messages.get("error.application_core.assistant.creative.service.creative_context_authorizer.5"));
         for (Object item : refs) {
             if (!(item instanceof JSONObject ref)
                     || !kind.equals(normalize(ref.getString("kind")))
@@ -59,7 +61,7 @@ public class CreativeContextAuthorizer {
         throw new SourceAuthorizationRejectedException(
                 HttpStatus.FORBIDDEN.value(),
                 "CREATIVE_SOURCE_SCOPE_REQUIRED",
-                "当前运行未获准读取该来源，请先更新上下文授权",
+                Messages.get("error.application_core.assistant.creative.service.creative_context_authorizer.1"),
                 sourceObjectId);
     }
 

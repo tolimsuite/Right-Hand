@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.rps.queue;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PostConstruct;
 import java.lang.management.ManagementFactory;
 import java.util.Set;
@@ -29,7 +30,7 @@ public class TaskLeaseManager {
     public void init() {
         String jvmName = ManagementFactory.getRuntimeMXBean().getName();
         this.instanceId = jvmName + "#" + UUID.randomUUID().toString().substring(0, 8);
-        log.info("任务执行实例ID初始化: {}", instanceId);
+        log.info(Messages.get("log.application_core.rps.queue.task_lease_manager.1", instanceId));
         renewInstanceAlive();
     }
 
@@ -63,7 +64,7 @@ public class TaskLeaseManager {
         try {
             renewInstanceAlive();
         } catch (Exception e) {
-            log.debug("续实例存活心跳异常(忽略): {}", e.getMessage());
+            log.debug(Messages.get("log.application_core.rps.queue.task_lease_manager.2", e.getMessage()));
         }
         if (activeTaskIds.isEmpty()) {
             return;
@@ -72,7 +73,7 @@ public class TaskLeaseManager {
             try {
                 renew(taskId);
             } catch (Exception e) {
-                log.debug("续租异常(忽略), taskId={}: {}", taskId, e.getMessage());
+                log.debug(Messages.get("log.application_core.rps.queue.task_lease_manager.3", taskId, e.getMessage()));
             }
         }
     }
@@ -94,7 +95,7 @@ public class TaskLeaseManager {
         try {
             return Boolean.TRUE.equals(stringRedisTemplate.hasKey(TaskQueueKeys.instanceAliveKey(instanceId)));
         } catch (Exception e) {
-            log.warn("查询实例存活心跳失败, 视为存活, instanceId={}", instanceId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_lease_manager.4", instanceId), e);
             return true;
         }
     }
@@ -108,7 +109,7 @@ public class TaskLeaseManager {
                     .opsForValue()
                     .set(TaskQueueKeys.leaseKey(taskId), instanceId, LEASE_TTL_SECONDS, TimeUnit.SECONDS);
         } catch (Exception e) {
-            log.warn("写执行租约失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_lease_manager.5", taskId), e);
         }
     }
 
@@ -119,7 +120,7 @@ public class TaskLeaseManager {
         try {
             return Boolean.TRUE.equals(stringRedisTemplate.hasKey(TaskQueueKeys.leaseKey(taskId)));
         } catch (Exception e) {
-            log.warn("查询执行租约失败, 视为存活, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_lease_manager.6", taskId), e);
             return true;
         }
     }
@@ -132,7 +133,7 @@ public class TaskLeaseManager {
         try {
             stringRedisTemplate.delete(TaskQueueKeys.leaseKey(taskId));
         } catch (Exception e) {
-            log.warn("释放执行租约失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_lease_manager.7", taskId), e);
         }
     }
 }

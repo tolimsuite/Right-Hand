@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContex
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,12 +46,18 @@ public class TokenDanceMinimaxH3ReferenceStrategy extends AbstractVideoReference
         int actual = indexes.size();
         int max = context.getMaxReferenceImages();
         if (max >= 0 && actual > max) {
-            log.info("TokenDance H3 分镜参考图超限: max={}, actual={}", max, actual);
-            throw new ServiceException("参考图片数量超限");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.token_dance_minimax_h3_reference_strategy.1",
+                    max,
+                    actual));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
         if (actual > 1 && !supportsMultiImage(context.getModelConfig())) {
-            log.info("TokenDance H3 分镜模型不支持多图: actual={}", actual);
-            throw new ServiceException("模型不支持多图");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.token_dance_minimax_h3_reference_strategy.2", actual));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.video.impl.token_dance_minimax_h3_reference_strategy.1"));
         }
         String prompt = remapPrompt(context.getVideoPrompt(), referenceIndexes);
         return VideoReferencePlan.of(
@@ -65,11 +72,13 @@ public class TokenDanceMinimaxH3ReferenceStrategy extends AbstractVideoReference
             try {
                 original = Integer.parseInt(matcher.group(1));
             } catch (NumberFormatException exception) {
-                throw new ServiceException("参考图编号无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.dmc_h3_video_reference_strategy.3"));
             }
             Integer position = referenceIndexes.get(original);
             if (position == null) {
-                throw new ServiceException("参考图编号无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.dmc_h3_video_reference_strategy.3"));
             }
             matcher.appendReplacement(
                     rewritten, Matcher.quoteReplacement("@图片" + position + "[" + matcher.group(2) + "]"));

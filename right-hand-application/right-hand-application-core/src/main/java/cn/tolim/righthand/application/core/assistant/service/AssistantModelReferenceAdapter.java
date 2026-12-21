@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.impl.DeepSeekTextProviderClient;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -431,6 +432,9 @@ public class AssistantModelReferenceAdapter {
 
     private AssistantServiceException invalid(String code, Object details) {
         return new AssistantServiceException(
-                HttpStatus.UNPROCESSABLE_ENTITY.value(), code, "引用媒体无法提供给当前主 Agent", details);
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                code,
+                Messages.get("error.application_core.assistant.service.assistant_model_reference_adapter.1"),
+                details);
     }
 }

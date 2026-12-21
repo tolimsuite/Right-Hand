@@ -22,6 +22,7 @@ import cn.tolim.righthand.application.core.rps.voice.service.IRoleVoiceBindingBu
 import cn.tolim.righthand.application.core.rps.voice.vo.RoleVoiceBindingVO;
 import cn.tolim.righthand.application.core.voice.util.VoiceEmotionCapability;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -90,14 +91,17 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
     @Transactional(rollbackFor = Exception.class)
     public RoleVoiceBindingVO bindVoice(RoleVoiceBindRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(userId)) {
-            log.info("角色音色绑定失败，请求或用户为空");
-            throw new RuntimeException("绑定失败");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1"));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1"));
         }
         RightHandRolePropScene asset = loadOwnedCharacter(request.getAssetId(), userId);
 
         boolean personal = request.getPersonalAudioAssetId() != null;
         if (personal == (request.getVoiceLibraryId() != null) || (personal && request.getReferenceAudioId() != null)) {
-            throw new RuntimeException("请选择一种音色");
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.2"));
         }
         if (personal) return bindPersonalVoice(asset, request.getPersonalAudioAssetId(), userId);
         RightHandAiVoiceLibrary voice = loadActiveVoiceLibrary(request.getVoiceLibraryId());
@@ -146,28 +150,31 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             }
         } catch (Exception e) {
             log.error(
-                    "角色音色绑定写库异常: assetId={}, voiceLibraryId={}, userId={}, err={}",
-                    request.getAssetId(),
-                    request.getVoiceLibraryId(),
-                    userId,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.2",
+                            request.getAssetId(),
+                            request.getVoiceLibraryId(),
+                            userId,
+                            e.getMessage()),
                     e);
-            throw new RuntimeException("绑定失败");
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1"));
         }
         if (!ok) {
-            log.error(
-                    "角色音色绑定写库失败: assetId={}, voiceLibraryId={}, userId={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.3",
                     request.getAssetId(),
                     request.getVoiceLibraryId(),
-                    userId);
-            throw new RuntimeException("绑定失败");
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1"));
         }
-        log.info(
-                "角色音色绑定成功: assetId={}, voiceLibraryId={}, bindingId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.4",
                 entity.getAssetId(),
                 entity.getVoiceLibraryId(),
                 entity.getId(),
-                userId);
+                userId));
 
         return toVO(entity, voice, true);
     }
@@ -176,14 +183,19 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
     @Transactional(rollbackFor = Exception.class)
     public void unbindVoice(Long assetId, Long userId) {
         if (Objects.isNull(assetId) || Objects.isNull(userId)) {
-            log.info("角色音色解绑失败，参数为空");
-            throw new RuntimeException("解绑失败");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.5"));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.3"));
         }
         loadOwnedCharacter(assetId, userId);
 
         RightHandRoleVoiceBinding existing = findActiveBinding(assetId);
         if (Objects.isNull(existing)) {
-            log.info("角色未绑定音色，解绑无操作: assetId={}, userId={}", assetId, userId);
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.6",
+                    assetId,
+                    userId));
             return;
         }
         RightHandRoleVoiceBinding update = new RightHandRoleVoiceBinding();
@@ -196,26 +208,39 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             ok = bindingService.updateById(update);
         } catch (Exception e) {
             log.error(
-                    "角色音色解绑写库异常: assetId={}, bindingId={}, userId={}, err={}",
-                    assetId,
-                    existing.getId(),
-                    userId,
-                    e.getMessage(),
+                    Messages.get(
+                            "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.7",
+                            assetId,
+                            existing.getId(),
+                            userId,
+                            e.getMessage()),
                     e);
-            throw new RuntimeException("解绑失败");
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.3"));
         }
         if (!ok) {
-            log.error("角色音色解绑写库失败: assetId={}, bindingId={}, userId={}", assetId, existing.getId(), userId);
-            throw new RuntimeException("解绑失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.8",
+                    assetId,
+                    existing.getId(),
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.3"));
         }
-        log.info("角色音色解绑成功: assetId={}, bindingId={}, userId={}", assetId, existing.getId(), userId);
+        log.info(Messages.get(
+                "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.9",
+                assetId,
+                existing.getId(),
+                userId));
     }
 
     @Override
     public RoleVoiceBindingVO queryByAssetId(Long assetId, Long userId) {
         if (Objects.isNull(assetId) || Objects.isNull(userId)) {
-            log.info("角色音色查询失败，参数为空");
-            throw new RuntimeException("角色不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.10"));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.4"));
         }
         loadOwnedCharacter(assetId, userId);
 
@@ -378,16 +403,30 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
     private RightHandRolePropScene loadOwnedCharacter(Long assetId, Long userId) {
         RightHandRolePropScene asset = rpsService.getById(assetId);
         if (Objects.isNull(asset) || !Objects.equals(DEL_FLAG_NORMAL, asset.getDelFlag())) {
-            log.info("角色音色绑定失败，角色不存在: assetId={}, userId={}", assetId, userId);
-            throw new RuntimeException("角色不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.11",
+                    assetId,
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.4"));
         }
         if (!Objects.equals(userId, asset.getUserId())) {
-            log.info("角色音色绑定失败，角色不属于当前用户: assetId={}, ownerId={}, userId={}", assetId, asset.getUserId(), userId);
-            throw new RuntimeException("角色不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.12",
+                    assetId,
+                    asset.getUserId(),
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.4"));
         }
         if (!Objects.equals(ASSET_TYPE_CHARACTER, asset.getAssetType())) {
-            log.info("角色音色绑定失败，资产不是角色: assetId={}, assetType={}, userId={}", assetId, asset.getAssetType(), userId);
-            throw new RuntimeException("不是角色");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.13",
+                    assetId,
+                    asset.getAssetType(),
+                    userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.5"));
         }
         return asset;
     }
@@ -415,13 +454,14 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(audio)) {
-            log.info(
-                    "角色音色绑定失败，参考音频不存在: referenceAudioId={}, userId={}, projectId={}, episodeId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.14",
                     referenceAudioId,
                     userId,
                     projectId,
-                    scopedEpisodeId);
-            throw new RuntimeException("音频不存在");
+                    scopedEpisodeId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.1"));
         }
         return audio;
     }
@@ -429,17 +469,27 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
     private RightHandAiVoiceLibrary loadActiveVoiceLibrary(Long voiceLibraryId) {
         RightHandAiVoiceLibrary voice = voiceLibraryService.getById(voiceLibraryId);
         if (Objects.isNull(voice) || !Objects.equals(DEL_FLAG_NORMAL, voice.getDelFlag())) {
-            log.info("角色音色绑定失败，音色不存在: voiceLibraryId={}", voiceLibraryId);
-            throw new RuntimeException("音色不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.15",
+                    voiceLibraryId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.6"));
         }
         if (Objects.equals(STATUS_DISABLED, voice.getStatus())) {
-            log.info("角色音色绑定失败，音色已停用: voiceLibraryId={}", voiceLibraryId);
-            throw new RuntimeException("音色不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.16",
+                    voiceLibraryId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.6"));
         }
         Date offlineTime = voice.getOfflineTime();
         if (Objects.nonNull(offlineTime) && offlineTime.getTime() <= System.currentTimeMillis()) {
-            log.info("角色音色绑定失败，音色已下架: voiceLibraryId={}, offlineTime={}", voiceLibraryId, offlineTime);
-            throw new RuntimeException("音色已下架");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.17",
+                    voiceLibraryId,
+                    offlineTime));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.27"));
         }
         return voice;
     }
@@ -449,8 +499,10 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             return;
         }
         if (speed.compareTo(SPEED_MIN) < 0 || speed.compareTo(SPEED_MAX) > 0) {
-            log.info("角色音色绑定失败，覆盖语速越界: speed={}", speed);
-            throw new RuntimeException("语速越界");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.18", speed));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.7"));
         }
     }
 
@@ -459,8 +511,10 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             return;
         }
         if (pitch.compareTo(PITCH_MIN) < 0 || pitch.compareTo(PITCH_MAX) > 0) {
-            log.info("角色音色绑定失败，覆盖音调越界: pitch={}", pitch);
-            throw new RuntimeException("音调越界");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.19", pitch));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.8"));
         }
     }
 
@@ -470,8 +524,12 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
         }
         String trimmed = emotion.trim();
         if (!Boolean.TRUE.equals(voice.getSupportsEmotion())) {
-            log.info("角色音色绑定失败，音色不支持情感: voiceLibraryId={}, emotion={}", voice.getId(), trimmed);
-            throw new RuntimeException("音色不支持情感");
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.20",
+                    voice.getId(),
+                    trimmed));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.9"));
         }
         if (Objects.isNull(voice.getModelId())) {
             return;
@@ -490,13 +548,14 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             return;
         }
         if (!supported.contains(trimmed)) {
-            log.info(
-                    "角色音色绑定失败，情感不在模型白名单: voiceLibraryId={}, modelId={}, emotion={}, supported={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.21",
                     voice.getId(),
                     voice.getModelId(),
                     trimmed,
-                    supported);
-            throw new RuntimeException("情感不支持");
+                    supported));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.5"));
         }
     }
 
@@ -605,7 +664,9 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
             current.setDelFlag(DEL_FLAG_NORMAL);
             current.setCreateBy(operator);
             current.setCreateTime(now);
-            if (!bindingService.save(current)) throw new RuntimeException("绑定失败");
+            if (!bindingService.save(current))
+                throw new RuntimeException(Messages.get(
+                        "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1"));
         } else {
             boolean saved = bindingService.update(Wrappers.<RightHandRoleVoiceBinding>lambdaUpdate()
                     .eq(RightHandRoleVoiceBinding::getId, current.getId())
@@ -615,7 +676,9 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
                     .set(RightHandRoleVoiceBinding::getStatus, STATUS_NORMAL)
                     .set(RightHandRoleVoiceBinding::getUpdateBy, operator)
                     .set(RightHandRoleVoiceBinding::getUpdateTime, now));
-            if (!saved) throw new RuntimeException("绑定失败");
+            if (!saved)
+                throw new RuntimeException(Messages.get(
+                        "error.application_core.rps.voice.service.impl.role_voice_binding_business_service_impl.1"));
             current.setPersonalAudioAssetId(audioId);
         }
         return toPersonalVO(current, recording);

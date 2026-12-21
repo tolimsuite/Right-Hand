@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
@@ -21,7 +22,8 @@ public final class OfficialAudioErrorMapper {
         try (var in = new ClassPathResource("provider/audio/error-mappings.json").getInputStream()) {
             mappings = JSON.readTree(in);
         } catch (Exception ex) {
-            throw new IllegalStateException("音频错误映射无法加载", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_error_mapper.1"), ex);
         }
     }
 
@@ -59,7 +61,8 @@ public final class OfficialAudioErrorMapper {
                 default -> TaskErrorCode.AI_GENERATION_FAILED;
             };
         }
-        String safe = ProviderErrorSanitizer.safeMessage(message, "上游音频生成失败");
+        String safe = ProviderErrorSanitizer.safeMessage(
+                message, Messages.get("error.application_core.media.provider.audio.official_audio_error_mapper.2"));
         return TaskErrorResult.of(type, safe);
     }
 

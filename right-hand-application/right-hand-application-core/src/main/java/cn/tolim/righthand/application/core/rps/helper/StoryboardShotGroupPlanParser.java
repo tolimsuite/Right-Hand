@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandScenePlot;
 import cn.tolim.righthand.application.core.platform.domain.RightHandStoryboardShotGroupPlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.text.Normalizer;
@@ -34,22 +35,31 @@ public class StoryboardShotGroupPlanParser {
     public List<RightHandStoryboardShotGroupPlan> parse(
             String llmOutput, Long taskId, RightHandScenePlot plot, Long userId) {
         if (StrUtil.isBlank(llmOutput)) {
-            log.error("镜头组拆分输出为空: scenePlotId={}, sceneCode={}", plot.getId(), plot.getSceneCode());
-            throw new ServiceException("拆分结果为空");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.1",
+                    plot.getId(),
+                    plot.getSceneCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.1"));
         }
 
         String trimmed = llmOutput.trim();
         if (trimmed.startsWith("```") || trimmed.startsWith("[")) {
-            log.error("镜头组拆分输出含代码块或数组根: scenePlotId={}, head={}", plot.getId(), StrUtil.sub(trimmed, 0, 50));
-            throw new ServiceException("拆分格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.2",
+                    plot.getId(),
+                    StrUtil.sub(trimmed, 0, 50)));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
         if (trimmed.charAt(0) != '{' || trimmed.charAt(trimmed.length() - 1) != '}') {
-            log.error(
-                    "镜头组拆分输出首尾不是大括号: scenePlotId={}, head={}, tail={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.3",
                     plot.getId(),
                     StrUtil.sub(trimmed, 0, 30),
-                    StrUtil.sub(trimmed, -30, trimmed.length()));
-            throw new ServiceException("拆分格式异常");
+                    StrUtil.sub(trimmed, -30, trimmed.length())));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
 
         JsonNode root;
@@ -57,31 +67,42 @@ public class StoryboardShotGroupPlanParser {
             root = OBJECT_MAPPER.readTree(trimmed);
         } catch (Exception e) {
             log.error(
-                    "镜头组拆分JSON解析失败: scenePlotId={}, sceneCode={}, output={}",
-                    plot.getId(),
-                    plot.getSceneCode(),
-                    StrUtil.sub(trimmed, 0, 200),
+                    Messages.get(
+                            "log.application_core.rps.helper.storyboard_shot_group_plan_parser.4",
+                            plot.getId(),
+                            plot.getSceneCode(),
+                            StrUtil.sub(trimmed, 0, 200)),
                     e);
-            throw new ServiceException("拆分格式异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
 
         if (root == null || !root.isObject()) {
-            log.error("镜头组拆分根节点不是object: scenePlotId={}, sceneCode={}", plot.getId(), plot.getSceneCode());
-            throw new ServiceException("拆分格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.5",
+                    plot.getId(),
+                    plot.getSceneCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
         if (root.size() != 1 || !root.has("shotGroups")) {
-            log.error(
-                    "镜头组拆分根节点字段异常: scenePlotId={}, sceneCode={}, fieldCount={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.6",
                     plot.getId(),
                     plot.getSceneCode(),
-                    root.size());
-            throw new ServiceException("拆分格式异常");
+                    root.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
 
         JsonNode shotGroupsNode = root.get("shotGroups");
         if (shotGroupsNode == null || !shotGroupsNode.isArray() || shotGroupsNode.isEmpty()) {
-            log.error("镜头组拆分缺少shotGroups数组: scenePlotId={}, sceneCode={}", plot.getId(), plot.getSceneCode());
-            throw new ServiceException("拆分格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.7",
+                    plot.getId(),
+                    plot.getSceneCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
 
         String originalPlot = StrUtil.nullToEmpty(plot.getPlotContent());
@@ -104,13 +125,14 @@ public class StoryboardShotGroupPlanParser {
             RightHandStoryboardShotGroupPlan plan = parseGroup(groupNode, taskId, plot, userId);
 
             if (plan.getGroupIndex() != expectedIndex) {
-                log.error(
-                        "镜头组groupIndex不连续: scenePlotId={}, expected={}, actual={}, groupCode={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.helper.storyboard_shot_group_plan_parser.8",
                         plot.getId(),
                         expectedIndex,
                         plan.getGroupIndex(),
-                        plan.getGroupCode());
-                throw new ServiceException("拆分序号异常");
+                        plan.getGroupCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.3"));
             }
             expectedIndex++;
 
@@ -119,49 +141,55 @@ public class StoryboardShotGroupPlanParser {
                 if (!normOriginal.text.contains(normGroup)) {
                     String detail =
                             buildMismatchDetail(originalPlot, normOriginal, plotCursor, normGroup, plan.getGroupCode());
-                    log.error(
-                            "镜头组plotContent不在原文中: scenePlotId={}, groupCode={}, groupPlotHead={}, detail={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.helper.storyboard_shot_group_plan_parser.9",
                             plot.getId(),
                             plan.getGroupCode(),
                             StrUtil.sub(normGroup, 0, 60),
-                            detail);
-                    throw new ServiceException("拆分内容异常").setDetailMessage(detail);
+                            detail));
+                    throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.helper.storyboard_shot_group_plan_parser.4"))
+                            .setDetailMessage(detail);
                 }
                 int foundIndex = normOriginal.text.indexOf(normGroup, plotCursor);
                 if (foundIndex < 0) {
                     String detail = "镜头组 " + plan.getGroupCode()
                             + " 的 plotContent 在原文中的位置早于上一组结束位置，镜头组顺序必须与原文时间顺序一致。该组内容开头："
                             + StrUtil.sub(normGroup, 0, DETAIL_TEXT_LIMIT);
-                    log.error(
-                            "镜头组plotContent未按原文顺序覆盖: scenePlotId={}, groupCode={}, cursor={}, groupPlotHead={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.helper.storyboard_shot_group_plan_parser.10",
                             plot.getId(),
                             plan.getGroupCode(),
                             plotCursor,
-                            StrUtil.sub(normGroup, 0, 60));
-                    throw new ServiceException("拆分顺序异常").setDetailMessage(detail);
+                            StrUtil.sub(normGroup, 0, 60)));
+                    throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.helper.storyboard_shot_group_plan_parser.5"))
+                            .setDetailMessage(detail);
                 }
                 if (foundIndex > plotCursor) {
                     String skippedRaw = originalPlot.substring(
                             normOriginal.rawStart[plotCursor], normOriginal.rawStart[foundIndex]);
                     String detail = "镜头组 " + plan.getGroupCode() + " 之前有原文片段未被任何镜头组覆盖："
                             + StrUtil.sub(skippedRaw, 0, DETAIL_TEXT_LIMIT);
-                    log.error(
-                            "镜头组plotContent存在未覆盖原文: scenePlotId={}, groupCode={}, skippedHead={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.helper.storyboard_shot_group_plan_parser.11",
                             plot.getId(),
                             plan.getGroupCode(),
-                            StrUtil.sub(skippedRaw, 0, 60));
-                    throw new ServiceException("拆分内容缺失").setDetailMessage(detail);
+                            StrUtil.sub(skippedRaw, 0, 60)));
+                    throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.helper.storyboard_shot_group_plan_parser.6"))
+                            .setDetailMessage(detail);
                 }
                 int rawFrom = normOriginal.rawStart[foundIndex];
                 int rawTo = normOriginal.rawEnd[foundIndex + normGroup.length() - 1];
                 String backfilled = originalPlot.substring(rawFrom, rawTo);
                 if (!Objects.equals(normalizeWhitespace(plan.getPlotContent()), normalizeWhitespace(backfilled))) {
-                    log.warn(
-                            "镜头组plotContent存在标点漂移，已按原文回填: scenePlotId={}, groupCode={}, modelHead={}, originalHead={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.helper.storyboard_shot_group_plan_parser.12",
                             plot.getId(),
                             plan.getGroupCode(),
                             StrUtil.sub(plan.getPlotContent(), 0, 40),
-                            StrUtil.sub(backfilled, 0, 40));
+                            StrUtil.sub(backfilled, 0, 40)));
                 }
                 plan.setPlotContent(backfilled);
                 plotCursor = foundIndex + normGroup.length();
@@ -185,12 +213,14 @@ public class StoryboardShotGroupPlanParser {
                         String detail = "镜头组 " + plan.getGroupCode()
                                 + " 的台词不在输入 keyDialogues 或 plotContent 原文中，禁止改写台词："
                                 + StrUtil.sub(trimmedDialogue, 0, DETAIL_TEXT_LIMIT);
-                        log.error(
-                                "镜头组keyDialogues不在原文中: scenePlotId={}, groupCode={}, dialogue={}",
+                        log.error(Messages.get(
+                                "log.application_core.rps.helper.storyboard_shot_group_plan_parser.13",
                                 plot.getId(),
                                 plan.getGroupCode(),
-                                StrUtil.sub(trimmedDialogue, 0, 40));
-                        throw new ServiceException("拆分台词异常").setDetailMessage(detail);
+                                StrUtil.sub(trimmedDialogue, 0, 40)));
+                        throw new ServiceException(Messages.get(
+                                        "error.application_core.rps.helper.storyboard_shot_group_plan_parser.7"))
+                                .setDetailMessage(detail);
                     }
                     coveredDialogueSet.add(canonDialogue);
                 }
@@ -201,20 +231,22 @@ public class StoryboardShotGroupPlanParser {
         if (StrUtil.isNotEmpty(normOriginal.text) && plotCursor < normOriginal.text.length()) {
             String remainingRaw = originalPlot.substring(normOriginal.rawStart[plotCursor]);
             String detail = "原文结尾这一段未被任何镜头组覆盖：" + StrUtil.sub(remainingRaw, 0, DETAIL_TEXT_LIMIT);
-            log.error(
-                    "镜头组拆分未覆盖原文尾部: scenePlotId={}, sceneCode={}, remainingHead={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.14",
                     plot.getId(),
                     plot.getSceneCode(),
-                    StrUtil.sub(remainingRaw, 0, 60));
-            throw new ServiceException("拆分内容缺失").setDetailMessage(detail);
+                    StrUtil.sub(remainingRaw, 0, 60)));
+            throw new ServiceException(
+                            Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.6"))
+                    .setDetailMessage(detail);
         }
         validateDialogueCoverage(plot, originalDialogueList, coveredDialogueSet, combinedCanonPlot.toString());
 
-        log.info(
-                "镜头组拆分解析完成: scenePlotId={}, sceneCode={}, groupCount={}",
+        log.info(Messages.get(
+                "log.application_core.rps.helper.storyboard_shot_group_plan_parser.15",
                 plot.getId(),
                 plot.getSceneCode(),
-                plans.size());
+                plans.size()));
         return plans;
     }
 
@@ -239,12 +271,14 @@ public class StoryboardShotGroupPlanParser {
             if (!inDialogueField && !inGroupPlot) {
                 String detail =
                         "原文关键台词未出现在任何镜头组的 keyDialogues 或 plotContent 中：" + StrUtil.sub(dialogue, 0, DETAIL_TEXT_LIMIT);
-                log.error(
-                        "镜头组拆分遗漏关键台词: scenePlotId={}, sceneCode={}, dialogue={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.helper.storyboard_shot_group_plan_parser.16",
                         plot.getId(),
                         plot.getSceneCode(),
-                        StrUtil.sub(dialogue, 0, 40));
-                throw new ServiceException("拆分台词缺失").setDetailMessage(detail);
+                        StrUtil.sub(dialogue, 0, 40)));
+                throw new ServiceException(
+                                Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.8"))
+                        .setDetailMessage(detail);
             }
         }
     }
@@ -283,29 +317,38 @@ public class StoryboardShotGroupPlanParser {
         JsonNode keyDialoguesNode = groupNode.get("keyDialogues");
 
         if (StrUtil.isBlank(groupCode)) {
-            log.error("镜头组缺少groupCode: scenePlotId={}", plot.getId());
-            throw new ServiceException("拆分格式异常");
+            log.error(
+                    Messages.get("log.application_core.rps.helper.storyboard_shot_group_plan_parser.17", plot.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
         if (groupIndex == null) {
-            log.error("镜头组缺少groupIndex: scenePlotId={}, groupCode={}", plot.getId(), groupCode);
-            throw new ServiceException("拆分格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.18", plot.getId(), groupCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
         if (StrUtil.isBlank(plotContent)) {
-            log.error(
-                    "镜头组缺少plotContent: scenePlotId={}, groupCode={}, fields={}, nodeHead={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.19",
                     plot.getId(),
                     groupCode,
                     fieldNames(groupNode),
-                    StrUtil.sub(groupNode.toString(), 0, 200));
-            throw new ServiceException("拆分格式异常");
+                    StrUtil.sub(groupNode.toString(), 0, 200)));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
         if (charactersNode == null || !charactersNode.isArray()) {
-            log.error("镜头组characters不是数组: scenePlotId={}, groupCode={}", plot.getId(), groupCode);
-            throw new ServiceException("拆分格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.20", plot.getId(), groupCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
         if (keyDialoguesNode == null || !keyDialoguesNode.isArray()) {
-            log.error("镜头组keyDialogues不是数组: scenePlotId={}, groupCode={}", plot.getId(), groupCode);
-            throw new ServiceException("拆分格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_shot_group_plan_parser.21", plot.getId(), groupCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"));
         }
 
         RightHandStoryboardShotGroupPlan plan = new RightHandStoryboardShotGroupPlan();
@@ -537,7 +580,7 @@ public class StoryboardShotGroupPlanParser {
         try {
             return OBJECT_MAPPER.writeValueAsString(child);
         } catch (Exception e) {
-            log.warn("镜头组数组字段序列化失败, fallback to raw: field={}", field);
+            log.warn(Messages.get("log.application_core.rps.helper.storyboard_shot_group_plan_parser.22", field));
             return child.toString();
         }
     }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Locale;
 import java.util.Objects;
@@ -31,13 +32,15 @@ public class DashscopeVideoProbe extends AbstractReadOnlyProbe {
     @Override
     protected ProbeResult interpret(RightHandAiModel model, RightHandAiProvider provider, ProbeHttpResponse response) {
         if (ProbeBusinessResponseSupport.isKnownTaskMissing(response.body())) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
         JSONObject root = ProbeHttpSupport.parseObject(response.body());
         if (ProbeHttpSupport.isHttpSuccess(response)
                 && Objects.nonNull(root)
                 && isKnownTaskStatus(resolveTaskStatus(root))) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
         return ProbeHttpSupport.unexpected(response);
     }

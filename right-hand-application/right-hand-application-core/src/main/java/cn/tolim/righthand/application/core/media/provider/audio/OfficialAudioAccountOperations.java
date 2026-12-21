@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.spi.ProviderUpstreamAccountOperationsExtension;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -43,7 +44,9 @@ public class OfficialAudioAccountOperations implements ProviderUpstreamAccountOp
     }
 
     public Map<String, Object> balance(RightHandAiProvider provider, Long start, Long end, String resource) {
-        if (provider.getId() == null) throw new ServiceException("供应商身份无效");
+        if (provider.getId() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_account_operations.1"));
         String identity = cn.hutool.crypto.SecureUtil.sha256(Arrays.asList(
                         provider.getBaseUrl(),
                         provider.getApiKey(),
@@ -67,9 +70,12 @@ public class OfficialAudioAccountOperations implements ProviderUpstreamAccountOp
         try {
             paths = JSON.readTree(provider.getAccountOperationsJson());
         } catch (Exception invalid) {
-            throw new ServiceException("请配置官方账户查询路径");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_account_operations.2"));
         }
-        if (paths == null || !paths.isObject()) throw new ServiceException("请配置官方账户查询路径");
+        if (paths == null || !paths.isObject())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_account_operations.2"));
         AiModelConfigVo config = new AiModelConfigVo();
         cn.hutool.core.bean.BeanUtil.copyProperties(provider, config);
         config.setExtraHeadersJson(provider.getExtraHeaders());
@@ -144,20 +150,31 @@ public class OfficialAudioAccountOperations implements ProviderUpstreamAccountOp
                 } else result.put("balanceAvailable", false);
                 result.put("balanceKind", "account");
             }
-            default -> throw new ServiceException("当前供应商不支持账户查询");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.audio.official_audio_account_operations.3"));
         }
         return result;
     }
 
     private JsonNode get(AiModelConfigVo config, JsonNode paths, String field) {
         String path = paths.path(field).asText("");
-        if (path.isBlank()) throw new ServiceException("官方账户查询路径未配置");
+        if (path.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_account_operations.4"));
         var response = transport.accountGet(config, path);
-        if (!response.successful()) throw new ServiceException(response.status() == 401 ? "上游账户鉴权无效" : "官方账户查询失败");
+        if (!response.successful())
+            throw new ServiceException(
+                    response.status() == 401
+                            ? Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_account_operations.6")
+                            : Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_account_operations.7"));
         try {
             return JSON.readTree(response.bytes());
         } catch (Exception invalid) {
-            throw new ServiceException("官方账户响应无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_account_operations.5"));
         }
     }
 

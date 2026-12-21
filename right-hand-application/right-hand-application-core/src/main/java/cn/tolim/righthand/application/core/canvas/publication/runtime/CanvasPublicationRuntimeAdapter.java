@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject
 import cn.tolim.righthand.application.core.runtime.domain.RuntimeRunLifecycle;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -131,7 +132,8 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         int configuredProjects = integer(configuration.get("maxProjectsPerOwner"), 20);
         int projectLimit = Math.min(
                 configuredProjects, access.entitlementLimit(userId, null, "canvas.project.max", configuredProjects));
-        if (projectLimit <= 0 || canvas.countOwnedCanvasProjects(userId) >= projectLimit) fail("自由画布项目数量已达当前权益上限");
+        if (projectLimit <= 0 || canvas.countOwnedCanvasProjects(userId) >= projectLimit)
+            fail(Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.3"));
         int configuredNodes = integer(configuration.get("maxNodesPerWorkspace"), 1000);
         int nodeLimit =
                 Math.min(configuredNodes, access.entitlementLimit(userId, null, "canvas.node.max", configuredNodes));
@@ -139,14 +141,19 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 .map(CanvasPublicationSceneValidator::object)
                 .filter(o -> "NODE".equals(o.getString("objectType")))
                 .count();
-        if (nodes > nodeLimit) fail("复制画布节点数超过当前权益上限");
-        if (maxCopyResources <= 0 || source.getJSONArray("resources").size() > maxCopyResources) fail("复制素材数量超过当前环境上限");
+        if (nodes > nodeLimit)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.1"));
+        if (maxCopyResources <= 0 || source.getJSONArray("resources").size() > maxCopyResources)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.2"));
         long bytes = 0;
         for (Object raw : source.getJSONArray("resources")) {
             JSONObject resource = CanvasPublicationSceneValidator.object(raw);
             Long size = resource.getLong("fileSize");
             if (size == null || size <= 0 || maxCopyBytes <= 0 || size > maxCopyBytes - bytes)
-                fail("复制素材大小缺失或超过当前环境容量");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.3"));
             bytes += size;
         }
     }
@@ -154,10 +161,14 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
     @Override
     public JSONObject authorizeResource(Long resourceId, Long userId) {
         CanvasResource resource = canvas.selectCanvasResource(resourceId);
-        if (resource == null) fail("素材不存在或已删除");
+        if (resource == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.4"));
         access.requireWorkspace(resource.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         if (resource.getStorageUrl() == null
-                || !resource.getStorageUrl().matches("publication-file:[0-9a-f]{32}/[0-9a-f]{64}")) fail("该素材不是独立复制文件");
+                || !resource.getStorageUrl().matches("publication-file:[0-9a-f]{32}/[0-9a-f]{64}"))
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.5"));
         return JSONObject.of(
                 "storageUrl",
                 resource.getStorageUrl(),
@@ -176,15 +187,22 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             String sceneDocumentJson) {
         RightHandComicProject project = access.requireOwner(projectId, userId);
         Workspace workspace = lock(projectId);
-        if (workspace.getRevision() != expectedRevision) fail("画布版本已变化，请重新保存后发布");
-        if (canvas.countRunningCanvasTasks(projectId) > 0) fail("画布仍有运行中的生成任务，不能冻结发布");
+        if (workspace.getRevision() != expectedRevision)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.6"));
+        if (canvas.countRunningCanvasTasks(projectId) > 0)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.7"));
         if (runtime.countUnfinishedRuns(workspace.getId(), RuntimeRunLifecycle.TERMINAL_STATUSES) > 0)
-            fail("画布仍有未结束的助手执行，不能冻结发布");
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.8"));
         runtime.lockSelections(workspace.getId());
         List<CanvasObject> objects = canvas.selectWorkspaceObjects(workspace.getId(), false);
         JSONObject document = sceneDocumentJson == null ? null : JSON.parseObject(sceneDocumentJson);
         Set<String> nodeIds = nodeIds(objects), scenes = sceneIds(objects);
-        if (!scenes.isEmpty() && document == null) fail("预演台完整场景尚未保存，不能发布");
+        if (!scenes.isEmpty() && document == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.9"));
         if (document == null) document = JSONObject.of("schemaVersion", 1, "scenes", new JSONArray());
         Set<String> resourceIds = CanvasPublicationSceneValidator.validate(document, nodeIds, scenes);
         requireRecordingReferences(projectId, workspace.getId(), document);
@@ -204,8 +222,12 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         capabilities.requirePortable(frozenObjects);
         for (Map<String, Object> row : canvas.selectWorkspaceCurrentResults(workspace.getId())) {
             String nodeId = Objects.toString(row.get("objectId"), "");
-            if (!nodeIds.contains(nodeId)) fail("当前结果引用了无效节点");
-            if (row.get("resourceId") == null) fail("当前选中结果尚未登记素材，请等待结果持久化完成");
+            if (!nodeIds.contains(nodeId))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.10"));
+            if (row.get("resourceId") == null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.11"));
             String id = decimal(row.get("resourceId"));
             resourceIds.add(id);
             selected.add(JSONObject.of("objectId", nodeId, "resourceId", id, "mediaType", row.get("mediaType")));
@@ -217,18 +239,26 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         validateBundles(resources);
         validateSceneModels(document, resources);
         for (CanvasResource resource : resources.values()) {
-            if (!Objects.equals(userId, resource.getOwnerUserId())) fail("存在缺少发布授权的成员素材：" + resource.getId());
+            if (!Objects.equals(userId, resource.getOwnerUserId()))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.12",
+                        resource.getId()));
             if (!Set.of("UPLOAD", "MEDIA_TASK", "MEDIA_RESULT", "PUBLICATION_COPY")
                     .contains(Objects.toString(resource.getSourceType(), "")))
-                fail("素材来源缺少明确的公开与复制授权：" + resource.getId());
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.13",
+                        resource.getId()));
         }
         CanvasResource video = resources.get(decimal(videoResourceId)), cover = resources.get(decimal(coverResourceId));
-        if (!"VIDEO".equals(video.getMediaType()) || !"IMAGE".equals(cover.getMediaType())) fail("发布视频和封面素材类型不匹配");
+        if (!"VIDEO".equals(video.getMediaType()) || !"IMAGE".equals(cover.getMediaType()))
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.14"));
         for (Object raw : selected) {
             JSONObject selection = CanvasPublicationSceneValidator.object(raw);
             if (!Objects.equals(
                     resources.get(selection.getString("resourceId")).getMediaType(), selection.getString("mediaType")))
-                fail("当前选中结果与已登记素材类型不一致");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.15"));
         }
         JSONArray frozenResources = new JSONArray();
         resources.forEach((id, r) -> frozenResources.add(JSONObject.of(
@@ -267,7 +297,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 decimal(coverResourceId));
         validateReferences(snapshot.getJSONArray("objects"), nodeIds, groupIds(objects), resourceIds, scenes);
         String json = snapshot.toJSONString();
-        if (json.getBytes(StandardCharsets.UTF_8).length > 16 * 1024 * 1024) fail("发布快照不能超过16MB");
+        if (json.getBytes(StandardCharsets.UTF_8).length > 16 * 1024 * 1024)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.16"));
         return new Capture(
                 expectedRevision,
                 project.getProjectName(),
@@ -279,7 +311,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
     @Override
     public void lockSceneEditor(Long projectId, Long userId) {
         requireEditor(projectId, userId);
-        if (runtime.lockSceneEditor(projectId, userId) == null) fail("项目不存在或场景编辑权限已被撤销");
+        if (runtime.lockSceneEditor(projectId, userId) == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.17"));
     }
 
     @Override
@@ -308,7 +342,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             required.add(CanvasPublicationSceneValidator.key(scene));
         });
         Set<String> references = CanvasPublicationSceneValidator.validate(document, nodeIds(objects), required);
-        if (JSON.toJSONBytes(document).length > 8 * 1024 * 1024) fail("完整场景文档不能超过8MB");
+        if (JSON.toJSONBytes(document).length > 8 * 1024 * 1024)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.18"));
         requireRecordingReferences(projectId, workspace.getId(), document);
         expandBundles(workspace.getId(), references);
         Map<String, CanvasResource> assets = resources(workspace.getId(), references);
@@ -324,14 +360,20 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         JSONArray sourceObjects = source.getJSONArray("objects"), sourceResources = source.getJSONArray("resources");
         for (Object raw : sourceResources) {
             String storage = CanvasPublicationSceneValidator.object(raw).getString("storageUrl");
-            if (!storage.startsWith("publication-file:") && !urls.isSiteMediaUrl(storage)) fail("复制准备资源不属于本站可信存储");
+            if (!storage.startsWith("publication-file:") && !urls.isSiteMediaUrl(storage))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.19"));
         }
         CanvasRequests.CreateProject request = new CanvasRequests.CreateProject();
         String name =
                 projectName == null || projectName.isBlank() ? source.getString("projectName") : projectName.trim();
-        if (name == null || name.isBlank() || name.length() > 100) fail("复制后的项目名称无效");
+        if (name == null || name.isBlank() || name.length() > 100)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.20"));
         String description = Objects.toString(source.getString("projectDesc"), "");
-        if (description.length() > 500) fail("复制后的项目简介超出长度限制");
+        if (description.length() > 500)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.21"));
         request.setProjectName(name);
         request.setProjectDesc(description);
         request.setOperationId(
@@ -339,13 +381,17 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         Map<String, Object> created = projects.createProject(request, userId);
         Long projectId = Long.valueOf(created.get("projectId").toString());
         Workspace workspace = lock(projectId);
-        if (workspace.getRevision() != 0) fail("复制目标已存在内容，不能覆盖");
+        if (workspace.getRevision() != 0)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.22"));
         long nodeCount = sourceObjects.stream()
                 .map(CanvasPublicationSceneValidator::object)
                 .filter(o -> "NODE".equals(o.getString("objectType")))
                 .count();
         int limit = access.entitlementLimit(userId, projectId, "canvas.node.max", 1000);
-        if (nodeCount > limit) fail("复制画布节点数超过当前权益上限");
+        if (nodeCount > limit)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.1"));
         Map<String, String> resourceMap = new LinkedHashMap<>(),
                 objectMap = new LinkedHashMap<>(),
                 sceneMap = new LinkedHashMap<>();
@@ -353,7 +399,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         for (Object raw : sourceResources) {
             JSONObject old = CanvasPublicationSceneValidator.object(raw);
             String oldId = decimal(old.get("resourceId"));
-            if (resourceMap.containsKey(oldId)) fail("冻结资源标识重复");
+            if (resourceMap.containsKey(oldId))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.23"));
             CanvasResource resource = new CanvasResource();
             resource.setProjectId(projectId);
             resource.setWorkspaceId(workspace.getId());
@@ -366,7 +414,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             resource.setMimeType(old.getString("mimeType"));
             resource.setMetadataJson(old.getString("metadataJson"));
             resource.setStatus("ACTIVE");
-            if (canvas.insertCanvasResource(resource) != 1) fail("复制资源写入失败");
+            if (canvas.insertCanvasResource(resource) != 1)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.24"));
             resourceMap.put(oldId, Long.toString(resource.getId()));
             if (oldId.equals(source.getString("coverResourceId")))
                 coverUrl = CanvasPublicationResourceUrl.resolve(resource.getId(), resource.getStorageUrl());
@@ -378,14 +428,19 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                                     Long.valueOf(resourceMap.get(old.getString("resourceId"))),
                                     workspace.getId(),
                                     CanvasPublicationBundles.remap(old.getString("metadataJson"), resourceMap))
-                            != 1) fail("模型依赖标识重映射失败");
+                            != 1)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.25"));
         }
         if (coverUrl == null || canvas.updateCanvasProject(projectId, userId, null, null, coverUrl) != 1)
-            fail("复制项目封面写入失败");
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.26"));
         for (Object raw : sourceObjects) {
             JSONObject old = CanvasPublicationSceneValidator.object(raw);
             String id = old.getString("objectId");
-            if (id == null || objectMap.putIfAbsent(id, uuid()) != null) fail("冻结对象标识重复或无效");
+            if (id == null || objectMap.putIfAbsent(id, uuid()) != null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.27"));
         }
         JSONObject document = source.getJSONObject("sceneDocument");
         for (Object raw : document.getJSONArray("scenes")) {
@@ -411,13 +466,17 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             object.setContentJson(old.getJSONObject("content").toJSONString());
             object.setContentHash(hash(object.getContentJson()));
             canvas.upsertObjectFence(workspace.getId(), object.getObjectId(), 0L);
-            if (canvas.insertCanvasObject(object) != 1) fail("复制对象写入失败");
+            if (canvas.insertCanvasObject(object) != 1)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.28"));
             bytes += object.getContentJson().getBytes(StandardCharsets.UTF_8).length;
             switch (type) {
                 case "NODE" -> nodes++;
                 case "EDGE" -> edges++;
                 case "GROUP" -> groups++;
-                default -> fail("冻结对象类型不支持");
+                default ->
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.29"));
             }
         }
         for (Object raw : source.getJSONArray("currentResults")) {
@@ -425,7 +484,8 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             String node = mapped(objectMap, old.getString("objectId")),
                     resource = mapped(resourceMap, decimal(old.get("resourceId")));
             if (runtime.insertResult(workspace.getId(), node, Long.valueOf(resource), old.getString("mediaType")) != 1)
-                fail("复制当前素材失败");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.30"));
         }
         JSONObject copiedDocument = JSON.parseObject(document.toJSONString());
         remap(copiedDocument, objectMap, resourceMap, sceneMap, true);
@@ -434,12 +494,16 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             JSONObject scene = CanvasPublicationSceneValidator.object(raw);
             scene.put("id", mapped(sceneMap, scene.getString("id")));
         }
-        if (canvas.applyWorkspaceDelta(workspace.getId(), nodes, edges, groups, bytes) != 1) fail("复制工作区统计失败");
+        if (canvas.applyWorkspaceDelta(workspace.getId(), nodes, edges, groups, bytes) != 1)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.31"));
         publications.ensure(projectId);
         CanvasPublicationState state = publications.lock(projectId);
         state.setSceneDocumentJson(copiedDocument.toJSONString());
         state.setSceneVersion(1L);
-        if (publications.save(state) != 1) fail("复制场景文档写入冲突");
+        if (publications.save(state) != 1)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.32"));
         saveIdentities(workspace.getId(), "OBJECT", objectMap);
         saveIdentities(workspace.getId(), "RESOURCE", resourceMap);
         saveIdentities(workspace.getId(), "SCENE", sceneMap);
@@ -631,7 +695,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 CanvasPublicationSceneValidator.recordingReferences(document);
         if (references.isEmpty()) return;
         CanvasSceneRecordingPort port = recordingReferences.getIfAvailable();
-        if (port == null) fail("当前服务无法核验录制引用");
+        if (port == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.33"));
         port.requireAppliedTakes(projectId, workspaceId, references);
     }
 
@@ -656,17 +722,24 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                     || !Objects.equals(row.getProjectId(), workspace.getProjectId())
                     || !"ACTIVE".equals(row.getStatus())
                     || !Set.of("MODEL", "SCENE_PACKAGE").contains(Objects.toString(row.getMediaType(), "")))
-                fail("模型根资源不存在、已停用或不属于当前工作区");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.34"));
             JSONObject bundle = CanvasPublicationBundles.read(row.getMetadataJson());
-            if (bundle == null) fail("模型资源闭包缺失");
+            if (bundle == null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.35"));
             JSONObject entry = null;
             for (Object raw : bundle.getJSONArray("files")) {
                 JSONObject file = (JSONObject) raw;
                 allIds.add(Long.valueOf(file.getString("resourceId")));
                 if (Objects.equals(file.getString("path"), bundle.getString("rootPath"))) entry = file;
             }
-            if (entry == null || !id.toString().equals(entry.getString("resourceId"))) fail("模型入口资源身份不一致");
-            if (allIds.size() > maxCopyResources) fail("模型依赖读取数量超限，请分批读取");
+            if (entry == null || !id.toString().equals(entry.getString("resourceId")))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.36"));
+            if (allIds.size() > maxCopyResources)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.37"));
             bundles.put(id, bundle);
         }
         Map<Long, CanvasResource> files = new HashMap<>();
@@ -688,7 +761,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                         || !Objects.equals(row.getWorkspaceId(), workspaceId)
                         || !Objects.equals(row.getProjectId(), workspace.getProjectId())
                         || !"ACTIVE".equals(row.getStatus())
-                        || (!fileId.equals(id) && !"MODEL_DEP".equals(row.getMediaType()))) fail("模型依赖资源不存在或归属不一致");
+                        || (!fileId.equals(id) && !"MODEL_DEP".equals(row.getMediaType())))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.38"));
                 file.put(
                         "resourceUrl",
                         signed.computeIfAbsent(
@@ -717,7 +792,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
     public JSONObject existingBundle(Long workspaceId, Long userId, String operation, String hash) {
         requireBundleEditor(workspaceId, userId);
         String previous = runtime.bundleHash(workspaceId, userId, operation);
-        if (previous != null && !previous.equals(hash)) fail("operationId 已用于其他模型包");
+        if (previous != null && !previous.equals(hash))
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.39"));
         Long root = runtime.bundle(workspaceId, userId, operation, hash);
         return root == null ? null : bundleResult(root, true);
     }
@@ -726,12 +803,17 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
     @Transactional(rollbackFor = Exception.class)
     public JSONObject registerBundle(Long workspaceId, Long userId, String operation, String hash, JSONObject input) {
         Workspace workspace = canvas.selectWorkspace(workspaceId);
-        if (workspace == null || runtime.lockSceneEditor(workspace.getProjectId(), userId) == null) fail("模型登记权限已变化");
+        if (workspace == null || runtime.lockSceneEditor(workspace.getProjectId(), userId) == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.40"));
         workspace = canvas.selectWorkspaceForUpdate(workspaceId);
-        if (workspace == null) fail("工作区已失效");
+        if (workspace == null)
+            fail(Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.38"));
         String existing = runtime.bundleHash(workspaceId, userId, operation);
         if (existing != null) {
-            if (!existing.equals(hash)) fail("operationId 已用于其他模型包");
+            if (!existing.equals(hash))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.39"));
             return bundleResult(runtime.bundle(workspaceId, userId, operation, hash), true);
         }
         Map<String, String> ids = new LinkedHashMap<>();
@@ -751,11 +833,15 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             r.setStorageUrl(urls.toRelativePath(file.getString("storageUrl")));
             r.setFileSize(file.getLong("fileSize"));
             r.setMimeType(file.getString("mimeType"));
-            if (!urls.isSiteMediaUrl(r.getStorageUrl()) || canvas.insertCanvasResource(r) != 1) fail("模型资源登记失败");
+            if (!urls.isSiteMediaUrl(r.getStorageUrl()) || canvas.insertCanvasResource(r) != 1)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.41"));
             ids.put(file.getString("path"), r.getId().toString());
             if (!r.getMediaType().equals("MODEL_DEP")) rootId = r.getId();
         }
-        if (rootId == null) fail("模型根资源不存在");
+        if (rootId == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.42"));
         JSONArray files = new JSONArray();
         ids.forEach((path, id) -> files.add(JSONObject.of("path", path, "resourceId", id)));
         JSONObject bundle = JSONObject.of(
@@ -772,21 +858,29 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         String metadata = resourceMetadata.toJSONString();
         CanvasPublicationBundles.read(metadata);
         if (runtime.bundleMetadata(rootId, workspaceId, metadata) != 1
-                || runtime.bundleReceipt(workspaceId, userId, operation, hash, rootId) != 1) fail("模型闭包登记失败");
+                || runtime.bundleReceipt(workspaceId, userId, operation, hash, rootId) != 1)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.43"));
         return bundleResult(rootId, false);
     }
 
     private JSONObject bundleResult(Long rootId, boolean replayed) {
         CanvasResource root = canvas.selectCanvasResource(rootId);
-        if (root == null) fail("模型根资源已删除");
+        if (root == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.44"));
         JSONObject bundle = CanvasPublicationBundles.read(root.getMetadataJson());
-        if (bundle == null) fail("模型闭包缺失");
+        if (bundle == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.45"));
         for (Object raw : bundle.getJSONArray("files")) {
             JSONObject file = (JSONObject) raw;
             CanvasResource r = canvas.selectCanvasResource(Long.valueOf(file.getString("resourceId")));
             if (r == null
                     || !Objects.equals(r.getWorkspaceId(), root.getWorkspaceId())
-                    || !"ACTIVE".equals(r.getStatus())) fail("模型依赖已删除");
+                    || !"ACTIVE".equals(r.getStatus()))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.46"));
             file.put(
                     "resourceUrl",
                     cn.tolim.righthand.application.core.canvas.runtime.CanvasModelAccessUrl.resolve(
@@ -815,38 +909,51 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                     .map(Long::valueOf)
                     .toList();
             if (pending.isEmpty()) return;
-            if (ids.size() > maxCopyResources) fail("模型闭包资源数超限");
+            if (ids.size() > maxCopyResources)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.47"));
             for (int i = 0; i < pending.size(); i += 500)
                 for (CanvasResource r : canvas.selectCanvasResources(
                         workspaceId, pending.subList(i, Math.min(i + 500, pending.size())))) {
                     checked.add(r.getId().toString());
                     if (Set.of("MODEL", "SCENE_PACKAGE").contains(r.getMediaType())) {
                         JSONObject b = CanvasPublicationBundles.read(r.getMetadataJson());
-                        if (b == null) fail("模型未登记完整依赖");
+                        if (b == null)
+                            fail(
+                                    Messages.get(
+                                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.48"));
                         for (Object f : b.getJSONArray("files")) ids.add(((JSONObject) f).getString("resourceId"));
                     }
                 }
-            if (pending.stream().anyMatch(id -> !checked.contains(id.toString()))) fail("模型闭包资源缺失");
+            if (pending.stream().anyMatch(id -> !checked.contains(id.toString())))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.49"));
         }
-        fail("模型闭包层级过深");
+        fail(Messages.get("error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.50"));
     }
 
     private static void validateBundles(Map<String, CanvasResource> resources) {
         for (CanvasResource r : resources.values())
             if (Set.of("MODEL", "SCENE_PACKAGE").contains(r.getMediaType())) {
                 JSONObject b = CanvasPublicationBundles.read(r.getMetadataJson());
-                if (b == null) fail("模型闭包无效");
+                if (b == null)
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.51"));
                 boolean root = false;
                 for (Object raw : b.getJSONArray("files")) {
                     JSONObject file = (JSONObject) raw;
                     CanvasResource part = resources.get(file.getString("resourceId"));
                     if (part == null || !Objects.equals(part.getOwnerUserId(), r.getOwnerUserId()))
-                        fail("模型依赖无效或没有完整发布权");
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.52"));
                     if (file.getString("path").equals(b.getString("rootPath"))) {
                         root = Objects.equals(part.getId(), r.getId());
                     }
                 }
-                if (!root) fail("模型根文件不属于闭包");
+                if (!root)
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.53"));
             }
     }
 
@@ -856,10 +963,15 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             JSONObject modeling = scene.getJSONObject("modeling");
             modelingResources(modeling).forEach((id, type) -> {
                 CanvasResource resource = resources.get(id);
-                if (resource == null || !type.equals(resource.getMediaType())) fail("建模素材类型与场景不匹配");
+                if (resource == null || !type.equals(resource.getMediaType()))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.54"));
                 if ("MODEL".equals(type)) {
                     JSONObject bundle = CanvasPublicationBundles.read(resource.getMetadataJson());
-                    if (bundle == null || !"GLB".equalsIgnoreCase(bundle.getString("format"))) fail("建模模型须使用完整 GLB");
+                    if (bundle == null || !"GLB".equalsIgnoreCase(bundle.getString("format")))
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.55"));
                     bound.add(id);
                 }
             });
@@ -880,7 +992,10 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                             || !Objects.equals(
                                     CanvasPublicationBundles.read(resource.getMetadataJson())
                                             .getString("format"),
-                                    model.getString("format"))) fail("模型资源类型或格式与场景不匹配");
+                                    model.getString("format")))
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.56"));
                 }
             List<JSONObject> packages = new ArrayList<>();
             if (scene.getJSONObject("scenePackage") != null) packages.add(scene.getJSONObject("scenePackage"));
@@ -894,20 +1009,27 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                         || !Objects.equals(
                                 CanvasPublicationBundles.read(resource.getMetadataJson())
                                         .getString("format"),
-                                p.getString("format"))) fail("场景包类型或格式不匹配");
+                                p.getString("format")))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.57"));
             }
             for (Object entry : scene.getJSONArray("objects")) {
                 JSONObject object = (JSONObject) entry;
                 if (object.getJSONObject("scenery") != null) {
                     CanvasResource resource =
                             resources.get(object.getJSONObject("scenery").getString("scenePackageResourceId"));
-                    if (resource == null || !"SCENE_PACKAGE".equals(resource.getMediaType())) fail("场景物体未关联完整场景包");
+                    if (resource == null || !"SCENE_PACKAGE".equals(resource.getMediaType()))
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.58"));
                 }
             }
         }
         for (var entry : resources.entrySet())
             if (Set.of("MODEL", "SCENE_PACKAGE").contains(entry.getValue().getMediaType())
-                    && !bound.contains(entry.getKey())) fail("模型或场景包必须关联完整场景，不能作为普通节点裸资源发布");
+                    && !bound.contains(entry.getKey()))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.59"));
     }
 
     private static List<JSONObject> sceneVersions(JSONObject document) {
@@ -944,7 +1066,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
 
     private Workspace workspace(Long projectId) {
         Workspace w = canvas.selectWorkspaceByProject(projectId);
-        if (w == null) fail("画布工作区不存在");
+        if (w == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.60"));
         return w;
     }
 
@@ -954,7 +1078,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
 
     private Workspace lock(Long projectId) {
         Workspace w = canvas.selectWorkspaceForUpdate(workspace(projectId).getId());
-        if (w == null) fail("画布工作区已删除");
+        if (w == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.61"));
         return w;
     }
 
@@ -965,16 +1091,23 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             for (CanvasResource r : runtime.lockResources(workspaceId, all.subList(i, Math.min(i + 500, all.size())))) {
                 if (r.getStorageUrl() == null
                         || r.getStorageUrl().isBlank()
-                        || r.getStorageUrl().matches("(?is)^\\s*(blob:|data:|file:).*")) fail("引用素材尚未持久化");
+                        || r.getStorageUrl().matches("(?is)^\\s*(blob:|data:|file:).*"))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.62"));
                 result.put(Long.toString(r.getId()), r);
             }
-        if (result.size() != ids.size()) fail("引用素材不存在、已删除或不属于当前画布");
+        if (result.size() != ids.size())
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.63"));
         return result;
     }
 
     private static Set<String> objectIds(List<CanvasObject> objects) {
         Set<String> ids = new HashSet<>();
-        for (CanvasObject o : objects) if (!ids.add(o.getObjectId())) fail("对象标识重复");
+        for (CanvasObject o : objects)
+            if (!ids.add(o.getObjectId()))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.64"));
         return ids;
     }
 
@@ -992,14 +1125,18 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
 
     private void saveIdentities(Long workspace, String type, Map<String, String> mapping) {
         mapping.forEach((source, target) -> {
-            if (runtime.insertIdentity(workspace, type, source, target) != 1) fail("复制身份映射写入失败");
+            if (runtime.insertIdentity(workspace, type, source, target) != 1)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.65"));
         });
     }
 
     private static Set<String> sceneIds(List<CanvasObject> objects) {
         Set<String> ids = new HashSet<>();
         sceneReferences(objects).values().forEach(scene -> {
-            if (scene.isBlank()) fail("预演台缺少完整场景关联");
+            if (scene.isBlank())
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.66"));
             ids.add(CanvasPublicationSceneValidator.key(scene));
         });
         return ids;
@@ -1034,8 +1171,12 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             for (String key : new ArrayList<>(map.keySet()))
                 if ("canvasTransient".equalsIgnoreCase(key)) {
                     if (!Boolean.FALSE.equals(map.get(key))) {
-                        log.error("发布快照包含未完成派生节点");
-                        fail("派生节点尚未完成");
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.1"));
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.67"));
                     }
                     map.remove(key);
                 }
@@ -1043,8 +1184,13 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 String key = e.getKey().toLowerCase(Locale.ROOT);
                 if (key.matches(
                         ".*(token|password|secret|api[_-]?key|authorization|sessionid|userid|ownerid|billing|balance|permissions|memberrole).*"))
-                    fail("画布含有不能发布的身份或权限字段：" + e.getKey());
-                if (key.endsWith("url") || key.endsWith("urls")) fail("画布含有未登记地址，请先转为资源引用：" + e.getKey());
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.68",
+                            e.getKey()));
+                if (key.endsWith("url") || key.endsWith("urls"))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.69",
+                            e.getKey()));
                 scrub(e.getValue());
             }
         } else if (value instanceof Iterable<?> rows) for (Object row : rows) scrub(row);
@@ -1054,21 +1200,33 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         CanvasPublicationContentSchema.validate(type, c);
         if ("NODE".equals(type)) {
             if (!NODE_TYPES.contains(Objects.toString(c.getString("nodeType"), "")))
-                fail("节点类型尚不支持完整发布：" + c.getString("nodeType"));
-            if (!NODE_ROOT.containsAll(c.keySet())) fail("节点包含尚未支持的字段");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.70",
+                        c.getString("nodeType")));
+            if (!NODE_ROOT.containsAll(c.keySet()))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.71"));
         } else if ("EDGE".equals(type)) {
             CanvasPublicationSceneValidator.fields(
                     c, "edge", "sourceObjectId targetObjectId sourceHandle targetHandle label style metadata");
             if (!nodes.contains(Objects.toString(c.getString("sourceObjectId"), ""))
-                    || !nodes.contains(Objects.toString(c.getString("targetObjectId"), ""))) fail("连线端点不存在");
+                    || !nodes.contains(Objects.toString(c.getString("targetObjectId"), "")))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.72"));
         } else if ("GROUP".equals(type)) {
             CanvasPublicationSceneValidator.fields(c, "group", "title position size childObjectIds style metadata");
             JSONArray children = c.getJSONArray("childObjectIds");
-            if (children == null) fail("分组缺少成员列表");
+            if (children == null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.73"));
             Set<String> unique = new HashSet<>();
             for (Object id : children)
-                if (!nodes.contains(id.toString()) || !unique.add(id.toString())) fail("分组成员无效或重复");
-        } else fail("对象类型尚不支持发布：" + type);
+                if (!nodes.contains(id.toString()) || !unique.add(id.toString()))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.74"));
+        } else
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.75", type));
     }
 
     private static final Set<String> RESOURCE_KEYS = Set.of(
@@ -1113,7 +1271,10 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 Object v = e.getValue();
                 if (RESOURCE_KEYS.contains(k)) ids.add(decimal(v));
                 else if (RESOURCE_ARRAY_KEYS.contains(k)) {
-                    if (!(v instanceof List<?>)) fail("资源引用必须为数组");
+                    if (!(v instanceof List<?>))
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.76"));
                     for (Object id : (List<?>) v) ids.add(decimal(id));
                 } else collectReferences(v, ids);
             }
@@ -1152,7 +1313,10 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                     if (source.startsWith("node:")) map.put(key, "node:" + mapped(objects, source.substring(5)));
                     else if (source.startsWith("resource:"))
                         map.put(key, "resource:" + mapped(resources, source.substring(9)));
-                    else fail("引用来源键未转换为持久引用");
+                    else
+                        fail(
+                                Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.77"));
                 } else remap(child, objects, resources, scenes, sceneDocument);
             }
         else if (value instanceof Iterable<?> list)
@@ -1199,8 +1363,15 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 else if (key.equals("groupId") && !map.containsKey("outputRole")) allowed = groups;
                 if (allowed != null) {
                     if (child instanceof List<?> list) {
-                        for (Object id : list) if (!allowed.contains(Objects.toString(id, null))) fail("引用不存在：" + key);
-                    } else if (!allowed.contains(Objects.toString(child, null))) fail("引用不存在：" + key);
+                        for (Object id : list)
+                            if (!allowed.contains(Objects.toString(id, null)))
+                                fail(Messages.get(
+                                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.78",
+                                        key));
+                    } else if (!allowed.contains(Objects.toString(child, null)))
+                        fail(Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.78",
+                                key));
                 } else validateReferences(child, nodes, groups, resources, scenes);
             }
         else if (value instanceof Iterable<?> rows)
@@ -1215,7 +1386,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                 || s.getJSONArray("objects") == null
                 || s.getJSONArray("resources") == null
                 || s.getJSONArray("currentResults") == null
-                || s.getJSONObject("sceneDocument") == null) fail("发布快照格式不支持");
+                || s.getJSONObject("sceneDocument") == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.79"));
         CanvasPublicationSceneValidator.fields(
                 s,
                 "snapshot",
@@ -1231,14 +1404,19 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
                     "resourceId mediaType storageUrl fileSize mimeType metadataJson contentHash fileExtension");
             if (r.containsKey("fileExtension")
                     && (!(r.get("fileExtension") instanceof String ext) || !ext.matches("[a-zA-Z0-9]{1,8}")))
-                fail("冻结文件扩展名无效");
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.80"));
             String id = decimal(r.get("resourceId"));
-            if (!resources.add(id)) fail("冻结资源重复");
+            if (!resources.add(id))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.81"));
             String storage = r.getString("storageUrl");
             if (storage == null
                     || !(storage.matches("publication-file:[0-9a-f]{32}/[0-9a-f]{64}")
                             || storage.matches("https?://[^\\s]+")
-                            || storage.startsWith("/profile/"))) fail("发布快照包含未持久化文件");
+                            || storage.startsWith("/profile/")))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.82"));
             mediaTypes.put(id, r.getString("mediaType"));
         }
         for (Object raw : s.getJSONArray("objects")) {
@@ -1255,12 +1433,18 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
         Set<String> nodes = nodeIds(objects), scenes = sceneIds(objects);
         Set<String> sceneResources =
                 CanvasPublicationSceneValidator.validate(s.getJSONObject("sceneDocument"), nodes, scenes);
-        if (!resources.containsAll(sceneResources)) fail("冻结场景资源缺失");
+        if (!resources.containsAll(sceneResources))
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.83"));
         for (Object raw : s.getJSONObject("sceneDocument").getJSONArray("scenes")) {
             JSONObject modeling = ((JSONObject) raw).getJSONObject("modeling");
-            if (modeling != null && modeling.containsKey("adoption")) fail("冻结场景不能包含私有采纳引用");
+            if (modeling != null && modeling.containsKey("adoption"))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.84"));
             modelingResources(modeling).forEach((id, type) -> {
-                if (!type.equals(mediaTypes.get(id))) fail("冻结建模素材类型与场景不匹配");
+                if (!type.equals(mediaTypes.get(id)))
+                    fail(Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.85"));
             });
         }
         for (CanvasObject o : objects) validateObject(o.getObjectType(), JSON.parseObject(o.getContentJson()), nodes);
@@ -1273,10 +1457,14 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
             if (!nodes.contains(node)
                     || !selected.add(node)
                     || !resources.contains(resource)
-                    || !Objects.equals(mediaTypes.get(resource), r.getString("mediaType"))) fail("冻结当前结果引用无效");
+                    || !Objects.equals(mediaTypes.get(resource), r.getString("mediaType")))
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.86"));
         }
         if (!"VIDEO".equals(mediaTypes.get(decimal(s.get("videoResourceId"))))
-                || !"IMAGE".equals(mediaTypes.get(decimal(s.get("coverResourceId"))))) fail("冻结视频或封面无效");
+                || !"IMAGE".equals(mediaTypes.get(decimal(s.get("coverResourceId")))))
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.87"));
         return s;
     }
 
@@ -1288,12 +1476,16 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
 
     private static String mapped(Map<String, String> ids, String old) {
         String value = ids.get(old);
-        if (value == null) fail("存在不能完整重映射的引用：" + old);
+        if (value == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.88", old));
         return value;
     }
 
     private static String decimal(Object id) {
-        if (id == null) fail("缺少资源编号");
+        if (id == null)
+            fail(Messages.get(
+                    "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.89"));
         return CanvasPublicationSceneValidator.resourceId(id.toString());
     }
 
@@ -1312,7 +1504,9 @@ public class CanvasPublicationRuntimeAdapter implements CanvasPublicationPort {
     private static String mediaMetadata(String json, String type) {
         if (json == null) return null;
         if (Set.of("MODEL", "SCENE_PACKAGE").contains(type)) {
-            if (CanvasPublicationBundles.read(json) == null) fail("模型未登记完整依赖");
+            if (CanvasPublicationBundles.read(json) == null)
+                fail(Messages.get(
+                        "error.application_core.canvas.publication.runtime.canvas_publication_runtime_adapter.48"));
             return json;
         }
         return cn.tolim.righthand.application.core.canvas.publication.service.CanvasPublicationMediaMetadata.project(

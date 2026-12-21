@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.compute;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
@@ -21,7 +22,7 @@ public final class ComputeCredentialCodec {
                     : MessageDigest.getInstance("SHA-256")
                             .digest(("right-hand.compute.credentials/v1\0" + secret).getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException unavailable) {
-            throw new IllegalStateException("计算凭证加密组件不可用");
+            throw new IllegalStateException(Messages.get("error.application_core.compute.compute_credential_codec.1"));
         }
     }
 
@@ -38,7 +39,7 @@ public final class ComputeCredentialCodec {
             System.arraycopy(data, 0, payload, nonce.length, data.length);
             return "compute:v1:" + Base64.getEncoder().encodeToString(payload);
         } catch (GeneralSecurityException unavailable) {
-            throw new IllegalStateException("计算凭证保存失败");
+            throw new IllegalStateException(Messages.get("error.application_core.compute.compute_credential_codec.2"));
         }
     }
 
@@ -56,11 +57,12 @@ public final class ComputeCredentialCodec {
             cipher.updateAAD(workerId.getBytes(StandardCharsets.UTF_8));
             return new String(cipher.doFinal(data, 12, data.length - 12), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException invalid) {
-            throw new IllegalStateException("计算凭证无法读取，请重新验证并保存");
+            throw new IllegalStateException(Messages.get("error.application_core.compute.compute_credential_codec.3"));
         }
     }
 
     private void requireKey() {
-        if (key == null) throw new IllegalStateException("请先初始化计算凭证存储主密钥");
+        if (key == null)
+            throw new IllegalStateException(Messages.get("error.application_core.compute.compute_credential_codec.4"));
     }
 }

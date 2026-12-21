@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.previz.service.PrevizDocumentStore;
 import cn.tolim.righthand.application.core.previz.service.PrevizDocumentValidator;
 import cn.tolim.righthand.application.core.previz.service.PrevizProjectService;
 import cn.tolim.righthand.application.core.previz.service.PrevizWorkspaceState;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.springframework.beans.factory.annotation.Value;
@@ -83,7 +84,8 @@ public class PrevizSourceConfiguration {
             PrevizStoragePolicy policy)
             throws IOException {
         if (sourceRoot == null || sourceRoot.isBlank() || !Path.of(sourceRoot).isAbsolute())
-            throw new IllegalArgumentException("资产根目录必须为私有绝对路径");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_configuration.1"));
         return new PrevizProjectBlobStore(
                 Path.of(sourceRoot).resolve(".project-assets"), access, quota, free, pending, assets, records, policy);
     }
@@ -98,7 +100,8 @@ public class PrevizSourceConfiguration {
             PrevizStoragePolicy policy)
             throws IOException {
         if (sourceRoot == null || sourceRoot.isBlank() || !Path.of(sourceRoot).isAbsolute())
-            throw new IllegalArgumentException("必须配置独立的绝对源码目录，且不得对外静态发布");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_configuration.2"));
         return new PrevizSourceStore(Path.of(sourceRoot), access, state, quota, versions, policy);
     }
 }

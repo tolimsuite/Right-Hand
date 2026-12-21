@@ -35,6 +35,7 @@ import cn.tolim.righthand.application.core.voice.util.DialogueTextSanitizer;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -156,8 +157,9 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         if (Objects.isNull(request)
                 || Objects.isNull(request.getTimeline())
                 || Objects.isNull(request.getTimeline().getSegments())) {
-            log.error("时间轴保存入参非法: timeline/segments 为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.episode_timeline_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         validateLocateParams(request.getEpisodeEditorId(), request.getProjectId(), request.getEpisodeId());
         Long userId = SecurityUtils.getUserId();
@@ -165,8 +167,10 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
                 resolveEditor(request.getEpisodeEditorId(), request.getProjectId(), request.getEpisodeId(), userId);
 
         if (Objects.equals(editor.getExportStatus(), ComposeConstants.EXPORT_STATUS_COMPOSING)) {
-            log.info("时间轴保存拒绝: 当前工程正在导出, episodeEditorId={}", editor.getId());
-            throw new ServiceException("导出中请稍候");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.2", editor.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.1"));
         }
 
         projectContentGuardService.assertProjectEditable(editor.getProjectId());
@@ -177,17 +181,18 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
             canonicalize(timeline);
         }
         persistTimeline(editor, timeline, userId, true);
-        log.info(
-                "时间轴保存成功, episodeEditorId={}, segments={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.episode_timeline_service_impl.3",
                 editor.getId(),
-                timeline.getSegments().size());
+                timeline.getSegments().size()));
         return toResult(editor, timeline);
     }
 
     private void validateLocateParams(Long editorId, Long projectId, Long episodeId) {
         if (Objects.isNull(editorId) && (Objects.isNull(projectId) || Objects.isNull(episodeId))) {
-            log.error("时间轴定位入参非法: episodeEditorId 与 projectId+episodeId 均为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.episode_timeline_service_impl.4"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
     }
 
@@ -195,19 +200,27 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         if (Objects.nonNull(editorId)) {
             RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper.selectById(editorId);
             if (Objects.isNull(editor) || !Objects.equals(DEL_FLAG_NORMAL, editor.getDelFlag())) {
-                log.error("时间轴剪辑记录缺失, episodeEditorId={}", editorId);
-                throw new ServiceException("记录不存在");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.episode_timeline_service_impl.5", editorId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
             }
             if (!Objects.equals(editor.getUserId(), userId)) {
-                log.error("时间轴剪辑记录越权, episodeEditorId={}, ownerId={}, userId={}", editorId, editor.getUserId(), userId);
-                throw new ServiceException("无权操作");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.episode_timeline_service_impl.6",
+                        editorId,
+                        editor.getUserId(),
+                        userId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
             }
             return editor;
         }
         RightHandComicProject project = rightHandComicProjectService.getById(projectId);
         if (Objects.isNull(project) || !Objects.equals(project.getUserId(), userId)) {
-            log.error("时间轴项目缺失或越权, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.7", projectId, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         RightHandEpisodeEditor existed = selectLatestEditor(projectId, episodeId, userId);
         if (Objects.nonNull(existed)) {
@@ -229,23 +242,30 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         } catch (DuplicateKeyException e) {
             RightHandEpisodeEditor concurrent = selectLatestEditor(projectId, episodeId, userId);
             if (Objects.nonNull(concurrent)) {
-                log.info(
-                        "时间轴并发建档冲突复用已有记录, episodeEditorId={}, projectId={}, episodeId={}, userId={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.episode_timeline_service_impl.8",
                         concurrent.getId(),
                         projectId,
                         episodeId,
-                        userId);
+                        userId));
                 return concurrent;
             }
-            log.error("时间轴建档唯一键冲突且复查无记录, projectId={}, episodeId={}, userId={}", projectId, episodeId, userId, e);
-            throw new ServiceException("剪辑记录创建失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.episode_timeline_service_impl.9",
+                            projectId,
+                            episodeId,
+                            userId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.2"));
         }
-        log.info(
-                "时间轴自动创建剪辑记录, episodeEditorId={}, projectId={}, episodeId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.episode_timeline_service_impl.10",
                 created.getId(),
                 projectId,
                 episodeId,
-                userId);
+                userId));
         return created;
     }
 
@@ -346,7 +366,10 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
             }
         }
         if (stripped > 0) {
-            log.info("时间轴配音合成视频段剥离残留配音轨, episodeEditorId={}, stripped={}", episodeEditorId, stripped);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.11",
+                    episodeEditorId,
+                    stripped));
         }
         return stripped > 0;
     }
@@ -396,7 +419,10 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
             synchronizedCount++;
         }
         if (synchronizedCount > 0) {
-            log.info("时间轴视频已同步, episodeEditorId={}, count={}", editor.getId(), synchronizedCount);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.12",
+                    editor.getId(),
+                    synchronizedCount));
         }
         return synchronizedCount > 0;
     }
@@ -492,7 +518,10 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
             }
         }
         if (filled > 0) {
-            log.info("时间轴空配音自动补齐, episodeEditorId={}, filled={}", editor.getId(), filled);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.13",
+                    editor.getId(),
+                    filled));
         }
         return filled > 0;
     }
@@ -663,8 +692,11 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
 
     private void normalizeForSave(TimelineData timeline) {
         if (timeline.getSegments().size() > MAX_SEGMENTS) {
-            log.error("时间轴保存拒绝: 段数超限, segments={}", timeline.getSegments().size());
-            throw new ServiceException("分镜段数超限");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.14",
+                    timeline.getSegments().size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.3"));
         }
         timeline.setVersion(ComposeConstants.TIMELINE_VERSION);
         String resolution = StrUtil.isBlank(timeline.getResolution())
@@ -678,16 +710,25 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         for (int i = 0; i < timeline.getSegments().size(); i++) {
             TimelineSegment segment = timeline.getSegments().get(i);
             if (Objects.isNull(segment)) {
-                log.error("时间轴保存拒绝: 第{}段为空", i);
-                throw new ServiceException("参数有误");
+                log.error(
+                        Messages.get("log.application_core.compose.service.impl.episode_timeline_service_impl.15", i));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
             }
             if (Objects.isNull(segment.getStoryboardId()) || segment.getStoryboardId() <= 0) {
-                log.error("时间轴保存拒绝: 第{}段分镜ID无效, storyboardId={}", i, segment.getStoryboardId());
-                throw new ServiceException("分镜ID无效");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.episode_timeline_service_impl.16",
+                        i,
+                        segment.getStoryboardId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.4"));
             }
             if (!storyboardIds.add(segment.getStoryboardId())) {
-                log.error("时间轴保存拒绝: 分镜ID重复, storyboardId={}", segment.getStoryboardId());
-                throw new ServiceException("分镜ID重复");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.episode_timeline_service_impl.17",
+                        segment.getStoryboardId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.5"));
             }
             if (Objects.isNull(segment.getVideo())) {
                 segment.setVideo(new TimelineVideoItem());
@@ -708,17 +749,24 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
                 voice.setSpeed(clampDecimal(voice.getSpeed(), SPEED_MIN, SPEED_MAX));
                 voice.setPitch(clampDecimal(voice.getPitch(), PITCH_MIN, PITCH_MAX));
                 if (StrUtil.isNotBlank(voice.getTtsText()) && voice.getTtsText().length() > MAX_TTS_TEXT_LENGTH) {
-                    log.error(
-                            "时间轴保存拒绝: 第{}段配音文本超长, len={}", i, voice.getTtsText().length());
-                    throw new ServiceException("配音文本过长");
+                    log.error(Messages.get(
+                            "log.application_core.compose.service.impl.episode_timeline_service_impl.18",
+                            i,
+                            voice.getTtsText().length()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.compose.service.impl.episode_timeline_service_impl.6"));
                 }
             }
 
             TimelineSubtitleItem subtitle = segment.getSubtitle();
             if (Objects.nonNull(subtitle)) {
                 if (StrUtil.isNotBlank(subtitle.getText()) && subtitle.getText().length() > MAX_SUBTITLE_LENGTH) {
-                    log.error("时间轴保存拒绝: 第{}段字幕超长, len={}", i, subtitle.getText().length());
-                    throw new ServiceException("字幕过长");
+                    log.error(Messages.get(
+                            "log.application_core.compose.service.impl.episode_timeline_service_impl.19",
+                            i,
+                            subtitle.getText().length()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.compose.service.impl.episode_timeline_service_impl.7"));
                 }
                 subtitle.setFontSize(clampInt(subtitle.getFontSize(), FONT_SIZE_MIN, FONT_SIZE_MAX, DEFAULT_FONT_SIZE));
                 if (StrUtil.isBlank(subtitle.getFontColor())) {
@@ -819,12 +867,22 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         String trimmed = url.trim();
         String lower = trimmed.toLowerCase();
         if (lower.startsWith("data:") || lower.contains(";base64,") || trimmed.length() > MAX_URL_LENGTH) {
-            log.error("时间轴保存拒绝: {}轨第{}项非链接资源(疑似Base64/超长), len={}", label, index, trimmed.length());
-            throw new ServiceException("素材需为链接");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.20",
+                    label,
+                    index,
+                    trimmed.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.8"));
         }
         if (MaterialUrlGuard.isForbidden(trimmed)) {
-            log.error("时间轴保存拒绝: {}轨第{}项为本地临时地址或非法结构, url={}", label, index, trimmed);
-            throw new ServiceException("素材需先上传");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.21",
+                    label,
+                    index,
+                    trimmed));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.9"));
         }
         return mediaUrlResolver.toRelativePath(trimmed);
     }
@@ -840,7 +898,8 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         update.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
         int affected = rightHandEpisodeEditorMapper.update(null, update);
         if (affected <= 0) {
-            log.info("时间轴自动补齐写回跳过，并发期间工程已更新: episodeEditorId={}", editor.getId());
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.22", editor.getId()));
             return false;
         }
         editor.setTimelineJson(json);
@@ -891,8 +950,10 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         update.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
         int updated = rightHandEpisodeEditorMapper.update(null, update);
         if (resetExportStatus && updated != 1) {
-            log.info("时间轴保存并发拒绝: 导出已开始, episodeEditorId={}", editor.getId());
-            throw new ServiceException("导出中请稍候");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.23", editor.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.1"));
         }
         editor.setTimelineJson(json);
     }
@@ -900,8 +961,12 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
     private String serializeTimeline(Long editorId, TimelineData timeline) {
         String json = JSON.toJSONString(timeline);
         if (json.length() > MAX_JSON_LENGTH) {
-            log.error("时间轴保存拒绝: 工程JSON超长, episodeEditorId={}, len={}", editorId, json.length());
-            throw new ServiceException("工程数据过大");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.24",
+                    editorId,
+                    json.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.10"));
         }
         return json;
     }
@@ -910,12 +975,15 @@ public class EpisodeTimelineServiceImpl implements EpisodeTimelineService {
         try {
             TimelineData timeline = JSON.parseObject(json, TimelineData.class);
             if (!isCurrentTimeline(timeline)) {
-                log.warn("时间轴结构已失效,将按分镜数据重建, version={}", Objects.isNull(timeline) ? null : timeline.getVersion());
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.episode_timeline_service_impl.25",
+                        Objects.isNull(timeline) ? null : timeline.getVersion()));
                 return null;
             }
             return timeline;
         } catch (Exception ex) {
-            log.warn("时间轴JSON解析失败,将按分镜数据重建, err={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.episode_timeline_service_impl.26", ex.getMessage()));
             return null;
         }
     }

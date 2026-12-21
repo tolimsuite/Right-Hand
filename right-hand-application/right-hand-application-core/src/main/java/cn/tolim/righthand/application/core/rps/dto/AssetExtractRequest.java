@@ -9,18 +9,18 @@ import lombok.Data;
 
 @Data
 public class AssetExtractRequest {
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
     private Long episodeId;
 
-    @NotEmpty(message = "提取类型不能为空")
-    @Size(max = 3, message = "提取类型过多")
+    @NotEmpty(message = "{validation.application_core.rps.dto.asset_extract_request.1}")
+    @Size(max = 3, message = "{validation.application_core.rps.dto.asset_extract_request.2}")
     private List<String> extractTypes;
 
     private String extractScope;
 
-    @NotEmpty(message = "智能体编码不能为空")
+    @NotEmpty(message = "{validation.application_core.agent.dto.agent_info_request.1}")
     private Map<String, String> agentCodes;
 
     private Map<String, String> modelCodes;

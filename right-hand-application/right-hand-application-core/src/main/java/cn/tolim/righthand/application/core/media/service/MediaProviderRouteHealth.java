@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy;
 import cn.tolim.righthand.application.core.media.provider.TextTransportFailure;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -75,7 +76,8 @@ public class MediaProviderRouteHealth {
             return Attempt.NONE;
         }
         if ("blocked".equals(admission)) {
-            ServiceException blocked = ProviderSubmissionFailures.notSent("上游渠道暂不可用，稍后重试");
+            ServiceException blocked = ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.service.media_provider_route_health.2"));
             blocked.setTaskErrorJson(TextFailureBillingPolicy.mergeErrorSnapshot(
                     blocked.getTaskErrorJson(), TaskErrorResult.of(TaskErrorCode.PROVIDER_BUSY)));
             throw blocked;
@@ -137,7 +139,9 @@ public class MediaProviderRouteHealth {
 
     public Monitor monitor(String modelCode) {
         if (!enabled) return new Monitor(false, true, List.of());
-        if (blank(modelCode) || modelCode.length() > 160) throw new IllegalArgumentException("模型编码无效");
+        if (blank(modelCode) || modelCode.length() > 160)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.service.media_provider_route_health.1"));
         try {
             long now = System.currentTimeMillis();
             var routes = redis.opsForZSet()
@@ -216,7 +220,9 @@ public class MediaProviderRouteHealth {
         long now = System.currentTimeMillis();
         long next = nextRedisWarning.get();
         if (now >= next && nextRedisWarning.compareAndSet(next, now + 60_000L)) {
-            log.warn("媒体渠道运行健康存储不可用, errorType={}", failure.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.media_provider_route_health.1",
+                    failure.getClass().getSimpleName()));
         }
     }
 

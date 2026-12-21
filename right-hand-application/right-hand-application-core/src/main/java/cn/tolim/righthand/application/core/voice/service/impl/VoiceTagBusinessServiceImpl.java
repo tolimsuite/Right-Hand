@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.voice.dto.VoiceTagUpsertRequest;
 import cn.tolim.righthand.application.core.voice.service.IVoiceTagBusinessService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -54,13 +55,15 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
     @Override
     public RightHandAiVoiceTag getVoiceTagDetail(Long id) {
         if (Objects.isNull(id)) {
-            log.info("getVoiceTagDetail id 为空");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAiVoiceTag tag = rightHandAiVoiceTagService.selectRightHandAiVoiceTagById(id);
         if (Objects.isNull(tag)) {
-            log.info("getVoiceTagDetail 未命中, id={}", id);
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.2", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         return tag;
     }
@@ -87,8 +90,9 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
 
         int rows = rightHandAiVoiceTagService.insertRightHandAiVoiceTag(tag);
         if (rows <= 0) {
-            log.warn("createVoiceTag 数据库保存失败");
-            throw new ServiceException("保存失败，请重试");
+            log.warn(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.3"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
         return tag.getId();
     }
@@ -97,15 +101,18 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
     @Transactional(rollbackFor = Exception.class)
     public void updateVoiceTag(VoiceTagUpsertRequest request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.info("updateVoiceTag 缺少 id");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.4"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         validateUpsert(request, true);
 
         RightHandAiVoiceTag existing = rightHandAiVoiceTagService.selectRightHandAiVoiceTagById(request.getId());
         if (Objects.isNull(existing) || Objects.equals("2", existing.getDelFlag())) {
-            log.info("updateVoiceTag 未命中, id={}", request.getId());
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_tag_business_service_impl.5", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         ensureTagCodeNotConflict(request.getTagType(), request.getTagCode(), request.getId());
 
@@ -124,8 +131,10 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
 
         int rows = rightHandAiVoiceTagService.updateRightHandAiVoiceTag(tag);
         if (rows <= 0) {
-            log.warn("updateVoiceTag 数据库保存失败, id={}", request.getId());
-            throw new ServiceException("保存失败，请重试");
+            log.warn(Messages.get(
+                    "log.application_core.voice.service.impl.voice_tag_business_service_impl.6", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
     }
 
@@ -133,17 +142,21 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteVoiceTags(Long[] ids) {
         if (ids == null || ids.length == 0) {
-            log.info("deleteVoiceTags ids 为空");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.7"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (ids.length > VoiceLibraryConstants.DELETE_BATCH_MAX) {
-            log.info("deleteVoiceTags 超过批量上限, count={}", ids.length);
-            throw new ServiceException("数量超出限制");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_tag_business_service_impl.8", ids.length));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.1"));
         }
         for (Long id : ids) {
             if (Objects.isNull(id) || id <= 0) {
-                log.info("deleteVoiceTags 非法 id={}", id);
-                throw new ServiceException("参数错误");
+                log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.9", id));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
             }
         }
         for (Long id : ids) {
@@ -198,24 +211,31 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
 
     private void validateUpsert(VoiceTagUpsertRequest request, boolean isUpdate) {
         if (Objects.isNull(request)) {
-            log.info("validateUpsert request 为空");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.10"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (StrUtil.isBlank(request.getTagType())) {
-            log.info("validateUpsert tagType 为空");
-            throw new ServiceException("类型不支持");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.11"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (!VoiceLibraryConstants.TAG_TYPES.contains(request.getTagType())) {
-            log.info("validateUpsert tagType 非法, tagType={}", request.getTagType());
-            throw new ServiceException("类型不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_tag_business_service_impl.12",
+                    request.getTagType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (StrUtil.isBlank(request.getTagCode())) {
-            log.info("validateUpsert tagCode 为空");
-            throw new ServiceException("编码格式有误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.13"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.3"));
         }
         if (StrUtil.isBlank(request.getTagName())) {
-            log.info("validateUpsert tagName 为空");
-            throw new ServiceException("名称格式有误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_tag_business_service_impl.14"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.2"));
         }
     }
 
@@ -232,12 +252,13 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
         wrapper.last("LIMIT 1");
         RightHandAiVoiceTag conflict = rightHandAiVoiceTagService.getOne(wrapper, false);
         if (Objects.nonNull(conflict) && !Objects.equals(conflict.getId(), selfId)) {
-            log.info(
-                    "ensureTagCodeNotConflict 冲突, tagType={}, tagCode={}, conflictId={}",
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_tag_business_service_impl.15",
                     tagType,
                     tagCode,
-                    conflict.getId());
-            throw new ServiceException("编码已存在");
+                    conflict.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.1"));
         }
     }
 }

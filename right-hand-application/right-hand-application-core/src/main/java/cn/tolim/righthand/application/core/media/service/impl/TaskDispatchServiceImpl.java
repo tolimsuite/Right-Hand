@@ -29,6 +29,7 @@ import cn.tolim.righthand.application.core.media.util.TaskLivenessDecider;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.util.ArrayList;
@@ -182,7 +183,8 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
             JSONObject options = request.getJSONObject("options");
             resolution = Objects.isNull(options) ? null : options.getStr("resolution");
         } catch (Exception ex) {
-            log.debug("applyVideoScaledMaxLife 解析 request_json 失败，沿用常量天花板, taskId={}", task.getId());
+            log.debug(
+                    Messages.get("log.application_core.media.service.impl.task_dispatch_service_impl.1", task.getId()));
             return;
         }
         if (durationSeconds <= 0) {
@@ -195,13 +197,13 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         }
         int scaledSeconds = (int) Math.min(scaled, Integer.MAX_VALUE);
         strategy.setMaxLifeSeconds(scaledSeconds);
-        log.info(
-                "applyVideoScaledMaxLife 按作业规模抬高存活天花板, taskId={}, duration={}s, resolution={}, {}s -> {}s",
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.task_dispatch_service_impl.2",
                 task.getId(),
                 durationSeconds,
                 resolution,
                 baseline,
-                scaledSeconds);
+                scaledSeconds));
     }
 
     private double resolutionLifeFactor(String resolution) {
@@ -224,14 +226,18 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
             boolean configured =
                     StrUtil.isNotBlank(MinimaxH3CallbackSupport.resolveCallbackUrlForSubmission(modelConfig));
             if (!configured) {
-                log.info("MiniMax H3 未配置可用回调地址，降级为轮询, modelCode={}", modelConfig.getModelCode());
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.task_dispatch_service_impl.3",
+                        modelConfig.getModelCode()));
             }
             return configured;
         }
         if (Objects.equals(KlingConstants.PROVIDER_CODE, providerCode)) {
             boolean configured = StrUtil.isNotBlank(KlingCallbackSupport.resolveCallbackUrlForSubmission(modelConfig));
             if (!configured) {
-                log.info("Kling 未配置可用回调地址，降级为轮询, modelCode={}", modelConfig.getModelCode());
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.task_dispatch_service_impl.4",
+                        modelConfig.getModelCode()));
             }
             return configured;
         }
@@ -240,7 +246,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         }
         boolean configured = StrUtil.isNotBlank(ViduCallbackSupport.resolveCallbackBaseUrl(modelConfig));
         if (!configured) {
-            log.info("Vidu 未配置回调地址，降级为轮询, modelCode={}", modelConfig.getModelCode());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_dispatch_service_impl.5",
+                    modelConfig.getModelCode()));
         }
         return configured;
     }
@@ -289,7 +297,10 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
             try {
                 dispatched += dispatchSingleTask(task) ? 1 : 0;
             } catch (Exception ex) {
-                log.warn("dispatchDueTasks 单任务调度异常, taskId={}, error={}", task.getId(), ex.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.task_dispatch_service_impl.6",
+                        task.getId(),
+                        ex.getMessage()));
             }
         }
         return dispatched;
@@ -336,7 +347,10 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                         task.getBizTaskType(), task.getBizTaskId(), task.getParentTaskId());
                 transitioned += transitionToPoll(task) ? 1 : 0;
             } catch (Exception ex) {
-                log.warn("transitionExpiredCallbacks 异常, taskId={}, error={}", task.getId(), ex.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.task_dispatch_service_impl.7",
+                        task.getId(),
+                        ex.getMessage()));
             }
         }
         return transitioned;
@@ -462,26 +476,39 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         if (attempt.localTerminal()) return true;
         ProviderTaskResult upstream = attempt.result();
         if (Objects.isNull(upstream) || StrUtil.isBlank(upstream.getStatus())) {
-            recordUpstreamAnomaly(task, verdict, "上游查询无响应", null);
+            recordUpstreamAnomaly(
+                    task,
+                    verdict,
+                    Messages.get("error.application_core.media.service.impl.task_dispatch_service_impl.2"),
+                    null);
             return false;
         }
         if (!Boolean.TRUE.equals(upstream.getQuerySuccessful())) {
             recordUpstreamAnomaly(
-                    task, verdict, StrUtil.blankToDefault(upstream.getErrorMessage(), "上游状态待确认"), upstream);
+                    task,
+                    verdict,
+                    StrUtil.blankToDefault(
+                            upstream.getErrorMessage(),
+                            Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14")),
+                    upstream);
             return false;
         }
         String upstreamStatus = upstream.getStatus();
         if (MediaTaskStatus.PROCESSING.name().equals(upstreamStatus)) {
             markUpstreamProgress(task);
-            log.info(
-                    "reconcileAfterLivenessThreshold 上游仍在生成，任务续约, taskId={}, providerTaskId={}, verdict={}",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_dispatch_service_impl.8",
                     task.getId(),
                     task.getProviderTaskId(),
-                    verdict);
+                    verdict));
             return false;
         }
         if (!Boolean.TRUE.equals(upstream.getTerminalConfirmed())) {
-            recordUpstreamAnomaly(task, verdict, "上游终态未经文档状态确认", upstream);
+            recordUpstreamAnomaly(
+                    task,
+                    verdict,
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.72"),
+                    upstream);
             return false;
         }
         boolean won = taskCompletionService.completeTask(task.getId(), upstream);
@@ -491,12 +518,12 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                         || MediaTaskStatus.FAILED.name().equals(finalStatus))) {
             anomalyRegistry.resolveTerminal(task.getId(), finalStatus, "UPSTREAM_" + finalStatus);
         }
-        log.info(
-                "reconcileAfterLivenessThreshold 对账确认上游终态, taskId={}, upstreamStatus={}, verdict={}, completeTask={}",
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.task_dispatch_service_impl.9",
                 task.getId(),
                 upstreamStatus,
                 verdict,
-                won);
+                won));
         return won;
     }
 
@@ -525,7 +552,10 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                 anomalyRegistry.resolveTerminal(task.getId(), MediaTaskStatus.PROCESSING.name(), "UPSTREAM_RECOVERED");
             }
         } catch (Exception ex) {
-            log.warn("markUpstreamProgress 登记失败, taskId={}, error={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.task_dispatch_service_impl.10",
+                    task.getId(),
+                    ex.getMessage()));
         }
     }
 
@@ -571,8 +601,10 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
 
     private void recordUpstreamAnomaly(
             RightHandMediaTask task, TaskLivenessDecider.Verdict verdict, String reason, ProviderTaskResult upstream) {
-        String safeReason =
-                MediaTaskPayloadSanitizer.sanitizeForStorage("上游状态待确认:" + StrUtil.blankToDefault(reason, "查询异常"));
+        String safeReason = MediaTaskPayloadSanitizer.sanitizeForStorage("上游状态待确认:"
+                + StrUtil.blankToDefault(
+                        reason,
+                        Messages.get("error.application_core.media.service.impl.task_dispatch_service_impl.3")));
         if (safeReason.length() > 240) {
             safeReason = safeReason.substring(0, 240);
         }
@@ -651,11 +683,11 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                 boolean won = compose
                         ? taskCompletionService.requeueUnsubmittedTask(task.getId())
                         : taskCompletionService.closeUnsubmittedTask(task.getId(), "任务超时: 提交未完成");
-                log.info(
-                        "closeStaleUnsubmittedTasks 处理未提交僵尸任务, taskId={}, requeued={}, won={}",
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.task_dispatch_service_impl.11",
                         task.getId(),
                         compose,
-                        won);
+                        won));
                 if (won) {
                     closed++;
                 }
@@ -701,7 +733,11 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         if (attempt.localTerminal()) return true;
         ProviderTaskResult taskResult = attempt.result();
         if (Objects.isNull(taskResult)) {
-            recordUpstreamAnomaly(task, TaskLivenessDecider.Verdict.ALIVE, "上游查询无响应", null);
+            recordUpstreamAnomaly(
+                    task,
+                    TaskLivenessDecider.Verdict.ALIVE,
+                    Messages.get("error.application_core.media.service.impl.task_dispatch_service_impl.2"),
+                    null);
             return false;
         }
 
@@ -709,7 +745,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
             recordUpstreamAnomaly(
                     task,
                     TaskLivenessDecider.Verdict.ALIVE,
-                    StrUtil.blankToDefault(taskResult.getErrorMessage(), "上游状态待确认"),
+                    StrUtil.blankToDefault(
+                            taskResult.getErrorMessage(),
+                            Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14")),
                     taskResult);
             return false;
         }
@@ -725,7 +763,11 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         }
 
         if (!Boolean.TRUE.equals(taskResult.getTerminalConfirmed())) {
-            recordUpstreamAnomaly(task, TaskLivenessDecider.Verdict.ALIVE, "上游终态未经文档状态确认", taskResult);
+            recordUpstreamAnomaly(
+                    task,
+                    TaskLivenessDecider.Verdict.ALIVE,
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.72"),
+                    taskResult);
             return false;
         }
 
@@ -752,7 +794,8 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
 
         int rows = rightHandMediaTaskMapper.update(null, wrapper);
         if (rows > 0) {
-            log.info("transitionToPoll 回调超时转轮询, taskId={}", task.getId());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_dispatch_service_impl.12", task.getId()));
         }
         return rows > 0;
     }
@@ -780,17 +823,20 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                     cn.tolim.righthand.application.core.compose.ComposeConstants.MEDIA_TYPE_COMPOSE)) {
                 VideoProviderClient composeClient = resolveVideoClient(task.getProtocol());
                 if (Objects.isNull(composeClient)) {
-                    log.warn(
-                            "queryUpstream COMPOSE 未命中 MPS Provider, taskId={}, protocol={}",
+                    log.warn(Messages.get(
+                            "log.application_core.media.service.impl.task_dispatch_service_impl.13",
                             task.getId(),
-                            task.getProtocol());
+                            task.getProtocol()));
                     return null;
                 }
                 return composeClient.query(null, task.getProviderTaskId());
             }
             AiModelConfigVo modelConfig = taskConfigurationResolver.resolveForQuery(task);
             if (Objects.isNull(modelConfig)) {
-                log.warn("queryUpstream 模型配置缺失, taskId={}, modelName={}", task.getId(), task.getModelName());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.task_dispatch_service_impl.14",
+                        task.getId(),
+                        task.getModelName()));
                 return null;
             }
 
@@ -822,7 +868,10 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                 return client.query(modelConfig, task.getProviderTaskId());
             }
         } catch (Exception ex) {
-            log.warn("queryUpstream 查询上游异常, taskId={}, error={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.task_dispatch_service_impl.15",
+                    task.getId(),
+                    ex.getMessage()));
             return null;
         }
     }
@@ -835,7 +884,8 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
     @Override
     public TaskRecheckResult recheckTask(Long taskId, boolean confirmFailure, String reason, Long operatorId) {
         if (confirmFailure && (operatorId == null || operatorId <= 0))
-            throw new cn.tolim.righthand.support.exception.ServiceException("人工确认失败需要有效操作人");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_dispatch_service_impl.1"));
         RightHandMediaTask task = rightHandMediaTaskMapper.selectById(taskId);
         if (task == null) {
             return TaskRecheckResult.builder()
@@ -1054,11 +1104,17 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                         JSONUtil.toBean(modelConfig.getScheduleStrategyJson(), ScheduleStrategy.class);
                 if (Objects.nonNull(strategy) && StrUtil.isNotBlank(strategy.getDispatchMode())) {
                     mergeProviderCallbackCapability(strategy, modelConfig);
-                    log.debug("resolveStrategy 使用模型级策略, modelCode={}", modelConfig.getModelCode());
+                    log.debug(Messages.get(
+                            "log.application_core.media.service.impl.task_dispatch_service_impl.16",
+                            modelConfig.getModelCode()));
                     return strategy;
                 }
             } catch (Exception ex) {
-                log.warn("resolveStrategy 解析模型级策略异常, modelCode={}", modelConfig.getModelCode(), ex);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.media.service.impl.task_dispatch_service_impl.17",
+                                modelConfig.getModelCode()),
+                        ex);
             }
         }
 
@@ -1068,11 +1124,17 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                         JSONUtil.toBean(modelConfig.getProviderScheduleStrategyJson(), ScheduleStrategy.class);
                 if (Objects.nonNull(strategy) && StrUtil.isNotBlank(strategy.getDispatchMode())) {
                     mergeProviderCallbackCapability(strategy, modelConfig);
-                    log.debug("resolveStrategy 使用供应商级策略, providerCode={}", modelConfig.getProviderCode());
+                    log.debug(Messages.get(
+                            "log.application_core.media.service.impl.task_dispatch_service_impl.18",
+                            modelConfig.getProviderCode()));
                     return strategy;
                 }
             } catch (Exception ex) {
-                log.warn("resolveStrategy 解析供应商策略异常, providerCode={}", modelConfig.getProviderCode(), ex);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.media.service.impl.task_dispatch_service_impl.19",
+                                modelConfig.getProviderCode()),
+                        ex);
             }
         }
 
@@ -1109,7 +1171,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         try {
             return JSONUtil.toBean(task.getScheduleSnapshotJson(), ScheduleStrategy.class);
         } catch (Exception ex) {
-            log.warn("parseStrategySnapshot 解析失败, taskId={}", task.getId(), ex);
+            log.warn(
+                    Messages.get("log.application_core.media.service.impl.task_dispatch_service_impl.20", task.getId()),
+                    ex);
             return null;
         }
     }

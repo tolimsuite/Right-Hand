@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.dto.PreparedMediaBillingInput;
 import cn.tolim.righthand.application.core.media.service.MediaBillingQuotePreparer;
 import cn.tolim.righthand.application.core.media.service.MediaBillingQuoteService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -56,7 +57,10 @@ public class MediaBillingQuoteServiceImpl implements MediaBillingQuoteService {
         BillingCalcResult result =
                 billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
         if (result == null || !result.isMatched()) {
-            throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+            throw new ServiceException(
+                    result == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : result.getErrorMessage());
         }
         BillingQuoteVO quote = billingQuoteAssembler.single(quoteType, prepared.modelConfig(), result, quantity);
         return estimated ? billingQuoteAssembler.asEstimated(quote) : quote;

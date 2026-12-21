@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.storyboard.video.AbstractVideoReferen
 import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,7 +29,9 @@ public class AgnesVideoReferenceStrategy extends AbstractVideoReferenceStrategy 
             case "image_to_video" -> assembleFirstFrame(ctx);
             case "start_end_to_video" -> assembleStartEnd(ctx);
             case "reference_to_video" -> assembleReference(ctx);
-            default -> throw new cn.tolim.righthand.support.exception.ServiceException("模型场景配置无效");
+            default ->
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
         };
     }
 
@@ -57,7 +60,8 @@ public class AgnesVideoReferenceStrategy extends AbstractVideoReferenceStrategy 
                 + (StrUtil.isNotBlank(ctx.getBaseImageUrl()) ? 1 : 0)
                 + (StrUtil.isNotBlank(ctx.getLastFrameImageUrl()) ? 1 : 0);
         if (requestedCount > 2) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("首尾帧图片数量超限");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.2"));
         }
         String firstFrame;
         String lastFrame;
@@ -68,7 +72,8 @@ public class AgnesVideoReferenceStrategy extends AbstractVideoReferenceStrategy 
                 lastFrame = ctx.getLastFrameImageUrl();
                 picked = List.of();
             } else if (available.isEmpty()) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("请提供尾帧图片");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.3"));
             } else {
                 firstFrame = ctx.getBaseImageUrl();
                 lastFrame = available.get(0).getUrl();
@@ -76,21 +81,24 @@ public class AgnesVideoReferenceStrategy extends AbstractVideoReferenceStrategy 
             }
         } else if (StrUtil.isNotBlank(ctx.getLastFrameImageUrl())) {
             if (available.size() != 1) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("请提供首尾帧图片");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.4"));
             }
             firstFrame = available.get(0).getUrl();
             lastFrame = ctx.getLastFrameImageUrl();
             picked = List.of(available.get(0));
         } else {
             if (available.size() < 2) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("请提供首尾帧图片");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.4"));
             }
             firstFrame = available.get(0).getUrl();
             lastFrame = available.get(1).getUrl();
             picked = List.of(available.get(0), available.get(1));
         }
         if (firstFrame.equals(lastFrame)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("首尾帧图片不能相同");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.5"));
         }
         String prompt = composePrompt(
                 remapPromptForPicked(ctx.getVideoPrompt(), picked),
@@ -119,7 +127,8 @@ public class AgnesVideoReferenceStrategy extends AbstractVideoReferenceStrategy 
             actualIndexes.put(reference.getOriginalN(), urls.indexOf(reference.getUrl()) + 1);
         }
         if (max >= 0 && urls.size() > max) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("参考图片数量超限");
+            throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
         String prompt = composePrompt(
                 remapPromptForIndexes(ctx.getVideoPrompt(), actualIndexes),

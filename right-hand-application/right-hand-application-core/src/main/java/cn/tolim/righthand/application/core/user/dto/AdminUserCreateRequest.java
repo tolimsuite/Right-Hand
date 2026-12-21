@@ -9,10 +9,14 @@ import lombok.Data;
 @Data
 public class AdminUserCreateRequest {
 
-    @Email(message = "邮箱格式错误")
-    @Size(max = UserConstants.LOGIN_ACCOUNT_MAX_LENGTH, message = "邮箱长度超限")
+    @Email(message = "{validation.application_core.user.dto.admin_user_create_request.1}")
+    @Size(
+            max = UserConstants.LOGIN_ACCOUNT_MAX_LENGTH,
+            message = "{validation.application_core.user.dto.admin_user_create_request.2}")
     private String email;
 
-    @Pattern(regexp = "^$|^1[3-9]\\d{9}$", message = "手机号格式错误")
+    @Pattern(
+            regexp = "^$|^1[3-9]\\d{9}$",
+            message = "{validation.application_core.user.dto.admin_user_create_request.3}")
     private String phonenumber;
 }

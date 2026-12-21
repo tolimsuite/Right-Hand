@@ -9,10 +9,10 @@ import lombok.Data;
 @Data
 public class RpsUpdateMainRequest {
 
-    @NotNull(message = "资产ID不能为空")
+    @NotNull(message = "{validation.application_core.asset.dto.user_asset_delete_request.1}")
     private Long id;
 
-    @Size(max = 100, message = "名称不能超过100字")
+    @Size(max = 100, message = "{validation.application_core.rps.dto.rps_update_main_request.1}")
     private String name;
 
     @JsonAlias("aliases")

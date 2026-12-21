@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.runtime.dto.RuntimeAgentRequests;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.List;
@@ -97,7 +98,9 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
     @Override
     public RuntimeToolResult execute(RuntimeToolInvocation invocation) {
         if (invocation == null || invocation.getRunId() == null || invocation.getUserId() == null) {
-            return failed("AGENT_PACKAGE_RUN_IDENTITY_INVALID", "Agent包运行身份无效");
+            return failed(
+                    "AGENT_PACKAGE_RUN_IDENTITY_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.2"));
         }
         RightHandRuntimeRun run = runs.selectById(invocation.getRunId());
         if (run == null
@@ -108,7 +111,9 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
                 || run.getMemberType() != null
                 || run.getMemberId() != null
                 || !"0".equals(run.getDelFlag())) {
-            return failed("AGENT_PACKAGE_RUN_IDENTITY_INVALID", "Agent包运行身份无效");
+            return failed(
+                    "AGENT_PACKAGE_RUN_IDENTITY_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.2"));
         }
         RightHandAssistantSession session = sessions.selectById(run.getSessionId());
         if (session == null
@@ -116,22 +121,30 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
                 || !"ASSISTANT".equals(session.getSessionType())
                 || !Objects.equals(session.getActiveRuntimeRunId(), run.getId())
                 || !"0".equals(session.getDelFlag())) {
-            return failed("AGENT_PACKAGE_SESSION_IDENTITY_INVALID", "Agent包会话身份无效");
+            return failed(
+                    "AGENT_PACKAGE_SESSION_IDENTITY_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.3"));
         }
         AssistantLoopBinding binding;
         try {
             binding = moduleAgents.requirePinnedForPackageRead(
                     session.getModuleCode(), run.getVersionId(), run.getVersionDigest());
         } catch (AssistantModelReadinessException unavailable) {
-            return failed("AGENT_PACKAGE_MODEL_UNAVAILABLE", "固定版本的Agent模型不可用");
+            return failed(
+                    "AGENT_PACKAGE_MODEL_UNAVAILABLE",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.4"));
         } catch (AssistantModuleAgentResolver.PinnedBindingRejectedException unavailable) {
-            return failed("AGENT_PACKAGE_BINDING_INVALID", "固定版本的Agent包不可用");
+            return failed(
+                    "AGENT_PACKAGE_BINDING_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.5"));
         }
         if (binding == null
                 || !Objects.equals(binding.getAgentVersionId(), run.getVersionId())
                 || !Objects.equals(binding.getPackageDigest(), run.getVersionDigest())
                 || binding.getAgentId() == null) {
-            return failed("AGENT_PACKAGE_BINDING_INVALID", "固定版本的Agent包不可用");
+            return failed(
+                    "AGENT_PACKAGE_BINDING_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.5"));
         }
         JSONObject arguments;
         JSONObject definition;
@@ -146,13 +159,19 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
             resources = definition.getList("resources", RuntimeAgentRequests.PackageResource.class);
             if (resources == null) resources = List.of();
         } catch (RuntimeException invalid) {
-            return failed("AGENT_PACKAGE_DATA_INVALID", "固定版本的Agent包数据无效");
+            return failed(
+                    "AGENT_PACKAGE_DATA_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.6"));
         }
         if (!"SP.md".equals(path) && !safeReference(path)) {
-            return failed("TOOL_PREPARATION_AGENT_RESOURCE_PATH_INVALID", "Agent资源路径无效");
+            return failed(
+                    "TOOL_PREPARATION_AGENT_RESOURCE_PATH_INVALID",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.7"));
         }
         if (master == null || master.isBlank()) {
-            return failed("AGENT_MASTER_RESOURCE_MISSING", "固定版本的Agent主文件不存在");
+            return failed(
+                    "AGENT_MASTER_RESOURCE_MISSING",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.8"));
         }
         String masterDigest = SecureUtil.sha256(master);
         if (!"SP.md".equals(path)) {
@@ -160,9 +179,14 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
             try {
                 masterRead = hasVerifiedMasterRead(invocation, run, binding, master, masterDigest);
             } catch (AssistantPackageReadReceiptService.InvalidReceiptException invalid) {
-                return failed("PACKAGE_READ_RECEIPT_INVALID", "固定包读取回执无效，请重新开始本次任务");
+                return failed(
+                        "PACKAGE_READ_RECEIPT_INVALID",
+                        Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.9"));
             }
-            if (!masterRead) return failed("AGENT_MASTER_READ_REQUIRED", "读取Agent子文件前必须先读取同一固定版本的主文件");
+            if (!masterRead)
+                return failed(
+                        "AGENT_MASTER_READ_REQUIRED",
+                        Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.10"));
         }
         String content;
         if ("SP.md".equals(path)) content = master;
@@ -175,7 +199,9 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
                     .findFirst()
                     .orElse(null);
         if (content == null) {
-            return failed("AGENT_RESOURCE_MISSING", "固定版本的Agent参考资源不存在");
+            return failed(
+                    "AGENT_RESOURCE_MISSING",
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.11"));
         }
         JSONObject output = new JSONObject();
         output.put("agentVersionId", binding.getAgentVersionId());
@@ -238,7 +264,8 @@ public class AgentPackageRuntimeToolProvider implements RuntimeToolProvider {
             if (value == null) throw new IllegalArgumentException();
             return value;
         } catch (RuntimeException invalid) {
-            throw new ServiceException("Agent包数据无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.1"));
         }
     }
 }

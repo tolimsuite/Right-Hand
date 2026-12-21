@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.PreparedMediaBillingInput;
 import cn.tolim.righthand.application.core.media.service.MediaBillingQuotePreparer;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Date;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,8 @@ public class AssistantMediaBillingQuoteServiceImpl implements AssistantMediaBill
     @Override
     public TextQuoteView quoteText(MediaTextGenerateRequest request) {
         if (request == null || request.getBillingBudgetContext() != null) {
-            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject("报价请求无效");
+            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject(Messages.get(
+                    "error.application_core.billing.service.impl.assistant_media_billing_quote_service_impl.1"));
         }
         PreparedMediaBillingInput prepared = quotePreparer.prepareTrustedTextBilling(request);
         AiModelConfigVo modelConfig = prepared.modelConfig();

@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.runtime.assistant.execution.Assistant
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -800,7 +801,10 @@ public class CanvasAssistantContextProgression implements AssistantContextProgre
 
     private AssistantServiceException stale(String reason) {
         return new AssistantServiceException(
-                HttpStatus.CONFLICT.value(), "ASSISTANT_CONTEXT_STALE", "画布上下文已变更", reason);
+                HttpStatus.CONFLICT.value(),
+                "ASSISTANT_CONTEXT_STALE",
+                Messages.get("error.application_core.canvas.runtime.canvas_assistant_context_progression.1"),
+                reason);
     }
 
     private record State(Map<String, String> versions, String access) {}

@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.canvas.publication.service;
 import cn.tolim.righthand.application.core.canvas.publication.domain.*;
 import cn.tolim.righthand.application.core.canvas.publication.mapper.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -95,7 +96,9 @@ public class CanvasPublicationCopyJobs {
             action.run();
         } catch (RuntimeException ex) {
             org.slf4j.LoggerFactory.getLogger(getClass())
-                    .warn("画布复制维护异常，保留持久化状态：{}", ex.getClass().getSimpleName());
+                    .warn(Messages.get(
+                            "log.application_core.canvas.publication.service.canvas_publication_copy_jobs.1",
+                            ex.getClass().getSimpleName()));
         }
     }
 
@@ -110,13 +113,19 @@ public class CanvasPublicationCopyJobs {
     public Map<String, Object> enqueue(
             Long user, Long publication, String operation, String hash, String name, String json) {
         return new TransactionTemplate(transactions).execute(ignored -> {
-            if (mapper.lockUser(user) == null) throw new ServiceException("账号已不可用");
+            if (mapper.lockUser(user) == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.1"));
             CanvasCopyJob existing = mapper.operation(user, operation);
             if (existing != null) {
-                if (!hash.equals(existing.getRequestHash())) throw new ServiceException("operationId 已用于其他复制内容");
+                if (!hash.equals(existing.getRequestHash()))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.2"));
                 return view(existing, true);
             }
-            if (mapper.active(user) >= maxPerUser) throw new ServiceException("进行中的复制数量已达上限");
+            if (mapper.active(user) >= maxPerUser)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.3"));
             com.alibaba.fastjson2.JSONArray resources =
                     com.alibaba.fastjson2.JSON.parseObject(json).getJSONArray("resources");
             CanvasCopyJob job = new CanvasCopyJob();
@@ -152,13 +161,21 @@ public class CanvasPublicationCopyJobs {
 
     public Map<String, Object> control(Long user, String operation, boolean retry) {
         return new TransactionTemplate(transactions).execute(ignored -> {
-            if (mapper.lockUser(user) == null) throw new ServiceException("账号已不可用");
+            if (mapper.lockUser(user) == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.1"));
             CanvasCopyJob j = mapper.operation(user, operation);
-            if (j == null) throw new ServiceException("复制任务不存在");
+            if (j == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.4"));
             j = mapper.lockJob(j.getId());
             if (retry) {
-                if (mapper.active(user) >= maxPerUser) throw new ServiceException("进行中的复制数量已达上限");
-                if (mapper.retry(j.getId()) != 1) throw new ServiceException("当前复制状态不可重试");
+                if (mapper.active(user) >= maxPerUser)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.3"));
+                if (mapper.retry(j.getId()) != 1)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.5"));
             } else mapper.cancel(j.getId());
             return view(mapper.job(j.getId()), false);
         });
@@ -205,7 +222,9 @@ public class CanvasPublicationCopyJobs {
                         if (context.stopped().get()
                                 || Thread.currentThread().isInterrupted()
                                 || mapper.progress(id, token, count, bytes) != 1)
-                            throw new ServiceException("复制已取消或执行租约失效");
+                            throw new ServiceException(
+                                    Messages.get(
+                                            "error.application_core.canvas.publication.service.canvas_publication_copy_jobs.6"));
                     });
                 } catch (Exception ex) {
                     mapper.failed(id, token, "COPY_FAILED_OR_ACCESS_CHANGED");
@@ -254,10 +273,14 @@ public class CanvasPublicationCopyJobs {
                 || !"COPYING".equals(current.getStatus())
                 || !token.equals(current.getWorkerToken())
                 || Boolean.TRUE.equals(current.getCancelRequested())
-                || current.getLeaseUntil().before(new Date())) throw new ServiceException("复制执行凭据已失效");
+                || current.getLeaseUntil().before(new Date()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_copy_jobs.7"));
     }
 
     public void succeeded(CanvasCopyJob job, String token, Long project) {
-        if (mapper.succeeded(job.getId(), token, project) != 1) throw new ServiceException("复制已取消或租约失效");
+        if (mapper.succeeded(job.getId(), token, project) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_copy_jobs.8"));
     }
 }

@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.integration.oss.exception.OssException;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,20 +34,26 @@ public class OssBusinessServiceImpl implements IOssBusinessService {
     @Override
     public List<OssUploadResponse> uploadList(List<MultipartFile> files, String customDir) {
         if (CollectionUtil.isEmpty(files)) {
-            log.error("统一上传失败：文件列表为空");
-            throw new OssException("请选择文件");
+            log.error(Messages.get("log.application_core.platform.service.impl.oss_business_service_impl.1"));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.1"));
         }
 
         int maxBatchCount = resolveMaxBatchCount();
         if (files.size() > maxBatchCount) {
-            log.error("统一上传失败：文件数量超出限制，count={}, max={}", files.size(), maxBatchCount);
-            throw new OssException("数量超限");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.oss_business_service_impl.2",
+                    files.size(),
+                    maxBatchCount));
+            throw new OssException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.14"));
         }
 
         for (MultipartFile file : files) {
             if (Objects.isNull(file) || file.isEmpty()) {
-                log.error("统一上传失败：存在空文件");
-                throw new OssException("文件为空");
+                log.error(Messages.get("log.application_core.platform.service.impl.oss_business_service_impl.3"));
+                throw new OssException(
+                        Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.3"));
             }
             ossTemplate.validate(file);
             if (!imageModerationGuard.shouldModerate(file.getOriginalFilename())) {
@@ -56,8 +63,13 @@ public class OssBusinessServiceImpl implements IOssBusinessService {
             try {
                 bytes = file.getBytes();
             } catch (IOException e) {
-                log.error("统一上传失败：读取文件字节异常, name={}", file.getOriginalFilename(), e);
-                throw new OssException("文件读取失败");
+                log.error(
+                        Messages.get(
+                                "log.application_core.platform.service.impl.oss_business_service_impl.4",
+                                file.getOriginalFilename()),
+                        e);
+                throw new OssException(
+                        Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.5"));
             }
             imageModerationGuard.checkBytesOrThrow(
                     bytes, file.getOriginalFilename(), "oss_upload", currentUserIdOrNull());
@@ -84,9 +96,12 @@ public class OssBusinessServiceImpl implements IOssBusinessService {
         if (CollectionUtil.isEmpty(fileUrls)) return;
         for (String fileUrl : fileUrls) {
             try {
-                if (!ossTemplate.deleteByUrl(fileUrl)) log.warn("上传补偿清理失败");
+                if (!ossTemplate.deleteByUrl(fileUrl))
+                    log.warn(Messages.get("log.application_core.platform.service.impl.oss_business_service_impl.5"));
             } catch (RuntimeException error) {
-                log.warn("上传补偿清理异常, errorType={}", error.getClass().getSimpleName());
+                log.warn(Messages.get(
+                        "log.application_core.platform.service.impl.oss_business_service_impl.6",
+                        error.getClass().getSimpleName()));
             }
         }
     }

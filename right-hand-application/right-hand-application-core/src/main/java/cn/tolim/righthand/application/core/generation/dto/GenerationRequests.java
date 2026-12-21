@@ -19,30 +19,39 @@ public final class GenerationRequests {
 
     @Data
     public abstract static class Base {
-        @Size(max = 100, message = "模型编码过长")
-        @Pattern(regexp = ".*\\S.*", flags = Pattern.Flag.DOTALL, message = "模型编码不能为空白")
+        @Size(max = 100, message = "{validation.application_core.generation.dto.generation_requests.1}")
+        @Pattern(
+                regexp = ".*\\S.*",
+                flags = Pattern.Flag.DOTALL,
+                message = "{validation.application_core.generation.dto.generation_requests.2}")
         private String modelName;
 
-        @Size(max = 96, message = "能力编码过长")
-        @Pattern(regexp = "[a-z][a-z0-9_-]{0,95}", message = "能力编码格式错误")
+        @Size(max = 96, message = "{validation.application_core.generation.dto.generation_requests.3}")
+        @Pattern(
+                regexp = "[a-z][a-z0-9_-]{0,95}",
+                message = "{validation.application_core.generation.dto.generation_requests.4}")
         private String capabilityCode;
 
-        @Size(max = 96, message = "功能编码过长")
-        @Pattern(regexp = "[a-z][a-z0-9._-]{0,95}", message = "功能编码格式错误")
+        @Size(max = 96, message = "{validation.application_core.generation.dto.generation_requests.5}")
+        @Pattern(
+                regexp = "[a-z][a-z0-9._-]{0,95}",
+                message = "{validation.application_core.generation.dto.generation_requests.6}")
         private String funcCode;
 
-        @Min(value = 1, message = "项目ID错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.7}")
         private Long projectId;
 
-        @Min(value = 0, message = "剧集ID错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.8}")
         private Long episodeId;
 
-        @Min(value = 1, message = "工作区ID错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.9}")
         private Long workspaceId;
 
-        @NotBlank(message = "请求标识必填")
-        @Size(max = 64, message = "请求标识过长")
-        @Pattern(regexp = "[A-Za-z0-9._:-]+", message = "请求标识格式错误")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.10}")
+        @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.11}")
+        @Pattern(
+                regexp = "[A-Za-z0-9._:-]+",
+                message = "{validation.application_core.generation.dto.generation_requests.12}")
         private String clientRequestId;
 
         @Valid
@@ -51,37 +60,39 @@ public final class GenerationRequests {
         @Valid
         private CanvasNode canvasNode;
 
-        @Size(max = 64, message = "参数数量过多")
+        @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.13}")
         private Map<String, Object> parameters = new LinkedHashMap<>();
     }
 
     @Data
     @EqualsAndHashCode(callSuper = true)
     public static class Text extends Base {
-        @Size(max = 100000, message = "提示词过长")
+        @Size(max = 100000, message = "{validation.application_core.generation.dto.generation_requests.14}")
         private String prompt;
 
-        @Size(max = 100, message = "消息数量过多")
+        @Size(max = 100, message = "{validation.application_core.generation.dto.generation_requests.15}")
         private List<@Valid Message> messages = new ArrayList<>();
 
-        @Size(max = 32, message = "素材数量过多")
+        @Size(max = 32, message = "{validation.application_core.generation.dto.generation_requests.16}")
         private List<@Valid ResourceReference> references = new ArrayList<>();
 
-        @Size(max = 20, message = "节点引用过多")
+        @Size(max = 20, message = "{validation.application_core.generation.dto.generation_requests.17}")
         private List<@Valid CanvasTextReference> nodeReferences = new ArrayList<>();
 
         private Boolean stream = Boolean.FALSE;
 
-        @Pattern(regexp = "TEXT|MARKDOWN|HTML", message = "结果格式错误")
+        @Pattern(
+                regexp = "TEXT|MARKDOWN|HTML",
+                message = "{validation.application_core.generation.dto.generation_requests.18}")
         private String resultFormat = "TEXT";
 
         private Boolean reasoningEnabled;
 
-        @Size(max = 20, message = "思考档位过长")
+        @Size(max = 20, message = "{validation.application_core.generation.dto.generation_requests.19}")
         private String reasoningLevel;
 
-        @Min(value = 1, message = "思考预算错误")
-        @Max(value = 2000000, message = "思考预算过大")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.20}")
+        @Max(value = 2000000, message = "{validation.application_core.generation.dto.generation_requests.21}")
         private Integer reasoningBudgetTokens;
 
         private Boolean includeReasoning;
@@ -90,23 +101,23 @@ public final class GenerationRequests {
     @Data
     @EqualsAndHashCode(callSuper = true)
     public static class Image extends Base {
-        @Size(max = 100000, message = "提示词过长")
+        @Size(max = 100000, message = "{validation.application_core.generation.dto.generation_requests.14}")
         private String prompt;
 
-        @Size(max = 100000, message = "负向提示词过长")
+        @Size(max = 100000, message = "{validation.application_core.generation.dto.generation_requests.22}")
         private String negativePrompt;
 
-        @Size(max = 30, message = "图片尺寸过长")
+        @Size(max = 30, message = "{validation.application_core.generation.dto.generation_requests.23}")
         private String size;
 
-        @Min(value = 1, message = "图片数量错误")
-        @Max(value = 100, message = "图片数量过大")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.24}")
+        @Max(value = 100, message = "{validation.application_core.generation.dto.generation_requests.25}")
         private Integer expectedImageCount;
 
-        @Size(max = 32, message = "素材数量过多")
+        @Size(max = 32, message = "{validation.application_core.generation.dto.generation_requests.16}")
         private List<@Valid ResourceReference> references = new ArrayList<>();
 
-        @Size(max = 20, message = "节点引用过多")
+        @Size(max = 20, message = "{validation.application_core.generation.dto.generation_requests.17}")
         private List<@Valid CanvasTextReference> nodeReferences = new ArrayList<>();
 
         @Valid
@@ -115,28 +126,31 @@ public final class GenerationRequests {
 
     @Data
     public static class ImageEdit {
-        @NotBlank(message = "图片编辑操作必填")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.26}")
         @Pattern(
                 regexp =
                         "REDRAW|ERASE|EXPAND|RELIGHT|LAYER_SPLIT|TOUCH_EDIT|EMOTION|PORTRAIT_TEXTURE|MULTI_VIEW|STYLE_APPLY",
                 flags = Pattern.Flag.CASE_INSENSITIVE,
-                message = "图片编辑操作错误")
+                message = "{validation.application_core.generation.dto.generation_requests.27}")
         private String operation;
 
-        @NotNull(message = "原图资源必填")
-        @Min(value = 1, message = "原图资源错误")
+        @NotNull(message = "{validation.application_core.generation.dto.generation_requests.28}")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.29}")
         private Long sourceResourceId;
 
-        @Size(max = 64, message = "源节点ID过长")
+        @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.30}")
         private String sourceObjectId;
 
-        @Min(value = 1, message = "源节点版本错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.31}")
         private Long sourceExpectedVersion;
 
-        @Min(value = 1, message = "蒙版资源错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.32}")
         private Long maskResourceId;
 
-        @Pattern(regexp = "BLACK_WHITE|ALPHA", flags = Pattern.Flag.CASE_INSENSITIVE, message = "蒙版语义错误")
+        @Pattern(
+                regexp = "BLACK_WHITE|ALPHA",
+                flags = Pattern.Flag.CASE_INSENSITIVE,
+                message = "{validation.application_core.generation.dto.generation_requests.33}")
         private String maskEncoding;
 
         @Valid
@@ -145,10 +159,10 @@ public final class GenerationRequests {
         @Valid
         private Lighting lighting;
 
-        @Size(max = 8, message = "编辑区域不能超过8个")
+        @Size(max = 8, message = "{validation.application_core.generation.dto.generation_requests.34}")
         private List<@Valid ImageRegion> selections;
 
-        @Size(max = 8, message = "人脸区域不能超过8个")
+        @Size(max = 8, message = "{validation.application_core.generation.dto.generation_requests.35}")
         private List<@Valid FaceExpression> faces;
 
         @Valid
@@ -175,7 +189,7 @@ public final class GenerationRequests {
         @NotNull
         private Double height;
 
-        @Size(max = 2000, message = "区域编辑要求过长")
+        @Size(max = 2000, message = "{validation.application_core.generation.dto.generation_requests.36}")
         private String instruction;
     }
 
@@ -186,7 +200,7 @@ public final class GenerationRequests {
         private ImageRegion region;
 
         @NotBlank
-        @Size(max = 80, message = "表情描述过长")
+        @Size(max = 80, message = "{validation.application_core.generation.dto.generation_requests.37}")
         private String expression;
     }
 
@@ -284,65 +298,69 @@ public final class GenerationRequests {
     @Data
     @EqualsAndHashCode(callSuper = true)
     public static class Video extends Base {
-        @Size(max = 100000, message = "提示词过长")
+        @Size(max = 100000, message = "{validation.application_core.generation.dto.generation_requests.14}")
         private String prompt;
 
-        @Min(value = 1, message = "视频时长错误")
-        @Max(value = 3600, message = "视频时长过大")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.38}")
+        @Max(value = 3600, message = "{validation.application_core.generation.dto.generation_requests.39}")
         private Integer durationSeconds;
 
-        @Size(max = 30, message = "画幅比例过长")
+        @Size(max = 30, message = "{validation.application_core.generation.dto.generation_requests.40}")
         private String aspectRatio;
 
         private Boolean audio;
         private Boolean bgm;
 
-        @Size(max = 30, message = "音频类型过长")
+        @Size(max = 30, message = "{validation.application_core.generation.dto.generation_requests.41}")
         private String audioType;
 
-        @Size(max = 200, message = "音色标识过长")
+        @Size(max = 200, message = "{validation.application_core.generation.dto.generation_requests.42}")
         private String voiceId;
 
-        @Size(max = 32, message = "素材数量过多")
+        @Size(max = 32, message = "{validation.application_core.generation.dto.generation_requests.16}")
         private List<@Valid ResourceReference> references = new ArrayList<>();
 
-        @Size(max = 20, message = "节点引用过多")
+        @Size(max = 20, message = "{validation.application_core.generation.dto.generation_requests.17}")
         private List<@Valid CanvasTextReference> nodeReferences = new ArrayList<>();
     }
 
     @Data
     public static class Session {
-        @Min(value = 1, message = "会话ID错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.43}")
         private Long sessionId;
 
-        @Size(max = 100, message = "会话标题过长")
+        @Size(max = 100, message = "{validation.application_core.generation.dto.generation_requests.44}")
         private String title;
     }
 
     @Data
     public static class CanvasNode {
-        @NotBlank(message = "画布节点ID必填")
-        @Size(max = 64, message = "画布节点ID过长")
-        @Pattern(regexp = "[A-Za-z0-9_-]{1,64}", message = "画布节点ID格式错误")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.45}")
+        @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.46}")
+        @Pattern(
+                regexp = "[A-Za-z0-9_-]{1,64}",
+                message = "{validation.application_core.generation.dto.generation_requests.47}")
         private String objectId;
 
-        @NotNull(message = "画布节点版本必填")
-        @Min(value = 1, message = "画布节点版本错误")
+        @NotNull(message = "{validation.application_core.generation.dto.generation_requests.48}")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.49}")
         private Long expectedVersion;
 
-        @NotBlank(message = "画布编辑会话ID必填")
-        @Size(max = 64, message = "画布编辑会话ID过长")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.50}")
+        @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.51}")
         private String editSessionId;
 
-        @NotBlank(message = "画布节点锁令牌必填")
-        @Size(max = 128, message = "画布节点锁令牌过长")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.52}")
+        @Size(max = 128, message = "{validation.application_core.generation.dto.generation_requests.53}")
         private String lockToken;
     }
 
     @Data
     public static class CanvasTextReference {
         @NotBlank
-        @Pattern(regexp = "[A-Za-z0-9_-]{1,64}", message = "引用节点ID格式错误")
+        @Pattern(
+                regexp = "[A-Za-z0-9_-]{1,64}",
+                message = "{validation.application_core.generation.dto.generation_requests.54}")
         private String objectId;
 
         @NotNull
@@ -350,7 +368,9 @@ public final class GenerationRequests {
         private Long expectedVersion;
 
         @NotBlank
-        @Pattern(regexp = "[\\p{L}\\p{N}_-]{1,32}", message = "引用别名格式错误")
+        @Pattern(
+                regexp = "[\\p{L}\\p{N}_-]{1,32}",
+                message = "{validation.application_core.generation.dto.generation_requests.55}")
         private String mention;
 
         @Min(0)
@@ -362,104 +382,115 @@ public final class GenerationRequests {
 
     @Data
     public static class Message {
-        @NotBlank(message = "消息角色必填")
-        @Pattern(regexp = "user|assistant|tool", flags = Pattern.Flag.CASE_INSENSITIVE, message = "消息角色错误")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.56}")
+        @Pattern(
+                regexp = "user|assistant|tool",
+                flags = Pattern.Flag.CASE_INSENSITIVE,
+                message = "{validation.application_core.generation.dto.generation_requests.57}")
         private String role;
 
-        @Size(max = 100000, message = "消息正文过长")
+        @Size(max = 100000, message = "{validation.application_core.generation.dto.generation_requests.58}")
         private String content;
 
-        @Size(max = 32, message = "消息内容块过多")
+        @Size(max = 32, message = "{validation.application_core.generation.dto.generation_requests.59}")
         private List<@Valid Part> parts = new ArrayList<>();
 
-        @Size(max = 64, message = "工具调用标识过长")
+        @Size(max = 64, message = "{validation.application_core.generation.dto.generation_requests.60}")
         private String toolCallId;
     }
 
     @Data
     public static class Part {
-        @NotBlank(message = "内容类型必填")
-        @Pattern(regexp = "text|image|video|audio|document", flags = Pattern.Flag.CASE_INSENSITIVE, message = "内容类型错误")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.61}")
+        @Pattern(
+                regexp = "text|image|video|audio|document",
+                flags = Pattern.Flag.CASE_INSENSITIVE,
+                message = "{validation.application_core.generation.dto.generation_requests.62}")
         private String type;
 
-        @Size(max = 100000, message = "文本内容过长")
+        @Size(max = 100000, message = "{validation.application_core.generation.dto.generation_requests.63}")
         private String text;
 
-        @Min(value = 1, message = "资源ID错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.64}")
         private Long resourceId;
 
-        @Size(max = 100, message = "MIME类型过长")
+        @Size(max = 100, message = "{validation.application_core.generation.dto.generation_requests.65}")
         private String mimeType;
 
-        @Size(max = 20, message = "图片精度过长")
+        @Size(max = 20, message = "{validation.application_core.generation.dto.generation_requests.66}")
         private String detail;
 
-        @Size(max = 20, message = "解析精度过长")
+        @Size(max = 20, message = "{validation.application_core.generation.dto.generation_requests.67}")
         private String mediaResolution;
 
-        @Min(value = 0, message = "抽帧频率错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.68}")
         private Double fps;
 
-        @Min(value = 0, message = "素材时长错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.69}")
         private Double durationSeconds;
 
-        @Min(value = 0, message = "文件大小错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.70}")
         private Long sizeBytes;
 
-        @Min(value = 0, message = "文档页数错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.71}")
         private Integer pageCount;
 
-        @Min(value = 0, message = "素材宽度错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.72}")
         private Integer width;
 
-        @Min(value = 0, message = "素材高度错误")
+        @Min(value = 0, message = "{validation.application_core.generation.dto.generation_requests.73}")
         private Integer height;
     }
 
     @Data
     public static class ResourceReference {
-        @NotNull(message = "资源ID必填")
-        @Min(value = 1, message = "资源ID错误")
+        @NotNull(message = "{validation.application_core.generation.dto.generation_requests.74}")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.64}")
         private Long resourceId;
 
-        @NotBlank(message = "引用别名必填")
-        @Size(max = 32, message = "引用别名过长")
-        @Pattern(regexp = "[\\p{L}\\p{N}_-]+", message = "引用别名格式错误")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.75}")
+        @Size(max = 32, message = "{validation.application_core.generation.dto.generation_requests.76}")
+        @Pattern(
+                regexp = "[\\p{L}\\p{N}_-]+",
+                message = "{validation.application_core.generation.dto.generation_requests.55}")
         private String mention;
 
-        @NotBlank(message = "素材角色必填")
-        @Pattern(regexp = "REFERENCE|FIRST_FRAME|LAST_FRAME", flags = Pattern.Flag.CASE_INSENSITIVE, message = "素材角色错误")
+        @NotBlank(message = "{validation.application_core.generation.dto.generation_requests.77}")
+        @Pattern(
+                regexp = "REFERENCE|FIRST_FRAME|LAST_FRAME",
+                flags = Pattern.Flag.CASE_INSENSITIVE,
+                message = "{validation.application_core.generation.dto.generation_requests.78}")
         private String role;
     }
 
     @Data
     public static class HistoryQuery {
-        @NotNull(message = "会话ID必填")
-        @Min(value = 1, message = "会话ID错误")
+        @NotNull(message = "{validation.application_core.generation.dto.generation_requests.79}")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.43}")
         private Long sessionId;
 
-        @Min(value = 1, message = "游标错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.80}")
         private Long beforeSeq;
 
-        @Min(value = 1, message = "分页数量错误")
-        @Max(value = 100, message = "分页数量过大")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.81}")
+        @Max(value = 100, message = "{validation.application_core.generation.dto.generation_requests.82}")
         private Integer limit = 20;
     }
 
     @Data
     public static class SessionListQuery {
-        @Min(value = 1, message = "页码错误")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.83}")
         private Integer pageNum = 1;
 
-        @Min(value = 1, message = "分页数量错误")
-        @Max(value = 100, message = "分页数量过大")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.81}")
+        @Max(value = 100, message = "{validation.application_core.generation.dto.generation_requests.82}")
         private Integer pageSize = 20;
     }
 
     @Data
     public static class TaskStatusQuery {
-        @NotNull(message = "任务ID必填")
-        @Min(value = 1, message = "任务ID错误")
+        @NotNull(message = "{validation.application_core.generation.dto.generation_requests.84}")
+        @Min(value = 1, message = "{validation.application_core.generation.dto.generation_requests.85}")
         private Long taskId;
     }
 }

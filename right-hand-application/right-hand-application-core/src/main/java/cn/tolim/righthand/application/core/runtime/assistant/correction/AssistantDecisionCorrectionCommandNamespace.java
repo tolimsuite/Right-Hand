@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.runtime.assistant.correction;
 
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Locale;
 
 public final class AssistantDecisionCorrectionCommandNamespace {
@@ -29,9 +30,19 @@ public final class AssistantDecisionCorrectionCommandNamespace {
 
     public static void requireExternalClientRequestId(String value) {
         if (value == null || !value.matches("[A-Za-z0-9._:-]{1,64}"))
-            throw new AssistantServiceException(422, "ASSISTANT_COMMAND_KEY_INVALID", "请求标识无效", null);
+            throw new AssistantServiceException(
+                    422,
+                    "ASSISTANT_COMMAND_KEY_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.correction.assistant_decision_correction_command_namespace.1"),
+                    null);
         if (isReservedClientRequestId(value))
-            throw new AssistantServiceException(422, "ASSISTANT_INTERNAL_COMMAND_KEY_RESERVED", "请求标识属于服务端保留范围", null);
+            throw new AssistantServiceException(
+                    422,
+                    "ASSISTANT_INTERNAL_COMMAND_KEY_RESERVED",
+                    Messages.get(
+                            "error.application_core.runtime.assistant.correction.assistant_decision_correction_command_namespace.2"),
+                    null);
     }
 
     private static String key(String kind, Long runId) {

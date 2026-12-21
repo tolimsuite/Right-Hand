@@ -8,10 +8,10 @@ import lombok.Data;
 @Data
 public class PromptLibUpdateRequest {
 
-    @NotNull(message = "提示词ID不能为空")
+    @NotNull(message = "{validation.application_core.prompt.dto.prompt_lib_delete_request.1}")
     private Long id;
 
-    @Size(max = 100, message = "提示词名称不能超过100个字符")
+    @Size(max = 100, message = "{validation.application_core.prompt.dto.prompt_lib_create_request.2}")
     private String promptName;
 
     private String promptContent;

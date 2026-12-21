@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.runtime.tool;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Set;
@@ -10,7 +11,9 @@ public final class RuntimeResourceWait {
     private RuntimeResourceWait() {}
 
     public static String metadata(Long position) {
-        if (position != null && position < 1) throw new IllegalArgumentException("排队位置无效");
+        if (position != null && position < 1)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.runtime.tool.runtime_resource_wait.1"));
         return JSONObject.of("schemaVersion", SCHEMA, "queuePosition", position).toJSONString();
     }
 

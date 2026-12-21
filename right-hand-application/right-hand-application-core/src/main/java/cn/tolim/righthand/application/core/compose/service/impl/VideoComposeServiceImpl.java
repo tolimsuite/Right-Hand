@@ -72,6 +72,7 @@ import cn.tolim.righthand.application.core.voice.util.DialogueTextSanitizer;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -220,16 +221,23 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         if (Objects.isNull(request)
                 || CollectionUtil.isEmpty(request.getStoryboardIds())
                 || Objects.isNull(request.getVoiceover())) {
-            log.error("接口1 入参非法: storyboardIds/voiceover 为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         if (request.getStoryboardIds().size() > MAX_VOICEOVER_STORYBOARDS) {
-            log.info("接口1 分镜数超上限, size={}, max={}", request.getStoryboardIds().size(), MAX_VOICEOVER_STORYBOARDS);
-            throw new ServiceException("分镜过多");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.2",
+                    request.getStoryboardIds().size(),
+                    MAX_VOICEOVER_STORYBOARDS));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.1"));
         }
         if (!ComposeConstants.isValidResolution(request.getResolution())) {
-            log.info("接口1 分辨率档非法, resolution={}", request.getResolution());
-            throw new ServiceException("分辨率无效");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.3", request.getResolution()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"));
         }
         VoiceoverParam voiceover = request.getVoiceover();
         Map<Long, ResolvedSegmentVoice> voiceCache = new java.util.HashMap<>();
@@ -275,8 +283,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             if (StrUtil.isNotBlank(ttsText)) {
                 ResolvedSegmentVoice segmentVoice = resolveSegmentVoice(voiceover, i, defaultVoice, voiceCache);
                 if (Objects.isNull(segmentVoice)) {
-                    log.error("接口1 段级音色缺失, batchId={}, index={}", composeBatchId, i);
-                    throw new ServiceException("音色不可用");
+                    log.error(Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.4",
+                            composeBatchId,
+                            i));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
                 }
                 validateVoiceoverText(ttsText, segmentVoice);
                 RightHandAudioRecord audioRecord =
@@ -290,8 +302,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         }
 
         if (audioRecordIds.isEmpty()) {
-            log.error("接口1 无有效配音文本, batchId={}", composeBatchId);
-            throw new ServiceException("请填写配音");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.5", composeBatchId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.4"));
         }
 
         ComposePendingContext context = new ComposePendingContext();
@@ -306,11 +320,11 @@ public class VideoComposeServiceImpl implements VideoComposeService {
 
         registerVoiceoverDispatch(dispatchJobs, userId);
 
-        log.info(
-                "接口1 一键配音受理, batchId={}, storyboards={}, audios={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.video_compose_service_impl.6",
                 composeBatchId,
                 storyboardIds.size(),
-                audioRecordIds.size());
+                audioRecordIds.size()));
 
         ComposeAcceptResult result = new ComposeAcceptResult();
         result.setComposeBatchId(composeBatchId);
@@ -322,8 +336,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     private List<RightHandGenRecord> loadSelectedStoryboardVideos(List<Long> storyboardIds, Long userId) {
         for (Long storyboardId : storyboardIds) {
             if (Objects.isNull(storyboardId)) {
-                log.error("接口1 分镜ID为空, userId={}", userId);
-                throw new ServiceException("参数有误");
+                log.error(
+                        Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.7", userId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
             }
         }
         Set<Long> distinctIds = new LinkedHashSet<>(storyboardIds);
@@ -336,8 +352,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                         .eq(RightHandStoryboard::getUserId, userId)
                         .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL));
         if (storyboards.size() != distinctIds.size()) {
-            log.error("接口1 分镜缺失或越权, storyboardIds={}, userId={}", distinctIds, userId);
-            throw new ServiceException("分镜不存在");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.8", distinctIds, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         Set<Long> finalVideoIds = new LinkedHashSet<>();
         Map<Long, Long> finalVideoIdByStoryboardId = new java.util.HashMap<>();
@@ -374,21 +392,30 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             Long finalVideoId = finalVideoIdByStoryboardId.get(storyboardId);
             RightHandGenRecord record = Objects.isNull(finalVideoId) ? null : recordById.get(finalVideoId);
             if (Objects.isNull(record)) {
-                log.error(
-                        "接口1 分镜未选中视频, storyboardId={}, finalVideoId={}, userId={}", storyboardId, finalVideoId, userId);
-                throw new ServiceException("请先选择视频");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.9",
+                        storyboardId,
+                        finalVideoId,
+                        userId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.6"));
             }
             if (!Objects.equals(storyboardId, record.getStoryboardId())) {
-                log.error(
-                        "接口1 分镜视频归属异常, storyboardId={}, videoRecordId={}, recordStoryboardId={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.10",
                         storyboardId,
                         record.getId(),
-                        record.getStoryboardId());
-                throw new ServiceException("视频归属异常");
+                        record.getStoryboardId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.7"));
             }
             if (Objects.isNull(record.getVideoDuration()) || record.getVideoDuration() <= 0) {
-                log.info("接口1 分镜视频时长缺失, storyboardId={}, videoRecordId={}", storyboardId, record.getId());
-                throw new ServiceException("视频时长缺失");
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.11",
+                        storyboardId,
+                        record.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.8"));
             }
             result.add(record);
         }
@@ -398,30 +425,44 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     private VoiceoverScope resolveVoiceoverScope(
             StoryboardComposeRequest request, List<Long> storyboardIds, List<RightHandGenRecord> genRecords) {
         if (CollectionUtil.isEmpty(genRecords)) {
-            log.error("接口1 无有效分镜视频, storyboardIds={}", storyboardIds);
-            throw new ServiceException("请先选择视频");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.12", storyboardIds));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.6"));
         }
         RightHandGenRecord first = genRecords.get(0);
         Long projectId = first.getProjectId();
         Long episodeId = first.getEpisodeId();
         if (Objects.isNull(projectId) || Objects.isNull(episodeId)) {
-            log.error("接口1 分镜视频缺少业务归属, videoRecordId={}", first.getId());
-            throw new ServiceException("视频归属异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.13", first.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.7"));
         }
         for (RightHandGenRecord record : genRecords) {
             if (!Objects.equals(projectId, record.getProjectId())
                     || !Objects.equals(episodeId, record.getEpisodeId())) {
-                log.info("接口1 禁止跨项目剧集合成, storyboardIds={}", storyboardIds);
-                throw new ServiceException("分镜归属不一致");
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.14", storyboardIds));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.9"));
             }
         }
         if (Objects.nonNull(request.getProjectId()) && !Objects.equals(projectId, request.getProjectId())) {
-            log.info("接口1 projectId 与分镜不一致, request={}, actual={}", request.getProjectId(), projectId);
-            throw new ServiceException("项目归属错误");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.15",
+                    request.getProjectId(),
+                    projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.10"));
         }
         if (Objects.nonNull(request.getEpisodeId()) && !Objects.equals(episodeId, request.getEpisodeId())) {
-            log.info("接口1 episodeId 与分镜不一致, request={}, actual={}", request.getEpisodeId(), episodeId);
-            throw new ServiceException("剧集归属错误");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.16",
+                    request.getEpisodeId(),
+                    episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.11"));
         }
         return new VoiceoverScope(projectId, episodeId);
     }
@@ -429,21 +470,33 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     @Override
     public EpisodeExportResult exportEpisode(EpisodeExportRequest request) {
         if (Objects.isNull(request) || CollectionUtil.isEmpty(request.getGroups())) {
-            log.error("接口2 入参非法: request/groups 为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.17"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         if (request.getGroups().size() > MAX_EXPORT_GROUPS) {
-            log.info("接口2 分组数超上限, groups={}, max={}", request.getGroups().size(), MAX_EXPORT_GROUPS);
-            throw new ServiceException("分组过多");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.18",
+                    request.getGroups().size(),
+                    MAX_EXPORT_GROUPS));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.12"));
         }
         if (!ComposeConstants.isValidResolution(request.getResolution())) {
-            log.info("接口2 分辨率档非法, resolution={}", request.getResolution());
-            throw new ServiceException("分辨率无效");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.19",
+                    request.getResolution()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"));
         }
         if (StrUtil.isNotBlank(request.getTimelineJson())
                 && request.getTimelineJson().length() > MAX_TIMELINE_JSON_LENGTH) {
-            log.info("接口2 工程报文超长, length={}, max={}", request.getTimelineJson().length(), MAX_TIMELINE_JSON_LENGTH);
-            throw new ServiceException("工程报文过大");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.20",
+                    request.getTimelineJson().length(),
+                    MAX_TIMELINE_JSON_LENGTH));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.13"));
         }
         validateExportGroups(request.getGroups());
         validateRequestTimeline(request.getTimelineJson(), request.getGroups());
@@ -451,13 +504,16 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         Long userId = SecurityUtils.getUserId();
         RightHandEpisodeEditor editor = resolveEditor(request, userId);
         if (!composeBatchStore.tryExportLock(editor.getId())) {
-            log.info("接口2 导出受理锁竞争失败, episodeEditorId={}, userId={}", editor.getId(), userId);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.21", editor.getId(), userId));
             RightHandEpisodeEditor currentEditor = reloadEditorInLock(editor.getId());
             EpisodeExportResult inFlight = resolveInFlightExport(currentEditor);
             if (Objects.nonNull(inFlight)) {
-                throw new ServiceException("任务执行中，请先停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
             }
-            throw new ServiceException("任务执行中，请先停止");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
         }
         BatchTaskSlotReservation exportReservation = null;
         boolean keepExportReservation = false;
@@ -465,7 +521,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             RightHandEpisodeEditor freshEditor = reloadEditorInLock(editor.getId());
             EpisodeExportResult inFlight = resolveInFlightExport(freshEditor);
             if (Objects.nonNull(inFlight)) {
-                throw new ServiceException("任务执行中，请先停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
             }
             boolean clientGroupBatchHasSubtitle = hasAnyGroupSubtitle(request.getGroups());
             Map<Long, RightHandGenRecord> selectedVideos =
@@ -505,8 +562,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                         .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                         .last("LIMIT 1"));
         if (Objects.isNull(fresh)) {
-            log.error("接口2 锁内重读剪辑记录缺失, episodeEditorId={}", episodeEditorId);
-            throw new ServiceException("记录不存在");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.22", episodeEditorId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
         }
         return fresh;
     }
@@ -580,7 +639,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 && StrUtil.isNotBlank(latestVideoUrl)
                 && Objects.equals(fingerprint, editor.getExportFingerprint())) {
             restoreReusedExport(request, editor, userId, exportStarted, exportRunToken);
-            log.info("接口2 素材未变复用已有成片, episodeEditorId={}, fingerprint={}", editor.getId(), fingerprint);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.23",
+                    editor.getId(),
+                    fingerprint));
             EpisodeExportResult reusedResult = new EpisodeExportResult();
             reusedResult.setEpisodeEditorId(editor.getId());
             reusedResult.setExportTaskId(editor.getExportTaskId());
@@ -623,16 +685,20 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         taskIdUpdate.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
         int linked = rightHandEpisodeEditorMapper.update(null, taskIdUpdate);
         if (linked != 1) {
-            log.error(
-                    "接口2 合成任务绑定失败, episodeEditorId={}, mediaTaskId={}, runToken={}",
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.24",
                     editor.getId(),
                     submitResult.getMediaTaskId(),
-                    exportRunToken);
+                    exportRunToken));
             writeAcceptFailed(editor.getId(), exportRunToken, "导出状态失效");
-            throw new ServiceException("导出状态失效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.15"));
         }
 
-        log.info("接口2 导出受理, episodeEditorId={}, mediaTaskId={}", editor.getId(), submitResult.getMediaTaskId());
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.video_compose_service_impl.25",
+                editor.getId(),
+                submitResult.getMediaTaskId()));
 
         EpisodeExportResult result = new EpisodeExportResult();
         result.setEpisodeEditorId(editor.getId());
@@ -665,8 +731,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         update.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
         int updated = rightHandEpisodeEditorMapper.update(null, update);
         if (updated != 1) {
-            log.error("接口2 复用成片状态恢复失败, episodeEditorId={}, runToken={}", editor.getId(), exportRunToken);
-            throw new ServiceException("导出状态失效");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.26",
+                    editor.getId(),
+                    exportRunToken));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.15"));
         }
     }
 
@@ -680,8 +750,11 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             .last("LIMIT 1"));
             if (Objects.nonNull(project)
                     && Objects.equals(project.getStatus(), ProjectStatusEnum.AUDITING.getValue())) {
-                log.info("接口2 审核中拒绝变更电影候选视频, projectId={}", editor.getProjectId());
-                throw new ServiceException("内容审核中");
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.27",
+                        editor.getProjectId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
             }
             return;
         }
@@ -692,8 +765,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL)
                         .last("LIMIT 1"));
         if (Objects.nonNull(episode) && Objects.equals(episode.getStatus(), EpisodeStatusEnum.AUDITING.getValue())) {
-            log.info("接口2 审核中拒绝变更剧集候选视频, episodeId={}", editor.getEpisodeId());
-            throw new ServiceException("内容审核中");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.28", editor.getEpisodeId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.16"));
         }
     }
 
@@ -715,8 +790,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         editorUpdate.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
         int updated = rightHandEpisodeEditorMapper.update(null, editorUpdate);
         if (updated != 1) {
-            log.info("接口2 工程已被并发修改, episodeEditorId={}, expectedUpdateTime={}", editor.getId(), editor.getUpdateTime());
-            throw new ServiceException("工程已被修改");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.29",
+                    editor.getId(),
+                    editor.getUpdateTime()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.17"));
         }
         return runToken;
     }
@@ -744,8 +823,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         }
         String timelineJson = JSON.toJSONString(timeline);
         if (timelineJson.length() > MAX_TIMELINE_JSON_LENGTH) {
-            log.error("接口2 字幕工程报文超长, length={}, max={}", timelineJson.length(), MAX_TIMELINE_JSON_LENGTH);
-            throw new ServiceException("工程报文过大");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.30",
+                    timelineJson.length(),
+                    MAX_TIMELINE_JSON_LENGTH));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.13"));
         }
         request.setTimelineJson(timelineJson);
     }
@@ -763,8 +846,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         update.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
         int updated = rightHandEpisodeEditorMapper.update(null, update);
         if (updated != 1) {
-            log.error("接口2 字幕检查点写入失效, episodeEditorId={}, runToken={}", episodeEditorId, runToken);
-            throw new ServiceException("导出状态失效");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.31",
+                    episodeEditorId,
+                    runToken));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.15"));
         }
     }
 
@@ -783,7 +870,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             update.set(RightHandEpisodeEditor::getUpdateTime, new Date());
             rightHandEpisodeEditorMapper.update(null, update);
         } catch (Exception ex) {
-            log.warn("接口2 字幕识别心跳失败, episodeEditorId={}", episodeEditorId, ex);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.32", episodeEditorId),
+                    ex);
         }
     }
 
@@ -801,7 +891,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 composeBatchSlotCoordinator.releaseExport(episodeEditorId, runToken);
             }
         } catch (Exception writeEx) {
-            log.error("接口2 受理失败补偿回写异常, episodeEditorId={}", episodeEditorId, writeEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.33", episodeEditorId),
+                    writeEx);
         }
     }
 
@@ -814,8 +907,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
 
     private void rejectForbiddenUrl(String url, String label, int groupIndex) {
         if (MaterialUrlGuard.isForbidden(url)) {
-            log.error("合成素材地址结构非法, groupIndex={}, label={}, url={}", groupIndex, label, url);
-            throw new ServiceException(label + "异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.34", groupIndex, label, url));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.compose_url_normalizer_impl.2"));
         }
     }
 
@@ -893,8 +988,9 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         if (Objects.isNull(request)
                 || (Objects.isNull(request.getEpisodeEditorId())
                         && (Objects.isNull(request.getProjectId()) || Objects.isNull(request.getEpisodeId())))) {
-            log.error("接口2 进度查询入参非法: episodeEditorId 与 projectId+episodeId 均为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.35"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         Long userId = SecurityUtils.getUserId();
         LambdaQueryWrapper<RightHandEpisodeEditor> wrapper = new LambdaQueryWrapper<>();
@@ -922,13 +1018,14 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         wrapper.last("LIMIT 1");
         RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper.selectOne(wrapper);
         if (Objects.isNull(editor)) {
-            log.info(
-                    "接口2 进度查询未命中记录, editorId={}, projectId={}, episodeId={}, userId={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.36",
                     request.getEpisodeEditorId(),
                     request.getProjectId(),
                     request.getEpisodeId(),
-                    userId);
-            throw new ServiceException("记录不存在");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
         }
         editor = selfHealStuckExport(editor, wrapper);
 
@@ -971,10 +1068,15 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                     composeBatchSlotCoordinator.releaseExport(editor.getId(), editor.getExportTaskId());
                 }
                 RightHandEpisodeEditor refreshed = rightHandEpisodeEditorMapper.selectOne(wrapper);
-                log.info("接口2 同步受理卡单已自愈, episodeEditorId={}", editor.getId());
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.37", editor.getId()));
                 return Objects.nonNull(refreshed) ? refreshed : editor;
             } catch (Exception ex) {
-                log.error("接口2 同步受理卡单自愈异常, episodeEditorId={}", editor.getId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.compose.service.impl.video_compose_service_impl.38",
+                                editor.getId()),
+                        ex);
                 return editor;
             }
         }
@@ -995,7 +1097,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             if (MediaTaskStatus.SUCCEEDED.name().equals(task.getStatus()) && StrUtil.isNotBlank(task.getOssUrl())) {
                 applicationEventPublisher.publishEvent(
                         new MediaTaskOssPersistedEvent(this, task.getId(), task.getUserId()));
-                log.info("接口2 导出卡单自愈成功, episodeEditorId={}, taskId={}", editor.getId(), task.getId());
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.39",
+                        editor.getId(),
+                        task.getId()));
             } else if (MediaTaskStatus.FAILED.name().equals(task.getStatus())) {
                 LambdaUpdateWrapper<RightHandEpisodeEditor> failUpdate = new LambdaUpdateWrapper<>();
                 failUpdate.eq(RightHandEpisodeEditor::getId, editor.getId());
@@ -1003,20 +1108,30 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 failUpdate.eq(RightHandEpisodeEditor::getExportTaskId, String.valueOf(task.getId()));
                 failUpdate.set(RightHandEpisodeEditor::getExportStatus, ComposeConstants.EXPORT_STATUS_FAILED);
                 failUpdate.set(
-                        RightHandEpisodeEditor::getErrorMsg, StrUtil.blankToDefault(task.getErrorMessage(), "合成失败"));
+                        RightHandEpisodeEditor::getErrorMsg,
+                        StrUtil.blankToDefault(
+                                task.getErrorMessage(),
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.mps_video_provider_client.1")));
                 failUpdate.set(RightHandEpisodeEditor::getUpdateTime, new Date());
                 int updated = rightHandEpisodeEditorMapper.update(null, failUpdate);
                 if (updated == 1) {
                     composeBatchSlotCoordinator.releaseExport(editor.getId(), String.valueOf(task.getId()));
                 }
-                log.info("接口2 导出卡单自愈为失败终态, episodeEditorId={}, taskId={}", editor.getId(), task.getId());
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.40",
+                        editor.getId(),
+                        task.getId()));
             } else {
                 return editor;
             }
             RightHandEpisodeEditor refreshed = rightHandEpisodeEditorMapper.selectOne(wrapper);
             return Objects.nonNull(refreshed) ? refreshed : editor;
         } catch (Exception ex) {
-            log.error("接口2 导出卡单自愈异常, episodeEditorId={}", editor.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.41", editor.getId()),
+                    ex);
             return editor;
         }
     }
@@ -1026,43 +1141,55 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         for (int i = 0; i < groups.size(); i++) {
             ComposeGroupDto group = groups.get(i);
             if (Objects.isNull(group) || CollectionUtil.isEmpty(group.getVideoUrls())) {
-                log.error("接口2 第{}组视频URL为空", i);
-                throw new ServiceException("参数有误");
+                log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.42", i));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
             }
             if (Objects.isNull(group.getStoryboardId()) || group.getStoryboardId() <= 0) {
-                log.error("接口2 第{}组分镜ID无效, storyboardId={}", i, group.getStoryboardId());
-                throw new ServiceException("分镜ID无效");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.43",
+                        i,
+                        group.getStoryboardId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.4"));
             }
             if (!storyboardIds.add(group.getStoryboardId())) {
-                log.error("接口2 分镜ID重复, storyboardId={}", group.getStoryboardId());
-                throw new ServiceException("分镜ID重复");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.44",
+                        group.getStoryboardId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.5"));
             }
             if (group.getVideoUrls().size() > MAX_URLS_PER_GROUP) {
-                log.error(
-                        "接口2 第{}组视频URL数超上限, size={}, max={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.45",
                         i,
                         group.getVideoUrls().size(),
-                        MAX_URLS_PER_GROUP);
-                throw new ServiceException("素材过多");
+                        MAX_URLS_PER_GROUP));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.18"));
             }
             for (String videoUrl : group.getVideoUrls()) {
                 rejectForbiddenUrl(videoUrl, ComposeConstants.MATERIAL_LABEL_VIDEO, i);
             }
             if (CollectionUtil.isEmpty(group.getVideoDurations())
                     || group.getVideoDurations().size() != group.getVideoUrls().size()) {
-                log.error(
-                        "接口2 第{}组视频时长缺失或与URL数量不一致, urls={}, durations={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.46",
                         i,
                         group.getVideoUrls().size(),
                         CollectionUtil.isEmpty(group.getVideoDurations())
                                 ? 0
-                                : group.getVideoDurations().size());
-                throw new ServiceException("视频时长有误");
+                                : group.getVideoDurations().size()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.19"));
             }
             for (Double duration : group.getVideoDurations()) {
                 if (Objects.isNull(duration) || duration <= 0) {
-                    log.error("接口2 第{}组存在非法视频时长, duration={}", i, duration);
-                    throw new ServiceException("视频时长有误");
+                    log.error(Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.47", i, duration));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.19"));
                 }
             }
             validateSubtitleLength(group.getSubtitle(), i);
@@ -1071,31 +1198,35 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 continue;
             }
             if (group.getAudioUrls().size() > MAX_URLS_PER_GROUP) {
-                log.error(
-                        "接口2 第{}组配音URL数超上限, size={}, max={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.48",
                         i,
                         group.getAudioUrls().size(),
-                        MAX_URLS_PER_GROUP);
-                throw new ServiceException("素材过多");
+                        MAX_URLS_PER_GROUP));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.18"));
             }
             for (String audioUrl : group.getAudioUrls()) {
                 rejectForbiddenUrl(audioUrl, ComposeConstants.MATERIAL_LABEL_AUDIO, i);
             }
             if (CollectionUtil.isEmpty(group.getAudioDurations())
                     || group.getAudioDurations().size() != group.getAudioUrls().size()) {
-                log.error(
-                        "接口2 第{}组配音时长缺失或与URL数量不一致, urls={}, durations={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.49",
                         i,
                         group.getAudioUrls().size(),
                         CollectionUtil.isEmpty(group.getAudioDurations())
                                 ? 0
-                                : group.getAudioDurations().size());
-                throw new ServiceException("配音时长有误");
+                                : group.getAudioDurations().size()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.20"));
             }
             for (Double duration : group.getAudioDurations()) {
                 if (Objects.isNull(duration) || duration <= 0) {
-                    log.error("接口2 第{}组存在非法配音时长, duration={}", i, duration);
-                    throw new ServiceException("配音时长有误");
+                    log.error(Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.50", i, duration));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.20"));
                 }
             }
         }
@@ -1115,13 +1246,14 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 || timeline.getTotalDurationSeconds() < 0
                 || CollectionUtil.isEmpty(timeline.getSegments())
                 || Objects.isNull(timeline.getBgm())) {
-            log.error(
-                    "接口2 时间轴结构非法, version={}, segments={}",
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.51",
                     Objects.isNull(timeline) ? null : timeline.getVersion(),
                     Objects.isNull(timeline) || Objects.isNull(timeline.getSegments())
                             ? null
-                            : timeline.getSegments().size());
-            throw new ServiceException("时间轴格式错误");
+                            : timeline.getSegments().size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.21"));
         }
 
         Set<Long> segmentIds = new LinkedHashSet<>();
@@ -1134,25 +1266,34 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                     || Objects.isNull(segment.getVoice())
                     || Objects.isNull(segment.getSubtitle())
                     || !segmentIds.add(segment.getStoryboardId())) {
-                log.error(
-                        "接口2 时间轴第{}段结构非法, storyboardId={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.52",
                         index,
-                        Objects.isNull(segment) ? null : segment.getStoryboardId());
-                throw new ServiceException("时间轴格式错误");
+                        Objects.isNull(segment) ? null : segment.getStoryboardId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.21"));
             }
         }
         for (ComposeGroupDto group : groups) {
             if (!segmentIds.contains(group.getStoryboardId())) {
-                log.error("接口2 导出分组不在工程时间轴, storyboardId={}", group.getStoryboardId());
-                throw new ServiceException("分镜匹配失败");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.53",
+                        group.getStoryboardId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.export_subtitle_alignment_service_impl.2"));
             }
         }
     }
 
     private void validateSubtitleLength(String subtitle, int groupIndex) {
         if (StrUtil.isNotBlank(subtitle) && subtitle.length() > MAX_SUBTITLE_LENGTH) {
-            log.error("接口2 第{}组字幕超长, length={}, max={}", groupIndex, subtitle.length(), MAX_SUBTITLE_LENGTH);
-            throw new ServiceException("字幕过长");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.54",
+                    groupIndex,
+                    subtitle.length(),
+                    MAX_SUBTITLE_LENGTH));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.7"));
         }
     }
 
@@ -1163,13 +1304,15 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         boolean requestTimelineProvided = StrUtil.isNotBlank(request.getTimelineJson());
         String timelineJson = requestTimelineProvided ? request.getTimelineJson() : storedTimelineJson;
         if (StrUtil.isBlank(timelineJson)) {
-            log.warn("接口2 工程时间轴为空,跳过工程字幕回落, episodeEditorId={}", editor.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.55", editor.getId()));
             return new TimelineSubtitleContext(null, List.of());
         }
         TimelineData timeline = parseTimelineData(timelineJson, editor.getId());
         List<TimelineSegment> segments = Objects.isNull(timeline) ? null : timeline.getSegments();
         if (CollectionUtil.isEmpty(segments)) {
-            log.warn("接口2 工程时间轴无有效分镜,跳过工程字幕回落, episodeEditorId={}", editor.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.56", editor.getId()));
             return new TimelineSubtitleContext(timeline, List.of());
         }
         if (requestTimelineProvided
@@ -1182,11 +1325,11 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             ComposeGroupDto group = groups.get(i);
             TimelineSegment segment = matchedSegments.get(i);
             if (Objects.isNull(segment)) {
-                log.warn(
-                        "接口2 导出分组未匹配工程分镜,跳过工程字幕回落, episodeEditorId={}, groupIndex={}, storyboardId={}",
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.57",
                         editor.getId(),
                         i,
-                        group.getStoryboardId());
+                        group.getStoryboardId()));
                 continue;
             }
             TimelineSubtitleItem subtitle = segment.getSubtitle();
@@ -1286,7 +1429,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             backfilledCount++;
         }
         if (backfilledCount > 0) {
-            log.info("接口2 服务端分镜字幕整批兜底完成, episodeEditorId={}, count={}", editor.getId(), backfilledCount);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.58",
+                    editor.getId(),
+                    backfilledCount));
         }
         return backfilledCount;
     }
@@ -1479,8 +1625,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 continue;
             }
             if (Objects.isNull(selected.getVideoDuration()) || selected.getVideoDuration() <= 0) {
-                log.error("接口2 当前分镜视频时长无效, storyboardId={}, recordId={}", group.getStoryboardId(), selected.getId());
-                throw new ServiceException("视频时长有误");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.59",
+                        group.getStoryboardId(),
+                        selected.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.19"));
             }
             String selectedUrl = mediaUrlResolver.toFullUrl(selected.getFileUrl());
             boolean videoChanged = !Objects.equals(
@@ -1496,11 +1646,11 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 group.setSubtitleSourceMediaFingerprint(null);
             }
             if (videoChanged) {
-                log.info(
-                        "接口2 分镜视频已刷新, episodeEditorId={}, storyboardId={}, recordId={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.60",
                         editor.getId(),
                         group.getStoryboardId(),
-                        selected.getId());
+                        selected.getId()));
             }
         }
         return selectedVideos;
@@ -1510,7 +1660,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         try {
             return JSON.parseObject(timelineJson, TimelineData.class);
         } catch (Exception ex) {
-            log.warn("接口2 工程时间轴解析失败,跳过工程字幕回落, episodeEditorId={}, err={}", episodeEditorId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.61",
+                    episodeEditorId,
+                    ex.getMessage()));
             return null;
         }
     }
@@ -1561,14 +1714,13 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             for (String videoUrl : group.getVideoUrls()) {
                 String candidate = normalizeFingerprintUrl(videoUrl);
                 if (StrUtil.isNotBlank(candidate) && composePaths.contains(candidate)) {
-                    log.warn(
-                            "接口2 配音视频段冗余配音已自动忽略, userId={}, projectId={}, episodeId={}, "
-                                    + "groupIndex={}, videoUrl={}",
+                    log.warn(Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.62",
                             userId,
                             projectId,
                             episodeId,
                             i,
-                            videoUrl);
+                            videoUrl));
                     group.setAudioUrls(null);
                     group.setAudioDurations(null);
                     break;
@@ -1590,30 +1742,38 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         if (Objects.nonNull(request.getEpisodeEditorId())) {
             RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper.selectById(request.getEpisodeEditorId());
             if (Objects.isNull(editor) || !Objects.equals(DEL_FLAG_NORMAL, editor.getDelFlag())) {
-                log.error("接口2 剧集剪辑记录缺失, episodeEditorId={}", request.getEpisodeEditorId());
-                throw new ServiceException("记录不存在");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.63",
+                        request.getEpisodeEditorId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
             }
             if (!Objects.equals(editor.getUserId(), userId)) {
-                log.error(
-                        "接口2 剪辑记录越权, episodeEditorId={}, ownerId={}, userId={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.64",
                         editor.getId(),
                         editor.getUserId(),
-                        userId);
-                throw new ServiceException("无权操作");
+                        userId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
             }
             return editor;
         }
         if (Objects.isNull(request.getProjectId()) || Objects.isNull(request.getEpisodeId())) {
-            log.error(
-                    "接口2 未传 episodeEditorId 且 projectId/episodeId 不全, projectId={}, episodeId={}",
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.65",
                     request.getProjectId(),
-                    request.getEpisodeId());
-            throw new ServiceException("参数有误");
+                    request.getEpisodeId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         RightHandComicProject project = rightHandComicProjectService.getById(request.getProjectId());
         if (Objects.isNull(project) || !Objects.equals(project.getUserId(), userId)) {
-            log.error("接口2 项目缺失或越权, projectId={}, userId={}", request.getProjectId(), userId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.66",
+                    request.getProjectId(),
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         RightHandEpisodeEditor existed = selectLatestEditor(request.getProjectId(), request.getEpisodeId(), userId);
         if (Objects.nonNull(existed)) {
@@ -1636,28 +1796,30 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             RightHandEpisodeEditor concurrent =
                     selectLatestEditor(request.getProjectId(), request.getEpisodeId(), userId);
             if (Objects.nonNull(concurrent)) {
-                log.info(
-                        "接口2 并发建档冲突复用已有记录, episodeEditorId={}, projectId={}, episodeId={}, userId={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.67",
                         concurrent.getId(),
                         request.getProjectId(),
                         request.getEpisodeId(),
-                        userId);
+                        userId));
                 return concurrent;
             }
             log.error(
-                    "接口2 建档唯一键冲突且复查无记录, projectId={}, episodeId={}, userId={}",
-                    request.getProjectId(),
-                    request.getEpisodeId(),
-                    userId,
+                    Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.68",
+                            request.getProjectId(),
+                            request.getEpisodeId(),
+                            userId),
                     e);
-            throw new ServiceException("剪辑记录创建失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.episode_timeline_service_impl.2"));
         }
-        log.info(
-                "接口2 自动创建剪辑记录, episodeEditorId={}, projectId={}, episodeId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.video_compose_service_impl.69",
                 created.getId(),
                 request.getProjectId(),
                 request.getEpisodeId(),
-                userId);
+                userId));
         return created;
     }
 
@@ -1694,7 +1856,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             Date updateTime = editor.getUpdateTime();
             if (Objects.nonNull(updateTime)
                     && System.currentTimeMillis() - updateTime.getTime() < EXPORT_ACCEPTING_GRACE_MS) {
-                log.info("接口2 命中字幕同步受理任务,幂等返回, episodeEditorId={}, updateTime={}", editor.getId(), updateTime);
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.70",
+                        editor.getId(),
+                        updateTime));
                 return buildInFlightExportResult(editor, null);
             }
             return null;
@@ -1712,11 +1877,11 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         if (Objects.isNull(task)) {
             return null;
         }
-        log.info(
-                "接口2 命中已有导出任务,幂等返回, episodeEditorId={}, taskId={}, status={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.video_compose_service_impl.71",
                 editor.getId(),
                 task.getId(),
-                task.getStatus());
+                task.getStatus()));
         return buildInFlightExportResult(editor, String.valueOf(task.getId()));
     }
 
@@ -1731,17 +1896,24 @@ public class VideoComposeServiceImpl implements VideoComposeService {
 
     private AiModelConfigVo resolveVoiceModel(Long voiceModelId) {
         if (Objects.isNull(voiceModelId)) {
-            log.error("接口1 配音模型ID为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.72"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelId(voiceModelId, "audio");
         if (Objects.isNull(modelConfig) || StrUtil.isBlank(modelConfig.getModelCode())) {
-            log.error("接口1 配音模型不存在, voiceModelId={}", voiceModelId);
-            throw new ServiceException("模型异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.73", voiceModelId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.22"));
         }
         if (!"audio".equalsIgnoreCase(modelConfig.getModelType())) {
-            log.error("接口1 配音模型类型错误, voiceModelId={}, modelType={}", voiceModelId, modelConfig.getModelType());
-            throw new ServiceException("模型类型错误");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.74",
+                    voiceModelId,
+                    modelConfig.getModelType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.23"));
         }
         return modelConfig;
     }
@@ -1749,28 +1921,33 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     private void validateVoiceoverText(String ttsText, ResolvedSegmentVoice voice) {
         int textLength = StrUtil.length(ttsText);
         if (textLength > MAX_VOICEOVER_TEXT_LENGTH) {
-            log.info(
-                    "接口1 配音文本过长, modelCode={}, textLen={}, max={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.75",
                     voice.modelConfig.getModelCode(),
                     textLength,
-                    MAX_VOICEOVER_TEXT_LENGTH);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "文本过长，请精简");
+                    MAX_VOICEOVER_TEXT_LENGTH));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.28"));
         }
     }
 
     @Override
     public ComposeStatusResult queryComposeStatus(ComposeStatusRequest request) {
         if (Objects.isNull(request) || StrUtil.isBlank(request.getComposeBatchId())) {
-            log.error("合成进度查询入参非法: composeBatchId 为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.76"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         String batchId = request.getComposeBatchId().trim();
         Long userId = SecurityUtils.getUserId();
 
         List<RightHandAudioRecord> audioRecords = listComposeBatchAudioRecords(batchId, userId);
         if (CollectionUtil.isEmpty(audioRecords)) {
-            log.info("合成进度查询: 批次不存在或不属于当前用户, batchId={}, userId={}", batchId, userId);
-            throw new ServiceException("批次不存在");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.77", batchId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.24"));
         }
         if (selfHealStuckVoiceover(audioRecords, userId)) {
             audioRecords = listComposeBatchAudioRecords(batchId, userId);
@@ -1812,11 +1989,15 @@ public class VideoComposeServiceImpl implements VideoComposeService {
 
         if (cancelled) {
             result.setStatus(COMPOSE_STATUS_FAILED);
-            result.setErrorMessage("用户取消");
+            result.setErrorMessage(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
         } else if (composeBatchStore.isFailed(batchId)) {
             result.setStatus(COMPOSE_STATUS_FAILED);
-            result.setErrorMessage(StrUtil.isNotBlank(firstAudioError) ? firstAudioError : "合成失败");
+            result.setErrorMessage(
+                    StrUtil.isNotBlank(firstAudioError)
+                            ? firstAudioError
+                            : Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
         } else if (Objects.nonNull(composeTask)) {
             if (MediaTaskStatus.SUCCEEDED.name().equals(composeTask.getStatus())
                     && StrUtil.isNotBlank(composeTask.getOssUrl())) {
@@ -1825,19 +2006,24 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 result.setVideoDuration(composeTask.getOutputDurationSeconds());
             } else if (MediaTaskStatus.FAILED.name().equals(composeTask.getStatus())) {
                 result.setStatus(COMPOSE_STATUS_FAILED);
-                result.setErrorMessage("合成失败");
+                result.setErrorMessage(
+                        Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
             } else {
                 result.setStatus(COMPOSE_STATUS_COMPOSING);
             }
         } else if (failed > 0 || composeBatchStore.isFailed(batchId)) {
             result.setStatus(COMPOSE_STATUS_FAILED);
-            result.setErrorMessage(StrUtil.isNotBlank(firstAudioError) ? firstAudioError : "合成失败");
+            result.setErrorMessage(
+                    StrUtil.isNotBlank(firstAudioError)
+                            ? firstAudioError
+                            : Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
         } else if (succeeded == total) {
             selfHealComposeNotTriggered(batchId, audioRecords, userId);
             if (composeBatchStore.isFailed(batchId)) {
                 result.setStatus(COMPOSE_STATUS_FAILED);
-                result.setErrorMessage("合成失败");
+                result.setErrorMessage(
+                        Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
             } else {
                 result.setStatus(COMPOSE_STATUS_COMPOSING);
             }
@@ -1854,8 +2040,12 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         checkpoint.eq(RightHandEpisodeEditor::getExportTaskId, runToken);
         checkpoint.set(RightHandEpisodeEditor::getUpdateTime, new Date());
         if (rightHandEpisodeEditorMapper.update(null, checkpoint) != 1) {
-            log.info("接口2 导出提交检查点失效, episodeEditorId={}, runToken={}", episodeEditorId, runToken);
-            throw new ServiceException("任务已停止");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.78",
+                    episodeEditorId,
+                    runToken));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
         }
     }
 
@@ -1870,7 +2060,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
     @Override
     public void cancelVoiceover(ComposeStatusRequest request) {
         if (Objects.isNull(request) || StrUtil.isBlank(request.getComposeBatchId())) {
-            throw new ServiceException("参数有误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         String batchId = request.getComposeBatchId().trim();
         Long userId = SecurityUtils.getUserId();
@@ -1881,7 +2072,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                         .eq(RightHandAudioRecord::getUserId, userId)
                         .eq(RightHandAudioRecord::getDelFlag, DEL_FLAG_NORMAL));
         if (CollectionUtil.isEmpty(records)) {
-            throw new ServiceException("批次不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.24"));
         }
         batchParentSubmissionGuard.execute(voiceoverSubmissionScope(batchId), () -> {
             List<RightHandAudioRecord> lockedRecords =
@@ -1894,7 +2086,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             .eq(RightHandAudioRecord::getUserId, userId)
                             .eq(RightHandAudioRecord::getDelFlag, DEL_FLAG_NORMAL));
             if (CollectionUtil.isEmpty(lockedRecords)) {
-                throw new ServiceException("批次不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.24"));
             }
             RightHandMediaTask composeTask =
                     rightHandMediaTaskMapper.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
@@ -1914,7 +2107,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             && (MediaTaskStatus.FAILED.name().equals(composeTask.getStatus())
                                     || (MediaTaskStatus.SUCCEEDED.name().equals(composeTask.getStatus())
                                             && StrUtil.isNotBlank(composeTask.getOssUrl()))))) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
 
             LambdaUpdateWrapper<RightHandAudioRecord> cancelUpdate = Wrappers.lambdaUpdate();
@@ -1939,17 +2133,23 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             .eq(RightHandAudioRecord::getDelFlag, DEL_FLAG_NORMAL)
                             .last("LIMIT 1"));
             if (CollectionUtil.isEmpty(cancelledRecords)) {
-                log.error("接口1 一键配音取消持久化失败, batchId={}, userId={}", batchId, userId);
-                throw new ServiceException("任务繁忙，请稍后");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.79", batchId, userId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
             }
             try {
                 composeBatchStore.markFailed(batchId);
                 composeBatchStore.clearContext(batchId);
             } catch (Exception markerEx) {
-                log.warn("接口1 一键配音取消缓存清理异常, batchId={}, err={}", batchId, markerEx.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.80",
+                        batchId,
+                        markerEx.getMessage()));
             }
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
-            log.info("接口1 一键配音已取消, batchId={}, userId={}", batchId, userId);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.81", batchId, userId));
             return Boolean.TRUE;
         });
     }
@@ -1959,7 +2159,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         if (Objects.isNull(request)
                 || (Objects.isNull(request.getEpisodeEditorId())
                         && (Objects.isNull(request.getProjectId()) || Objects.isNull(request.getEpisodeId())))) {
-            throw new ServiceException("参数有误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         Long userId = SecurityUtils.getUserId();
         LambdaQueryWrapper<RightHandEpisodeEditor> query = Wrappers.lambdaQuery();
@@ -1978,7 +2179,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         query.orderByDesc(RightHandEpisodeEditor::getId).last("LIMIT 1");
         RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper.selectOne(query);
         if (Objects.isNull(editor)) {
-            throw new ServiceException("记录不存在");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
         }
         batchParentSubmissionGuard.execute(exportSubmissionScope(editor.getId()), () -> {
             RightHandEpisodeEditor lockedEditor =
@@ -1992,7 +2194,8 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                             .eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL)
                             .last("LIMIT 1"));
             if (Objects.isNull(lockedEditor)) {
-                throw new ServiceException("记录不存在");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.episode_final_video_download_service_impl.3"));
             }
             LambdaUpdateWrapper<RightHandEpisodeEditor> cancel = Wrappers.lambdaUpdate();
             cancel.eq(RightHandEpisodeEditor::getId, lockedEditor.getId());
@@ -2003,10 +2206,14 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             cancel.set(RightHandEpisodeEditor::getUpdateTime, new Date());
             cancel.set(RightHandEpisodeEditor::getUpdateBy, String.valueOf(userId));
             if (rightHandEpisodeEditorMapper.update(null, cancel) != 1) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
             composeBatchSlotCoordinator.releaseExport(lockedEditor.getId(), lockedEditor.getExportTaskId());
-            log.info("接口2 导出已取消, episodeEditorId={}, taskId={}", lockedEditor.getId(), lockedEditor.getExportTaskId());
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.82",
+                    lockedEditor.getId(),
+                    lockedEditor.getExportTaskId()));
             return Boolean.TRUE;
         });
     }
@@ -2054,14 +2261,16 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                         applicationEventPublisher.publishEvent(
                                 new MediaTaskOssPersistedEvent(this, mediaTask.getId(), mediaTask.getUserId()));
                         healed = true;
-                        log.info(
-                                "接口1 配音卡单自愈(任务已成功重发事件), audioRecordId={}, mediaTaskId={}",
+                        log.info(Messages.get(
+                                "log.application_core.compose.service.impl.video_compose_service_impl.83",
                                 record.getId(),
-                                mediaTask.getId());
+                                mediaTask.getId()));
                     } else if (MediaTaskStatus.FAILED.name().equals(mediaTask.getStatus())) {
                         healed = writeVoiceoverFailed(record.getId()) || healed;
-                        log.info(
-                                "接口1 配音卡单自愈为失败终态, audioRecordId={}, mediaTaskId={}", record.getId(), mediaTask.getId());
+                        log.info(Messages.get(
+                                "log.application_core.compose.service.impl.video_compose_service_impl.84",
+                                record.getId(),
+                                mediaTask.getId()));
                     }
                     continue;
                 }
@@ -2069,15 +2278,17 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 long anchor = Math.max(Objects.isNull(createTime) ? 0L : createTime.getTime(), lastDispatchActivity);
                 if (anchor > 0L && now - anchor > VOICEOVER_STUCK_MS) {
                     healed = writeVoiceoverFailed(record.getId()) || healed;
-                    log.error(
-                            "接口1 配音派发丢失自愈为失败终态, audioRecordId={}, createTime={}, userId={}",
+                    log.error(Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.85",
                             record.getId(),
                             createTime,
-                            userId);
+                            userId));
                 }
             }
         } catch (Exception ex) {
-            log.error("接口1 配音卡单自愈异常, userId={}", userId, ex);
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.86", userId),
+                    ex);
         }
         return healed;
     }
@@ -2133,15 +2344,20 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             if (Objects.nonNull(lastRecord.getTtsMediaTaskId())) {
                 applicationEventPublisher.publishEvent(
                         new MediaTaskOssPersistedEvent(this, lastRecord.getTtsMediaTaskId(), userId));
-                log.info("接口1 合成未触发自愈(重发判齐事件), batchId={}, mediaTaskId={}", batchId, lastRecord.getTtsMediaTaskId());
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.video_compose_service_impl.87",
+                        batchId,
+                        lastRecord.getTtsMediaTaskId()));
                 return;
             }
             persistVoiceoverBatchFailed(batchId, "合成失败");
             composeBatchStore.markFailed(batchId);
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
-            log.error("接口1 合成未触发且无任务关联,自愈为失败, batchId={}", batchId);
+            log.error(Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.88", batchId));
         } catch (Exception ex) {
-            log.error("接口1 合成未触发自愈异常, batchId={}", batchId, ex);
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.video_compose_service_impl.89", batchId),
+                    ex);
         }
     }
 
@@ -2181,16 +2397,24 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         if (Objects.isNull(voice)
                 || !Objects.equals(DEL_FLAG_NORMAL, voice.getDelFlag())
                 || !Objects.equals(VOICE_STATUS_NORMAL, voice.getStatus())) {
-            log.error("接口1 音色库记录不可用, voiceLibraryId={}", voiceLibraryId);
-            throw new ServiceException("音色不可用");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.90", voiceLibraryId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
         }
         if (Objects.nonNull(voice.getOfflineTime()) && voice.getOfflineTime().getTime() <= System.currentTimeMillis()) {
-            log.error("接口1 音色已下架, voiceLibraryId={}, offlineTime={}", voiceLibraryId, voice.getOfflineTime());
-            throw new ServiceException("音色已下架");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.91",
+                    voiceLibraryId,
+                    voice.getOfflineTime()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.27"));
         }
         if (StrUtil.isBlank(voice.getVoiceCode())) {
-            log.error("接口1 音色编码为空, voiceLibraryId={}", voiceLibraryId);
-            throw new ServiceException("音色不可用");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.video_compose_service_impl.92", voiceLibraryId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
         }
         AiModelConfigVo modelConfig = resolveVoiceModel(voice.getModelId());
         ResolvedSegmentVoice resolved = new ResolvedSegmentVoice(
@@ -2263,7 +2487,11 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                         return Boolean.TRUE;
                     }));
         } catch (Exception ex) {
-            log.error("接口1 配音提交失败, audioRecordId={}", audioRecord.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.93",
+                            audioRecord.getId()),
+                    ex);
             LambdaUpdateWrapper<RightHandAudioRecord> update = new LambdaUpdateWrapper<>();
             update.eq(RightHandAudioRecord::getId, audioRecord.getId());
             update.eq(RightHandAudioRecord::getStatus, MediaTaskStatus.PROCESSING.name());
@@ -2315,7 +2543,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             try {
                 threadPoolTaskExecutor.execute(dispatchSequentially);
             } catch (Exception rejectEx) {
-                log.error("接口1 配音派发被线程池拒绝, jobs={}", jobs.size(), rejectEx);
+                log.error(
+                        Messages.get(
+                                "log.application_core.compose.service.impl.video_compose_service_impl.94", jobs.size()),
+                        rejectEx);
                 markVoiceoverDispatchRejected(jobs, userId);
             }
         };
@@ -2352,7 +2583,10 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             composeBatchStore.markFailed(batchId);
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
         } catch (Exception ex) {
-            log.error("接口1 配音派发拒绝收口失败, audioRecordIds={}", audioRecordIds, ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.video_compose_service_impl.95", audioRecordIds),
+                    ex);
         }
     }
 

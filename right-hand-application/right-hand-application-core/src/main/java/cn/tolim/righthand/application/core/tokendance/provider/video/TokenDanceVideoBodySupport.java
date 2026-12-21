@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.common.error.TaskErrorPresentation;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +55,8 @@ final class TokenDanceVideoBodySupport {
 
     static void require(boolean condition, String message) {
         if (!condition) {
-            log.info("TokenDance 视频请求校验失败: {}", message);
+            log.info(Messages.get(
+                    "log.application_core.tokendance.provider.video.token_dance_video_body_support.1", message));
             throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, message);
         }
     }

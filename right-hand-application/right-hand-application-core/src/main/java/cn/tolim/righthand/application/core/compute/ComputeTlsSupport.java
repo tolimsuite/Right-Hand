@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.compute;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.net.*;
 import java.net.http.HttpClient;
@@ -31,8 +32,9 @@ public final class ComputeTlsSupport {
     private static CertificateBundle parse(String pem, boolean checkDates) {
         if (pem == null || pem.isBlank()) return new CertificateBundle(null, List.of());
         if (pem.length() > MAX_PEM_BYTES || pem.getBytes(StandardCharsets.UTF_8).length > MAX_PEM_BYTES)
-            throw new IllegalArgumentException("CA证书文件不能超过64 KiB");
-        if (pem.contains("PRIVATE KEY")) throw new IllegalArgumentException("请上传CA公共证书，不要上传私钥");
+            throw new IllegalArgumentException(Messages.get("error.application_core.compute.compute_tls_support.1"));
+        if (pem.contains("PRIVATE KEY"))
+            throw new IllegalArgumentException(Messages.get("error.application_core.compute.compute_tls_support.2"));
         var matcher = BLOCK.matcher(pem);
         var normalized = new StringBuilder();
         var info = new ArrayList<CertificateInfo>();
@@ -42,19 +44,25 @@ public final class ComputeTlsSupport {
             var factory = CertificateFactory.getInstance("X.509");
             while (matcher.find()) {
                 if (!pem.substring(end, matcher.start()).isBlank() || info.size() >= 8)
-                    throw new IllegalArgumentException("请上传PEM格式CA证书，最多8张");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.compute.compute_tls_support.3"));
                 byte[] bytes = Base64.getDecoder().decode(matcher.group(1).replaceAll("\\s", ""));
                 var input = new ByteArrayInputStream(bytes);
                 var cert = (X509Certificate) factory.generateCertificate(input);
-                if (input.available() != 0) throw new IllegalArgumentException("CA证书内容无效");
+                if (input.available() != 0)
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.compute.compute_tls_support.4"));
                 if (checkDates) cert.checkValidity();
                 boolean[] usage = cert.getKeyUsage();
                 if (cert.getBasicConstraints() < 0 || usage != null && (usage.length <= 5 || !usage[5]))
-                    throw new IllegalArgumentException("文件不是可签发证书的CA，请上传CA公共证书");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.compute.compute_tls_support.5"));
                 byte[] encoded = cert.getEncoded();
                 String fingerprint = HexFormat.of()
                         .formatHex(MessageDigest.getInstance("SHA-256").digest(encoded));
-                if (!seen.add(fingerprint)) throw new IllegalArgumentException("证书文件包含重复CA");
+                if (!seen.add(fingerprint))
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.compute.compute_tls_support.6"));
                 normalized
                         .append("-----BEGIN CERTIFICATE-----\n")
                         .append(Base64.getMimeEncoder(64, new byte[] {10}).encodeToString(encoded))
@@ -68,14 +76,15 @@ public final class ComputeTlsSupport {
                 end = matcher.end();
             }
             if (info.isEmpty() || !pem.substring(end).isBlank())
-                throw new IllegalArgumentException("请上传PEM格式的.crt或.pem CA证书");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_tls_support.7"));
             return new CertificateBundle(normalized.toString(), List.copyOf(info));
         } catch (CertificateExpiredException expired) {
-            throw new IllegalArgumentException("CA证书已过期，请更换有效证书");
+            throw new IllegalArgumentException(Messages.get("error.application_core.compute.compute_tls_support.8"));
         } catch (CertificateNotYetValidException early) {
-            throw new IllegalArgumentException("CA证书尚未生效，请检查证书有效期和系统时间");
+            throw new IllegalArgumentException(Messages.get("error.application_core.compute.compute_tls_support.9"));
         } catch (GeneralSecurityException | ClassCastException invalid) {
-            throw new IllegalArgumentException("CA证书无法解析，请检查文件内容");
+            throw new IllegalArgumentException(Messages.get("error.application_core.compute.compute_tls_support.10"));
         }
     }
 
@@ -109,7 +118,8 @@ public final class ComputeTlsSupport {
                 CLIENTS.put(normalized, client);
                 return client;
             } catch (Exception invalid) {
-                throw new IllegalArgumentException("无法初始化节点证书信任配置");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_tls_support.11"));
             }
         }
     }

@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.auth.service.ApiCryptoService;
 import cn.tolim.righthand.communal.integration.crypto.config.ApiCryptoConfig;
 import cn.tolim.righthand.communal.integration.crypto.core.ApiCryptoConfigProvider;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,17 +23,20 @@ public class ApiCryptoServiceImpl implements ApiCryptoService {
     public CryptoPublicKeyVO getPublicKey() {
         ApiCryptoConfigProvider provider = configProviderProvider.getIfAvailable();
         if (provider == null) {
-            log.error("接口加密公钥下发失败: 配置提供者未装配");
-            throw new ServiceException("密钥未配置");
+            log.error(Messages.get("log.application_core.auth.service.impl.api_crypto_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.auth.service.impl.api_crypto_service_impl.1"));
         }
         ApiCryptoConfig config = provider.getConfig();
         if (!config.isEnabled()) {
-            log.info("接口加密公钥下发: 当前未开启接口加密");
-            throw new ServiceException("未启用加密");
+            log.info(Messages.get("log.application_core.auth.service.impl.api_crypto_service_impl.2"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.auth.service.impl.api_crypto_service_impl.2"));
         }
         if (StrUtil.isBlank(config.getPublicKey())) {
-            log.error("接口加密公钥下发失败: 未配置 right_hand_config:api_crypto.public_key");
-            throw new ServiceException("密钥未配置");
+            log.error(Messages.get("log.application_core.auth.service.impl.api_crypto_service_impl.3"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.auth.service.impl.api_crypto_service_impl.1"));
         }
         return new CryptoPublicKeyVO(config.getPublicKey(), System.currentTimeMillis());
     }

@@ -13,6 +13,7 @@ import cn.tolim.righthand.communal.integration.image.ImageRegionProcessor;
 import cn.tolim.righthand.communal.integration.oss.config.OssConfigManager;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -65,10 +66,13 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
         RLock lock = redissonClient.getLock(
                 "canvas:image-split:" + workspace.getId() + ":" + userId + ":" + request.getClientRequestId());
         try {
-            if (!lock.tryLock(10, TimeUnit.SECONDS)) throw new ServiceException("切图正在处理");
+            if (!lock.tryLock(10, TimeUnit.SECONDS))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.1"));
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("切图等待已中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.2"));
         }
         try {
             requireSourceNode(request, false);
@@ -76,7 +80,8 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
             if (sourceResource == null
                     || !Objects.equals(sourceResource.getWorkspaceId(), workspace.getId())
                     || !"IMAGE".equals(sourceResource.getMediaType())) {
-                throw new ServiceException("源图片素材无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.3"));
             }
             int expectedCount = "GRID".equals(request.getMode()) ? cells.size() : regions.size();
             Map<String, Object> recovered = recover(request, userId, requestHash, expectedCount);
@@ -84,11 +89,13 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
 
             try {
                 if (!PROCESSING_SLOTS.tryAcquire(10, TimeUnit.SECONDS)) {
-                    throw new ServiceException("切图繁忙，请重试");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_image_split_service_impl.4"));
                 }
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
-                throw new ServiceException("切图等待已中断");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.2"));
             }
             try {
                 return processAndRegister(workspace, request, userId, requestHash, cells, regions, sourceResource);
@@ -116,13 +123,30 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                     : ImageRegionProcessor.crop(sourceBytes, regions);
         } catch (IllegalArgumentException error) {
             String message = error.getMessage();
-            throw new ServiceException(message != null && message.startsWith("原图") ? message : "裁切区域无效");
+            throw new ServiceException(
+                    message != null
+                                    && message.startsWith(
+                                            Messages.get(
+                                                    "error.application_core.media.provider.impl.topaz_image_provider_client.24"))
+                            ? message
+                            : Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_image_split_service_impl.18"));
         } catch (IOException error) {
-            log.error("画布切图编码失败, sourceResourceId={}", sourceResource.getId(), error);
-            throw new ServiceException("切图失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_image_split_service_impl.1",
+                            sourceResource.getId()),
+                    error);
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.5"));
         } catch (RuntimeException error) {
-            log.error("画布源图解码失败, sourceResourceId={}", sourceResource.getId(), error);
-            throw new ServiceException("源图格式无效");
+            log.error(
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_image_split_service_impl.2",
+                            sourceResource.getId()),
+                    error);
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.6"));
         }
 
         List<OssUploadResponse> uploads = new ArrayList<>(cropped.outputs().size());
@@ -140,7 +164,9 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
             }
             Map<String, Object> response = transactionTemplate.execute(
                     status -> registerOutputs(workspace, request, userId, requestHash, cells, cropped, uploads));
-            if (response == null) throw new ServiceException("切图登记失败");
+            if (response == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.7"));
             return response;
         } catch (RuntimeException error) {
             ossBusinessService.deleteListByUrl(
@@ -159,7 +185,8 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                 || request.getColumns() < 1
                 || request.getColumns() > 5
                 || request.getRows() * request.getColumns() < 2) {
-            throw new ServiceException("宫格参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.8"));
         }
         List<ImageRegionProcessor.Cell> cells = new ArrayList<>();
         if (request.getSelectedCells() == null) {
@@ -173,14 +200,17 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                         || cell.getCol() == null
                         || cell.getRow() >= request.getRows()
                         || cell.getCol() >= request.getColumns()) {
-                    throw new ServiceException("宫格选区越界");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_image_split_service_impl.9"));
                 }
                 cells.add(new ImageRegionProcessor.Cell(cell.getRow(), cell.getCol()));
             }
         }
         if (cells.isEmpty()
                 || cells.size() > ImageRegionProcessor.MAX_OUTPUTS
-                || new HashSet<>(cells).size() != cells.size()) throw new ServiceException("宫格选区无效");
+                || new HashSet<>(cells).size() != cells.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.10"));
         cells.sort(Comparator.comparingInt(ImageRegionProcessor.Cell::row)
                 .thenComparingInt(ImageRegionProcessor.Cell::column));
         return cells;
@@ -194,7 +224,8 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                 || request.getRegions() == null
                 || request.getRegions().isEmpty()
                 || request.getRegions().size() > ImageRegionProcessor.MAX_OUTPUTS) {
-            throw new ServiceException("裁切区域参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.11"));
         }
         List<ImageRegionProcessor.Region> regions = new ArrayList<>();
         for (CanvasRequests.PixelRegion region : request.getRegions()) {
@@ -203,12 +234,15 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                     || region.getY() == null
                     || region.getWidth() == null
                     || region.getHeight() == null) {
-                throw new ServiceException("裁切区域参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.11"));
             }
             regions.add(new ImageRegionProcessor.Region(
                     region.getX(), region.getY(), region.getWidth(), region.getHeight()));
         }
-        if (new HashSet<>(regions).size() != regions.size()) throw new ServiceException("裁切区域重复");
+        if (new HashSet<>(regions).size() != regions.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.12"));
         return regions;
     }
 
@@ -221,13 +255,16 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                 JSONObject metadata = JSON.parseObject(resource.getMetadataJson());
                 if (!Objects.equals(resource.getOwnerUserId(), userId)
                         || !Objects.equals(metadata.getString("splitRequestHash"), hash)) {
-                    throw new ServiceException("切图请求标识已被使用");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_image_split_service_impl.13"));
                 }
                 existing.add(resource);
             }
         }
         if (existing.isEmpty()) return null;
-        if (existing.size() != count) throw new ServiceException("切图登记不完整，请联系管理员");
+        if (existing.size() != count)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.14"));
         List<Map<String, Object>> outputs = new ArrayList<>(count);
         for (CanvasResource resource : existing) outputs.add(outputView(resource));
         JSONObject metadata = JSON.parseObject(existing.get(0).getMetadataJson());
@@ -243,13 +280,16 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
             ImageRegionProcessor.Result cropped,
             List<OssUploadResponse> uploads) {
         requireSourceNode(request, true);
-        if (uploads.size() != cropped.outputs().size()) throw new ServiceException("切图上传数量不匹配");
+        if (uploads.size() != cropped.outputs().size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.15"));
         List<Map<String, Object>> outputs = new ArrayList<>(uploads.size());
         for (int index = 0; index < uploads.size(); index++) {
             ImageRegionProcessor.Region region = cropped.outputs().get(index).region();
             OssUploadResponse upload = uploads.get(index);
             if (upload == null || upload.getUrl() == null || upload.getUrl().isBlank()) {
-                throw new ServiceException("切图上传地址无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.16"));
             }
             JSONObject metadata = new JSONObject();
             metadata.put("splitRequestHash", hash);
@@ -280,7 +320,9 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
             resource.setStatus("ACTIVE");
             resource.setCreateTime(new Date());
             resource.setUpdateTime(new Date());
-            if (canvasMapper.insertCanvasResource(resource) != 1) throw new ServiceException("切图登记失败");
+            if (canvasMapper.insertCanvasResource(resource) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.7"));
             outputs.add(outputView(resource));
         }
         return result(cropped.sourceWidth(), cropped.sourceHeight(), outputs);
@@ -294,20 +336,23 @@ public class CanvasImageSplitServiceImpl implements CanvasImageSplitService {
                 || !"NODE".equals(sourceObject.getObjectType())
                 || !Objects.equals(sourceObject.getDeleted(), 0)
                 || !Objects.equals(sourceObject.getObjectVersion(), request.getExpectedVersion())) {
-            throw new ServiceException("源节点版本已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.10"));
         }
         JSONObject content;
         try {
             content = JSON.parseObject(sourceObject.getContentJson());
         } catch (RuntimeException error) {
-            throw new ServiceException("源节点内容无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.11"));
         }
         JSONArray resourceIds = content == null ? null : content.getJSONArray("resourceIds");
         if (resourceIds == null
                 || resourceIds.stream()
                         .noneMatch(id ->
                                 Objects.equals(String.valueOf(id), String.valueOf(request.getSourceResourceId())))) {
-            throw new ServiceException("源节点未引用图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.17"));
         }
     }
 

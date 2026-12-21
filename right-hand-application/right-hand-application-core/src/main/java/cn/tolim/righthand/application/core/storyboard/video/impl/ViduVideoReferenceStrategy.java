@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.storyboard.video.AbstractVideoReferen
 import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +64,8 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
                 .count();
         int requestedTotal = Math.toIntExact(validReferenceCount) + (StrUtil.isNotBlank(ctx.getBaseImageUrl()) ? 1 : 0);
         if (requestedTotal > configuredTotalMax || validReferenceCount > referenceMax) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("关键帧图片数量超限");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.7"));
         }
         List<ResolvedReference> picked = takeRefs(ctx.getReferences(), referenceMax);
         List<String> urls = new ArrayList<>();
@@ -84,13 +86,16 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
         }
 
         if (StrUtil.isBlank(firstFrame)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("请提供首帧图片");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.5"));
         }
         if (keyImages.size() < 2) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("至少提供2张关键帧图片");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.6"));
         }
         if (keyImages.size() > 9) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("关键帧图片数量超限");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.7"));
         }
 
         String legend = buildReferenceLegend(picked);
@@ -101,7 +106,10 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
         if (CollectionUtil.isNotEmpty(keyImages)) {
             extraOptions.put(ViduConstants.OPTIONS_KEY_IMAGES_ALT, keyImages);
         }
-        log.info("Vidu 多帧参考装配: firstFrame={}, keyImages={}", StrUtil.isNotBlank(firstFrame), keyImages.size());
+        log.info(Messages.get(
+                "log.application_core.storyboard.video.impl.vidu_video_reference_strategy.1",
+                StrUtil.isNotBlank(firstFrame),
+                keyImages.size()));
         return VideoReferencePlan.of(finalPrompt, urls, firstFrame, extraOptions);
     }
 
@@ -114,7 +122,8 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
             JSONObject sceneRules = capability.getJSONObject(CAPABILITY_SCENE_RULES);
             return sceneRules != null && sceneRules.containsKey(CAPABILITY_SCENE_MULTI_FRAME);
         } catch (Exception e) {
-            log.warn("Vidu capability_json 解析失败，按非多帧形态装配: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.video.impl.vidu_video_reference_strategy.2", e.getMessage()));
             return false;
         }
     }
@@ -130,8 +139,12 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
             String subjectName = normalizeSubjectName(r.displayName(), imagesBySubject.size() + 1);
             List<String> images = imagesBySubject.computeIfAbsent(subjectName, k -> new ArrayList<>());
             if (images.size() >= MAX_IMAGES_PER_SUBJECT) {
-                log.info("Vidu 单个主体参考图片超限: subject={}, max={}", subjectName, MAX_IMAGES_PER_SUBJECT);
-                throw new cn.tolim.righthand.support.exception.ServiceException("单个主体图片超限");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.video.impl.vidu_video_reference_strategy.3",
+                        subjectName,
+                        MAX_IMAGES_PER_SUBJECT));
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.storyboard.video.impl.vidu_video_reference_strategy.1"));
             }
             images.add(r.getUrl());
             subjectNameByN.put(r.getOriginalN(), subjectName);
@@ -160,7 +173,11 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
         if (CollectionUtil.isNotEmpty(subjects)) {
             extraOptions.put(ViduConstants.OPTIONS_SUBJECTS, subjects);
         }
-        log.info("Vidu 主体参考装配: subjects={}, 图片总数={}, 描述型素材={}", subjects.size(), urls.size(), droppedNameByN.keySet());
+        log.info(Messages.get(
+                "log.application_core.storyboard.video.impl.vidu_video_reference_strategy.4",
+                subjects.size(),
+                urls.size(),
+                droppedNameByN.keySet()));
         return VideoReferencePlan.of(finalPrompt, urls, null, extraOptions);
     }
 
@@ -189,7 +206,10 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
             }
             extraOptions.put(ViduConstants.OPTIONS_KEY_IMAGES, refUrls);
         }
-        log.info("Vidu 非主体多图参考装配: images={}, firstFrame={}", urls.size(), StrUtil.isNotBlank(firstFrame));
+        log.info(Messages.get(
+                "log.application_core.storyboard.video.impl.vidu_video_reference_strategy.5",
+                urls.size(),
+                StrUtil.isNotBlank(firstFrame)));
         return VideoReferencePlan.of(finalPrompt, urls, firstFrame, extraOptions);
     }
 
@@ -246,7 +266,8 @@ public class ViduVideoReferenceStrategy extends AbstractVideoReferenceStrategy {
             JSONObject capability = JSONUtil.parseObj(modelConfig.getCapabilityJson());
             return Boolean.TRUE.equals(capability.getBool(CAPABILITY_SUBJECT_REFERENCE, false));
         } catch (Exception e) {
-            log.warn("Vidu capability_json 解析失败，按非主体形态装配: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.video.impl.vidu_video_reference_strategy.6", e.getMessage()));
             return false;
         }
     }

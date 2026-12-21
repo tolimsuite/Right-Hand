@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.model.requestlog;
 
 import cn.tolim.righthand.application.core.diagnostics.DiagnosticSanitizer;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -162,7 +163,8 @@ public class ModelRequestLogStore {
                 || settings.retentionDays() > 90
                 || settings.maxMiB() < 32
                 || settings.maxMiB() > 16384) {
-            throw new IllegalArgumentException("日志设置不符合范围");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.model.requestlog.model_request_log_store.1"));
         }
         String directory = settings.storageDirectory() == null
                 ? ""
@@ -171,7 +173,8 @@ public class ModelRequestLogStore {
                 || directory.indexOf('\0') >= 0
                 || (settings.customStorage()
                         && (directory.isBlank() || !Path.of(directory).isAbsolute()))) {
-            throw new IllegalArgumentException("请填写服务器上的绝对目录");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.model.requestlog.model_request_log_store.2"));
         }
         return new Settings(
                 Set.copyOf(settings.enabledTypes()),
@@ -208,14 +211,19 @@ public class ModelRequestLogStore {
     public String detail(long id) throws IOException {
         var rows = jdbc.queryForList(
                 "SELECT storage_dir,file_name,file_bytes FROM right_hand_model_request_log WHERE id=?", id);
-        if (rows.isEmpty()) throw new java.io.FileNotFoundException("日志已清理");
+        if (rows.isEmpty())
+            throw new java.io.FileNotFoundException(
+                    Messages.get("error.application_core.model.requestlog.model_request_log_store.3"));
         var row = rows.get(0);
         Path file = storedFile((String) row.get("storage_dir"), (String) row.get("file_name"));
         long bytes = ((Number) row.get("file_bytes")).longValue();
-        if (bytes < 1 || bytes > BODY_LIMIT || Files.size(file) != bytes) throw new IOException("日志正文不可用");
+        if (bytes < 1 || bytes > BODY_LIMIT || Files.size(file) != bytes)
+            throw new IOException(Messages.get("error.application_core.model.requestlog.model_request_log_store.4"));
         try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             byte[] data = input.readNBytes(BODY_LIMIT + 1);
-            if (data.length != bytes || json.readTree(data) == null) throw new IOException("日志正文不完整");
+            if (data.length != bytes || json.readTree(data) == null)
+                throw new IOException(
+                        Messages.get("error.application_core.model.requestlog.model_request_log_store.5"));
             return new String(data, StandardCharsets.UTF_8);
         }
     }
@@ -385,18 +393,23 @@ public class ModelRequestLogStore {
         Path publicRoot =
                 Path.of(RightHandAppConfig.getProfile()).toAbsolutePath().normalize();
         if (absolute.startsWith(publicRoot) || publicRoot.startsWith(absolute))
-            throw new IOException("日志目录必须与公开资源目录分离");
-        if (!LOCATION.equals(absolute.getFileName().toString())) throw new IOException("日志目录名称无效");
+            throw new IOException(Messages.get("error.application_core.model.requestlog.model_request_log_store.6"));
+        if (!LOCATION.equals(absolute.getFileName().toString()))
+            throw new IOException(Messages.get("error.application_core.model.requestlog.model_request_log_store.7"));
         for (Path cursor = absolute; cursor != null; cursor = cursor.getParent()) {
-            if (Files.isSymbolicLink(cursor)) throw new IOException("日志目录包含链接");
+            if (Files.isSymbolicLink(cursor))
+                throw new IOException(
+                        Messages.get("error.application_core.model.requestlog.model_request_log_store.8"));
         }
         return absolute;
     }
 
     private Path storedFile(String root, String name) throws IOException {
-        if (name == null || !name.matches(FILE_PATTERN)) throw new IOException("日志文件标识无效");
+        if (name == null || !name.matches(FILE_PATTERN))
+            throw new IOException(Messages.get("error.application_core.model.requestlog.model_request_log_store.9"));
         Path file = verifyRoot(root.isEmpty() ? defaultRoot() : Path.of(root)).resolve(name);
-        if (Files.isSymbolicLink(file)) throw new IOException("日志文件包含链接");
+        if (Files.isSymbolicLink(file))
+            throw new IOException(Messages.get("error.application_core.model.requestlog.model_request_log_store.10"));
         return file;
     }
 }

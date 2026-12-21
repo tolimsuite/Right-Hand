@@ -77,6 +77,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunSte
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -439,7 +440,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 request.getTransport(), request.getWorkspaceId(), request.getModuleCode());
         validateModule(request.getModuleCode(), request.getMode());
         if (!exposedModules(entryTransport).contains(request.getModuleCode()))
-            throw validation("transport", "当前助手不支持此入口");
+            throw validation(
+                    "transport",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.1"));
         verifySessionScope(userId, request);
         String identityJson = sessionIdentityJson(request, requestedReasoningPreferences(request, null));
         RightHandAssistantSession existing = sessionMapper.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
@@ -496,7 +499,10 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             if (concurrent == null
                     || !sameSessionScope(concurrent.getBaseInputJson(), request)
                     || !entryTransport.equals(AssistantEntryTransport.of(concurrent))) {
-                log.info("助手会话幂等冲突, userId={}, clientSessionId={}", userId, request.getClientSessionId());
+                log.info(Messages.get(
+                        "log.application_core.assistant.service.impl.assistant_core_service_impl.1",
+                        userId,
+                        request.getClientSessionId()));
                 throw idempotencyConflict(request.getClientSessionId());
             }
             applyReasoningPreferences(concurrent, request, userId);
@@ -522,7 +528,7 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             throw failure(
                     HttpStatus.BAD_REQUEST,
                     "INPUT_VALIDATION_FAILED",
-                    "节点会话必须指定工作区",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.2"),
                     Map.of("field", "workspaceId", "reason", "NODE_WORKSPACE_REQUIRED"));
         int limit = request.getLimit() == null ? 20 : request.getLimit();
         LambdaQueryWrapper<RightHandAssistantSession> query = new LambdaQueryWrapper<RightHandAssistantSession>()
@@ -547,7 +553,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 .lt(request.getCursor() != null, RightHandAssistantSession::getId, request.getCursor())
                 .orderByDesc(RightHandAssistantSession::getId);
         if ("PREVIZ_3DBOX".equals(request.getModuleCode()) && request.getPrevizProjectId() == null)
-            throw validation("previzProjectId", "请指定三维工程");
+            throw validation(
+                    "previzProjectId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.3"));
         if (request.getPrevizProjectId() != null) {
             AssistantRequests.SessionOpen scope = new AssistantRequests.SessionOpen();
             scope.setModuleCode(request.getModuleCode());
@@ -1428,7 +1436,10 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             result.setErrorMessage(
                     snapshot == null
                             ? TaskErrorPresentation.toUserMessage(
-                                    source.getModelName(), source.getErrorMessage(), "生成未完成")
+                                    source.getModelName(),
+                                    source.getErrorMessage(),
+                                    Messages.get(
+                                            "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.20"))
                             : snapshot.getUserMessage());
         }
         if (List.of("IMAGE", "VIDEO", "AUDIO", "COMPOSE").contains(source.getMediaType())
@@ -1557,13 +1568,20 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                             "\u5411\u6d3b\u52a8\u8fd0\u884c\u8865\u5145\u6d88\u606f\u65f6\u5fc5\u987b\u63d0\u4f9b\u8fd0\u884c\u7248\u672c");
                 requireRevision(request.getExpectedRunRevision(), value(active.getStateRevision()));
                 verifyRunContextScope(userId, active);
-                if (request.getCanvasBudget() != null) throw validation("canvasBudget", "请通过助手设置修改本轮预算");
+                if (request.getCanvasBudget() != null)
+                    throw validation(
+                            "canvasBudget",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.4"));
                 if (request.getSelectedTextModelCode() != null) {
                     JSONObject pinnedText = JSON.parseObject(active.getRequestJson());
                     if (pinnedText == null
                             || !Objects.equals(
                                     request.getSelectedTextModelCode(), pinnedText.getString("_selectedTextModelCode")))
-                        throw validation("selectedTextModelCode", "当前运行已固定文本模型，请在本轮结束后选择");
+                        throw validation(
+                                "selectedTextModelCode",
+                                Messages.get(
+                                        "error.application_core.assistant.service.impl.assistant_core_service_impl.5"));
                 }
 
                 if (request.getSelectedModels() != null
@@ -1580,29 +1598,48 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                                                                 choice.getModelCode(), value.getString("modelCode"))
                                                         && Objects.equals(
                                                                 choice.getModelType(), value.getString("modelType"));
-                                            }))) throw validation("selectedModels", "当前运行已固定模型，请在本次处理结束后重新选择");
+                                            })))
+                        throw validation(
+                                "selectedModels",
+                                Messages.get(
+                                        "error.application_core.assistant.service.impl.assistant_core_service_impl.6"));
                 }
                 if (StrUtil.isNotBlank(request.getSelectedSkillCode())) {
                     JSONObject pinnedRequest = JSON.parseObject(active.getRequestJson());
                     JSONObject pinnedSkill =
                             pinnedRequest == null ? null : pinnedRequest.getJSONObject("_selectedSkill");
                     if (pinnedSkill == null || !request.getSelectedSkillCode().equals(pinnedSkill.getString("code")))
-                        throw validation("selectedSkillCode", "当前运行已固定 Skill，请新建对话使用其他 Skill");
+                        throw validation(
+                                "selectedSkillCode",
+                                Messages.get(
+                                        "error.application_core.assistant.service.impl.assistant_core_service_impl.7"));
                 }
                 if (List.of("RUNNING", "PAUSING", "RECONCILING", PAUSED, WAITING_APPROVAL)
                         .contains(active.getStatus()))
                     return queueInterjection(userId, request, requestDigest, session, active);
-                log.info("助手会话仍有活动运行, sessionId={}, runId={}", session.getId(), active.getId());
-                throw failure(HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", runStateDetails(active, session));
+                log.info(Messages.get(
+                        "log.application_core.assistant.service.impl.assistant_core_service_impl.2",
+                        session.getId(),
+                        active.getId()));
+                throw failure(
+                        HttpStatus.CONFLICT,
+                        "SNAPSHOT_REQUIRED",
+                        Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                        runStateDetails(active, session));
             }
         }
         AssistantRequests.CanvasBudget canvasBudget = request.getCanvasBudget();
         if (canvasBudget != null) {
             if (!"CANVAS".equals(AssistantEntryTransport.of(session)) || session.getWorkspaceId() == null)
-                throw validation("canvasBudget", "仅画布助手可设置画布预算");
+                throw validation(
+                        "canvasBudget",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.8"));
             if (new java.math.BigDecimal(canvasBudget.getPerCallMaxCharge())
                             .compareTo(new java.math.BigDecimal(canvasBudget.getAbsoluteMaxCharge()))
-                    > 0) throw validation("canvasBudget", "单次预算不能超过本轮总预算");
+                    > 0)
+                throw validation(
+                        "canvasBudget",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.9"));
         }
         validateContextRefs(request.getContextRefs());
         if (session.getNodeObjectId() != null
@@ -1612,7 +1649,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                                         && "FREE_CANVAS".equals(ref.getKind())
                                         && Objects.equals(ref.getWorkspaceId(), session.getWorkspaceId())
                                         && Objects.equals(ref.getObjectId(), session.getNodeObjectId()))))
-            throw validation("contextRefs", "节点会话必须引用当前已保存的原节点");
+            throw validation(
+                    "contextRefs",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.10"));
         AssistantRuntimeContextManifestService.ResolvedManifest manifest =
                 contextManifests.resolveForCreate(userId, session, request.getContextRefs());
         JSONObject flowPin = null;
@@ -1648,12 +1687,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 && !request.getSelectedModels().isEmpty()
                 && (!"CANVAS".equals(AssistantEntryTransport.of(session))
                         || !UNIVERSAL.equals(session.getModuleCode())))
-            throw validation("selectedModels", "当前助手不支持选择图片或视频模型");
+            throw validation(
+                    "selectedModels",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.11"));
         JSONArray selectedModels = modelSelections.freeze(request.getSelectedModels());
         imageSkills.requireComposerSelection(userId, selectedSkill, selectedModels);
         if (request.getSelectedTextModelCode() != null) {
             if (!"PREVIZ_3DBOX".equals(session.getModuleCode()))
-                throw validation("selectedTextModelCode", "当前入口不支持选择主文本模型");
+                throw validation(
+                        "selectedTextModelCode",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.12"));
             AssistantLoopBinding selectedBinding =
                     cn.tolim.righthand.application.core.runtime.assistant.AssistantTextModelSelection.select(
                             binding, request.getSelectedTextModelCode());
@@ -1985,7 +2028,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         AssistantRequests.ContextRefresh effectiveRequest = request;
         if (Boolean.TRUE.equals(request.getPreserveExistingTargets())) {
             if (request.getTargetRefs() == null || !request.getTargetRefs().isEmpty())
-                throw validation("targetRefs", "保留原引用时不得同时替换引用目标");
+                throw validation(
+                        "targetRefs",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.13"));
             effectiveRequest = JSON.parseObject(JSON.toJSONString(request), AssistantRequests.ContextRefresh.class);
             effectiveRequest.setPreserveExistingTargets(false);
             effectiveRequest.setTargetRefs(existingRefreshIdentities(session, run));
@@ -2179,7 +2224,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     }
 
     private AssistantServiceException selectedImageRouteFailure(String code, Long planRevision) {
-        return failure(HttpStatus.CONFLICT, code, "图片Skill计划不可确认", Map.of("planRevision", value(planRevision)));
+        return failure(
+                HttpStatus.CONFLICT,
+                code,
+                Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.14"),
+                Map.of("planRevision", value(planRevision)));
     }
 
     private boolean requiresDeferredReplan(RightHandRuntimeRun run) {
@@ -2217,7 +2266,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             Long userId,
             Date now) {
         if (replanIntentMapper.selectActiveByRunIdForUpdate(run.getId()) != null)
-            throw failure(HttpStatus.CONFLICT, "REPLAN_ALREADY_PENDING", "请先核实当前调整", runStateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "REPLAN_ALREADY_PENDING",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.15"),
+                    runStateDetails(run, session));
         cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent intent =
                 new cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeReplanIntent();
         intent.setRunId(run.getId());
@@ -2325,7 +2378,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     || !"USER_INTERJECTION_PENDING".equals(message.getMessageKind())
                     || !Objects.equals(message.getClientMessageId(), intent.getClientRequestId())
                     || !Objects.equals(message.getRequestHash(), intent.getCommandPayloadDigest()))
-                throw failure(HttpStatus.CONFLICT, "REPLAN_PAYLOAD_CHANGED", "调整内容待核实", null);
+                throw failure(
+                        HttpStatus.CONFLICT,
+                        "REPLAN_PAYLOAD_CHANGED",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.16"),
+                        null);
             message.setMessageKind("USER_INTERJECTION");
             setUpdateAudit(message, run.getUserId(), now);
             messageMapper.updateById(message);
@@ -2622,11 +2679,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "CONTEXT_REFRESH_IDENTITY_UNAVAILABLE",
-                    "原引用身份不可读取，请重新核对引用范围",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.17"),
                     id(run.getId()));
         List<AssistantRequests.ContextRef> result = new ArrayList<>();
         for (Object raw : refs) {
-            if (!(raw instanceof JSONObject value)) throw validation("targetRefs", "原引用身份无效");
+            if (!(raw instanceof JSONObject value))
+                throw validation(
+                        "targetRefs",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.18"));
             AssistantRequests.ContextRef source = value.toJavaObject(AssistantRequests.ContextRef.class);
             if ("FREE_CANVAS".equals(source.getKind())
                     && source.getObjectId() == null
@@ -2676,7 +2736,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || ref.getDocumentSessionId() != null
                         || StrUtil.isNotBlank(ref.getEntityId())
                         || StrUtil.isNotBlank(ref.getEntityType())
-                        || ref.getSelection() != null) throw validation("targetRefs", "画布资源身份无效");
+                        || ref.getSelection() != null)
+                    throw validation(
+                            "targetRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.19"));
             } else if ("DOCUMENT".equals(ref.getKind())) {
                 if (ref.getDocumentId() == null
                         || ref.getDocumentId() < 1
@@ -2688,7 +2752,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || ref.getWorkspaceId() != null
                         || ref.getObjectId() != null
                         || ref.getEpisodeId() != null
-                        || ref.getEntityId() != null) throw validation("targetRefs", "文档刷新只接受文档身份");
+                        || ref.getEntityId() != null)
+                    throw validation(
+                            "targetRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.20"));
             } else if ("SCRIPT".equals(ref.getKind())) {
                 if (ref.getScriptId() == null
                         || ref.getResourceId() != null
@@ -2707,10 +2775,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 if (StrUtil.isBlank(ref.getPrevizProjectId())
                         || StrUtil.isBlank(ref.getObjectId())
                         || !Objects.equals(ref.getObjectId(), ref.getContentHash()))
-                    throw validation("targetRefs", "三维参考图刷新需要完整图片身份");
+                    throw validation(
+                            "targetRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.21"));
             } else if ("PREVIZ_PROJECT".equals(ref.getKind())) {
                 if (StrUtil.isBlank(ref.getPrevizProjectId()) || ref.getSourceVersion() != null)
-                    throw validation("targetRefs", "三维工程刷新只接受项目身份");
+                    throw validation(
+                            "targetRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.22"));
             } else throw validation("targetRefs", "\u4e0a\u4e0b\u6587\u7c7b\u578b\u65e0\u6548");
         }
     }
@@ -2741,7 +2815,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         }
         requireRevision(request.getExpectedRunRevision(), value(run.getStateRevision()));
         if (!"RUNNING".equals(run.getStatus()) || !Objects.equals(session.getActiveRuntimeRunId(), run.getId())) {
-            throw failure(HttpStatus.CONFLICT, "RUN_NOT_PAUSABLE", "运行不可提问", run.getStatus());
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "RUN_NOT_PAUSABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.23"),
+                    run.getStatus());
         }
         RightHandRuntimeInputRequest activeInput =
                 inputRequestMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputRequest>()
@@ -2827,7 +2905,8 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         QuestionSchema schema = questionSchema(lock.input);
         if (StrUtil.isNotBlank(request.getCursorQuestionId())
                 && schema.byId.get(request.getCursorQuestionId()) == null) {
-            throw validation("cursorQuestionId", "问题不存在");
+            throw validation(
+                    "cursorQuestionId", Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"));
         }
         RightHandRuntimeInputView view = inputViewMapper.selectOne(new LambdaQueryWrapper<RightHandRuntimeInputView>()
                 .eq(RightHandRuntimeInputView::getInputRequestId, lock.input.getId())
@@ -2912,7 +2991,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 .collect(Collectors.toMap(
                         AssistantRequests.AnswerRef::getQuestionId, Function.identity(), (first, duplicate) -> first));
         if (answerRefs.size() != schema.questions.size() || !answerRefs.keySet().equals(schema.byId.keySet())) {
-            throw validation("answers", "答案不完整");
+            throw validation(
+                    "answers",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.24"));
         }
         Map<String, List<String>> choicesByQuestion = drafts.values().stream()
                 .collect(Collectors.toMap(
@@ -2925,7 +3006,7 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 throw failure(
                         HttpStatus.CONFLICT,
                         "INPUT_DRAFT_CONFLICT",
-                        "答案已更新",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.25"),
                         draftConflictDetails(question.getQuestionId(), draft, lock.run));
             }
             validateAnswer(
@@ -2995,7 +3076,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         requireActiveInput(lock, Arrays.asList("OPEN", "DRAFTING"), WAITING_INPUT);
         requireRevision(request.getExpectedRunRevision(), value(lock.run.getStateRevision()));
         if (!WAITING_INPUT.equals(lock.run.getStatus())) {
-            throw failure(HttpStatus.CONFLICT, "RUN_NOT_PAUSABLE", "运行不可暂停", lock.run.getStatus());
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "RUN_NOT_PAUSABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.26"),
+                    lock.run.getStatus());
         }
         RightHandRuntimeCommand command = startCommand(
                 userId, lock.session.getId(), request.getClientRequestId(), commandDigest, "INPUT_SUSPEND");
@@ -3092,7 +3177,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             verifyRunContextScope(userId, run);
         }
         if (!Objects.equals(session.getActiveRuntimeRunId(), run.getId())) {
-            throw failure(HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", runStateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "SNAPSHOT_REQUIRED",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                    runStateDetails(run, session));
         }
         requireRevision(request.getExpectedRevision(), value(run.getStateRevision()));
         RightHandRuntimeCommand command =
@@ -3180,11 +3269,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public AssistantViews.RunStepPage pageRunSteps(Long userId, AssistantRequests.RunStepPage request) {
         if (request == null || request.getRunId() == null || request.getRunId() < 1) {
-            throw validation("runId", "运行标识无效");
+            throw validation(
+                    "runId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.27"));
         }
         int limit = request.getLimit() == null ? 20 : request.getLimit();
         if (limit < 1 || limit > 50) {
-            throw validation("limit", "分页大小无效");
+            throw validation(
+                    "limit",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.28"));
         }
         Long beforeStepId = positiveStepCursor(request.getBeforeStepId());
         RightHandRuntimeRun run = requireRun(userId, request.getRunId(), false);
@@ -3258,12 +3351,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             Long userId, InputLock lock, AssistantRequests.DraftSave request, boolean emitEvent) {
         requireActiveInput(lock, Arrays.asList("OPEN", "DRAFTING"), WAITING_INPUT);
         if (!Arrays.asList("OPEN", "DRAFTING").contains(lock.input.getStatus())) {
-            throw validation("requestId", "问题不可编辑");
+            throw validation(
+                    "requestId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.29"));
         }
         QuestionSchema schema = questionSchema(lock.input);
         AssistantRequests.Question question = schema.byId.get(request.getQuestionId());
         if (question == null) {
-            throw validation("questionId", "问题不存在");
+            throw validation("questionId", Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"));
         }
         validateAnswer(question, request.getSelectedOptionIds(), request.getFreeText(), false);
         String payloadDigest = digestDraft(request);
@@ -3286,7 +3381,7 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "INPUT_DRAFT_CONFLICT",
-                    "答案已更新",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.25"),
                     draftConflictDetails(request.getQuestionId(), draft, lock.run));
         }
         Date now = DateUtils.getNowDate();
@@ -3342,7 +3437,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     private InputLock lockInput(Long userId, Long requestId) {
         RightHandRuntimeInputRequest discovered = inputRequestMapper.selectById(requestId);
         if (discovered == null) {
-            throw failure(HttpStatus.NOT_FOUND, "INPUT_REQUEST_NOT_FOUND", "问题不存在", id(requestId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "INPUT_REQUEST_NOT_FOUND",
+                    Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"),
+                    id(requestId));
         }
         RightHandRuntimeRun discoveredRun = requireRun(userId, discovered.getRunId(), false);
         RightHandAssistantSession session = requireSession(userId, discoveredRun.getSessionId(), true);
@@ -3352,7 +3451,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         .eq(RightHandRuntimeInputRequest::getId, requestId)
                         .last("FOR UPDATE"));
         if (input == null || !Objects.equals(input.getRunId(), run.getId())) {
-            throw failure(HttpStatus.NOT_FOUND, "INPUT_REQUEST_NOT_FOUND", "问题不存在", id(requestId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "INPUT_REQUEST_NOT_FOUND",
+                    Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"),
+                    id(requestId));
         }
         if (!Objects.equals(input.getContextDigest(), run.getContextDigest()))
             staleInputContext("INPUT_CONTEXT_CHANGED");
@@ -3388,7 +3491,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 || PAUSED.equals(run.getStatus())
                 || "PAUSING".equals(run.getStatus())
                 || "RECONCILING".equals(run.getStatus())) {
-            throw failure(HttpStatus.CONFLICT, "RUN_NOT_PAUSABLE", "运行不可暂停", run.getStatus());
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "RUN_NOT_PAUSABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.26"),
+                    run.getStatus());
         }
         run.setResumeStatus(run.getStatus());
         run.setPauseReason("USER_REQUEST");
@@ -3417,7 +3524,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
 
     private void stop(RightHandRuntimeRun run) {
         if (RuntimeRunLifecycle.isTerminal(run.getStatus())) {
-            throw failure(HttpStatus.CONFLICT, "RUN_NOT_STOPPABLE", "运行不可结束", run.getStatus());
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "RUN_NOT_STOPPABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.30"),
+                    run.getStatus());
         }
         run.setStopRequested(true);
         if (!hasActiveMediaTask(run) && !hasPendingSubmissionForStop(run)) {
@@ -3434,14 +3545,20 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
 
     private void validateModule(String moduleCode, String mode) {
         if (!exposedModules().contains(moduleCode)) {
-            throw validation("moduleCode", "助手模块不正确");
+            throw validation(
+                    "moduleCode",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.31"));
         }
         if ("SCREENWRITER".equals(moduleCode)
                 && !Arrays.asList("CRAFT", "ADAPT").contains(mode)) {
-            throw validation("mode", "模式不正确");
+            throw validation(
+                    "mode",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.32"));
         }
         if (!"SCREENWRITER".equals(moduleCode) && StrUtil.isNotBlank(mode)) {
-            throw validation("mode", "当前助手无模式");
+            throw validation(
+                    "mode",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.33"));
         }
     }
 
@@ -3451,7 +3568,10 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     || request.getPrevizProjectId() == null
                     || request.getWorkspaceId() != null
                     || request.getProjectId() != null
-                    || request.getNodeObjectId() != null) throw validation("previzProjectId", "三维工程会话范围无效");
+                    || request.getNodeObjectId() != null)
+                throw validation(
+                        "previzProjectId",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.34"));
             AssistantRequests.ContextRef scope = new AssistantRequests.ContextRef();
             scope.setKind("PREVIZ_PROJECT");
             scope.setPrevizProjectId(request.getPrevizProjectId());
@@ -3459,7 +3579,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         }
 
         if (request.getNodeObjectId() != null && request.getWorkspaceId() == null)
-            throw validation("nodeObjectId", "节点会话必须指定工作区");
+            throw validation(
+                    "nodeObjectId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.2"));
         if (request.getProjectId() != null) {
             RightHandComicProject project = projectMapper.selectOne(new LambdaQueryWrapper<RightHandComicProject>()
                     .eq(RightHandComicProject::getId, request.getProjectId())
@@ -3470,12 +3592,14 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 throw failure(
                         HttpStatus.UNPROCESSABLE_ENTITY,
                         "ASSISTANT_SCOPE_UNAVAILABLE",
-                        "当前范围不可用",
+                        Messages.get("error.application_core.assistant.scope.runtime_scope_access_registry.1"),
                         id(request.getProjectId()));
             }
         }
         if (request.getEpisodeId() != null && request.getEpisodeId() == 0L && request.getProjectId() == null) {
-            throw validation("episodeId", "项目级剧本范围必须指定项目");
+            throw validation(
+                    "episodeId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.35"));
         }
         if (request.getEpisodeId() != null && request.getEpisodeId() > 0L) {
             RightHandComicEpisode episode = episodeMapper.selectOne(new LambdaQueryWrapper<RightHandComicEpisode>()
@@ -3488,7 +3612,7 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 throw failure(
                         HttpStatus.UNPROCESSABLE_ENTITY,
                         "ASSISTANT_SCOPE_UNAVAILABLE",
-                        "当前范围不可用",
+                        Messages.get("error.application_core.assistant.scope.runtime_scope_access_registry.1"),
                         id(request.getEpisodeId()));
             }
         }
@@ -3732,7 +3856,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     }
 
     private void staleInputContext(String reason) {
-        throw failure(HttpStatus.CONFLICT, "ASSISTANT_CONTEXT_STALE", "引用上下文已变更", reason);
+        throw failure(
+                HttpStatus.CONFLICT,
+                "ASSISTANT_CONTEXT_STALE",
+                Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.36"),
+                reason);
     }
 
     private void put(JSONObject target, String key, Object value) {
@@ -3746,7 +3874,9 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         }
         for (AssistantRequests.ContextRef ref : refs) {
             if (ref == null || StrUtil.isBlank(ref.getKind())) {
-                throw validation("contextRefs", "上下文标识无效");
+                throw validation(
+                        "contextRefs",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.37"));
             }
             if ("FREE_CANVAS".equals(ref.getKind())) {
                 boolean hasObject = StrUtil.isNotBlank(ref.getObjectId());
@@ -3758,7 +3888,10 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || ref.getEpisodeId() != null
                         || ref.getScriptId() != null
                         || StrUtil.isNotBlank(ref.getEntityId())) {
-                    throw validation("contextRefs", "画布引用不完整");
+                    throw validation(
+                            "contextRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.38"));
                 }
             } else if ("CANVAS_RESOURCE".equals(ref.getKind())) {
                 if (ref.getWorkspaceId() == null
@@ -3775,7 +3908,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || ref.getDocumentSessionId() != null
                         || StrUtil.isNotBlank(ref.getEntityId())
                         || StrUtil.isNotBlank(ref.getEntityType())
-                        || ref.getSelection() != null) throw validation("contextRefs", "画布资源引用无效");
+                        || ref.getSelection() != null)
+                    throw validation(
+                            "contextRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.39"));
             } else if ("FLOW_ENTITY".equals(ref.getKind())) {
                 if (ref.getProjectId() == null
                         || ref.getResourceId() != null
@@ -3785,7 +3922,10 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || ref.getWorkspaceId() != null
                         || StrUtil.isNotBlank(ref.getObjectId())
                         || ref.getScriptId() != null) {
-                    throw validation("contextRefs", "流程引用不完整");
+                    throw validation(
+                            "contextRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.40"));
                 }
             } else if ("DOCUMENT".equals(ref.getKind())) {
                 if (ref.getDocumentId() == null
@@ -3798,7 +3938,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || ref.getWorkspaceId() != null
                         || ref.getObjectId() != null
                         || ref.getEpisodeId() != null
-                        || ref.getEntityId() != null) throw validation("contextRefs", "文档引用不完整");
+                        || ref.getEntityId() != null)
+                    throw validation(
+                            "contextRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.41"));
             } else if ("SCRIPT".equals(ref.getKind())) {
                 if (ref.getScriptId() == null
                         || ref.getResourceId() != null
@@ -3807,11 +3951,17 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || StrUtil.isNotBlank(ref.getObjectId())
                         || ref.getProjectId() != null
                         || StrUtil.isNotBlank(ref.getEntityId())) {
-                    throw validation("contextRefs", "剧本引用不完整");
+                    throw validation(
+                            "contextRefs",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.42"));
                 }
                 if (ref.getSelection() != null
                         && ref.getSelection().getStart() >= ref.getSelection().getEnd()) {
-                    throw validation("selection", "选区不正确");
+                    throw validation(
+                            "selection",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.43"));
                 }
             }
         }
@@ -3866,29 +4016,44 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                                         .contains(controlAction)
                                 || AssistantQuestionControlPolicy.PAUSE_RUN.equals(controlAction)
                                         && "MULTI".equals(question.getType())
-                                        && !option.isExclusive())) throw validation("controlAction", "暂停选项必须是单选或排他选项");
+                                        && !option.isExclusive()))
+                    throw validation(
+                            "controlAction",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.44"));
             }
         }
         Set<String> ids = new HashSet<>();
         for (AssistantRequests.Question question : questions) {
             if (!ids.add(question.getQuestionId())) {
-                throw validation("questionId", "问题编号重复");
+                throw validation(
+                        "questionId",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.45"));
             }
             if ("TEXT".equals(question.getType())) {
                 question.setAllowFreeText(true);
                 if (CollectionUtil.isNotEmpty(question.getOptions())
                         || question.getMinSelections() != null && question.getMinSelections() != 0
                         || question.getMaxSelections() != null && question.getMaxSelections() != 0) {
-                    throw validation("options", "文本问题无选项");
+                    throw validation(
+                            "options",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.46"));
                 }
             } else {
                 if (CollectionUtil.isEmpty(question.getOptions())) {
-                    throw validation("options", "选项不能为空");
+                    throw validation(
+                            "options",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.47"));
                 }
                 Set<String> optionIds = new HashSet<>();
                 for (AssistantRequests.QuestionOption option : question.getOptions()) {
                     if (!optionIds.add(option.getOptionId())) {
-                        throw validation("optionId", "选项编号重复");
+                        throw validation(
+                                "optionId",
+                                Messages.get(
+                                        "error.application_core.assistant.service.impl.assistant_core_service_impl.48"));
                     }
                 }
                 int minimum = question.getMinSelections() == null
@@ -3903,7 +4068,10 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         || minimum > maximum
                         || maximum > question.getOptions().size()
                         || ("SINGLE".equals(question.getType()) && maximum > 1)) {
-                    throw validation("selectionBounds", "选择范围不正确");
+                    throw validation(
+                            "selectionBounds",
+                            Messages.get(
+                                    "error.application_core.assistant.service.impl.assistant_core_service_impl.49"));
                 }
             }
         }
@@ -3914,11 +4082,15 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         List<String> choices = normalizedChoices(selected);
         boolean hasText = StrUtil.isNotBlank(freeText);
         if (freeText != null && freeText.length() > 10000) {
-            throw validation("freeText", "补充内容过长");
+            throw validation(
+                    "freeText",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.50"));
         }
         boolean pauseRequested = AssistantQuestionControlPolicy.requestsPause(question, choices);
         if ("TEXT".equals(question.getType()) && !choices.isEmpty()) {
-            throw validation("selectedOptionIds", "文本问题无选项");
+            throw validation(
+                    "selectedOptionIds",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.46"));
         }
         if (!"TEXT".equals(question.getType())) {
             if (hasText && !question.isAllowFreeText()) {
@@ -3928,19 +4100,27 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     .map(AssistantRequests.QuestionOption::getOptionId)
                     .collect(Collectors.toSet());
             if (!allowed.containsAll(choices)) {
-                throw validation("selectedOptionIds", "选项不存在");
+                throw validation(
+                        "selectedOptionIds",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.51"));
             }
             if ("SINGLE".equals(question.getType()) && choices.size() > 1) {
-                throw validation("selectedOptionIds", "只能选择一项");
+                throw validation(
+                        "selectedOptionIds",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.52"));
             }
             int exclusiveCount = (int) question.getOptions().stream()
                     .filter(item -> item.isExclusive() && choices.contains(item.getOptionId()))
                     .count();
             if (exclusiveCount > 0 && choices.size() > 1) {
-                throw validation("selectedOptionIds", "互斥选项冲突");
+                throw validation(
+                        "selectedOptionIds",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.53"));
             }
             if (question.getMaxSelections() != null && choices.size() > question.getMaxSelections()) {
-                throw validation("selectedOptionIds", "选择数量过多");
+                throw validation(
+                        "selectedOptionIds",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.54"));
             }
             int minimum =
                     question.getMinSelections() == null ? (question.isRequired() ? 1 : 0) : question.getMinSelections();
@@ -3948,12 +4128,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                     && !pauseRequested
                     && (!choices.isEmpty() || hasText || question.isRequired())
                     && choices.size() < minimum) {
-                throw validation("selectedOptionIds", "选择数量不足");
+                throw validation(
+                        "selectedOptionIds",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.55"));
             }
         }
         if (requireComplete && question.isRequired() && !pauseRequested) {
             if (!answerComplete(question, choices, freeText)) {
-                throw validation("answers", "必答题未完成");
+                throw validation(
+                        "answers",
+                        Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.56"));
             }
         }
     }
@@ -4577,10 +4761,18 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         .last("FOR UPDATE"))
                 : sessionMapper.selectById(sessionId);
         if (session == null || !"0".equals(session.getDelFlag()) || !"ASSISTANT".equals(session.getSessionType())) {
-            throw failure(HttpStatus.NOT_FOUND, "ASSISTANT_SESSION_NOT_FOUND", "会话不存在", id(sessionId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "ASSISTANT_SESSION_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.2"),
+                    id(sessionId));
         }
         if (!Objects.equals(userId, session.getUserId())) {
-            throw failure(HttpStatus.FORBIDDEN, "ASSISTANT_SESSION_FORBIDDEN", "无权访问会话", id(sessionId));
+            throw failure(
+                    HttpStatus.FORBIDDEN,
+                    "ASSISTANT_SESSION_FORBIDDEN",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.57"),
+                    id(sessionId));
         }
         return session;
     }
@@ -4593,7 +4785,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                         .last("FOR UPDATE"))
                 : runMapper.selectById(runId);
         if (run == null || !"0".equals(run.getDelFlag()) || !Objects.equals(userId, run.getUserId())) {
-            throw failure(HttpStatus.NOT_FOUND, "RUNTIME_RUN_NOT_FOUND", "运行不存在", id(runId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "RUNTIME_RUN_NOT_FOUND",
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.32"),
+                    id(runId));
         }
         return run;
     }
@@ -4604,7 +4800,11 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
                 || !"0".equals(session.getDelFlag())
                 || !"ASSISTANT".equals(session.getSessionType())
                 || !Objects.equals(userId, session.getUserId())) {
-            throw failure(HttpStatus.NOT_FOUND, "RUNTIME_RUN_NOT_FOUND", "运行不存在", id(run.getId()));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "RUNTIME_RUN_NOT_FOUND",
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.32"),
+                    id(run.getId()));
         }
         return session;
     }
@@ -4612,20 +4812,28 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
     private Long positiveStepCursor(String cursor) {
         if (cursor == null) return null;
         if (!cursor.matches("[1-9][0-9]{0,18}")) {
-            throw validation("beforeStepId", "步骤游标无效");
+            throw validation(
+                    "beforeStepId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.58"));
         }
         try {
             long value = Long.parseLong(cursor);
             if (value < 1) throw new NumberFormatException("non-positive cursor");
             return value;
         } catch (NumberFormatException invalid) {
-            throw validation("beforeStepId", "步骤游标无效");
+            throw validation(
+                    "beforeStepId",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.58"));
         }
     }
 
     private void requireTransport(String transport) {
         if (!AssistantEntryTransport.supported(transport)) {
-            throw failure(HttpStatus.UNPROCESSABLE_ENTITY, "ASSISTANT_SCOPE_UNAVAILABLE", "当前入口不可用", transport);
+            throw failure(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ASSISTANT_SCOPE_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.service.assistant_entry_transport.1"),
+                    transport);
         }
     }
 
@@ -4634,7 +4842,7 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "RUNTIME_REVISION_CONFLICT",
-                    "状态已更新",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.59"),
                     new AssistantViews.RevisionDetails(supplied == null ? -1L : supplied, current));
         }
     }
@@ -4677,8 +4885,16 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         try {
             commandMapper.insert(command);
         } catch (DuplicateKeyException duplicate) {
-            log.info("助手命令并发冲突, actorId={}, sessionId={}, key={}", actorId, sessionId, key);
-            throw failure(HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", commandKeyDetails(sessionId, key));
+            log.info(Messages.get(
+                    "log.application_core.assistant.service.impl.assistant_core_service_impl.3",
+                    actorId,
+                    sessionId,
+                    key));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "SNAPSHOT_REQUIRED",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                    commandKeyDetails(sessionId, key));
         }
         return command;
     }
@@ -5273,11 +5489,19 @@ public class AssistantCoreServiceImpl implements AssistantCoreService {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("field", field);
         details.put("reason", reason);
-        return failure(HttpStatus.UNPROCESSABLE_ENTITY, "INPUT_VALIDATION_FAILED", "答案不正确", details);
+        return failure(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "INPUT_VALIDATION_FAILED",
+                Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.60"),
+                details);
     }
 
     private AssistantServiceException idempotencyConflict(String key) {
-        return failure(HttpStatus.CONFLICT, "IDEMPOTENCY_PAYLOAD_CONFLICT", "请求数据冲突", key);
+        return failure(
+                HttpStatus.CONFLICT,
+                "IDEMPOTENCY_PAYLOAD_CONFLICT",
+                Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.61"),
+                key);
     }
 
     private AssistantServiceException failure(HttpStatus status, String code, String message, Object details) {

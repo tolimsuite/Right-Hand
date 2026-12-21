@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
 import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
 import cn.tolim.righthand.application.core.skill.vo.SkillCatalogVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
@@ -44,31 +45,35 @@ public class SkillModelService {
     public Selection resolve(RightHandSkillVersion version, String requestedModelCode) {
         SkillModelConfiguration config = SkillModelConfiguration.from(version);
         if (!config.isValid()) {
-            throw new ServiceException("Skill版本模型配置无效");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.1"));
         }
         Map<String, RightHandAiModel> active = activeModels(config.selectableModelCodes(), outputKind(version));
         String requested = StrUtil.trim(requestedModelCode);
         if (StrUtil.isNotBlank(requested)) {
             if (!config.selectableModelCodes().contains(requested)) {
-                throw new ServiceException("所选模型不属于当前Skill版本");
+                throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.2"));
             }
             if (!active.containsKey(requested)) {
-                throw new ServiceException("所选模型已停用，请重新选择");
+                throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.3"));
             }
             return new Selection(requested, requested.equals(config.defaultModelCode()), config, active);
         }
-        if (!active.containsKey(config.defaultModelCode())) throw new ServiceException("Skill 默认模型已停用，请刷新目录并明确选择其他模型");
+        if (!active.containsKey(config.defaultModelCode()))
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.4"));
         return new Selection(config.defaultModelCode(), true, config, active);
     }
 
     public Selection resolveForAssistant(RightHandSkillVersion version, String requestedModelCode) {
         SkillModelConfiguration config = SkillModelConfiguration.from(version);
-        if (!config.isValid()) throw new ServiceException("Skill版本模型配置无效");
+        if (!config.isValid())
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.1"));
         String requested = StrUtil.trim(requestedModelCode);
         String selected = StrUtil.isBlank(requested) ? config.defaultModelCode() : requested;
-        if (!config.selectableModelCodes().contains(selected)) throw new ServiceException("所选模型不属于当前Skill版本");
+        if (!config.selectableModelCodes().contains(selected))
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.2"));
         Map<String, RightHandAiModel> active = activeModels(List.of(selected), outputKind(version));
-        if (!active.containsKey(selected)) throw new ServiceException("所选模型不可用，请重新选择");
+        if (!active.containsKey(selected))
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_model_service.5"));
         return new Selection(selected, selected.equals(config.defaultModelCode()), config, active);
     }
 

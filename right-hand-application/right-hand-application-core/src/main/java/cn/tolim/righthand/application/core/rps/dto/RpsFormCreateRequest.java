@@ -10,22 +10,22 @@ import lombok.Data;
 @Data
 public class RpsFormCreateRequest {
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
-    @NotNull(message = "剧集ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_delete_request.1}")
     private Long episodeId;
 
-    @NotNull(message = "主表资产ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.rps_form_create_request.1}")
     private Long assetId;
 
     @MediaUrl
     private String imageUrl;
 
-    @Size(max = 100, message = "形态名称不能超过100个字符")
+    @Size(max = 100, message = "{validation.application_core.rps.dto.rps_form_create_request.2}")
     private String name;
 
-    @Size(max = 200, message = "形象变更原因不能超过200个字符")
+    @Size(max = 200, message = "{validation.application_core.rps.dto.rps_form_create_request.3}")
     private String changeReason;
 
     private String sourceType;

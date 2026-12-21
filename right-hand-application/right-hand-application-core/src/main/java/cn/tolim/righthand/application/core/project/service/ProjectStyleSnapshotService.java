@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandComicAsset
 import cn.tolim.righthand.application.core.platform.service.IRightHandUserComicAssetService;
 import cn.tolim.righthand.application.core.platform.util.HiddenStylePromptJsonUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Locale;
 import java.util.Objects;
@@ -34,8 +35,13 @@ public class ProjectStyleSnapshotService {
 
     public ResolvedProjectStyle resolve(String styleSource, Long styleAssetId, Long userId) {
         if (StrUtil.isBlank(styleSource) || Objects.isNull(styleAssetId)) {
-            log.info("解析项目风格失败，来源或ID为空: source={}, assetId={}, userId={}", styleSource, styleAssetId, userId);
-            throw new ServiceException("请选择风格");
+            log.info(Messages.get(
+                    "log.application_core.project.service.project_style_snapshot_service.1",
+                    styleSource,
+                    styleAssetId,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.project_style_snapshot_service.1"));
         }
         String normalizedSource = styleSource.trim().toLowerCase(Locale.ROOT);
         if (Objects.equals(SOURCE_OFFICIAL, normalizedSource)) {
@@ -44,8 +50,13 @@ public class ProjectStyleSnapshotService {
         if (Objects.equals(SOURCE_CUSTOM, normalizedSource)) {
             return resolveCustom(styleAssetId, userId);
         }
-        log.info("解析项目风格失败，来源非法: source={}, assetId={}, userId={}", styleSource, styleAssetId, userId);
-        throw new ServiceException("风格来源错误");
+        log.info(Messages.get(
+                "log.application_core.project.service.project_style_snapshot_service.2",
+                styleSource,
+                styleAssetId,
+                userId));
+        throw new ServiceException(
+                Messages.get("error.application_core.project.service.project_style_snapshot_service.2"));
     }
 
     public String resolveCharacterPrompt(RightHandComicProject project) {
@@ -70,8 +81,10 @@ public class ProjectStyleSnapshotService {
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(asset) || StrUtil.isBlank(asset.getAssetName()) || StrUtil.isBlank(asset.getPromptText())) {
-            log.info("官方风格无效: assetId={}", styleAssetId);
-            throw new ServiceException("风格不可用");
+            log.info(Messages.get(
+                    "log.application_core.project.service.project_style_snapshot_service.3", styleAssetId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.project_style_snapshot_service.3"));
         }
         return new ResolvedProjectStyle(
                 asset.getAssetName(),
@@ -94,8 +107,10 @@ public class ProjectStyleSnapshotService {
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(asset) || StrUtil.isBlank(asset.getAssetName()) || StrUtil.isBlank(asset.getPromptText())) {
-            log.info("自定义风格无效或无权访问: assetId={}, userId={}", styleAssetId, userId);
-            throw new ServiceException("风格不可用");
+            log.info(Messages.get(
+                    "log.application_core.project.service.project_style_snapshot_service.4", styleAssetId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.project_style_snapshot_service.3"));
         }
         String hiddenJson = asset.getHiddenStylePromptJson();
         if (StrUtil.isBlank(hiddenJson)) {
@@ -114,8 +129,14 @@ public class ProjectStyleSnapshotService {
         try {
             return HiddenStylePromptJsonUtils.normalize(json);
         } catch (IllegalArgumentException e) {
-            log.error("风格隐藏模板格式错误: source={}, assetId={}", source, styleAssetId, e);
-            throw new ServiceException("风格配置错误");
+            log.error(
+                    Messages.get(
+                            "log.application_core.project.service.project_style_snapshot_service.5",
+                            source,
+                            styleAssetId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.project_style_snapshot_service.4"));
         }
     }
 

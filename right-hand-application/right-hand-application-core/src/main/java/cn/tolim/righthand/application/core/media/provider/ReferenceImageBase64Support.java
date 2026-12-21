@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.provider;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
@@ -40,7 +41,9 @@ public final class ReferenceImageBase64Support {
         List<String> result = new ArrayList<>();
         if (sources == null) return result;
         for (String source : sources) {
-            if (source == null || source.isBlank()) throw ProviderSubmissionFailures.notSent("参考图不能为空");
+            if (source == null || source.isBlank())
+                throw ProviderSubmissionFailures.notSent(
+                        Messages.get("error.application_core.media.provider.reference_image_base64_support.1"));
             try {
                 ImageEditAssetSupport.BinaryImage image;
                 var scope = ImageInputExecutionScope.current();
@@ -51,12 +54,15 @@ public final class ReferenceImageBase64Support {
                         && (scope == null || !scope.contains(source));
                 if (encoded) {
                     if (source.length() > (MAX_IMAGE_BYTES + 2L) / 3L * 4L)
-                        throw ProviderSubmissionFailures.notSent("参考图超过10MB内联限制");
+                        throw ProviderSubmissionFailures.notSent(
+                                Messages.get("error.application_core.media.provider.reference_image_base64_support.2"));
                     image = ImageEditAssetSupport.decodeBinary(
                             Base64.getDecoder().decode(source), "参考图");
                 } else image = ImageEditAssetSupport.read(source, "参考图");
                 byte[] bytes = image.bytes();
-                if (bytes.length > MAX_IMAGE_BYTES) throw ProviderSubmissionFailures.notSent("参考图超过10MB内联限制");
+                if (bytes.length > MAX_IMAGE_BYTES)
+                    throw ProviderSubmissionFailures.notSent(
+                            Messages.get("error.application_core.media.provider.reference_image_base64_support.2"));
                 String mime;
                 try (var input = ManagedImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
                     var readers = ImageIO.getImageReaders(input);
@@ -79,9 +85,11 @@ public final class ReferenceImageBase64Support {
                 result.add("data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes));
             } catch (RuntimeException failure) {
                 if (ProviderSubmissionFailures.definitelyRejected(null, failure)) throw failure;
-                throw ProviderSubmissionFailures.notSent("参考图读取或编码失败，请检查图片素材");
+                throw ProviderSubmissionFailures.notSent(
+                        Messages.get("error.application_core.media.provider.reference_image_base64_support.3"));
             } catch (Exception failure) {
-                throw ProviderSubmissionFailures.notSent("参考图读取或编码失败，请检查图片素材");
+                throw ProviderSubmissionFailures.notSent(
+                        Messages.get("error.application_core.media.provider.reference_image_base64_support.3"));
             }
         }
         return result;

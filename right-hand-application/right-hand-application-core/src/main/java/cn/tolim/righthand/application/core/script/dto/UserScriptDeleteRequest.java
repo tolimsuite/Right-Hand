@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class UserScriptDeleteRequest {
 
-    @NotNull(message = "剧本ID不能为空")
+    @NotNull(message = "{validation.application_core.script.dto.user_script_delete_request.1}")
     private Long id;
 }

@@ -117,6 +117,7 @@ import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.satoken.LoginHelper;
 import cn.tolim.righthand.communal.utils.spring.SpringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -291,7 +292,8 @@ public class MediaGenerationServiceImpl
     private PreparedMediaBillingInput prepareImageBilling(
             MediaImageGenerateRequest request, boolean verifyMetadata, AiModelConfigVo testedModel) {
         if (request == null) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请求不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"));
         }
         AiModelConfigVo modelConfig = testedModel != null
                 ? testedModel
@@ -336,7 +338,8 @@ public class MediaGenerationServiceImpl
     @Override
     public PreparedMediaBillingInput preparePlannedImageBilling(MediaImageGenerateRequest request) {
         if (request == null) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请求不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"));
         }
         AiModelConfigVo modelConfig = invocationResolver.select(
                 resolveModel(
@@ -395,7 +398,8 @@ public class MediaGenerationServiceImpl
             boolean allowQuoteProbe,
             AiModelConfigVo testedModel) {
         if (request == null) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请求不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"));
         }
         AiModelConfigVo modelConfig = testedModel != null
                 ? testedModel
@@ -418,7 +422,8 @@ public class MediaGenerationServiceImpl
                     new cn.tolim.righthand.support.result.ApiErrorDetails();
             details.setErrorCode("CANVAS_QUOTE_REFERENCE_METADATA_UNAVAILABLE");
             details.setField("references");
-            details.setReason("已登记素材缺少当前模型计价所需的可信媒体元数据");
+            details.setReason(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.59"));
             details.setRetryable(true);
             java.util.Set<Long> resourceIds = request.getReferenceVideoResourceIds() == null
                     ? java.util.Set.of()
@@ -440,7 +445,9 @@ public class MediaGenerationServiceImpl
                     .map(input -> Long.toString(input.getRecordId()))
                     .distinct()
                     .toList());
-            throw new ServiceException("素材暂不可报价", 422)
+            throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.1"),
+                            422)
                     .setClientErrorData(details)
                     .setDetailMessage(MediaPreparationErrorCode.QUOTE_UNAVAILABLE.name());
         }
@@ -498,7 +505,8 @@ public class MediaGenerationServiceImpl
     @Override
     public PreparedMediaBillingInput preparePlannedVideoBilling(MediaVideoGenerateRequest request) {
         if (request == null) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请求不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"));
         }
         AiModelConfigVo modelConfig = invocationResolver.select(
                 resolveModel(request.getModelName(), MediaType.VIDEO, request.getUserId()),
@@ -601,7 +609,8 @@ public class MediaGenerationServiceImpl
                     || userId <= 0
                     || !(continuation instanceof String value)
                     || !value.matches("[A-Za-z0-9_-]{1,64}")) {
-                throw new ServiceException("后台续轮标识无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.2"));
             }
             request.setOpenAiContinuationKey(
                     cn.hutool.crypto.digest.DigestUtil.sha256Hex(userId + ":" + config.getId() + ":" + value));
@@ -614,13 +623,15 @@ public class MediaGenerationServiceImpl
                 || !cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol.backgroundRequested(
                         options)
                 || Boolean.TRUE.equals(request.getStream())) {
-            throw new ServiceException("上一次后台任务编号无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.3"));
         }
         Long previousTaskId;
         try {
             previousTaskId = Long.valueOf(id);
         } catch (NumberFormatException invalid) {
-            throw new ServiceException("上一次后台任务编号无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.3"));
         }
         RightHandMediaTask previous = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .eq(RightHandMediaTask::getId, previousTaskId)
@@ -636,7 +647,8 @@ public class MediaGenerationServiceImpl
                         previous.getProviderRouteSnapshotJson())
                 || previous.getProviderTaskId() == null
                 || !previous.getProviderTaskId().matches("resp_[A-Za-z0-9_-]{1,200}")) {
-            throw new ServiceException("上一次后台任务不可续轮");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.4"));
         }
         var route = com.alibaba.fastjson2.JSON.parseObject(previous.getProviderRouteSnapshotJson());
         if (!Objects.equals(config.getProviderId(), route.getLong("providerId"))
@@ -644,7 +656,8 @@ public class MediaGenerationServiceImpl
                 || !Objects.equals(config.getRealModelCode(), route.getString("realModelCode"))
                 || !Objects.equals(
                         config.getDedicatedConnectionRevision(), route.getLong("dedicatedConnectionRevision"))) {
-            throw new ServiceException("续轮须使用同一 OpenAI 项目和模型路由");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.5"));
         }
         var original = com.alibaba.fastjson2.JSON.parseObject(previous.getRequestJson());
         var priorOptions = original == null ? null : original.getJSONObject("options");
@@ -660,7 +673,8 @@ public class MediaGenerationServiceImpl
                 || !Objects.equals(
                         options.getOrDefault("service_tier", "default"),
                         priorOptions.getOrDefault("service_tier", "default"))) {
-            throw new ServiceException("续轮须沿用上一次的服务档位、窗口和续轮标识");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.6"));
         }
         var snapshot = com.alibaba.fastjson2.JSON.parseObject(previous.getBillingSnapshotJson());
         Integer priorInput = snapshot == null ? null : snapshot.getInteger("actualInputTokens");
@@ -670,7 +684,8 @@ public class MediaGenerationServiceImpl
                 || priorInput < 0
                 || priorOutput < 0
                 || (long) priorInput + priorOutput > 922000L) {
-            throw new ServiceException("无法核对上一次后台任务的计费用量");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.7"));
         }
         request.setOpenAiPriorContextTokens(priorInput + priorOutput);
         request.setOpenAiOwnedPreviousResponseId(previous.getProviderTaskId());
@@ -688,7 +703,8 @@ public class MediaGenerationServiceImpl
 
     private PreparedMediaBillingInput prepareAudioBilling(MediaAudioGenerateRequest request, boolean verifyMetadata) {
         if (Objects.isNull(request)) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("配音文本不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.60"));
         }
         AiModelConfigVo modelConfig = invocationResolver.select(
                 resolveModel(request.getModelName(), MediaType.AUDIO, request.getUserId()),
@@ -706,14 +722,16 @@ public class MediaGenerationServiceImpl
                 && request.getOptions() != null
                 && Boolean.TRUE.equals(request.getOptions().get("optimizeTextPreview"));
         if (StringUtils.isBlank(request.getTtsText()) && !optimizePreview && !structuredAudio)
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("配音文本不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.60"));
         if ("tokendance".equalsIgnoreCase(modelConfig.getProviderCode())
                 && "tokendance:openai:chat-completions".equals(modelConfig.getProtocol())
                 && "pcm16".equalsIgnoreCase(request.getAudioFormat())) request.setAudioFormat("pcm");
         if (StringUtils.isBlank(request.getVoiceCode())
                 && cn.tolim.righthand.application.core.media.util.AudioModelCapabilityValidator.requiresVoice(
                         modelConfig)) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("音色不可用");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
         }
         if (!structuredAudio) {
             validateAudioParameters(request);
@@ -726,7 +744,8 @@ public class MediaGenerationServiceImpl
                 && !request.getExpectedModelConfigurationHash()
                         .equals(cn.tolim.righthand.application.core.model.ModelConfigurationFingerprint.of(
                                 modelConfig))) {
-            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject("配置已变请重报价");
+            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject(
+                    Messages.get("error.application_core.voice.service.voice_workbench_service.3"));
         }
         requirePureMediaValidation(
                 () -> cn.tolim.righthand.application.core.tokendance.provider.audio.TokenDanceAudioPayloads.validate(
@@ -838,9 +857,13 @@ public class MediaGenerationServiceImpl
                 repairExistingIfOssMissing(winner);
                 return toResponse(winner);
             }
-            throw new ServiceException("任务处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         } catch (Exception freezeEx) {
-            log.error("图片建任务/预冻结失败, taskId={}", task.getId(), freezeEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.1", task.getId()),
+                    freezeEx);
             if (canRun) {
                 releaseConcurrencyAfterCompletion(task);
             }
@@ -963,9 +986,13 @@ public class MediaGenerationServiceImpl
                 repairExistingIfOssMissing(winner);
                 return toResponse(winner);
             }
-            throw new ServiceException("任务处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         } catch (Exception freezeEx) {
-            log.error("视频建任务/预冻结失败, taskId={}", task.getId(), freezeEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.2", task.getId()),
+                    freezeEx);
             if (canRun) {
                 releaseConcurrencyAfterCompletion(task);
             }
@@ -991,7 +1018,9 @@ public class MediaGenerationServiceImpl
 
     @Override
     public MediaTaskResponse generateOperatorAudio(MediaAudioGenerateRequest request, Long adminId) {
-        if (adminId == null || adminId <= 0 || request == null) throw new ServiceException("管理员身份无效");
+        if (adminId == null || adminId <= 0 || request == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.9"));
         request.setUserId(-adminId);
         request.setProjectId(null);
         request.setEpisodeId(null);
@@ -1130,7 +1159,10 @@ public class MediaGenerationServiceImpl
             repairExistingIfOssMissing(winner);
             return toResponse(winner);
         } catch (Exception freezeEx) {
-            log.error("音频建任务/预冻结失败, taskId={}", task.getId(), freezeEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.3", task.getId()),
+                    freezeEx);
             if (canRun) {
                 releaseConcurrencyAfterCompletion(task);
             }
@@ -1157,41 +1189,59 @@ public class MediaGenerationServiceImpl
                 || !Objects.equals(modelCode, task.getModelName())
                 || request.getOfficialInputDigest() == null
                 || !Objects.equals(request.getOfficialInputDigest(), storedDigest))
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("requestKey已被其他音频参数使用");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.2"));
     }
 
     private void validateAudioParameters(
             cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest request) {
         if (Objects.nonNull(request.getEmotionScale())
                 && (request.getEmotionScale() < 1 || request.getEmotionScale() > 5)) {
-            log.info("音频任务情感强度非法: value={}", request.getEmotionScale());
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("情感强度无效");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.4",
+                    request.getEmotionScale()));
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.14"));
         }
         if (Objects.nonNull(request.getSpeechRate())
                 && (request.getSpeechRate() < -50 || request.getSpeechRate() > 100)) {
-            log.info("音频任务语速非法: value={}", request.getSpeechRate());
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("语速无效");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.5",
+                    request.getSpeechRate()));
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.15"));
         }
         if (Objects.nonNull(request.getLoudnessRate())
                 && (request.getLoudnessRate() < -50 || request.getLoudnessRate() > 100)) {
-            log.info("音频任务音量非法: value={}", request.getLoudnessRate());
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("音量无效");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.6",
+                    request.getLoudnessRate()));
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.16"));
         }
         if (Objects.nonNull(request.getPitch()) && (request.getPitch() < -12 || request.getPitch() > 12)) {
-            log.info("音频任务音调非法: value={}", request.getPitch());
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("音调无效");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.7", request.getPitch()));
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.17"));
         }
         if (StringUtils.isNotBlank(request.getAudioFormat())) {
             String format = request.getAudioFormat().trim().toLowerCase(Locale.ROOT);
             if (!AUDIO_FORMATS.contains(format)) {
-                log.info("音频任务格式非法: value={}", request.getAudioFormat());
-                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("音频格式无效");
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.8",
+                        request.getAudioFormat()));
+                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.18"));
             }
             request.setAudioFormat(format);
         }
         if (Objects.nonNull(request.getSampleRate()) && !AUDIO_SAMPLE_RATES.contains(request.getSampleRate())) {
-            log.info("音频任务采样率非法: value={}", request.getSampleRate());
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("采样率无效");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.9",
+                    request.getSampleRate()));
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.19"));
         }
     }
 
@@ -1206,7 +1256,8 @@ public class MediaGenerationServiceImpl
                             .filter(it -> it.supportsProviderCode(providerCode))
                             .toList();
             if (byCode.size() == 1) {
-                log.info("resolveAudioClient 命中 providerCode 强路由: providerCode={}", providerCode);
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.10", providerCode));
                 return byCode.get(0);
             }
             if (byCode.size() > 1) {
@@ -1215,14 +1266,16 @@ public class MediaGenerationServiceImpl
                                 .filter(it -> it.supportsProtocol(modelConfig.getProtocol()))
                                 .toList();
                 if (byProtocol.size() == 1) return byProtocol.get(0);
-                log.error(
-                        "resolveAudioClient providerCode/protocol 路由不唯一: providerCode={}, protocol={}, count={}",
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.11",
                         providerCode,
                         modelConfig.getProtocol(),
-                        byProtocol.size());
-                throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("音频协议不可用");
+                        byProtocol.size()));
+                throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.8"));
             }
-            log.info("resolveAudioClient providerCode 未命中任何 client，降级: providerCode={}", providerCode);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.12", providerCode));
         }
 
         String capabilityProvider = parseCapabilityJsonProvider(modelConfig);
@@ -1232,8 +1285,9 @@ public class MediaGenerationServiceImpl
                             .filter(it -> it.supportsProviderCode(capabilityProvider))
                             .toList();
             if (byCapability.size() == 1) {
-                log.info(
-                        "resolveAudioClient 命中 capability_json.provider 路由: capabilityProvider={}", capabilityProvider);
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.13",
+                        capabilityProvider));
                 return byCapability.get(0);
             }
             if (byCapability.size() > 1) {
@@ -1242,16 +1296,16 @@ public class MediaGenerationServiceImpl
                                 .filter(it -> it.supportsProtocol(modelConfig.getProtocol()))
                                 .toList();
                 if (byProtocol.size() == 1) return byProtocol.get(0);
-                log.error(
-                        "resolveAudioClient capability_json.provider/protocol 路由不唯一: capabilityProvider={}, protocol={}, count={}",
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.14",
                         capabilityProvider,
                         modelConfig.getProtocol(),
-                        byProtocol.size());
-                throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("音频协议不可用");
+                        byProtocol.size()));
+                throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.8"));
             }
-            log.info(
-                    "resolveAudioClient capability_json.provider 未命中任何 client，降级: capabilityProvider={}",
-                    capabilityProvider);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.15", capabilityProvider));
         }
 
         String effectiveModel =
@@ -1263,7 +1317,8 @@ public class MediaGenerationServiceImpl
                             .filter(it -> it.supportsModel(effectiveModel))
                             .toList();
             if (byModel.size() == 1) {
-                log.info("resolveAudioClient 命中 modelName 路由: modelName={}", effectiveModel);
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.16", effectiveModel));
                 return byModel.get(0);
             }
         }
@@ -1275,12 +1330,13 @@ public class MediaGenerationServiceImpl
                                         .PROTOCOL_TTS))
                         .toList();
         if (byProtocol.size() == 1) {
-            log.info(
-                    "resolveAudioClient 命中协议兜底: protocol={}",
-                    cn.tolim.righthand.application.core.media.constants.VolcengineTtsConstants.PROTOCOL_TTS);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.17",
+                    cn.tolim.righthand.application.core.media.constants.VolcengineTtsConstants.PROTOCOL_TTS));
             return byProtocol.get(0);
         }
-        throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject("音频服务未配置");
+        throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.61"));
     }
 
     private String parseCapabilityJsonProvider(AiModelConfigVo modelConfig) {
@@ -1297,10 +1353,10 @@ public class MediaGenerationServiceImpl
                 return node.asText().trim();
             }
         } catch (Exception e) {
-            log.warn(
-                    "resolveAudioClient 解析 capability_json.provider 失败: modelCode={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.18",
                     modelConfig.getModelCode(),
-                    e.getMessage());
+                    e.getMessage()));
         }
         return null;
     }
@@ -1372,7 +1428,8 @@ public class MediaGenerationServiceImpl
                         new ServiceException("MEDIA_TEXT_QUEUE_REJECTED"),
                         request.getBillingBudgetContext());
             }
-            throw new ServiceException("并发已满请稍后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.10"));
         }
         RightHandMediaTask task = new RightHandMediaTask();
         task.setId(intendedTaskId);
@@ -1422,13 +1479,20 @@ public class MediaGenerationServiceImpl
             if (winner != null) {
                 validateTextIdempotencyWinner(winner, request, effectiveUserId, modelConfig.getModelCode());
                 assertExistingTaskIntent(winner, request.getBillingBudgetContext());
-                log.info("文本逻辑调用已由并发请求创建，复用原任务, callId={}, taskId={}", request.getCallId(), winner.getId());
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.19",
+                        request.getCallId(),
+                        winner.getId()));
                 if (onPrepared != null) onPrepared.accept(winner.getId());
                 return toResponse(winner);
             }
-            throw new ServiceException("任务处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         } catch (Exception freezeEx) {
-            log.error("文本建任务/预冻结失败, taskId={}", task.getId(), freezeEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.20", task.getId()),
+                    freezeEx);
             if (canRun) {
                 releaseConcurrencyAfterCompletion(task);
             }
@@ -1538,7 +1602,9 @@ public class MediaGenerationServiceImpl
                     new ServiceException("MEDIA_TEXT_STREAM_TOOL_MESSAGES_UNSUPPORTED"),
                     request.getBillingBudgetContext());
         }
-        if (toolTurn && !sink.supportsToolMessages()) throw new ServiceException("当前入口不支持工具");
+        if (toolTurn && !sink.supportsToolMessages())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.11"));
         Long intendedTaskId = com.baomidou.mybatisplus.core.toolkit.IdWorker.getId();
         String executionPermit = concurrencyLimiter.reserve(
                 intendedTaskId, effectiveUserId, modelConfig.getModelCode(), modelConfig.getOfficialRelayProviderId());
@@ -1552,7 +1618,9 @@ public class MediaGenerationServiceImpl
                     new ServiceException("MEDIA_TEXT_STREAM_QUEUE_REJECTED"),
                     request.getBillingBudgetContext());
         }
-        if (!canRun && toolTurn) throw new ServiceException("并发已满请稍后重试");
+        if (!canRun && toolTurn)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.10"));
         boolean exempt = Boolean.TRUE.equals(request.getBillingExempt());
 
         RightHandMediaTask task =
@@ -1582,11 +1650,18 @@ public class MediaGenerationServiceImpl
             if (winner != null) {
                 validateTextIdempotencyWinner(winner, request, effectiveUserId, modelConfig.getModelCode());
                 assertExistingTaskIntent(winner, request.getBillingBudgetContext());
-                log.info("文本流式逻辑调用已由并发请求创建，附着原任务, callId={}, taskId={}", request.getCallId(), winner.getId());
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.21",
+                        request.getCallId(),
+                        winner.getId()));
                 notifyExistingTextStream(sink, winner);
                 return;
             }
-            safeNotifyTextSink(task.getId(), "failed", () -> sink.onFailed("任务处理中"));
+            safeNotifyTextSink(
+                    task.getId(),
+                    "failed",
+                    () -> sink.onFailed(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8")));
             return;
         } catch (MediaSubmissionNotEnteredException notEntered) {
             if (canRun) {
@@ -1595,9 +1670,10 @@ public class MediaGenerationServiceImpl
             throw notEntered;
         } catch (RuntimeException prepareError) {
             log.error(
-                    "文本流式任务准备失败, taskId={}, errorType={}",
-                    task.getId(),
-                    prepareError.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.22",
+                            task.getId(),
+                            prepareError.getClass().getSimpleName()),
                     prepareError);
             if (!exempt) {
                 refundFrozenIfNeeded(task, "流式文本准备失败退回");
@@ -1619,14 +1695,19 @@ public class MediaGenerationServiceImpl
             sink.onTaskPrepared(task.getId());
         } catch (RuntimeException attachError) {
             log.error(
-                    "文本流式任务关联失败, taskId={}, errorType={}",
-                    task.getId(),
-                    attachError.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.23",
+                            task.getId(),
+                            attachError.getClass().getSimpleName()),
                     attachError);
             boolean terminalWon = finishTextStreamFailure(task, "业务关联失败", null, task.getStatus(), null);
             if (terminalWon) {
                 afterTextStreamTerminalCommitted(task, canRun);
-                safeNotifyTextSink(task.getId(), "failed", () -> sink.onFailed("系统繁忙"));
+                safeNotifyTextSink(
+                        task.getId(),
+                        "failed",
+                        () -> sink.onFailed(Messages.get(
+                                "error.application_core.billing.service.impl.account_update_service_impl.1")));
             } else {
                 notifyTextFailureOrDetach(task, sink);
             }
@@ -1650,9 +1731,10 @@ public class MediaGenerationServiceImpl
         } catch (Exception rejectEx) {
             activeTextStreams.remove(task.getId());
             log.error(
-                    "文本流式提交线程池被拒绝, taskId={}, errorType={}",
-                    task.getId(),
-                    rejectEx.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.24",
+                            task.getId(),
+                            rejectEx.getClass().getSimpleName()),
                     rejectEx);
             rejectPreparedTextStreamTask(task, sink, rejectEx);
         }
@@ -1682,12 +1764,17 @@ public class MediaGenerationServiceImpl
     private void rejectPreparedTextStreamTask(
             RightHandMediaTask task, MediaTextStreamSink sink, Throwable rejectError) {
         if (rejectError == null) {
-            log.warn("文本流式任务异步执行被拒绝, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.25", task.getId()));
         }
         boolean terminalWon = finishTextStreamFailure(task, "系统繁忙", null, MediaTaskStatus.PENDING.name(), null);
         if (terminalWon) {
             afterTextStreamTerminalCommitted(task, true);
-            safeNotifyTextSink(task.getId(), "rejected", () -> sink.onFailed("系统繁忙"));
+            safeNotifyTextSink(
+                    task.getId(),
+                    "rejected",
+                    () -> sink.onFailed(
+                            Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1")));
         }
     }
 
@@ -1724,16 +1811,24 @@ public class MediaGenerationServiceImpl
         try {
             sink.onTaskPrepared(existing.getId());
         } catch (RuntimeException attachError) {
-            log.info(
-                    "文本流式幂等任务附着失败, taskId={}, errorType={}",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.26",
                     existing.getId(),
-                    attachError.getClass().getSimpleName());
-            safeNotifyTextSink(existing.getId(), "failed", () -> sink.onFailed("请求失败"));
+                    attachError.getClass().getSimpleName()));
+            safeNotifyTextSink(
+                    existing.getId(),
+                    "failed",
+                    () -> sink.onFailed(Messages.get(
+                            "error.application_core.media.service.impl.media_generation_service_impl.62")));
             return;
         }
         if (MediaTaskStatus.SUCCEEDED.name().equals(existing.getStatus())) {
             if (cn.tolim.righthand.application.core.media.provider.TextToolResultSupport.read(existing) != null) {
-                safeNotifyTextSink(existing.getId(), "tool_context_unavailable", () -> sink.onFailed("工具上下文仅首次返回"));
+                safeNotifyTextSink(
+                        existing.getId(),
+                        "tool_context_unavailable",
+                        () -> sink.onFailed(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.63")));
                 return;
             }
             safeNotifyTextSink(
@@ -1746,11 +1841,19 @@ public class MediaGenerationServiceImpl
             safeNotifyTextSink(
                     existing.getId(),
                     "failed",
-                    () -> sink.onFailed(StrUtil.blankToDefault(existing.getErrorMessage(), "生成失败")));
+                    () -> sink.onFailed(
+                            StrUtil.blankToDefault(
+                                    existing.getErrorMessage(),
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"))));
             return;
         }
         if (MediaTaskStatus.CANCELLED.name().equals(existing.getStatus())) {
-            safeNotifyTextSink(existing.getId(), "failed", () -> sink.onFailed("任务已取消"));
+            safeNotifyTextSink(
+                    existing.getId(),
+                    "failed",
+                    () -> sink.onFailed(Messages.get(
+                            "error.application_core.media.service.impl.media_generation_service_impl.64")));
             return;
         }
         safeNotifyTextSink(existing.getId(), "detached", () -> sink.onDetached(existing.getId()));
@@ -1811,12 +1914,14 @@ public class MediaGenerationServiceImpl
                 @Override
                 public void onDelta(String textDelta) {
                     if (isTextStreamCancellationRequested(task.getId(), control)) {
-                        throw new CancellationException("用户停止");
+                        throw new CancellationException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.12"));
                     }
                     if (textDelta != null) {
                         aggregated.append(textDelta);
                         if (!control.updatePartialIfActive(aggregated.toString())) {
-                            throw new CancellationException("用户停止");
+                            throw new CancellationException(Messages.get(
+                                    "error.application_core.media.service.impl.media_generation_service_impl.12"));
                         }
                         safeNotifyTextSink(task.getId(), "delta", () -> sink.onDelta(textDelta));
                         publishAssistantTextStreamSafely(task, request, "TEXT", textDelta);
@@ -1845,7 +1950,9 @@ public class MediaGenerationServiceImpl
 
                 @Override
                 public void onToolMessage(MediaTextGenerateRequest.TextMessageItem message) {
-                    if (!sink.supportsToolMessages()) throw new ServiceException("当前入口不支持工具");
+                    if (!sink.supportsToolMessages())
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.11"));
                     if (protocolDiagnostics != null) protocolDiagnostics.verifyToolMessage(message);
                     toolMessage.set(message);
                 }
@@ -1880,12 +1987,14 @@ public class MediaGenerationServiceImpl
                             && TaskErrorSnapshot.read(serviceException.getTaskErrorJson()) != null) {
                         task.setErrorDetailJson(serviceException.getTaskErrorJson());
                     }
-                    String safeMessage = ProviderErrorSanitizer.safeMessage(message, "上游生成失败");
+                    String safeMessage = ProviderErrorSanitizer.safeMessage(
+                            message,
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.65"));
                     errRef.set(safeMessage);
-                    log.error(
-                            "文本流式上游错误, taskId={}, errorType={}",
+                    log.error(Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.27",
                             task.getId(),
-                            cause == null ? "upstream" : cause.getClass().getSimpleName());
+                            cause == null ? "upstream" : cause.getClass().getSimpleName()));
                 }
 
                 @Override
@@ -1904,8 +2013,8 @@ public class MediaGenerationServiceImpl
                             : sumTokensSafely(
                                     promptTokens != null ? promptTokens : inputTokens,
                                     completionTokens != null ? completionTokens : outputTokens);
-                    log.info(
-                            "文本LLM调用完成usage: taskId={}, bizTaskId={}, bizTaskType={}, modelCode={}, modelName={}, prompt_tokens={}, completion_tokens={}, input_tokens={}, output_tokens={}, total_tokens={}, usageSource=PROVIDER_REAL_USAGE",
+                    log.info(Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.28",
                             task.getId(),
                             task.getBizTaskId(),
                             task.getBizTaskType(),
@@ -1915,7 +2024,7 @@ public class MediaGenerationServiceImpl
                             completionTokens != null ? completionTokens : outputTokens,
                             inputTokens,
                             outputTokens,
-                            effectiveTotal);
+                            effectiveTotal));
                 }
             });
 
@@ -1936,7 +2045,11 @@ public class MediaGenerationServiceImpl
                     safeNotifyTextSink(
                             task.getId(),
                             "failed",
-                            () -> sink.onFailed(StringUtils.defaultIfBlank(errRef.get(), "生成失败")));
+                            () -> sink.onFailed(
+                                    StringUtils.defaultIfBlank(
+                                            errRef.get(),
+                                            Messages.get(
+                                                    "error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"))));
                 }
                 return;
             }
@@ -1945,7 +2058,8 @@ public class MediaGenerationServiceImpl
             TaskErrorResult textValidation =
                     toolMessage.get() == null ? TaskSuccessValidator.validateText(aggregatedText) : null;
             if (textValidation != null) {
-                log.error("文本流式任务状态为成功但正文为空，降级为 FAILED, taskId={}", task.getId());
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.29", task.getId()));
                 task.setErrorDetailJson(TaskErrorSnapshot.write(textValidation));
                 String failureMessage = textValidation.getUserMessage();
                 boolean terminalWon = finishTextStreamFailureSafely(
@@ -1957,13 +2071,13 @@ public class MediaGenerationServiceImpl
                 return;
             }
             if (capturedUsage.get() == null) {
-                log.info(
-                        "文本LLM调用完成usage: taskId={}, bizTaskId={}, bizTaskType={}, modelCode={}, modelName={}, 未返回 usage, usageSource=PROVIDER_NO_USAGE",
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.30",
                         task.getId(),
                         task.getBizTaskId(),
                         task.getBizTaskType(),
                         modelConfig == null ? null : modelConfig.getModelCode(),
-                        task.getModelName());
+                        task.getModelName()));
             }
             if (toolMessage.get() != null) {
                 toolMessage.get().setContent(aggregatedText);
@@ -1983,7 +2097,8 @@ public class MediaGenerationServiceImpl
             }
 
         } catch (CancellationException ex) {
-            log.info("文本流任务已停止, taskId={}", task.getId());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.31", task.getId()));
         } catch (MediaSubmissionDeferredException deferred) {
             boolean markerCleared = textProviderStartMarked && clearDeferredTextStartMarker(task);
             if (!markerCleared) {
@@ -2011,15 +2126,16 @@ public class MediaGenerationServiceImpl
             if (finishTextStreamFailureAfterProviderEntry(task, providerCallEntered, sink, ex)) {
                 return;
             }
-            log.error(
-                    "文本流式 IO 异常, taskId={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.32",
                     task.getId(),
-                    ex.getClass().getSimpleName());
+                    ex.getClass().getSimpleName()));
             task.setErrorDetailJson(TaskErrorSnapshot.write(
                     ErrorNormalizer.normalize(String.valueOf(task.getId()), null, task.getModelName(), ex)));
             boolean terminalWon = finishTextStreamFailureSafely(
                     task,
-                    ProviderErrorSanitizer.safeMessage(ex.getMessage(), "上游连接失败"),
+                    ProviderErrorSanitizer.safeMessage(
+                            ex.getMessage(), Messages.get("error.application_core.newapi.new_api_client.6")),
                     null,
                     MediaTaskStatus.PENDING.name(),
                     capturedUsage.get(),
@@ -2038,18 +2154,18 @@ public class MediaGenerationServiceImpl
             }
             if (providerCallEntered) providerRouteHealth.failed(routeAttempt, ex, task.getErrorDetailJson());
             if (textProviderStartMarked && !providerCallEntered && !clearDeferredTextStartMarker(task)) {
-                log.error(
-                        "文本流式出站前证据无法回退，转入对账, taskId={}, errorType={}",
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.33",
                         task.getId(),
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
                 finishInterruptedSubmission(task, ex);
                 notifyTextFailureOrDetach(task, sink);
                 return;
             }
-            log.error(
-                    "文本流式编排失败, taskId={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.34",
                     task.getId(),
-                    ex.getClass().getSimpleName());
+                    ex.getClass().getSimpleName()));
             String evidenceSnapshot = ex
                             instanceof
                             cn.tolim.righthand.application.core.media.provider.TextResponseValidationException invalid
@@ -2063,7 +2179,9 @@ public class MediaGenerationServiceImpl
             }
             boolean terminalWon = finishTextStreamFailureSafely(
                     task,
-                    ProviderErrorSanitizer.safeMessage(ex.getMessage(), "生成编排失败"),
+                    ProviderErrorSanitizer.safeMessage(
+                            ex.getMessage(),
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.66")),
                     null,
                     MediaTaskStatus.PENDING.name(),
                     capturedUsage.get(),
@@ -2079,7 +2197,10 @@ public class MediaGenerationServiceImpl
             providerRouteHealth.abandoned(routeAttempt);
             if (protocolDiagnostics != null) {
                 org.slf4j.LoggerFactory.getLogger("media-text-protocol")
-                        .info("文本流协议统计: taskId={}, snapshot={}", task.getId(), protocolDiagnostics.snapshot());
+                        .info(Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.35",
+                                task.getId(),
+                                protocolDiagnostics.snapshot()));
             }
             activeTextStreams.remove(task.getId(), control);
             closeTextExecutionSafely(task);
@@ -2089,7 +2210,8 @@ public class MediaGenerationServiceImpl
     @Override
     public MediaTaskResponse cancelTextTask(Long taskId, Long userId) {
         if (taskId == null || taskId <= 0 || userId == null || userId <= 0) {
-            throw new ServiceException("任务参数错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.13"));
         }
         RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .eq(RightHandMediaTask::getId, taskId)
@@ -2097,7 +2219,8 @@ public class MediaGenerationServiceImpl
                 .eq(RightHandMediaTask::getMediaType, MediaType.TEXT.name())
                 .last("LIMIT 1"));
         if (task == null) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (MediaTaskStatus.CANCELLED.name().equals(task.getStatus())) {
             publishTextCancelSignalSafely(taskId);
@@ -2119,14 +2242,16 @@ public class MediaGenerationServiceImpl
             }
             if (!Boolean.TRUE.equals(result.getQuerySuccessful())
                     || !Boolean.TRUE.equals(result.getTerminalConfirmed())) {
-                throw new ServiceException("上游尚未确认取消，请刷新任务状态");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.14"));
             }
             taskCompletionService.completeTask(taskId, result);
             return toResponse(rightHandMediaTaskMapper.selectById(taskId));
         }
         if (!MediaTaskStatus.PENDING.name().equals(task.getStatus())
                 && !MediaTaskStatus.QUEUED.name().equals(task.getStatus())) {
-            throw new ServiceException("任务已结束");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.15"));
         }
         if (cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol.NAME.equals(task.getProtocol())
                 && task.getUpstreamAcceptTime() != null) {
@@ -2135,7 +2260,8 @@ public class MediaGenerationServiceImpl
             if (cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol.backgroundRequested(options)
                     || cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol.batchRequested(
                             options)) {
-                throw new ServiceException("等待上游返回任务编号后才能确认取消");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.16"));
             }
         }
 
@@ -2145,19 +2271,22 @@ public class MediaGenerationServiceImpl
         task.setStatus(MediaTaskStatus.CANCELLED.name());
         task.setResultText(StrUtil.isBlank(partialText) ? null : partialText);
         task.setResponseJson(null);
-        task.setErrorMessage("用户停止");
+        task.setErrorMessage(
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.12"));
         boolean terminalWon = finishTextStreamTerminal(task, expectedStatus, false, null);
         if (!terminalWon) {
             RightHandMediaTask current = rightHandMediaTaskMapper.selectById(taskId);
             if (current == null) {
-                throw new ServiceException("任务不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
             }
             if (!MediaTaskStatus.CANCELLED.name().equals(current.getStatus())) {
                 if (MediaTaskStatus.PENDING.name().equals(current.getStatus())
                         || MediaTaskStatus.QUEUED.name().equals(current.getStatus())) {
                     return cancelTextTask(taskId, userId);
                 }
-                throw new ServiceException("任务已结束");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.15"));
             }
             return toResponse(current);
         }
@@ -2191,10 +2320,10 @@ public class MediaGenerationServiceImpl
         try {
             RedisUtils.publish(TEXT_CANCEL_CHANNEL, taskId);
         } catch (RuntimeException publishError) {
-            log.warn(
-                    "文本任务取消信号发布失败，worker 将通过 DB 终态复核停止, taskId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.36",
                     taskId,
-                    publishError.getClass().getSimpleName());
+                    publishError.getClass().getSimpleName()));
         }
     }
 
@@ -2220,10 +2349,10 @@ public class MediaGenerationServiceImpl
         try {
             cancelLocalTextStream(taskId);
         } catch (RuntimeException localCancelError) {
-            log.error(
-                    "文本流式本地取消处理失败, taskId={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.37",
                     taskId,
-                    localCancelError.getClass().getSimpleName());
+                    localCancelError.getClass().getSimpleName()));
         }
     }
 
@@ -2277,10 +2406,10 @@ public class MediaGenerationServiceImpl
                     .build();
             mediaSubmissionReconciliationService.recordProviderReceipt(task, receipt);
         } catch (RuntimeException evidenceError) {
-            log.error(
-                    "文本流式Provider终态证据记录失败, taskId={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.38",
                     task.getId(),
-                    evidenceError.getClass().getSimpleName());
+                    evidenceError.getClass().getSimpleName()));
         }
     }
 
@@ -2305,7 +2434,9 @@ public class MediaGenerationServiceImpl
             task.setErrorDetailJson(TaskErrorSnapshot.write(ErrorNormalizer.normalize(
                     String.valueOf(task.getId()), null, task.getModelName(), -1, errorMessage)));
         }
-        task.setErrorMessage(ProviderErrorSanitizer.safeMessage(errorMessage, "生成失败"));
+        task.setErrorMessage(ProviderErrorSanitizer.safeMessage(
+                errorMessage,
+                Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3")));
         task.setResponseJson(responseJson);
         task.setResultText(null);
         return finishTextStreamTerminal(task, expectedStatus, false, usage);
@@ -2328,10 +2459,10 @@ public class MediaGenerationServiceImpl
 
     private void handleTextStreamTerminalUnknown(
             RightHandMediaTask task, MediaTextStreamSink sink, RuntimeException terminalError) {
-        log.error(
-                "文本流式终态收口失败，转入对账, taskId={}, errorType={}",
+        log.error(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.39",
                 task.getId(),
-                terminalError.getClass().getSimpleName());
+                terminalError.getClass().getSimpleName()));
         finishInterruptedSubmission(task, terminalError);
         notifyTextFailureOrDetach(task, sink);
     }
@@ -2372,10 +2503,10 @@ public class MediaGenerationServiceImpl
         try {
             concurrencyLimiter.release(task);
         } catch (RuntimeException releaseError) {
-            log.error(
-                    "文本流式终态并发槽释放失败, taskId={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.40",
                     task.getId(),
-                    releaseError.getClass().getSimpleName());
+                    releaseError.getClass().getSimpleName()));
         }
     }
 
@@ -2383,10 +2514,10 @@ public class MediaGenerationServiceImpl
         try {
             drainQueue();
         } catch (RuntimeException drainError) {
-            log.error(
-                    "文本流式终态排队扫描失败, taskId={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.41",
                     task.getId(),
-                    drainError.getClass().getSimpleName());
+                    drainError.getClass().getSimpleName()));
         }
     }
 
@@ -2401,11 +2532,11 @@ public class MediaGenerationServiceImpl
             cas.set(RightHandMediaTask::getUpdateBy, task.getUserId() == null ? "" : String.valueOf(task.getUserId()));
             cas.set(RightHandMediaTask::getUpdateTime, new Date());
             if (rightHandMediaTaskMapper.update(null, cas) != 1) {
-                log.info(
-                        "文本流终态CAS未获胜, taskId={}, expected={}, target={}",
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.42",
                         task.getId(),
                         expectedStatus,
-                        task.getStatus());
+                        task.getStatus()));
                 return false;
             }
 
@@ -2428,7 +2559,8 @@ public class MediaGenerationServiceImpl
                         ? billingFacadeService.settleBilling(task, usage)
                         : billingFacadeService.refundBilling(task);
                 if (!businessSucceeded && settleProviderCall) {
-                    log.info("文本Provider调用后失败，仅按供应商真实usage结算: taskId={}", task.getId());
+                    log.info(Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.43", task.getId()));
                 }
             }
             if (!billingWon) {
@@ -2447,15 +2579,17 @@ public class MediaGenerationServiceImpl
     @Transactional(rollbackFor = Exception.class)
     public MediaTaskResponse queryTask(Long taskId, boolean pollRemote) {
         RightHandMediaTask task = Optional.ofNullable(rightHandMediaTaskMapper.selectById(taskId))
-                .orElseThrow(() -> new ServiceException("任务不存在"));
+                .orElseThrow(() -> new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1")));
         Long currentUserId = getCurrentUserIdSafe();
         if (currentUserId != null && task.getUserId() != null && !currentUserId.equals(task.getUserId())) {
-            log.info(
-                    "queryTask 归属校验失败, currentUserId={}, taskUserId={}, taskId={}",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.44",
                     currentUserId,
                     task.getUserId(),
-                    taskId);
-            throw new ServiceException("任务不存在");
+                    taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         return toResponse(task);
     }
@@ -2464,15 +2598,18 @@ public class MediaGenerationServiceImpl
     @Transactional(readOnly = true)
     public MediaTaskResponse queryTaskByOwner(Long taskId, Long ownerUserId) {
         if (taskId == null || ownerUserId == null || ownerUserId <= 0) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(new LambdaQueryWrapper<RightHandMediaTask>()
                 .eq(RightHandMediaTask::getId, taskId)
                 .eq(RightHandMediaTask::getUserId, ownerUserId)
                 .last("LIMIT 1"));
         if (task == null) {
-            log.info("queryTaskByOwner 归属校验失败, ownerUserId={}, taskId={}", ownerUserId, taskId);
-            throw new ServiceException("任务不存在");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.45", ownerUserId, taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         return toResponse(task);
     }
@@ -2497,14 +2634,18 @@ public class MediaGenerationServiceImpl
                 && StringUtils.isBlank(task.getOssUrl())
                 && StringUtils.isNotBlank(task.getOriginUrl())) {
             try {
-                log.info("queryTaskRefresh 触发 OSS 持久化即时修复, taskId={}", taskId);
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.46", taskId));
                 persistOssIfNeeded(task);
                 if (StringUtils.isNotBlank(task.getOssUrl())) {
                     updateTaskWithPayloadArchive(task);
                     publishOssPersistedEventSafely(task);
                 }
             } catch (Exception ex) {
-                log.warn("queryTaskRefresh OSS 持久化即时修复失败, taskId={}, err={}", taskId, ex.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.47",
+                        taskId,
+                        ex.getMessage()));
             }
         }
         return toResponse(task);
@@ -2515,13 +2656,16 @@ public class MediaGenerationServiceImpl
     public MediaBatchGenerateResponse batchGenerate(MediaBatchGenerateRequest request) {
         if (!LoginHelper.isLogin()) {
             log.info("batch media generate rejected: not login");
-            throw new ServiceException("请先登录");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
         }
         if (request == null || CollectionUtil.isEmpty(request.getItems())) {
-            throw new ServiceException("任务项不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.17"));
         }
         if (request.getItems().size() > maxBatchMediaSize) {
-            throw new ServiceException("单次最多" + maxBatchMediaSize + "个任务");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.18"));
         }
         Long batchUserId = LoginHelper.getUserId();
         String batchId = IdUtil.fastSimpleUUID();
@@ -2544,7 +2688,10 @@ public class MediaGenerationServiceImpl
                 try {
                     threadPoolTaskExecutor.execute(() -> submitSingleTaskAsync(taskId));
                 } catch (Exception rejectEx) {
-                    log.warn("批量任务提交线程池被拒绝, 保留QUEUED 等待后续调度, taskId={}", taskId, rejectEx);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.media.service.impl.media_generation_service_impl.48", taskId),
+                            rejectEx);
                 }
             }
         };
@@ -2571,10 +2718,12 @@ public class MediaGenerationServiceImpl
     public MediaBatchProgressResponse queryBatchProgress(MediaBatchProgressRequest request) {
         if (!LoginHelper.isLogin()) {
             log.info("batch media progress rejected: not login");
-            throw new ServiceException("请先登录");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
         }
         if (request == null || StringUtils.isBlank(request.getBatchId())) {
-            throw new ServiceException("批次不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.19"));
         }
         String batchId = request.getBatchId().trim();
         boolean pollRemote = request.getPollRemote() == null || Boolean.TRUE.equals(request.getPollRemote());
@@ -2584,7 +2733,8 @@ public class MediaGenerationServiceImpl
                 .eq(RightHandMediaTask::getUserId, userId)
                 .orderByAsc(RightHandMediaTask::getId));
         if (CollectionUtil.isEmpty(list)) {
-            throw new ServiceException("批次不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.24"));
         }
         int total = list.size();
         int succeeded = 0;
@@ -2681,13 +2831,16 @@ public class MediaGenerationServiceImpl
                 threadPoolTaskExecutor.execute(() -> drainQueueSubmit(taskId, userId, modelName, executionPermit));
                 drained++;
             } catch (Exception rejectEx) {
-                log.warn("drainQueuedCompensate 提交线程池被拒绝, 释放并发槽并保留 QUEUED, taskId={}", taskId, rejectEx);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.49", taskId),
+                        rejectEx);
                 concurrencyLimiter.abortReservation(executionPermit);
                 break;
             }
         }
         if (drained > 0) {
-            log.info("drainQueuedCompensate 兜底拉起排队任务 {} 条", drained);
+            log.info(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.50", drained));
         }
         return drained;
     }
@@ -2712,7 +2865,10 @@ public class MediaGenerationServiceImpl
                     lowerBizTaskId,
                     cn.tolim.righthand.application.core.rps.queue.MediaGenFanInSupport.BIZ_SEQ_PARENT_FACTOR);
         } catch (ArithmeticException overflow) {
-            log.error("分镜视频父任务关联ID溢出: parentTaskId={}", parentTaskId, overflow);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.51", parentTaskId),
+                    overflow);
             return 0;
         }
 
@@ -2734,7 +2890,10 @@ public class MediaGenerationServiceImpl
                 cancelledCount++;
             }
         }
-        log.info("分镜视频排队子任务取消完成: parentTaskId={}, queuedClosed={}", parentTaskId, cancelledCount);
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.52",
+                parentTaskId,
+                cancelledCount));
         return cancelledCount;
     }
 
@@ -2789,7 +2948,9 @@ public class MediaGenerationServiceImpl
 
     private void updateOssCompensationFailure(RightHandMediaTask task) {
         MediaTaskArchiveService.PreparedTerminalPayload preparedPayload = fillUpdateInfo(task);
-        String errorMessage = StringUtils.defaultIfBlank(task.getErrorMessage(), "OSS持久化失败");
+        String errorMessage = StringUtils.defaultIfBlank(
+                task.getErrorMessage(),
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.67"));
         LambdaUpdateWrapper<RightHandMediaTask> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(RightHandMediaTask::getId, task.getId());
         updateWrapper.eq(RightHandMediaTask::getOssPending, 1);
@@ -2812,7 +2973,7 @@ public class MediaGenerationServiceImpl
         }
         RightHandMediaTask task = rightHandMediaTaskMapper.selectById(taskId);
         if (Objects.isNull(task)) {
-            log.warn("ensureOssPersisted 任务不存在, taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.53", taskId));
             return false;
         }
         if (!MediaTaskStatus.SUCCEEDED.name().equals(task.getStatus())) {
@@ -2825,22 +2986,28 @@ public class MediaGenerationServiceImpl
             return true;
         }
         if (StringUtils.isBlank(task.getOriginUrl())) {
-            log.warn("ensureOssPersisted originUrl 为空, 待补偿, taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.54", taskId));
             return false;
         }
         try {
             persistOssIfNeeded(task);
             if (StringUtils.isBlank(task.getOssUrl())) {
-                log.warn("ensureOssPersisted 持久化仍未得到 ossUrl, 待补偿, taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.55", taskId));
                 return false;
             }
             publishOssPersistedEventSafely(task);
             requiresNewTxTemplate.executeWithoutResult(status -> updateTaskWithPayloadArchive(task));
             tryInvokeGenResultCallback(task);
-            log.info("ensureOssPersisted 持久化成功, taskId={}, ossUrl present", taskId);
+            log.info(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.56", taskId));
             return true;
         } catch (Exception ex) {
-            log.error("ensureOssPersisted 持久化异常, taskId={}, err={}", taskId, ex.getMessage(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.57",
+                            taskId,
+                            ex.getMessage()),
+                    ex);
             return false;
         }
     }
@@ -2850,7 +3017,10 @@ public class MediaGenerationServiceImpl
             applicationEventPublisher.publishEvent(
                     new MediaTaskOssPersistedEvent(this, task.getId(), task.getUserId()));
         } catch (Exception ex) {
-            log.warn("publishOssPersistedEventSafely 发布事件失败, taskId={}, err={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.58",
+                    task.getId(),
+                    ex.getMessage()));
         }
     }
 
@@ -2940,7 +3110,8 @@ public class MediaGenerationServiceImpl
                     publishCapturedTextTurn(task);
                 } catch (ServiceException invalidToolResult) {
                     task.setStatus(MediaTaskStatus.FAILED.name());
-                    task.setErrorMessage("工具结果无法保存");
+                    task.setErrorMessage(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.68"));
                     return closeFailedSubmitBilling(task, submitResult.getUsage());
                 }
             }
@@ -2972,7 +3143,7 @@ public class MediaGenerationServiceImpl
         task.setStatus(MediaTaskStatus.FAILED.name());
         if (isEmptyTextSubmitResult(task, submitResult)) {
             markEmptyTextResult(task);
-            task.setErrorMessage("模型未返回正文");
+            task.setErrorMessage(Messages.get("error.application_core.common.error.task_success_validator.1"));
             return closeFailedSubmitBilling(task, submitResult.getUsage());
         }
         if (StringUtils.isNotBlank(submitResult.getRawResponse())) {
@@ -2998,7 +3169,8 @@ public class MediaGenerationServiceImpl
             modelHealthRecorder.recordFailure(task.getModelName(), task.getMediaType(), task.getErrorMessage());
             return closeFailedSubmitBilling(task, submitResult.getUsage());
         }
-        task.setErrorMessage("上游未返回任务标识、URL或文本结果");
+        task.setErrorMessage(
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.69"));
         modelHealthRecorder.recordFailure(task.getModelName(), task.getMediaType(), task.getErrorMessage());
         return closeFailedSubmitBilling(task, submitResult.getUsage());
     }
@@ -3022,7 +3194,9 @@ public class MediaGenerationServiceImpl
             int index = 0;
             for (ImageOutputItem output : submitResult.getImageOutputs()) {
                 String url = output.getUrl();
-                if (StringUtils.isBlank(url)) throw new ServiceException("图片结果地址缺失");
+                if (StringUtils.isBlank(url))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.20"));
                 rightHandMediaResultMapper.upsertTaskResult(
                         task.getId(),
                         index,
@@ -3101,7 +3275,8 @@ public class MediaGenerationServiceImpl
                 ? billingFacadeService.settleBilling(task, usage)
                 : billingFacadeService.refundBilling(task);
         if (settleProviderCall) {
-            log.info("文本同步Provider调用后失败，仅按供应商真实usage结算: taskId={}", task.getId());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.59", task.getId()));
         }
         syncTerminalFieldsIfNeeded(task, billingWon);
         if (billingWon) {
@@ -3224,15 +3399,14 @@ public class MediaGenerationServiceImpl
         snapshot.setInputTokenBucketsComplete(usageBoolean(usage, "input_token_buckets_complete", false));
         snapshot.setOutputTokenBucketsComplete(usageBoolean(usage, "output_token_buckets_complete", false));
         task.setBillingSnapshotJson(JSONUtil.toJsonStr(snapshot));
-        log.info(
-                "billingExempt子任务写入usage快照: taskId={}, bizTaskId={}, inputTokens={}, "
-                        + "outputTokens={}, inputComplete={}, outputComplete={}",
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.60",
                 task.getId(),
                 task.getBizTaskId(),
                 inputTokens,
                 outputTokens,
                 inputComplete,
-                outputComplete);
+                outputComplete));
     }
 
     private static Integer usageInteger(Map<String, Object> usage, String... keys) {
@@ -3277,14 +3451,16 @@ public class MediaGenerationServiceImpl
         AiModelConfigVo modelConfig = taskConfigurationResolver.resolveForQuery(task);
         if (modelConfig == null) {
             if (failOnModelMissing) {
-                throw new ServiceException("模型配置不存在: " + task.getModelName());
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.21"));
             }
-            log.error(
-                    "媒体任务模型配置缺失，保留任务等待对账, taskId={}, modelName={}, providerTaskId={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.61",
                     task.getId(),
                     task.getModelName(),
-                    task.getProviderTaskId());
-            task.setErrorMessage("上游状态待确认:模型配置缺失");
+                    task.getProviderTaskId()));
+            task.setErrorMessage(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.70"));
             updateTaskWithPayloadArchive(task);
             return;
         }
@@ -3305,7 +3481,9 @@ public class MediaGenerationServiceImpl
         }
         if (!Boolean.TRUE.equals(taskResult.getQuerySuccessful())) {
             task.setStatus(MediaTaskStatus.PROCESSING.name());
-            task.setErrorMessage(StringUtils.defaultIfBlank(taskResult.getErrorMessage(), "上游状态待确认"));
+            task.setErrorMessage(StringUtils.defaultIfBlank(
+                    taskResult.getErrorMessage(),
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14")));
             task.setResponseJson(taskResult.getRawResponse());
             updateTaskWithPayloadArchive(task);
             return;
@@ -3313,29 +3491,36 @@ public class MediaGenerationServiceImpl
         if (MediaTaskStatus.SUCCEEDED.name().equals(taskResult.getStatus())
                 && Objects.equals(task.getMediaType(), MediaType.IMAGE.name())
                 && !hasAnyImageUrl(taskResult)) {
-            log.error(
-                    "图片任务状态为 SUCCEEDED 但未解析到结果 URL，保留任务继续对账, taskId={}, protocol={}", task.getId(), task.getProtocol());
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.62",
+                    task.getId(),
+                    task.getProtocol()));
             taskResult.setStatus(MediaTaskStatus.PROCESSING.name());
             taskResult.setQuerySuccessful(Boolean.FALSE);
             taskResult.setTerminalConfirmed(Boolean.FALSE);
-            taskResult.setErrorMessage("上游成功但结果未就绪");
+            taskResult.setErrorMessage(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.71"));
         }
         if (MediaTaskStatus.SUCCEEDED.name().equals(taskResult.getStatus())
                 && Objects.equals(task.getMediaType(), MediaType.VIDEO.name())
                 && StringUtils.isBlank(taskResult.getResultUrl())) {
-            log.error(
-                    "视频任务状态为 SUCCEEDED 但未解析到结果 URL，保留任务继续对账, taskId={}, protocol={}", task.getId(), task.getProtocol());
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.63",
+                    task.getId(),
+                    task.getProtocol()));
             taskResult.setStatus(MediaTaskStatus.PROCESSING.name());
             taskResult.setQuerySuccessful(Boolean.FALSE);
             taskResult.setTerminalConfirmed(Boolean.FALSE);
-            taskResult.setErrorMessage("上游成功但结果未就绪");
+            taskResult.setErrorMessage(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.71"));
         }
         boolean terminal = MediaTaskStatus.SUCCEEDED.name().equals(taskResult.getStatus())
                 || MediaTaskStatus.FAILED.name().equals(taskResult.getStatus());
         if (terminal) {
             if (!Boolean.TRUE.equals(taskResult.getTerminalConfirmed())) {
                 task.setStatus(MediaTaskStatus.PROCESSING.name());
-                task.setErrorMessage("上游终态未经文档状态确认");
+                task.setErrorMessage(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.72"));
                 task.setResponseJson(taskResult.getRawResponse());
                 updateTaskWithPayloadArchive(task);
                 return;
@@ -3499,7 +3684,8 @@ public class MediaGenerationServiceImpl
             if (reason.length() > 240) {
                 reason = reason.substring(0, 240);
             }
-            task.setErrorMessage("OSS 持久化失败：" + reason);
+            task.setErrorMessage(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.73", reason));
         }
     }
 
@@ -3520,7 +3706,9 @@ public class MediaGenerationServiceImpl
                     Thread.sleep(backoffMs[attempt - 1]);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    throw new RuntimeException("下载重试被中断", ie);
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.22"),
+                            ie);
                 }
             }
             try {
@@ -3534,20 +3722,25 @@ public class MediaGenerationServiceImpl
                                 connTimeoutMs,
                                 readTimeoutMs);
                 if (attempt > 1) {
-                    log.info("origin 下载重试成功, taskId={}, attempt={}, size={}", task.getId(), attempt, bytes.length);
+                    log.info(Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.64",
+                            task.getId(),
+                            attempt,
+                            bytes.length));
                 }
                 return bytes;
             } catch (Exception ex) {
                 lastEx = ex;
-                log.warn(
-                        "origin 下载失败, taskId={}, attempt={}/{}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.65",
                         task.getId(),
                         attempt,
                         maxAttempts,
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
             }
         }
-        throw new RuntimeException("origin 下载重试 " + maxAttempts + " 次均失败", lastEx);
+        throw new RuntimeException(
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.23"), lastEx);
     }
 
     private static boolean isTokenDanceAudioTask(RightHandMediaTask task, AiModelConfigVo modelConfig) {
@@ -3571,7 +3764,8 @@ public class MediaGenerationServiceImpl
         boolean initialRequest = true;
         while (true) {
             if (!visited.add(currentUrl)) {
-                throw new ServiceException("产物重定向循环");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.24"));
             }
             HttpRequest request = source.managedStorage()
                     ? HttpRequest.get(currentUrl)
@@ -3583,11 +3777,13 @@ public class MediaGenerationServiceImpl
                 int status = response.getStatus();
                 if (isRedirectStatus(status)) {
                     if (redirectCount >= ORIGIN_DOWNLOAD_MAX_REDIRECTS) {
-                        throw new ServiceException("产物重定向过多");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.25"));
                     }
                     String location = response.header("Location");
                     if (StringUtils.isBlank(location)) {
-                        throw new ServiceException("产物重定向无地址");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.26"));
                     }
                     currentUrl = resolveRedirectUrl(currentUrl, location);
                     redirectCount++;
@@ -3595,11 +3791,13 @@ public class MediaGenerationServiceImpl
                     continue;
                 }
                 if (!response.isOk()) {
-                    throw new RuntimeException("下载非 2xx 状态码: " + status);
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.27"));
                 }
                 byte[] bytes = response.bodyBytes();
                 if (bytes == null || bytes.length == 0) {
-                    throw new RuntimeException("下载字节为空");
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.28"));
                 }
                 return bytes;
             }
@@ -3614,13 +3812,17 @@ public class MediaGenerationServiceImpl
             return request;
         }
         if (modelConfig == null || StringUtils.isBlank(modelConfig.getApiKey())) {
-            log.error("鉴权产物下载缺少模型凭证, taskId={}, modelCode={}", taskId, modelCode);
-            throw new ServiceException("产物下载配置异常");
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.66", taskId, modelCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.29"));
         }
         boolean sameGatewayOrigin = sameOrigin(safeUrl, modelConfig.getBaseUrl());
         if (initialRequest && !sameGatewayOrigin) {
-            log.error("鉴权产物下载拒绝跨源携密, taskId={}, modelCode={}", taskId, modelCode);
-            throw new ServiceException("产物地址不可信");
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.67", taskId, modelCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.30"));
         }
         if (!sameGatewayOrigin) {
             return request;
@@ -3640,24 +3842,28 @@ public class MediaGenerationServiceImpl
             URI resolved = URI.create(currentUrl).resolve(location.trim());
             return requireHttpUrl(resolved.toString());
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("产物重定向无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.31"));
         }
     }
 
     private static String requireHttpUrl(String value) {
         if (StringUtils.isBlank(value)) {
-            throw new ServiceException("产物地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.32"));
         }
         try {
             URI uri = URI.create(value.trim());
             String scheme = uri.getScheme();
             if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
                     || StringUtils.isBlank(uri.getHost())) {
-                throw new ServiceException("产物地址无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.32"));
             }
             return uri.toString();
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("产物地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.32"));
         }
     }
 
@@ -3710,12 +3916,19 @@ public class MediaGenerationServiceImpl
         }
         Integer durationMs = VideoDurationProber.probeDurationMs(bytes);
         if (Objects.isNull(durationMs) || durationMs <= 0) {
-            log.warn("media 成片时长解析失败, taskId={}, size={}", task.getId(), bytes.length);
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.68",
+                    task.getId(),
+                    bytes.length));
             return null;
         }
         int seconds = (int) Math.ceil(durationMs / (double) MILLIS_PER_SECOND);
         task.setOutputDurationSeconds((long) seconds);
-        log.info("media 成片时长补齐, taskId={}, durationMs={}, seconds={}", task.getId(), durationMs, seconds);
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.69",
+                task.getId(),
+                durationMs,
+                seconds));
         return seconds;
     }
 
@@ -3847,7 +4060,10 @@ public class MediaGenerationServiceImpl
                             cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest.class);
             return req == null ? null : req.getAudioFormat();
         } catch (Exception ex) {
-            log.info("extractAudioFormatFromRequest 解析失败, taskId={}, err={}", task.getId(), ex.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.70",
+                    task.getId(),
+                    ex.getMessage()));
             return null;
         }
     }
@@ -3877,7 +4093,8 @@ public class MediaGenerationServiceImpl
                 .toList();
         ImageProviderClient client = candidates.size() == 1 ? candidates.get(0) : null;
         if (client == null) {
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("不支持的图片协议: " + protocol);
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(Messages.get(
+                    "error.application_core.media.service.impl.media_generation_service_impl.74", protocol));
         }
         return client;
     }
@@ -3888,7 +4105,8 @@ public class MediaGenerationServiceImpl
                 .toList();
         VideoProviderClient client = candidates.size() == 1 ? candidates.get(0) : null;
         if (client == null) {
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("不支持的视频协议: " + protocol);
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(Messages.get(
+                    "error.application_core.media.service.impl.media_generation_service_impl.75", protocol));
         }
         return client;
     }
@@ -3899,7 +4117,8 @@ public class MediaGenerationServiceImpl
                 .toList();
         TextProviderClient client = candidates.size() == 1 ? candidates.get(0) : null;
         if (client == null) {
-            throw new ServiceException("不支持的文本协议: " + protocol);
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.33"));
         }
         return cn.tolim.righthand.application.core.media.security.ConfidentialTextProviderClient.wrap(client);
     }
@@ -3907,7 +4126,8 @@ public class MediaGenerationServiceImpl
     private cn.tolim.righthand.application.core.media.provider.AudioProviderClient getAudioClientByProtocol(
             String protocol) {
         if (StringUtils.isBlank(protocol)) {
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("音频格式不支持");
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.3"));
         }
         List<cn.tolim.righthand.application.core.media.provider.AudioProviderClient> candidates =
                 audioProviderClients.stream()
@@ -3916,7 +4136,8 @@ public class MediaGenerationServiceImpl
         cn.tolim.righthand.application.core.media.provider.AudioProviderClient client =
                 candidates.size() == 1 ? candidates.get(0) : null;
         if (client == null) {
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("不支持的音频协议: " + protocol);
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(Messages.get(
+                    "error.application_core.media.service.impl.media_generation_service_impl.76", protocol));
         }
         return client;
     }
@@ -3933,8 +4154,12 @@ public class MediaGenerationServiceImpl
             return hit.get(0);
         }
         if (hit.size() > 1) {
-            log.error("provider_code 命中多个实现, providerCode={}, count={}", providerCode, hit.size());
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("配置异常");
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.71",
+                    providerCode,
+                    hit.size()));
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(Messages.get(
+                    "error.application_core.projectgenconfig.service.impl.project_gen_config_service_impl.3"));
         }
         return null;
     }
@@ -3956,11 +4181,12 @@ public class MediaGenerationServiceImpl
                 return byProtocol.get(0);
             }
         }
-        log.error(
-                "无法路由视频 provider, providerCode={}, protocol={}",
+        log.error(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.72",
                 modelConfig == null ? null : modelConfig.getProviderCode(),
-                protocol);
-        throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("模型未配置");
+                protocol));
+        throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                Messages.get("error.application_core.agent.agent_model_resolver.2"));
     }
 
     private ImageProviderClient resolveImageClient(String requestModel, AiModelConfigVo modelConfig) {
@@ -3980,11 +4206,12 @@ public class MediaGenerationServiceImpl
                 return byProtocol.get(0);
             }
         }
-        log.error(
-                "无法路由图片 provider, providerCode={}, protocol={}",
+        log.error(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.73",
                 modelConfig == null ? null : modelConfig.getProviderCode(),
-                protocol);
-        throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("模型未配置");
+                protocol));
+        throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                Messages.get("error.application_core.agent.agent_model_resolver.2"));
     }
 
     private TextProviderClient resolveTextClient(String requestModel, AiModelConfigVo modelConfig) {
@@ -4025,23 +4252,29 @@ public class MediaGenerationServiceImpl
                     || StringUtils.isNotBlank(rejected.getTaskErrorJson())) {
                 throw rejected;
             }
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
-                    StringUtils.defaultIfBlank(rejected.getMessage(), "媒体参数无效"));
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(StringUtils.defaultIfBlank(
+                    rejected.getMessage(),
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.77")));
         } catch (RuntimeException rejected) {
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("媒体参数无效");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.77"));
         }
     }
 
     private void validatePrompt(String prompt) {
         if (StringUtils.isBlank(prompt)) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_EMPTY, "请填写提示词");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_EMPTY,
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
     }
 
     private void validatePromptForModel(AiModelConfigVo modelConfig, String prompt) {
         if (modelConfig != null && Boolean.FALSE.equals(modelConfig.getSupportsTextInput())) {
             if (StringUtils.isNotBlank(prompt)) {
-                throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "模型不支持文本输入");
+                throw TaskErrorPresentation.fromCode(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.78"));
             }
             return;
         }
@@ -4080,8 +4313,13 @@ public class MediaGenerationServiceImpl
         int min = cn.tolim.righthand.application.core.media.provider.ReferenceImageLimiter.readMinFromCapabilityJson(
                 modelConfig.getCapabilityJson());
         if (min > 0 && actualCount < min) {
-            log.error("参考图数量不足被前置拦截: modelCode={}, 需要>={}张, 实际={}张", modelConfig.getModelCode(), min, actualCount);
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("至少传" + min + "张图");
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.74",
+                    modelConfig.getModelCode(),
+                    min,
+                    actualCount));
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.11", min));
         }
     }
 
@@ -4225,7 +4463,8 @@ public class MediaGenerationServiceImpl
 
     private void validateTextRequest(MediaTextGenerateRequest request) {
         if (request == null) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请求不能为空");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"));
         }
         boolean hasPrompt = StringUtils.isNotBlank(request.getPrompt());
         boolean hasMessageBody = false;
@@ -4243,7 +4482,9 @@ public class MediaGenerationServiceImpl
             }
         }
         if (!hasPrompt && !hasMessageBody) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_EMPTY, "请填写提示词");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_EMPTY,
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
     }
 
@@ -4324,8 +4565,11 @@ public class MediaGenerationServiceImpl
                         ? aiModelConfigService.selectByModelCode(request.getModelName())
                         : aiModelConfigService.selectByModelCodeForUser(request.getModelName(), request.getUserId());
         if (model == null || !"text".equalsIgnoreCase(model.getModelType())) {
-            log.info("已锁定文本模型不可用: modelCode={}", request.getModelName());
-            throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject("所选模型不可用");
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.75",
+                    request.getModelName()));
+            throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.79"));
         }
         return model;
     }
@@ -4336,7 +4580,9 @@ public class MediaGenerationServiceImpl
                 ? requestedModel
                 : resolveModel(requestedModel, mediaType).getModelCode();
         AiModelConfigVo selected = aiModelConfigService.selectByModelCodeForUser(modelCode, userId);
-        if (selected == null) throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject("所选模型不可用");
+        if (selected == null)
+            throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.79"));
         return requireModelType(selected, mediaType);
     }
 
@@ -4345,8 +4591,12 @@ public class MediaGenerationServiceImpl
         if (StringUtils.isNotBlank(requestedModel)) {
             byName = aiModelConfigService.selectByModelCode(requestedModel);
             if (byName == null) {
-                log.info("显式选择的媒体模型不可用: modelCode={}, mediaType={}", requestedModel, mediaType);
-                throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject("所选模型不可用");
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.76",
+                        requestedModel,
+                        mediaType));
+                throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.79"));
             }
         }
         if (byName != null) {
@@ -4358,7 +4608,8 @@ public class MediaGenerationServiceImpl
         } else if (mediaType == MediaType.VIDEO) {
             defaultModel = DEFAULT_VIDEO_MODEL;
         } else if (mediaType == MediaType.AUDIO) {
-            throw MediaPreparationErrorCode.MODEL_REQUIRED.reject("请先配置音频模型");
+            throw MediaPreparationErrorCode.MODEL_REQUIRED.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.80"));
         } else {
             defaultModel = DEFAULT_TEXT_MODEL;
         }
@@ -4380,8 +4631,8 @@ public class MediaGenerationServiceImpl
         if (byCategory != null) {
             return requireModelType(byCategory, mediaType);
         }
-        throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
-                "未找到" + mediaType.name() + "模型配置，请先配置 right_hand_ai_model");
+        throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(Messages.get(
+                "error.application_core.media.service.impl.media_generation_service_impl.81", mediaType.name()));
     }
 
     private AiModelConfigVo resolveModel(
@@ -4390,7 +4641,9 @@ public class MediaGenerationServiceImpl
             var selected = userId == null
                     ? aiModelConfigService.selectByModelCode(requestedModel, capabilityCode)
                     : aiModelConfigService.selectByModelCodeForUser(requestedModel, userId, capabilityCode);
-            if (selected == null) throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject("所选模型不可用");
+            if (selected == null)
+                throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.79"));
             return requireModelType(selected, mediaType);
         }
         if (StringUtils.isNotBlank(requestedModel) || StringUtils.isBlank(businessFuncCode)) {
@@ -4407,8 +4660,12 @@ public class MediaGenerationServiceImpl
             if (candidate == null || !mediaType.name().equalsIgnoreCase(candidate.getModelType())) continue;
             return userId == null ? candidate : resolveModel(candidate.getModelCode(), mediaType, userId);
         }
-        log.info("业务模型池无可用模型, funcCode={}, capabilityCode={}", businessFuncCode, capabilityCode);
-        throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject("业务暂无可用模型");
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.media_generation_service_impl.77",
+                businessFuncCode,
+                capabilityCode));
+        throw MediaPreparationErrorCode.MODEL_UNAVAILABLE.reject(
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.82"));
     }
 
     private void captureProviderRoute(RightHandMediaTask task, AiModelConfigVo config) {
@@ -4435,12 +4692,13 @@ public class MediaGenerationServiceImpl
         String expectedType = mediaType.name();
         if (StringUtils.isBlank(modelConfig.getModelType())
                 || !expectedType.equalsIgnoreCase(modelConfig.getModelType())) {
-            log.error(
-                    "媒体模型类型不匹配, modelCode={}, expected={}, actual={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.78",
                     modelConfig.getModelCode(),
                     expectedType,
-                    modelConfig.getModelType());
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("模型类型错误");
+                    modelConfig.getModelType()));
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.23"));
         }
         return modelConfig;
     }
@@ -4474,7 +4732,11 @@ public class MediaGenerationServiceImpl
             try {
                 storedAttemptId = JSONUtil.parseObj(winner.getRequestJson()).getStr("billingAttemptId");
             } catch (Exception parseEx) {
-                log.error("文本幂等winner请求快照无法解析, taskId={}", winner.getId(), parseEx);
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.79",
+                                winner.getId()),
+                        parseEx);
             }
         }
         boolean sameIdentity = Objects.equals(effectiveUserId, winner.getUserId())
@@ -4487,10 +4749,8 @@ public class MediaGenerationServiceImpl
                 && Objects.equals(
                         buildRequestHash(MediaType.TEXT.name(), request, effectiveUserId), winner.getRequestHash());
         if (!sameIdentity) {
-            log.error(
-                    "文本调用幂等身份冲突，拒绝复用: callId={}, winnerTaskId={}, "
-                            + "requestUser={}, winnerUser={}, requestBiz={}/{}, winnerBiz={}/{}, "
-                            + "requestModel={}, winnerModel={}, requestAttempt={}, winnerAttempt={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.80",
                     request.getCallId(),
                     winner.getId(),
                     effectiveUserId,
@@ -4502,8 +4762,9 @@ public class MediaGenerationServiceImpl
                     modelCode,
                     winner.getModelName(),
                     request.getBillingAttemptId(),
-                    storedAttemptId);
-            throw new ServiceException("调用身份冲突");
+                    storedAttemptId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.34"));
         }
     }
 
@@ -4528,9 +4789,8 @@ public class MediaGenerationServiceImpl
                 && Objects.equals(modelCode, winner.getModelName())
                 && Objects.equals(requestHash, winner.getRequestHash());
         if (!sameIdentity) {
-            log.error(
-                    "媒体调用幂等身份或参数冲突, callId={}, winnerTaskId={}, mediaType={}, biz={}/{}, "
-                            + "winnerBiz={}/{}, requestHash={}, winnerHash={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.81",
                     callId,
                     winner.getId(),
                     mediaType,
@@ -4539,8 +4799,9 @@ public class MediaGenerationServiceImpl
                     winner.getBizTaskType(),
                     winner.getBizTaskId(),
                     requestHash,
-                    winner.getRequestHash());
-            throw new ServiceException("调用参数冲突");
+                    winner.getRequestHash()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.35"));
         }
     }
 
@@ -4552,7 +4813,8 @@ public class MediaGenerationServiceImpl
             return;
         }
         try {
-            log.info("幂等命中污染快照，触发 OSS 持久化修复, taskId={}", existing.getId());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.82", existing.getId()));
             persistOssIfNeeded(existing);
             if (StringUtils.isNotBlank(existing.getOssUrl())) {
                 updateTaskWithPayloadArchive(existing);
@@ -4560,7 +4822,12 @@ public class MediaGenerationServiceImpl
                 publishOssPersistedEventSafely(existing);
             }
         } catch (Exception ex) {
-            log.error("幂等污染快照修复失败, taskId={}, error={}", existing.getId(), ex.getMessage(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.83",
+                            existing.getId(),
+                            ex.getMessage()),
+                    ex);
         }
     }
 
@@ -4652,7 +4919,9 @@ public class MediaGenerationServiceImpl
         if (MediaType.TEXT.name().equals(task.getMediaType())) {
             task.setResponseJson(ReasoningContentSanitizer.sanitizeJson(task.getResponseJson()));
             if (StringUtils.isNotBlank(task.getErrorMessage())) {
-                task.setErrorMessage(ProviderErrorSanitizer.safeMessage(task.getErrorMessage(), "文本生成失败"));
+                task.setErrorMessage(ProviderErrorSanitizer.safeMessage(
+                        task.getErrorMessage(),
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.83")));
             }
         }
         if ((MediaTaskStatus.SUCCEEDED.name().equals(task.getStatus())
@@ -4689,11 +4958,11 @@ public class MediaGenerationServiceImpl
         try {
             notification.run();
         } catch (RuntimeException observerError) {
-            log.info(
-                    "文本流观察者已断开, taskId={}, event={}, errorType={}",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.84",
                     taskId,
                     event,
-                    observerError.getClass().getSimpleName());
+                    observerError.getClass().getSimpleName()));
         }
     }
 
@@ -4707,12 +4976,14 @@ public class MediaGenerationServiceImpl
             MediaBatchGenerateRequest batchRequest) {
         String mediaTypeNorm = normalizeBatchMediaType(item.getMediaType());
         if (mediaTypeNorm == null) {
-            throw new ServiceException("媒体类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.36"));
         }
         if (Objects.equals(MediaType.IMAGE.name(), mediaTypeNorm)) {
             MediaImageGenerateRequest imgReq = item.getImageRequest();
             if (imgReq == null) {
-                throw new ServiceException("图片参数不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.37"));
             }
             AiModelConfigVo modelConfig = invocationResolver.select(
                     resolveModel(imgReq.getModelName(), MediaType.IMAGE, userId), imgReq.getCapabilityCode());
@@ -4763,10 +5034,12 @@ public class MediaGenerationServiceImpl
         if (Objects.equals(MediaType.VIDEO.name(), mediaTypeNorm)) {
             MediaVideoGenerateRequest vidReq = item.getVideoRequest();
             if (vidReq == null) {
-                throw new ServiceException("视频参数不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.38"));
             }
             if (CollectionUtil.isNotEmpty(vidReq.sourceVideoIds())) {
-                throw new ServiceException("批量暂不支持参考视频");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.39"));
             }
             AiModelConfigVo modelConfig = invocationResolver.select(
                     resolveModel(vidReq.getModelName(), MediaType.VIDEO, userId), vidReq.getCapabilityCode());
@@ -4831,7 +5104,8 @@ public class MediaGenerationServiceImpl
             return new PreparedBatchUnit(
                     task, modelConfig, BillingInputExtractor.fromVideoRequest(vidReq, modelConfig));
         }
-        throw new ServiceException("媒体类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.media.service.impl.media_generation_service_impl.36"));
     }
 
     private static String normalizeBatchMediaType(String raw) {
@@ -4853,7 +5127,9 @@ public class MediaGenerationServiceImpl
         try {
             threadPoolTaskExecutor.execute(() -> submitSingleTaskAsync(taskId));
         } catch (Exception rejectEx) {
-            log.warn("compose 提交线程池被拒绝, 保留QUEUED 等待后续调度, taskId={}", taskId, rejectEx);
+            log.warn(
+                    Messages.get("log.application_core.media.service.impl.media_generation_service_impl.85", taskId),
+                    rejectEx);
         }
     }
 
@@ -4863,11 +5139,18 @@ public class MediaGenerationServiceImpl
         try {
             VideoProviderClient client = getVideoClient(task.getProtocol());
             if (Objects.isNull(client)) {
-                log.error("compose submit 未命中 MPS Provider, taskId={}, protocol={}", task.getId(), task.getProtocol());
-                throw new ServiceException("合成失败，请重试");
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.86",
+                        task.getId(),
+                        task.getProtocol()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.40"));
             }
             MediaVideoGenerateRequest req = buildComposeSubmitRequest(task);
-            log.info("compose submit 开始, taskId={}, protocol={}", task.getId(), task.getProtocol());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.87",
+                    task.getId(),
+                    task.getProtocol()));
             ProviderSubmitResult submitResult = client.submit(null, req);
             if (runtimeCompose) {
                 if (submitResult != null
@@ -4918,7 +5201,8 @@ public class MediaGenerationServiceImpl
             String providerTaskId = submitResult == null ? null : submitResult.getProviderTaskId();
             if (StringUtils.isBlank(providerTaskId)) {
                 String err = submitResult == null ? "提交失败" : extractErrorMessage(submitResult.getRawResponse());
-                log.error("compose submit 未返回 providerTaskId, taskId={}, err={}", task.getId(), err);
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.88", task.getId(), err));
                 failCompose(task, err);
                 return;
             }
@@ -4958,13 +5242,18 @@ public class MediaGenerationServiceImpl
                 return;
             }
             log.error("compose submit failed, taskId={}", task.getId(), ex);
-            failCompose(task, StringUtils.defaultIfBlank(ex.getMessage(), "提交失败"));
+            failCompose(
+                    task,
+                    StringUtils.defaultIfBlank(
+                            ex.getMessage(),
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")));
         }
     }
 
     private void failCompose(RightHandMediaTask task, String errorDetail) {
         task.setStatus(MediaTaskStatus.FAILED.name());
-        task.setErrorMessage("合成失败");
+        task.setErrorMessage(Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
         try {
             requiresNewTxTemplate.executeWithoutResult(s -> {
                 updateTaskWithPayloadArchive(task);
@@ -4975,7 +5264,10 @@ public class MediaGenerationServiceImpl
                 composeCompletionService.onFailed(task, failResult);
             });
         } catch (Exception ex) {
-            log.error("compose 失败回写/退款异常, taskId={}", task.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.89", task.getId()),
+                    ex);
         }
         releaseConcurrencyAfterCompletion(task);
     }
@@ -5018,10 +5310,13 @@ public class MediaGenerationServiceImpl
                 return null;
             }));
             if (callerFallback.get()) {
-                log.warn("异步提交线程池已满，任务留在队列等待补偿调度, taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.90", taskId));
             }
         } catch (RuntimeException rejected) {
-            log.warn("异步提交暂不可用，任务留在队列等待补偿调度, taskId={}", taskId, rejected);
+            log.warn(
+                    Messages.get("log.application_core.media.service.impl.media_generation_service_impl.91", taskId),
+                    rejected);
         }
     }
 
@@ -5032,7 +5327,10 @@ public class MediaGenerationServiceImpl
             return;
         }
         if (!MediaTaskStatus.QUEUED.name().equals(task.getStatus())) {
-            log.info("batch submit 跳过, taskId={} 状态已变更为{}", taskId, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.92",
+                    taskId,
+                    task.getStatus()));
             return;
         }
         String executionPermit = concurrencyLimiter.reserve(task);
@@ -5050,7 +5348,7 @@ public class MediaGenerationServiceImpl
         casWrapper.set(RightHandMediaTask::getUpdateTime, new Date());
         int rows = rightHandMediaTaskMapper.update(null, casWrapper);
         if (rows == 0) {
-            log.info("batch submit 竞争失败, taskId={} 已被处理，释放坑位", taskId);
+            log.info(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.93", taskId));
             concurrencyLimiter.abortReservation(executionPermit);
             drainQueue();
             return;
@@ -5167,7 +5465,12 @@ public class MediaGenerationServiceImpl
             try {
                 concurrencyLimiter.releaseToken(executionPermit);
             } catch (Exception e) {
-                log.warn("释放并发坑位异常, userId={}, modelName={}", userId, modelName, e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.94",
+                                userId,
+                                modelName),
+                        e);
             }
             drainQueue();
         };
@@ -5192,7 +5495,12 @@ public class MediaGenerationServiceImpl
             try {
                 concurrencyLimiter.releaseToken(executionPermit);
             } catch (Exception e) {
-                log.warn("释放并发坑位异常, userId={}, modelName={}", userId, modelName, e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.94",
+                                userId,
+                                modelName),
+                        e);
             }
             drainQueue();
         };
@@ -5230,7 +5538,10 @@ public class MediaGenerationServiceImpl
         try {
             refunded = billingFacadeService.refundBilling(task);
         } catch (Exception refundEx) {
-            log.error("退款失败, 需人工介入, taskId={}", task.getId(), refundEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.95", task.getId()),
+                    refundEx);
         }
         if (!refunded && task.getUserId() != null && task.getFrozenAmount() != null) {
             try {
@@ -5240,7 +5551,11 @@ public class MediaGenerationServiceImpl
                 }
                 mediaSubmissionAdmissionGate.releaseAfterOrphanRefund(task);
             } catch (Exception directEx) {
-                log.error("直接账户退款失败, 需人工介入, traceId={}", task.getBillingTraceId(), directEx);
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.96",
+                                task.getBillingTraceId()),
+                        directEx);
             }
         }
     }
@@ -5269,13 +5584,15 @@ public class MediaGenerationServiceImpl
             ImageProviderClient imageClient = null;
             if (MediaType.IMAGE.name().equals(task.getMediaType())) {
                 imageModelConfig = resolveTaskModelConfig(task);
-                if (imageModelConfig == null) throw new ServiceException("模型未配置");
+                if (imageModelConfig == null)
+                    throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
                 imageClient = resolveImageClient(task.getModelName(), imageModelConfig);
                 synchronousExecution = imageClient.usesSynchronousExecution(imageModelConfig);
             }
             if (MediaType.AUDIO.name().equals(task.getMediaType())) {
                 audioModelConfig = resolveTaskModelConfig(task);
-                if (audioModelConfig == null) throw new ServiceException("模型未配置");
+                if (audioModelConfig == null)
+                    throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
                 var audioRequest = JSONUtil.toBean(task.getRequestJson(), MediaAudioGenerateRequest.class);
                 synchronousExecution = resolveAudioClient(task.getModelName(), audioModelConfig)
                         .usesSynchronousExecution(audioModelConfig, audioRequest);
@@ -5294,16 +5611,20 @@ public class MediaGenerationServiceImpl
                     ? imageModelConfig
                     : audioModelConfig != null ? audioModelConfig : resolveTaskModelConfig(task);
             if (modelConfig == null) {
-                throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("模型未配置");
+                throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                        Messages.get("error.application_core.agent.agent_model_resolver.2"));
             }
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
-                log.warn("provider 提交时线程仍处于活跃事务内, taskId={}, model={}", task.getId(), task.getModelName());
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.97",
+                        task.getId(),
+                        task.getModelName()));
             }
-            log.info(
-                    "provider 提交开始, taskId={}, protocol={}, model={}",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.98",
                     task.getId(),
                     task.getProtocol(),
-                    task.getModelName());
+                    task.getModelName()));
             submitStartMs = System.currentTimeMillis();
             boolean heartOrchestrated =
                     cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
@@ -5429,7 +5750,10 @@ public class MediaGenerationServiceImpl
                 client.validateRequest(modelConfig, textReq);
                 client.validateNativeNonStream(textReq);
                 boolean useNonStream = !TextGenerationControl.isStreaming(textReq);
-                log.info("排队拉起文本任务: taskId={}, mode={}", task.getId(), useNonStream ? "NON_STREAM" : "STREAM");
+                log.info(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.99",
+                        task.getId(),
+                        useNonStream ? "NON_STREAM" : "STREAM"));
                 routeAttempt = providerRouteHealth.admit(modelConfig);
                 markTextProviderCallStarted(task, textReq);
                 textProviderStartMarkedThisAttempt = true;
@@ -5448,7 +5772,8 @@ public class MediaGenerationServiceImpl
                                 new cn.tolim.righthand.application.core.runtime.assistant.NativeAssistantReplyPreview(
                                         textReq.getAssistantNativeToolBindingsJson())::accept);
             } else {
-                throw new ServiceException("不支持的媒体类型");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.41"));
             }
             if (submitResult != null
                     && submitResult.isCapacityRejected()
@@ -5458,7 +5783,8 @@ public class MediaGenerationServiceImpl
                         task.getId(), task.getExecutionPermitToken())) {
                     task.setStatus(MediaTaskStatus.QUEUED.name());
                     task.setExecutionPermitToken(null);
-                    log.info("画布视频等待上游容量, taskId={}", task.getId());
+                    log.info(Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.100", task.getId()));
                 } else {
                     syncTerminalFieldsIfNeeded(task, false);
                 }
@@ -5467,18 +5793,18 @@ public class MediaGenerationServiceImpl
             providerRouteHealth.response(routeAttempt, submitResult);
             routeAttempt = MediaProviderRouteHealth.Attempt.NONE;
             long submitElapsedMs = System.currentTimeMillis() - submitStartMs;
-            log.info(
-                    "provider 提交结束, taskId={}, model={}, elapsedMs={}, status=OK",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.101",
                     task.getId(),
                     task.getModelName(),
-                    submitElapsedMs);
+                    submitElapsedMs));
             if (submitElapsedMs > SLOW_SUBMIT_WARN_MS) {
-                log.warn(
-                        "provider 慢调用, taskId={}, model={}, elapsedMs={}（超过 {}ms 阈值）",
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.media_generation_service_impl.102",
                         task.getId(),
                         task.getModelName(),
                         submitElapsedMs,
-                        SLOW_SUBMIT_WARN_MS);
+                        SLOW_SUBMIT_WARN_MS));
             }
             MediaSubmissionEvidenceVerdict receiptVerdict =
                     mediaSubmissionReconciliationService.recordProviderReceipt(task, submitResult);
@@ -5517,7 +5843,11 @@ public class MediaGenerationServiceImpl
                         publishOssPersistedEventSafely(task);
                     }
                 } catch (Exception ossEx) {
-                    log.error("媒体成功后 OSS 回写/回调异常（不影响任务成功终态）, taskId={}", task.getId(), ossEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.media.service.impl.media_generation_service_impl.103",
+                                    task.getId()),
+                            ossEx);
                 }
             }
             if (terminalWon
@@ -5603,8 +5933,14 @@ public class MediaGenerationServiceImpl
             }
             task.setErrorMessage(
                     textTask
-                            ? ProviderErrorSanitizer.safeMessage(ex.getMessage(), "文本提交失败")
-                            : StringUtils.defaultIfBlank(ex.getMessage(), "提交失败"));
+                            ? ProviderErrorSanitizer.safeMessage(
+                                    ex.getMessage(),
+                                    Messages.get(
+                                            "error.application_core.media.service.impl.media_generation_service_impl.84"))
+                            : StringUtils.defaultIfBlank(
+                                    ex.getMessage(),
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")));
             Map<String, Object> failedUsage = submitResult == null ? null : submitResult.getUsage();
             task.setErrorDetailJson(TextFailureBillingPolicy.withObservedUsage(task.getErrorDetailJson(), failedUsage));
             boolean hasProviderUsage = ProviderUsageSupport.hasAnyProviderUsage(failedUsage);
@@ -5633,7 +5969,11 @@ public class MediaGenerationServiceImpl
                         }
                     } catch (Exception billingEx) {
                         billingThrew = true;
-                        log.error("媒体提交失败计费收口异常, 保留FAILED待补偿, taskId={}", task.getId(), billingEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.media.service.impl.media_generation_service_impl.104",
+                                        task.getId()),
+                                billingEx);
                     }
                     if (!billingThrew) {
                         syncTerminalFieldsIfNeeded(task, billingWon);
@@ -5648,7 +5988,11 @@ public class MediaGenerationServiceImpl
                     updateTaskWithPayloadArchive(task);
                 });
             } catch (Exception updEx) {
-                log.error("媒体失败状态回写失败, taskId={}", task.getId(), updEx);
+                log.error(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.105",
+                                task.getId()),
+                        updEx);
             }
             cleanupNormalizedVideoInputs(task);
             releaseConcurrencyAfterCompletion(task);
@@ -5817,7 +6161,10 @@ public class MediaGenerationServiceImpl
         return ProviderTaskResult.builder()
                 .status(MediaTaskStatus.FAILED.name())
                 .errorMessage(ProviderErrorSanitizer.safeMessage(
-                        receipt.getSubmissionErrorMessage(), "媒体处理失败：" + receipt.getConfirmedFailureCode()))
+                        receipt.getSubmissionErrorMessage(),
+                        Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.85",
+                                receipt.getConfirmedFailureCode())))
                 .taskError(TaskErrorSnapshot.read(receipt.getErrorDetailJson()))
                 .providerStatus(receipt.getConfirmedFailureCode())
                 .querySuccessful(Boolean.TRUE)
@@ -5934,10 +6281,10 @@ public class MediaGenerationServiceImpl
         try {
             applicationEventPublisher.publishEvent(new MediaTaskCompletedEvent(this, task.getId(), task.getUserId()));
         } catch (Exception eventError) {
-            log.warn(
-                    "文本任务终态事件发布失败, taskId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.106",
                     task.getId(),
-                    eventError.getClass().getSimpleName());
+                    eventError.getClass().getSimpleName()));
         }
     }
 
@@ -5961,7 +6308,10 @@ public class MediaGenerationServiceImpl
                 ensureOssPersisted(task.getId());
             }
         } catch (Exception ex) {
-            log.warn("任务终态 OSS 持久化触发失败, taskId={}, error={}", event.getTaskId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.107",
+                    event.getTaskId(),
+                    ex.getMessage()));
         }
     }
 
@@ -5979,7 +6329,12 @@ public class MediaGenerationServiceImpl
             task.setRequestJson(MediaTaskPayloadSanitizer.serializeRequest(request));
             requiresNewTxTemplate.executeWithoutResult(s -> updateTaskWithPayloadArchive(task));
         } catch (Exception ex) {
-            log.warn("视频输入图临时对象清理异常, taskId={}, error={}", task.getId(), ex.getMessage(), ex);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.108",
+                            task.getId(),
+                            ex.getMessage()),
+                    ex);
         }
     }
 
@@ -6012,20 +6367,28 @@ public class MediaGenerationServiceImpl
                     Long taskId = candidate.getId();
                     Long userId = candidate.getUserId();
                     String modelName = candidate.getModelName();
-                    log.info("drainQueue 拉起排队任务, taskId={}, userId={}, modelName={}", taskId, userId, modelName);
+                    log.info(Messages.get(
+                            "log.application_core.media.service.impl.media_generation_service_impl.109",
+                            taskId,
+                            userId,
+                            modelName));
                     try {
                         threadPoolTaskExecutor.execute(
                                 () -> drainQueueSubmit(taskId, userId, modelName, executionPermit));
                     } catch (Exception rejectEx) {
                         log.warn(
-                                "drainQueue 提交线程池被拒绝, 释放并发槽并保留 QUEUED, taskId={}, userId={}", taskId, userId, rejectEx);
+                                Messages.get(
+                                        "log.application_core.media.service.impl.media_generation_service_impl.110",
+                                        taskId,
+                                        userId),
+                                rejectEx);
                         concurrencyLimiter.abortReservation(executionPermit);
                     }
                     return;
                 }
             }
         } catch (Exception e) {
-            log.warn("drainQueue 执行异常", e);
+            log.warn(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.111"), e);
         }
     }
 
@@ -6045,10 +6408,10 @@ public class MediaGenerationServiceImpl
             request = JSONUtil.toBean(task.getRequestJson(), MediaVideoGenerateRequest.class);
             model = resolveTaskModelConfig(task);
         } catch (RuntimeException unavailable) {
-            log.debug(
-                    "排队视频暂无法预检, taskId={}, errorType={}",
+            log.debug(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.112",
                     task.getId(),
-                    unavailable.getClass().getSimpleName());
+                    unavailable.getClass().getSimpleName()));
             return false;
         }
         try {
@@ -6068,7 +6431,10 @@ public class MediaGenerationServiceImpl
             return;
         }
         if (!MediaTaskStatus.QUEUED.name().equals(task.getStatus())) {
-            log.info("drainQueue 跳过, taskId={} 状态已变更为{}", taskId, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.113",
+                    taskId,
+                    task.getStatus()));
             concurrencyLimiter.abortReservation(executionPermit);
             drainQueue();
             return;
@@ -6089,7 +6455,7 @@ public class MediaGenerationServiceImpl
         updateWrapper.set(RightHandMediaTask::getUpdateTime, new Date());
         int rows = rightHandMediaTaskMapper.update(null, updateWrapper);
         if (rows == 0) {
-            log.info("drainQueue 竞争失败, taskId={} 已被其他线程拉起，释放坑位", taskId);
+            log.info(Messages.get("log.application_core.media.service.impl.media_generation_service_impl.114", taskId));
             concurrencyLimiter.abortReservation(executionPermit);
             drainQueue();
             return;
@@ -6238,10 +6604,10 @@ public class MediaGenerationServiceImpl
                             request)
                     || isLayerDecomposition(request);
         } catch (RuntimeException ex) {
-            log.warn(
-                    "图片编辑后处理状态解析失败, taskId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.media_generation_service_impl.115",
                     task.getId(),
-                    ex.getClass().getSimpleName());
+                    ex.getClass().getSimpleName()));
             return task.getRequestJson().contains("image_inpainting")
                     || task.getRequestJson().contains("image_outpainting")
                     || task.getRequestJson().contains("image_layer_decomposition");
@@ -6252,13 +6618,16 @@ public class MediaGenerationServiceImpl
 
     private static OriginDownloadSource resolveOriginDownloadSource(String originUrl) {
         String value = StringUtils.trimToNull(originUrl);
-        if (value == null) throw new ServiceException("资源地址无效");
+        if (value == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.42"));
         URI parsed;
         try {
             parsed = URI.create(value);
             if (parsed.isAbsolute()) return new OriginDownloadSource(requireHttpUrl(value), false);
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("资源地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.42"));
         }
         String decodedPath = parsed.getPath();
         if (!value.startsWith("/")
@@ -6274,16 +6643,19 @@ public class MediaGenerationServiceImpl
                 || decodedPath.contains("..")
                 || decodedPath.contains("\\")
                 || decodedPath.chars().anyMatch(Character::isISOControl)) {
-            throw new ServiceException("资源地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.42"));
         }
         OssTemplate storage;
         try {
             storage = SpringUtils.getBean(OssTemplate.class);
         } catch (RuntimeException ex) {
-            throw new ServiceException("存储资源读取配置异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.43"));
         }
         if (storage == null || !storage.isManagedResourceUrl(value)) {
-            throw new ServiceException("资源地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.42"));
         }
         String readable = storage.getSignedUrl(value, 600);
         if (StringUtils.isBlank(readable) || readable.equals(value)) {
@@ -6324,18 +6696,21 @@ public class MediaGenerationServiceImpl
         String expected = width + "x" + height;
         if (StringUtils.isNotBlank(request.getSize())
                 && !expected.equals(normalizeImageDimensions(request.getSize()))) {
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("图片编辑输出尺寸必须与受保护画布一致");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.86"));
         }
         Map<String, Object> options = request.getOptions();
         if (options != null) {
             Object optionSize = options.get("size");
             if (optionSize != null && !expected.equals(normalizeImageDimensions(String.valueOf(optionSize)))) {
-                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("图片编辑输出尺寸与模型参数冲突");
+                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.87"));
             }
             Object ratio =
                     options.containsKey("aspectRatio") ? options.get("aspectRatio") : options.get("aspect_ratio");
             if (ratio != null && !matchesImageRatio(width, height, String.valueOf(ratio))) {
-                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("图片编辑输出比例与受保护画布冲突");
+                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.88"));
             }
         }
         applyProtectedOutputSize(request, modelConfig, expected);
@@ -6482,21 +6857,26 @@ public class MediaGenerationServiceImpl
 
     private void validateLayerManifestBeforeSettlement(RightHandMediaTask task) {
         List<RightHandMediaResult> results = selectOrderedTaskResults(task.getId());
-        if (results.isEmpty()) throw new LayerOutputInvalidException("图层分离结果清单缺失");
+        if (results.isEmpty())
+            throw new LayerOutputInvalidException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.44"));
         for (RightHandMediaResult result : results) {
             if (StringUtils.isBlank(result.getOriginUrl())) {
-                throw new LayerOutputInvalidException("图层分离结果地址缺失");
+                throw new LayerOutputInvalidException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.45"));
             }
             byte[] bytes;
             try {
                 bytes = downloadOriginBytesWithRetry(task, result.getOriginUrl());
             } catch (RuntimeException unavailable) {
                 log.warn(
-                        "图层分离预校验下载失败，按失败退款收口, taskId={}, resultIndex={}",
-                        task.getId(),
-                        result.getResultIndex(),
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.116",
+                                task.getId(),
+                                result.getResultIndex()),
                         unavailable);
-                throw new LayerOutputInvalidException("图层分离结果暂时无法校验，请稍后重试");
+                throw new LayerOutputInvalidException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.46"));
             }
             validateLayerImageBytes(result, bytes);
         }
@@ -6504,39 +6884,46 @@ public class MediaGenerationServiceImpl
 
     private void validateLayerImageBytes(RightHandMediaResult result, byte[] generated) {
         if (generated.length > 50L * 1024 * 1024) {
-            throw new LayerOutputInvalidException("图层图片超过文件大小上限");
+            throw new LayerOutputInvalidException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.47"));
         }
         if (generated.length < 8
                 || generated[0] != (byte) 0x89
                 || generated[1] != 'P'
                 || generated[2] != 'N'
                 || generated[3] != 'G') {
-            throw new LayerOutputInvalidException("图层图片必须是 PNG");
+            throw new LayerOutputInvalidException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.48"));
         }
         java.awt.image.BufferedImage image;
         try (javax.imageio.stream.ImageInputStream input =
                 javax.imageio.ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(generated))) {
             java.util.Iterator<javax.imageio.ImageReader> readers = javax.imageio.ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new LayerOutputInvalidException("图层图片无法解码");
+            if (!readers.hasNext())
+                throw new LayerOutputInvalidException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.49"));
             javax.imageio.ImageReader reader = readers.next();
             try {
                 reader.setInput(input, true, true);
                 long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
                 if (pixels <= 0 || pixels > 20_000_000L) {
-                    throw new LayerOutputInvalidException("图层图片像素超过上限");
+                    throw new LayerOutputInvalidException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.50"));
                 }
                 image = reader.read(0);
             } finally {
                 reader.dispose();
             }
         } catch (java.io.IOException invalid) {
-            throw new LayerOutputInvalidException("图层图片无法解码");
+            throw new LayerOutputInvalidException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.49"));
         }
         if (image == null
                 || (result.getResultIndex() != null
                         && result.getResultIndex() > 0
                         && !image.getColorModel().hasAlpha())) {
-            throw new LayerOutputInvalidException("透明图层缺少 Alpha 通道");
+            throw new LayerOutputInvalidException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.51"));
         }
         com.alibaba.fastjson2.JSONObject metadata = result.getMetadataJson() == null
                 ? null
@@ -6544,7 +6931,8 @@ public class MediaGenerationServiceImpl
         if (metadata == null
                 || image.getWidth() != metadata.getIntValue("width")
                 || image.getHeight() != metadata.getIntValue("height")) {
-            throw new LayerOutputInvalidException("图层图片尺寸与上游元数据不符");
+            throw new LayerOutputInvalidException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.52"));
         }
     }
 
@@ -6572,7 +6960,9 @@ public class MediaGenerationServiceImpl
                     task.getId(), 0, task.getMediaType(), task.getOriginUrl(), operator);
             results = selectOrderedTaskResults(task.getId());
         }
-        if (results.isEmpty()) throw new ServiceException("图片编辑结果清单缺失");
+        if (results.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.53"));
 
         boolean layerDecomposition = isLayerDecomposition(request);
         boolean wholeImageEdit = isCanvasWholeImageEdit(request);
@@ -6586,7 +6976,9 @@ public class MediaGenerationServiceImpl
                 : null;
         for (RightHandMediaResult result : results) {
             if (StringUtils.isNotBlank(result.getOssUrl())) continue;
-            if (StringUtils.isBlank(result.getOriginUrl())) throw new ServiceException("图片编辑结果地址缺失");
+            if (StringUtils.isBlank(result.getOriginUrl()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.54"));
             byte[] generated = downloadOriginBytesWithRetry(task, result.getOriginUrl());
             byte[] protectedBytes = layerDecomposition
                     ? generated
@@ -6602,8 +6994,14 @@ public class MediaGenerationServiceImpl
             try {
                 upload = OssFactory.instance().uploadSuffix(protectedBytes, ".png", "image/png");
             } catch (java.io.IOException ex) {
-                log.warn("图片编辑结果保存失败, taskId={}, resultIndex={}", task.getId(), result.getResultIndex(), ex);
-                throw new ServiceException("图片编辑结果保存失败");
+                log.warn(
+                        Messages.get(
+                                "log.application_core.media.service.impl.media_generation_service_impl.117",
+                                task.getId(),
+                                result.getResultIndex()),
+                        ex);
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.55"));
             }
             LambdaUpdateWrapper<RightHandMediaResult> update = new LambdaUpdateWrapper<>();
             update.eq(RightHandMediaResult::getId, result.getId());
@@ -6620,7 +7018,8 @@ public class MediaGenerationServiceImpl
 
         results = selectOrderedTaskResults(task.getId());
         if (results.isEmpty() || results.stream().anyMatch(value -> StringUtils.isBlank(value.getOssUrl()))) {
-            throw new ServiceException("图片编辑结果仍在持久化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.56"));
         }
         task.setOssUrl(results.get(0).getOssUrl());
         task.setErrorMessage(null);
@@ -6639,7 +7038,9 @@ public class MediaGenerationServiceImpl
             List<RightHandMediaResult> results = selectOrderedTaskResults(task.getId());
             for (RightHandMediaResult result : results) {
                 if (StringUtils.isNotBlank(result.getOssUrl())) continue;
-                if (StringUtils.isBlank(result.getOriginUrl())) throw new ServiceException("图片结果地址缺失");
+                if (StringUtils.isBlank(result.getOriginUrl()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.20"));
                 byte[] bytes = downloadOriginBytesWithRetry(task, result.getOriginUrl());
                 String suffix = detectSuffix(result.getOriginUrl(), task);
                 String contentType = resolveContentType(task, suffix);
@@ -6647,7 +7048,8 @@ public class MediaGenerationServiceImpl
                 try {
                     upload = OssFactory.instance().uploadSuffix(bytes, suffix, contentType);
                 } catch (java.io.IOException ex) {
-                    throw new ServiceException("图片结果保存失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.57"));
                 }
                 LambdaUpdateWrapper<RightHandMediaResult> update = new LambdaUpdateWrapper<>();
                 update.eq(RightHandMediaResult::getId, result.getId());
@@ -6663,7 +7065,8 @@ public class MediaGenerationServiceImpl
             }
             results = selectOrderedTaskResults(task.getId());
             if (results.isEmpty() || results.stream().anyMatch(value -> StringUtils.isBlank(value.getOssUrl()))) {
-                throw new ServiceException("图片结果仍在持久化");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.media_generation_service_impl.58"));
             }
             task.setOssUrl(results.get(0).getOssUrl());
             task.setErrorMessage(null);

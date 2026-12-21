@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.constant.CacheConstants;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.core.domain.SysConfig;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
@@ -103,7 +104,7 @@ public class SceneAssistantSettings {
 
     public void requireEnabled() {
         if (!available()) {
-            throw new ServiceException("场景助手已关闭，请联系管理员启用", 409);
+            throw new ServiceException(Messages.get("error.application_core.compute.scene_assistant_settings.1"), 409);
         }
     }
 
@@ -121,7 +122,7 @@ public class SceneAssistantSettings {
     @Transactional(rollbackFor = Exception.class)
     public View update(boolean enabled, String actor) {
         if (scenes.lockScene(SCENE_CODE) == null) {
-            throw new ServiceException("预演台业务尚未初始化", 409);
+            throw new ServiceException(Messages.get("error.application_core.compute.scene_assistant_settings.2"), 409);
         }
         SysConfig previous = stored();
         var pool = pools.read(SCENE_CODE);
@@ -146,7 +147,8 @@ public class SceneAssistantSettings {
                 created.setCreateBy(actor);
                 settings.insertConfig(created);
             } else if (scenes.writeParameterValue(previous.getConfigId(), KEY, value, actor) != 1) {
-                throw new ServiceException("场景助手开关已变化，请重试", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.scene_assistant_settings.3"), 409);
             }
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override

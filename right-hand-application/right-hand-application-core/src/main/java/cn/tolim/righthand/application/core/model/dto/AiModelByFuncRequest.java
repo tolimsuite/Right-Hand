@@ -10,7 +10,7 @@ import lombok.Data;
 
 @Data
 public class AiModelByFuncRequest {
-    @NotEmpty(message = "功能编码不能为空")
+    @NotEmpty(message = "{validation.application_core.model.dto.ai_model_by_func_request.1}")
     private List<String> funcCodes;
 
     private Long projectId;

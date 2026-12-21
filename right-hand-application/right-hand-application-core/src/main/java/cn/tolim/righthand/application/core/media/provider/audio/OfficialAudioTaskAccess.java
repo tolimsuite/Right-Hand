@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.media.dto.OfficialAudioTaskView;
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -39,15 +40,18 @@ public class OfficialAudioTaskAccess {
                 || request.getOfficialInputDigest() == null
                 || !request.getOfficialInputDigest().equals(digest))
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID
-                    .reject("requestKey已被其他音频参数使用");
+                    .reject(Messages.get("error.application_core.media.provider.audio.official_audio_task_access.2"));
         return OfficialAudioTaskView.from(generation.queryTaskLocal(task.getId()));
     }
 
     public OfficialAudioTaskView query(Long taskId, Long userId) {
-        if (taskId == null || taskId <= 0 || userId == null || userId == 0) throw new ServiceException("任务不存在");
+        if (taskId == null || taskId <= 0 || userId == null || userId == 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         var task = tasks.selectById(taskId);
         if (task == null || !java.util.Objects.equals(userId, task.getUserId()) || !"AUDIO".equals(task.getMediaType()))
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         return OfficialAudioTaskView.from(generation.queryTaskLocal(taskId));
     }
 }

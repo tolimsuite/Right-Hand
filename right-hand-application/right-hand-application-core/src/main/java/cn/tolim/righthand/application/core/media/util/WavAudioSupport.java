@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.util;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -64,7 +65,8 @@ public final class WavAudioSupport {
 
     public static byte[] fromPcm(byte[] pcm, int sampleRate, int channels, int bitsPerSample) {
         if (Objects.isNull(pcm) || pcm.length == 0 || !isSupportedFormat(sampleRate, channels, bitsPerSample)) {
-            log.warn("PCM 封装 wav 参数非法, sampleRate={}, channels={}, bits={}", sampleRate, channels, bitsPerSample);
+            log.warn(Messages.get(
+                    "log.application_core.media.util.wav_audio_support.1", sampleRate, channels, bitsPerSample));
             return null;
         }
         int blockAlign = blockAlign(channels, bitsPerSample);
@@ -102,7 +104,7 @@ public final class WavAudioSupport {
         if (Objects.isNull(layout)
                 || layout.encoding() != FORMAT_PCM
                 || !isSupportedFormat(layout.sampleRate(), layout.channels(), layout.bitsPerSample())) {
-            log.warn("wav 补静音跳过: 容器解析失败或编码不支持");
+            log.warn(Messages.get("log.application_core.media.util.wav_audio_support.2"));
             return null;
         }
         int dataSize = (int) Math.min(layout.declaredDataSize(), (long) wav.length - layout.dataOffset());
@@ -122,7 +124,7 @@ public final class WavAudioSupport {
         }
         long total = (long) CANONICAL_HEADER_BYTES + dataSize + padBytes;
         if (total > maxResultBytes) {
-            log.warn("wav 补静音跳过: 结果体积超限, total={}, limit={}", total, maxResultBytes);
+            log.warn(Messages.get("log.application_core.media.util.wav_audio_support.3", total, maxResultBytes));
             return null;
         }
         byte[] data = new byte[(int) (dataSize + padBytes)];

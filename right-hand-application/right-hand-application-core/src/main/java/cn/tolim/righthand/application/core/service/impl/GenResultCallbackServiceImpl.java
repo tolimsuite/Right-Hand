@@ -12,6 +12,7 @@ import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.core.service.ISysUserService;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,12 +34,14 @@ public class GenResultCallbackServiceImpl implements IGenResultCallbackService {
 
         GenResultTargetEnum targetEnum = GenResultTargetEnum.getByValue(dto.getTarget());
         if (targetEnum == null) {
-            throw new IllegalArgumentException("非法的 target 值: " + dto.getTarget() + "，合法值: asset / gen_record");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.1"));
         }
 
         MediaTypeEnum mediaTypeEnum = MediaTypeEnum.getByValue(dto.getMediaType());
         if (mediaTypeEnum == null) {
-            throw new IllegalArgumentException("非法的 mediaType 值: " + dto.getMediaType() + "，合法值: image / video");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.2"));
         }
 
         return fillResultUrl(dto.getRecordId(), dto.getFileUrl(), dto.getTarget());
@@ -48,7 +51,8 @@ public class GenResultCallbackServiceImpl implements IGenResultCallbackService {
     public boolean fillResultUrl(Long recordId, String fileUrl, String category) {
         GenResultTargetEnum targetEnum = GenResultTargetEnum.getByValue(category);
         if (targetEnum == null) {
-            throw new IllegalArgumentException("非法的 category 值: " + category + "，合法值: asset / gen_record");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.3"));
         }
         return switch (targetEnum) {
             case ASSET -> updateAssetUrl(recordId, fileUrl);
@@ -59,7 +63,7 @@ public class GenResultCallbackServiceImpl implements IGenResultCallbackService {
     private boolean updateAssetUrl(Long recordId, String fileUrl) {
         RightHandComicAsset asset = rightHandComicAssetService.selectRightHandComicAssetById(recordId);
         if (asset == null) {
-            log.error("资产记录不存在, recordId={}", recordId);
+            log.error(Messages.get("log.application_core.service.impl.gen_result_callback_service_impl.1", recordId));
             return false;
         }
         RightHandComicAsset update = new RightHandComicAsset();
@@ -67,47 +71,57 @@ public class GenResultCallbackServiceImpl implements IGenResultCallbackService {
         update.setImageUrl(fileUrl);
         update.setUpdateTime(DateUtils.getNowDate());
         boolean result = rightHandComicAssetService.updateRightHandComicAsset(update) > 0;
-        log.info("资产回填完成, recordId={}, 更新结果={}", recordId, result);
+        log.info(
+                Messages.get("log.application_core.service.impl.gen_result_callback_service_impl.2", recordId, result));
         return result;
     }
 
     private boolean updateGenRecordUrl(Long recordId, String fileUrl) {
         RightHandGenRecord record = rightHandGenRecordService.selectRightHandGenRecordById(recordId);
         if (record == null) {
-            log.error("生成记录不存在, recordId={}", recordId);
+            log.error(Messages.get("log.application_core.service.impl.gen_result_callback_service_impl.3", recordId));
             return false;
         }
         record.setFileUrl(fileUrl);
         record.setStatus(1);
         record.setUpdateTime(DateUtils.getNowDate());
         boolean result = rightHandGenRecordService.updateById(record);
-        log.info("生成记录回填完成, recordId={}, 更新结果={}", recordId, result);
+        log.info(
+                Messages.get("log.application_core.service.impl.gen_result_callback_service_impl.4", recordId, result));
         return result;
     }
 
     private void validateRequired(GenResultCallbackDTO dto) {
         if (dto == null) {
-            throw new IllegalArgumentException("回调参数不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.4"));
         }
         if (dto.getRecordId() == null) {
-            throw new IllegalArgumentException("recordId 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.5"));
         }
         if (dto.getUserId() == null) {
-            throw new IllegalArgumentException("userId 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.6"));
         }
         SysUser user = sysUserService.selectUserById(dto.getUserId());
         if (user == null) {
-            log.error("用户不存在, userId={}", dto.getUserId());
-            throw new IllegalArgumentException("用户不存在, userId=" + dto.getUserId());
+            log.error(Messages.get(
+                    "log.application_core.service.impl.gen_result_callback_service_impl.5", dto.getUserId()));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.7"));
         }
         if (StringUtils.isEmpty(dto.getTarget())) {
-            throw new IllegalArgumentException("target 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.8"));
         }
         if (StringUtils.isEmpty(dto.getMediaType())) {
-            throw new IllegalArgumentException("mediaType 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.9"));
         }
         if (StringUtils.isEmpty(dto.getFileUrl())) {
-            throw new IllegalArgumentException("fileUrl 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.10"));
         }
     }
 }

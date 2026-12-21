@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.context.ContextContractReader;
 import cn.tolim.righthand.application.core.context.ConversationContextMemoryStore;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -105,7 +106,8 @@ public class SharedContextRuntimeToolProvider implements RuntimeToolProvider {
         RuntimeToolResult rejected = new RuntimeToolResult();
         rejected.setStatus("FAILED");
         rejected.setErrorCode("CONTEXT_READ_ARGUMENTS_INVALID");
-        rejected.setSafeSummary("上下文读取参数无效；未执行生成或写入操作");
+        rejected.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.1"));
         return rejected;
     }
 
@@ -113,7 +115,8 @@ public class SharedContextRuntimeToolProvider implements RuntimeToolProvider {
         RuntimeToolResult rejected = new RuntimeToolResult();
         rejected.setStatus("FAILED");
         rejected.setErrorCode("CONTEXT_CONTRACT_DOCUMENT_UNAVAILABLE");
-        rejected.setSafeSummary("本轮范围内不存在该契约来源；请使用当前目录提供的契约引用。未执行生成或写入操作。");
+        rejected.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.shared_context_runtime_tool_provider.1"));
         rejected.setRetryable(false);
         return rejected;
     }
@@ -123,7 +126,9 @@ public class SharedContextRuntimeToolProvider implements RuntimeToolProvider {
         if (prepared == null
                 || prepared.getDescriptor() == null
                 || !descriptor().equals(prepared.getDescriptor()))
-            return RuntimeToolResult.unknown("CONTEXT_READ_IDENTITY_INVALID", "上下文读取身份无法核验");
+            return RuntimeToolResult.unknown(
+                    "CONTEXT_READ_IDENTITY_INVALID",
+                    Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.3"));
         RuntimeToolInvocation invocation = new RuntimeToolInvocation();
         invocation.setUserId(prepared.getUserId());
         invocation.setRunId(prepared.getRunId());
@@ -142,7 +147,9 @@ public class SharedContextRuntimeToolProvider implements RuntimeToolProvider {
             if (!"CONTEXT_READ_ARGUMENTS_INVALID".equals(invalid.getMessage())) throw invalid;
             return invalidReadResult();
         } catch (IllegalStateException | IllegalArgumentException unavailable) {
-            return RuntimeToolResult.unknown("CONTEXT_READ_SOURCE_UNAVAILABLE", "原始上下文或当前访问权限无法核验");
+            return RuntimeToolResult.unknown(
+                    "CONTEXT_READ_SOURCE_UNAVAILABLE",
+                    Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.4"));
         }
     }
 

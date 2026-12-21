@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.model.definition;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,10 @@ public class BusinessModelResolver {
                         .eq(RightHandAiModel::getDelFlag, "0"))
                 : models.getById(alias.getModelId());
         if (model == null || !"0".equals(model.getStatus()) || !"0".equals(model.getDelFlag()))
-            throw new ServiceException("模型不可用");
-        if (!Objects.equals(expectedType, model.getModelType())) throw new ServiceException("业务模型类型不符");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
+        if (!Objects.equals(expectedType, model.getModelType()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.business_model_resolver.1"));
         String capability = bindings.capability(model.getId(), functionCode, null);
         if (definitions.definitions(model.getId()).isEmpty()) return model;
         String defaults = bindings.forFunction(functionCode).stream()
@@ -34,7 +37,9 @@ public class BusinessModelResolver {
                 .findFirst()
                 .orElse(null);
         RightHandAiModel projected = definitions.project(model, capability, defaults);
-        if (projected == null) throw new ServiceException("业务模型能力不可用");
+        if (projected == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.business_model_resolver.2"));
         return projected;
     }
 }

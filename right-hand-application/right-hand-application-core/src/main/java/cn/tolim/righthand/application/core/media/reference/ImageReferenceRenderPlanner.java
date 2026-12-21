@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.reference;
 
 import cn.tolim.righthand.application.core.media.reference.impl.DefaultImageReferenceRenderStrategy;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,20 +25,20 @@ public class ImageReferenceRenderPlanner {
             }
             if (s.supportsProviderCode(providerCode)) {
                 if (chosen != defaultStrategy) {
-                    log.warn(
-                            "图片参考渲染策略冲突: providerCode={} 同时被 {} 与 {} 认领, 采用首个",
+                    log.warn(Messages.get(
+                            "log.application_core.media.reference.image_reference_render_planner.1",
                             providerCode,
                             chosen.getClass().getSimpleName(),
-                            s.getClass().getSimpleName());
+                            s.getClass().getSimpleName()));
                     break;
                 }
                 chosen = s;
             }
         }
-        log.info(
-                "图片参考渲染策略路由: providerCode={}, strategy={}",
+        log.info(Messages.get(
+                "log.application_core.media.reference.image_reference_render_planner.2",
                 providerCode,
-                chosen.getClass().getSimpleName());
+                chosen.getClass().getSimpleName()));
         return chosen.render(ctx);
     }
 }

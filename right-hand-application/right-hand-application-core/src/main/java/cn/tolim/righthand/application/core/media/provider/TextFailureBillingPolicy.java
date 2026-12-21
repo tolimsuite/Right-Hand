@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -108,7 +109,8 @@ public final class TextFailureBillingPolicy {
         TaskErrorResult error = ErrorNormalizer.classifyByMessage(message);
         if (TaskErrorCode.UNKNOWN.name().equals(error.getErrorCode()))
             error = TaskErrorResult.of(TaskErrorCode.RESULT_INVALID);
-        error.setUserMessage(ProviderErrorSanitizer.safeMessage(message, "模型响应无效"));
+        error.setUserMessage(ProviderErrorSanitizer.safeMessage(
+                message, Messages.get("error.application_core.media.provider.text_failure_billing_policy.1")));
         return completedFailure(error, usage, null);
     }
 
@@ -116,7 +118,8 @@ public final class TextFailureBillingPolicy {
             String message, String snapshot, Map<String, Object> usage) {
         TaskErrorResult error = TaskErrorSnapshot.read(snapshot);
         if (error == null) error = TaskErrorResult.of(TaskErrorCode.RESULT_INVALID);
-        error.setUserMessage(ProviderErrorSanitizer.safeMessage(message, "模型响应格式无效"));
+        error.setUserMessage(ProviderErrorSanitizer.safeMessage(
+                message, Messages.get("error.application_core.media.provider.text_failure_billing_policy.2")));
         return completedFailure(error, usage, "MODEL_OUTPUT_INVALID");
     }
 

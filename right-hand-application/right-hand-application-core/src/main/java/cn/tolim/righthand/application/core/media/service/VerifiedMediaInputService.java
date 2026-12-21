@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.application.core.media.util.ModelInputCapabilityValidator;
 import cn.tolim.righthand.application.core.media.util.ReferenceVideoTiming;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import cn.tolim.righthand.support.result.ApiErrorDetails.ReferenceImageIssue;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -77,7 +78,9 @@ public class VerifiedMediaInputService {
             index++;
             var image = entry.getValue();
             try {
-                image.requireValid(entry.getKey(), "参考图");
+                image.requireValid(
+                        entry.getKey(),
+                        Messages.get("error.application_core.billing.util.frozen_video_quote_images.1"));
             } catch (ServiceException rejected) {
                 if (MediaPreparationErrorCode.read(rejected.getDetailMessage())
                         != MediaPreparationErrorCode.MEDIA_INPUT_METADATA_REQUIRED) throw rejected;
@@ -164,7 +167,9 @@ public class VerifiedMediaInputService {
         if (dmc)
             for (String image : images) {
                 var actual = metadata.inspect(image, "image");
-                if (actual.frameCount() != 1) throw new ServiceException("DMC 仅支持静态图片");
+                if (actual.frameCount() != 1)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_input_service.1"));
             }
         JsonNode frameRatioLimit = root.path("maxFrameAspectRatioDifference");
         if (frameRatioLimit.isNumber()
@@ -174,7 +179,9 @@ public class VerifiedMediaInputService {
                 && request.getOptions().get("lastFrameImageUrl") instanceof String last) {
             var firstMeta = metadata.inspect(request.getImageUrl(), "image");
             var lastMeta = metadata.inspect(last, "image");
-            if (firstMeta.height() <= 0 || lastMeta.height() <= 0) throw new ServiceException("首尾帧尺寸无效");
+            if (firstMeta.height() <= 0 || lastMeta.height() <= 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_input_service.2"));
             BigDecimal firstRatio = BigDecimal.valueOf(firstMeta.width())
                     .divide(BigDecimal.valueOf(firstMeta.height()), 12, RoundingMode.HALF_UP);
             BigDecimal lastRatio = BigDecimal.valueOf(lastMeta.width())
@@ -185,25 +192,32 @@ public class VerifiedMediaInputService {
                                     .abs()
                                     .divide(firstRatio, 8, RoundingMode.HALF_UP)
                                     .compareTo(frameRatioLimit.decimalValue())
-                            > 0) throw new ServiceException("首尾帧比例不符");
+                            > 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_input_service.3"));
         }
         if (request.getReferenceAudios() != null) {
             ReferenceAudioLimiter.limit(request.getReferenceAudios(), model, model.getModelCode());
             if (!request.getReferenceAudios().isEmpty()
                     && !ReferenceAudioLimiter.readCapability(model).isUsable()) {
-                throw new ServiceException("模型不支持参考音频");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_input_service.4"));
             }
             BigDecimal totalAudioSeconds = BigDecimal.ZERO;
             Set<String> audioUrls = new LinkedHashSet<>();
             for (ReferenceAudioInput audio : request.getReferenceAudios()) {
-                if (audio == null) throw new ServiceException("参考音频无效");
+                if (audio == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.16"));
                 var actual = metadata.inspect(audio.getSampleUrl(), "audio");
                 if (dmc
                         && !("aac".equals(actual.codec())
                                 || "mp3".equals(actual.codec())
                                 || "pcm_s16le".equals(actual.codec())
                                 || "pcm_s24le".equals(actual.codec())
-                                || "pcm_f32le".equals(actual.codec()))) throw new ServiceException("参考音频编码不支持");
+                                || "pcm_f32le".equals(actual.codec())))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_input_service.5"));
                 audio.setDurationMs(actual.durationSeconds()
                         .multiply(BigDecimal.valueOf(1000))
                         .setScale(0, RoundingMode.CEILING)
@@ -225,8 +239,12 @@ public class VerifiedMediaInputService {
         if (dmc && request.getResolvedReferenceVideos() != null) {
             for (ReferenceVideoInput video : request.getResolvedReferenceVideos()) {
                 var actual = metadata.inspect(video.getVideoUrl(), "video");
-                if (!Set.of("h264", "hevc").contains(actual.codec())) throw new ServiceException("参考视频编码不支持");
-                if (actual.sizeBytes() > 50_000_000L) throw new ServiceException("参考视频文件过大");
+                if (!Set.of("h264", "hevc").contains(actual.codec()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_input_service.6"));
+                if (actual.sizeBytes() > 50_000_000L)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.verified_media_input_service.7"));
             }
         }
         collectOptions(
@@ -313,7 +331,8 @@ public class VerifiedMediaInputService {
                 String title = type.substring(0, 1).toUpperCase(Locale.ROOT) + type.substring(1);
                 if (ManagedTextImageService.isReference(part.getUrl())) {
                     if (!"image".equals(type) || managedImages == null)
-                        throw new cn.tolim.righthand.support.exception.ServiceException("内部图片引用不可用于当前输入");
+                        throw new cn.tolim.righthand.support.exception.ServiceException(
+                                Messages.get("error.application_core.media.service.verified_media_input_service.8"));
                     var image = managedImages.resolve(request.getUserId(), part.getUrl());
                     var actual = new VerifiedMediaMetadataService.Metadata(
                             image.bytes().length,
@@ -436,7 +455,9 @@ public class VerifiedMediaInputService {
             for (JsonNode item : formats)
                 if ("*".equals(item.asText()) || normalize(item.asText()).equals(normalize(value.format())))
                     accepted = true;
-            if (!accepted) throw new ServiceException("素材格式不支持");
+            if (!accepted)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.verified_media_input_service.9"));
         }
     }
 
@@ -445,7 +466,9 @@ public class VerifiedMediaInputService {
         BigDecimal maximum = positiveLimit(rule, "referenceImageMaxAspectRatio");
         if (minimum == null && maximum == null) return;
         BigDecimal actual = aspectRatio(width, height);
-        if (actual == null) throw new ServiceException("参考图尺寸无效");
+        if (actual == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_input_service.10"));
         if (outside(actual, minimum, maximum)) {
             String allowed = minimum == null
                     ? "不超过" + maximum.stripTrailingZeros().toPlainString()
@@ -453,15 +476,16 @@ public class VerifiedMediaInputService {
                             ? "至少" + minimum.stripTrailingZeros().toPlainString()
                             : minimum.stripTrailingZeros().toPlainString() + "至"
                                     + maximum.stripTrailingZeros().toPlainString();
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("第%d张参考图的宽高比为%s（%d×%d），要求%s。请裁剪或更换这张图。"
-                    .formatted(
-                            index,
-                            actual.setScale(6, RoundingMode.HALF_UP)
-                                    .stripTrailingZeros()
-                                    .toPlainString(),
-                            width,
-                            height,
-                            allowed));
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.verified_media_input_service.13")
+                            .formatted(
+                                    index,
+                                    actual.setScale(6, RoundingMode.HALF_UP)
+                                            .stripTrailingZeros()
+                                            .toPlainString(),
+                                    width,
+                                    height,
+                                    allowed));
         }
     }
 
@@ -481,9 +505,12 @@ public class VerifiedMediaInputService {
         JsonNode max = maxKey == null ? null : rule.get(maxKey);
         boolean hasMin = min != null && min.isNumber() && min.decimalValue().signum() > 0;
         boolean hasMax = max != null && max.isNumber() && max.decimalValue().signum() > 0;
-        if ((hasMin || hasMax) && value == null) throw new ServiceException("素材元数据不可用");
+        if ((hasMin || hasMax) && value == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_input_service.11"));
         if (hasMin && value.compareTo(min.decimalValue()) < 0 || hasMax && value.compareTo(max.decimalValue()) > 0)
-            throw new ServiceException("素材参数超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.verified_media_input_service.12"));
     }
 
     private List<JsonNode> rules(JsonNode root, String scene) {

@@ -8,17 +8,17 @@ import lombok.Data;
 @Data
 public class UserEpisodeUpdateRequest {
 
-    @NotNull(message = "剧集ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_delete_request.1}")
     private Long id;
 
-    @Size(max = 100, message = "单集标题不能超过100个字符")
+    @Size(max = 100, message = "{validation.application_core.episode.dto.user_episode_create_request.3}")
     private String comicTitle;
 
-    @Size(max = 500, message = "单集描述不能超过500个字符")
+    @Size(max = 500, message = "{validation.application_core.episode.dto.user_episode_create_request.4}")
     private String comicDesc;
 
     @MediaUrl
-    @Size(max = 500, message = "封面地址过长")
+    @Size(max = 500, message = "{validation.application_core.discovery.dto.user_discovery_submit_request.2}")
     private String comicCoverUrl;
 
     private String genMode;

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
@@ -35,7 +36,8 @@ public class KlingProbe extends AbstractReadOnlyProbe {
     protected ProbeResult interpret(RightHandAiModel model, RightHandAiProvider provider, ProbeHttpResponse response) {
         if (ProbeBusinessResponseSupport.isKnownTaskMissing(response.body())
                 || ProbeBusinessResponseSupport.isKlingParameterValidation(response.body())) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
         JSONObject root = ProbeHttpSupport.parseObject(response.body());
         JSONArray data = Objects.isNull(root) ? null : root.getJSONArray("data");
@@ -43,7 +45,8 @@ public class KlingProbe extends AbstractReadOnlyProbe {
                 && Objects.nonNull(root)
                 && Objects.equals(BUSINESS_OK, root.getInteger("code"))
                 && Objects.nonNull(data)) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
         return ProbeHttpSupport.unexpected(response);
     }

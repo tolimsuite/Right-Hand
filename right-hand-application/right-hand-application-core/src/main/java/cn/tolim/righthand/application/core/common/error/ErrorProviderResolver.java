@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,7 +56,7 @@ public class ErrorProviderResolver {
                                 System.currentTimeMillis() + CACHE_TTL_MILLIS));
                 return providerCode;
             } catch (Exception e) {
-                log.error("错误分类解析厂商失败: modelCode={}", modelCode, e);
+                log.error(Messages.get("log.application_core.common.error.error_provider_resolver.1", modelCode), e);
                 return null;
             }
         }

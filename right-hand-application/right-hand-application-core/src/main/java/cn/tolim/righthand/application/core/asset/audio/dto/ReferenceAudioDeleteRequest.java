@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class ReferenceAudioDeleteRequest {
 
-    @NotNull(message = "主键不能空")
+    @NotNull(message = "{validation.application_core.asset.audio.dto.reference_audio_delete_request.1}")
     private Long id;
 }

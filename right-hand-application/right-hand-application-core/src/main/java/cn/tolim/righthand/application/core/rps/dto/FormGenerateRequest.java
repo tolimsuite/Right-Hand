@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 public class FormGenerateRequest {
-    @NotEmpty(message = "资产ID不能为空")
+    @NotEmpty(message = "{validation.application_core.asset.dto.user_asset_delete_request.1}")
     private List<Long> assetIds;
 
     private String agentCode;

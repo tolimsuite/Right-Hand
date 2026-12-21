@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.application.core.compute.SceneAssistantSettings;
 import cn.tolim.righthand.application.core.runtime.assistant.AssistantModuleExtension;
+import cn.tolim.righthand.support.i18n.Messages;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -36,12 +37,15 @@ public final class PrevizAssistantModule implements AssistantModuleExtension {
                         && String.valueOf(binding.getAgentVersionId())
                                 .equals(item.binding().versionId()))
                 .findFirst()
-                .orElseThrow(() -> new cn.tolim.righthand.support.exception.ServiceException("当前业务固定Agent绑定不可用"));
+                .orElseThrow(() -> new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_assistant_module.1")));
         var config = com.alibaba.fastjson2.JSON.parseObject(binding.getModelConfigJson());
         var declared = config.getList("selectableModelCodes", String.class);
         var allowed =
                 declared.stream().filter(entry.allowedModelCodes()::contains).toList();
-        if (allowed.isEmpty()) throw new cn.tolim.righthand.support.exception.ServiceException("当前业务没有可用的授权文本模型");
+        if (allowed.isEmpty())
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_assistant_module.2"));
         String selected = config.getString("defaultModelCode");
         if (!allowed.contains(selected)) selected = allowed.get(0);
         config.put("selectableModelCodes", allowed);

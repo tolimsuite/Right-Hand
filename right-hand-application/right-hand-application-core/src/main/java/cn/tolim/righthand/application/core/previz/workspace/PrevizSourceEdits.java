@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.nio.ByteBuffer;
@@ -20,7 +21,9 @@ public final class PrevizSourceEdits {
         Map<String, byte[]> files = new TreeMap<>(store.read(actor, project, input.getString("expectedVersion")));
         String path = input.getString("path");
         byte[] original = files.get(path);
-        if (original == null) throw new IllegalArgumentException("待编辑文件不存在");
+        if (original == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_edits.1"));
         TextEdit edited = apply(original, input.getJSONArray("edit"), store.maximumFileBytes());
         files.put(path, edited.bytes());
         return new Prepared(files, edited.replacements());
@@ -28,14 +31,17 @@ public final class PrevizSourceEdits {
 
     public static TextEdit apply(byte[] original, JSONArray edits, int maximumBytes) throws java.io.IOException {
         if (original == null || maximumBytes < 1 || original.length > maximumBytes)
-            throw new IllegalArgumentException("待编辑文件超过限额");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_edits.2"));
         String text = StandardCharsets.UTF_8
                 .newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(original))
                 .toString();
-        if (edits == null || edits.isEmpty()) throw new IllegalArgumentException("精确编辑列表不能为空");
+        if (edits == null || edits.isEmpty())
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_edits.3"));
         List<Integer> counts = new ArrayList<>();
         for (Object raw : edits) {
             if (!(raw instanceof JSONObject edit)
@@ -45,7 +51,8 @@ public final class PrevizSourceEdits {
                     || !(edit.get("new") instanceof String replacement)
                     || old.equals(replacement)
                     || edit.containsKey("replace_all") && !(edit.get("replace_all") instanceof Boolean))
-                throw new IllegalArgumentException("精确编辑字段无效");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_edits.4"));
             StandardCharsets.UTF_8
                     .newEncoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
@@ -56,12 +63,16 @@ public final class PrevizSourceEdits {
                 position += old.length();
             }
             if (count == 0 || !edit.getBooleanValue("replace_all") && count != 1)
-                throw new IllegalArgumentException("精确原文未唯一匹配，未保存任何修改");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_edits.5"));
             long size = text.length() + (long) count * (replacement.length() - old.length());
-            if (size > maximumBytes) throw new IllegalArgumentException("编辑后文件超过限额");
+            if (size > maximumBytes)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_edits.6"));
             text = text.replace(old, replacement);
             if (text.getBytes(StandardCharsets.UTF_8).length > maximumBytes)
-                throw new IllegalArgumentException("编辑后文件超过限额");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_edits.6"));
             counts.add(count);
         }
         return new TextEdit(text.getBytes(StandardCharsets.UTF_8), List.copyOf(counts));

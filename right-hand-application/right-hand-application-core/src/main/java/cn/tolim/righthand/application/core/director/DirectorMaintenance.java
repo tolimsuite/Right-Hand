@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.director.mapper.DirectorCameraMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorChunkMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorSceneMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorTakeMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -102,7 +103,9 @@ public class DirectorMaintenance {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
-            log.warn("虚拟相机维护延后 type={}", e.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.director.director_maintenance.1",
+                    e.getClass().getSimpleName()));
         } finally {
             if (acquired && lock.isHeldByCurrentThread()) lock.unlock();
         }

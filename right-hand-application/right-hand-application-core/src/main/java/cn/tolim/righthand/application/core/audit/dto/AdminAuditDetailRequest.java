@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class AdminAuditDetailRequest {
 
-    @NotNull(message = "对象ID不能为空")
+    @NotNull(message = "{validation.application_core.audit.dto.admin_audit_action_request.1}")
     private Long id;
 }

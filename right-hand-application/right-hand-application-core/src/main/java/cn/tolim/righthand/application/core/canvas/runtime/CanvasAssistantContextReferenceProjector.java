@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.canvas.mapper.CanvasMapper;
 import cn.tolim.righthand.application.core.canvas.service.CanvasAccessService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasPlainText;
 import cn.tolim.righthand.application.core.canvas.service.CanvasResourceService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -339,7 +340,8 @@ public class CanvasAssistantContextReferenceProjector implements AssistantContex
             throw new AssistantServiceException(
                     HttpStatus.UNPROCESSABLE_ENTITY.value(),
                     "ASSISTANT_CONTEXT_TOO_LARGE",
-                    "引用内容超过助手上下文限制",
+                    Messages.get(
+                            "error.application_core.canvas.runtime.canvas_assistant_context_reference_projector.1"),
                     Map.of(
                             "actualBytes",
                             bytes,
@@ -390,6 +392,10 @@ public class CanvasAssistantContextReferenceProjector implements AssistantContex
     }
 
     private AssistantServiceException invalidException(String code, Object details) {
-        return new AssistantServiceException(HttpStatus.UNPROCESSABLE_ENTITY.value(), code, "引用内容不可用于助手", details);
+        return new AssistantServiceException(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                code,
+                Messages.get("error.application_core.assistant.service.assistant_reference_content_service.1"),
+                details);
     }
 }

@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandPromptLibMap
 import cn.tolim.righthand.application.core.platform.service.IRightHandPromptLibService;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -118,10 +119,12 @@ public class RightHandPromptLibServiceImpl extends ServiceImpl<RightHandPromptLi
     public RightHandPromptLib updateSystemPrompt(SystemPromptUpdateRequest request) {
         RightHandPromptLib existing = this.getById(request.getId());
         if (existing == null || "1".equals(existing.getDelFlag())) {
-            throw new RuntimeException("提示词不存在");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         if (!ALLOWED_PROMPT_TYPES.contains(existing.getPromptType())) {
-            throw new RuntimeException("仅允许修改系统提示词");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.2"));
         }
 
         LambdaUpdateWrapper<RightHandPromptLib> updateWrapper = Wrappers.lambdaUpdate();
@@ -170,14 +173,20 @@ public class RightHandPromptLibServiceImpl extends ServiceImpl<RightHandPromptLi
                 } else {
                     FileUtil.writeString("", enFile, StandardCharsets.UTF_8);
                 }
-                log.info(
-                        "提示词文件同步成功: remark={}, zhPath={}, enPath={}",
+                log.info(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1",
                         remark,
                         zhFile.getAbsolutePath(),
-                        enFile.getAbsolutePath());
+                        enFile.getAbsolutePath()));
             } catch (Exception e) {
-                log.error("提示词文件同步失败: remark={}, error={}", remark, e.getMessage(), e);
-                throw new RuntimeException("文件同步失败");
+                log.error(
+                        Messages.get(
+                                "log.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.2",
+                                remark,
+                                e.getMessage()),
+                        e);
+                throw new RuntimeException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.3"));
             }
         }
 
@@ -282,7 +291,8 @@ public class RightHandPromptLibServiceImpl extends ServiceImpl<RightHandPromptLi
     @Override
     public RightHandPromptLib pullSystemPromptUpdate(String remark) {
         if (StrUtil.isBlank(remark)) {
-            throw new RuntimeException("文件名称不能为空");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.4"));
         }
 
         LambdaQueryWrapper<RightHandPromptLib> wrapper = Wrappers.lambdaQuery();
@@ -291,20 +301,24 @@ public class RightHandPromptLibServiceImpl extends ServiceImpl<RightHandPromptLi
         wrapper.last("LIMIT 1");
         RightHandPromptLib existing = this.getOne(wrapper);
         if (existing == null) {
-            throw new RuntimeException("未找到对应的提示词数据");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.5"));
         }
         if (!ALLOWED_PROMPT_TYPES.contains(existing.getPromptType())) {
-            throw new RuntimeException("仅允许更新系统提示词");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.6"));
         }
 
         Integer remoteVersion = REMOTE_VERSION_MAP.get(remark);
         if (remoteVersion == null) {
-            throw new RuntimeException("远程无对应版本的提示词数据");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.7"));
         }
 
         Integer currentVersion = existing.getVersion() != null ? existing.getVersion() : 100;
         if (currentVersion.equals(remoteVersion)) {
-            throw new RuntimeException("当前已是最新版本，无需更新");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.8"));
         }
 
         LambdaUpdateWrapper<RightHandPromptLib> updateWrapper = Wrappers.lambdaUpdate();
@@ -316,7 +330,11 @@ public class RightHandPromptLibServiceImpl extends ServiceImpl<RightHandPromptLi
         String basePath = RightHandAppConfig.getProfile() + "/" + PROMPT_LIB_DIR;
         new File(basePath + "/" + remark + "_zh.txt").delete();
         new File(basePath + "/" + remark + "_en.txt").delete();
-        log.info("已拉取更新并清除文件缓存: remark={}, v{} -> v{}", remark, currentVersion, remoteVersion);
+        log.info(Messages.get(
+                "log.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.3",
+                remark,
+                currentVersion,
+                remoteVersion));
 
         return this.getById(existing.getId());
     }

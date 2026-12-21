@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -46,11 +47,14 @@ public final class PrevizFileContentStore {
             PrevizStoragePolicy policy)
             throws IOException {
         if (root == null || !root.isAbsolute() || access == null)
-            throw new IllegalArgumentException("必须配置私有文件根目录与项目权限");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_file_content_store.1"));
         if (maximumFileBytes < 1
                 || maximumFileBytes > 32 * 1024 * 1024
                 || maximumStoredBytes < maximumFileBytes
-                || maximumObjects < 1) throw new IllegalArgumentException("文件存储容量配置无效");
+                || maximumObjects < 1)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_file_content_store.2"));
         Files.createDirectories(root);
         rejectLink(root);
         this.root = root.toRealPath();
@@ -63,7 +67,9 @@ public final class PrevizFileContentStore {
 
     public String put(Long actor, String project, byte[] data) throws IOException {
         access.requireWrite(actor, project);
-        if (data == null || data.length > maximumFileBytes) throw new IllegalArgumentException("单文件超过存储限制");
+        if (data == null || data.length > maximumFileBytes)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_file_content_store.3"));
         Path directory = project(project, true);
         var mutex = LOCKS[Math.floorMod(directory.hashCode(), LOCKS.length)];
         mutex.lock();
@@ -130,7 +136,8 @@ public final class PrevizFileContentStore {
     public byte[] read(Long actor, String project, String digest, int size) throws IOException {
         access.requireRead(actor, project);
         if (digest == null || !digest.matches("[a-f0-9]{64}") || size < 0 || size > maximumFileBytes)
-            throw new IllegalArgumentException("文件引用无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_file_content_store.4"));
         Path file = project(project, false).resolve(digest);
         verify(file, digest, size);
         byte[] data;
@@ -143,7 +150,9 @@ public final class PrevizFileContentStore {
     }
 
     private Path project(String project, boolean create) throws IOException {
-        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}")) throw new IllegalArgumentException("工程标识无效");
+        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.5"));
         rejectLink(root);
         Path directory = root.resolve(project);
         rejectLink(directory);

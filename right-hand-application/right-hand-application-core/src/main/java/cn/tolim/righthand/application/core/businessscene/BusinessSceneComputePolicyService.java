@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.constant.CacheConstants;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.core.domain.SysConfig;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -106,9 +107,13 @@ public class BusinessSceneComputePolicyService {
 
     @Transactional(rollbackFor = Exception.class)
     public View save(Save input, String actor) {
-        if (input == null || input.poolCode() == null) throw new ServiceException("请明确选择计算资源池", 400);
+        if (input == null || input.poolCode() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_compute_policy_service.1"), 400);
         String key = settingKey(input.sceneCode());
-        if (scenes.lockScene(input.sceneCode()) == null) throw new ServiceException("业务场景不存在", 404);
+        if (scenes.lockScene(input.sceneCode()) == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_compute_policy_service.2"), 404);
         if (!input.poolCode().isEmpty()) ComputeResourcePolicy.key(input.poolCode());
         SysConfig prior = stored(input.sceneCode());
         String current = value(prior);
@@ -117,12 +122,14 @@ public class BusinessSceneComputePolicyService {
                 invalidateAfterCommit(key);
                 return read(input.sceneCode());
             }
-            throw new ServiceException("资源池绑定已变化，请重新读取", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_compute_policy_service.3"), 409);
         }
         if (!input.poolCode().isEmpty()
                 && read(input.sceneCode()).pools().stream()
                         .noneMatch(pool -> pool.code().equals(input.poolCode())))
-            throw new ServiceException("资源池没有已验证启用的机器", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_scene_compute_policy_service.4"), 409);
         if (!current.equals(input.poolCode())) {
             if (prior == null) {
                 prior = new SysConfig();
@@ -134,7 +141,10 @@ public class BusinessSceneComputePolicyService {
                 settings.insertConfig(prior);
             } else {
                 if (scenes.writeParameterValue(prior.getConfigId(), key, input.poolCode(), actor) != 1)
-                    throw new ServiceException("资源池参数已变化，请重新读取", 409);
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.businessscene.business_scene_compute_policy_service.5"),
+                            409);
             }
         }
         invalidateAfterCommit(key);

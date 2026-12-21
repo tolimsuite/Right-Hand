@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.validation.constraints.*;
 import java.io.IOException;
@@ -57,7 +58,11 @@ public class AssistantReasoningHistoryService {
 
     public Map<String, Object> read(Long userId, Read request) {
         if ((request.getInnerStepId() == null) != (request.getSkillRunId() == null))
-            throw new AssistantServiceException(400, "REASONING_PAGE_INVALID", "Skill思考记录身份不完整", null);
+            throw new AssistantServiceException(
+                    400,
+                    "REASONING_PAGE_INVALID",
+                    Messages.get("error.application_core.assistant.realtime.assistant_reasoning_history_service.1"),
+                    null);
         var authorizedSession = sessions.authorizeSession(userId, request.getSessionId(), false);
         RightHandRuntimeRun run = runs.selectOne(new LambdaQueryWrapper<RightHandRuntimeRun>()
                 .select(
@@ -78,7 +83,12 @@ public class AssistantReasoningHistoryService {
                         .eq(RightHandRuntimeRunStep::getId, request.getStepId())
                         .eq(RightHandRuntimeRunStep::getRunId, request.getRunId())
                         .eq(RightHandRuntimeRunStep::getDelFlag, "0"));
-        if (step == null) throw new AssistantServiceException(404, "REASONING_STEP_NOT_FOUND", "该步骤的思考记录不可访问", null);
+        if (step == null)
+            throw new AssistantServiceException(
+                    404,
+                    "REASONING_STEP_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.realtime.assistant_reasoning_history_service.2"),
+                    null);
         try {
             Map<String, Object> result = new java.util.LinkedHashMap<>(archive.read(
                     request.getSessionId(),
@@ -114,11 +124,23 @@ public class AssistantReasoningHistoryService {
             result.put("scope", scope);
             return result;
         } catch (cn.tolim.righthand.support.exception.ServiceException failure) {
-            throw new AssistantServiceException(503, "REASONING_ARCHIVE_UNAVAILABLE", "思考记录暂时无法读取，请稍后重试", null);
+            throw new AssistantServiceException(
+                    503,
+                    "REASONING_ARCHIVE_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.realtime.assistant_reasoning_history_service.3"),
+                    null);
         } catch (IOException failure) {
-            throw new AssistantServiceException(503, "REASONING_ARCHIVE_UNAVAILABLE", "思考记录暂时无法读取，请稍后重试", null);
+            throw new AssistantServiceException(
+                    503,
+                    "REASONING_ARCHIVE_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.realtime.assistant_reasoning_history_service.3"),
+                    null);
         } catch (IllegalArgumentException invalid) {
-            throw new AssistantServiceException(400, "REASONING_PAGE_INVALID", "思考记录分页参数无效", null);
+            throw new AssistantServiceException(
+                    400,
+                    "REASONING_PAGE_INVALID",
+                    Messages.get("error.application_core.assistant.realtime.assistant_reasoning_history_service.4"),
+                    null);
         }
     }
 }

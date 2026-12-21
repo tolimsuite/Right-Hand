@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.assistant.scope.ResolvedContextRef;
 import cn.tolim.righthand.application.core.assistant.scope.RuntimeScopeAccess;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -49,7 +50,9 @@ public final class PrevizRuntimeScopeAccess implements RuntimeScopeAccess {
                 || ref.getDocumentId() != null
                 || ref.getDocumentSessionId() != null
                 || ref.getContentHash() != null
-                || ref.getSelection() != null) throw new ServiceException("独立三维项目引用无效");
+                || ref.getSelection() != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_scope_access.1"));
         projects.requireWritableScope(actor, ref.getPrevizProjectId());
         try {
             String current = pinned ? ref.getSourceVersion() : sources.currentVersion(actor, ref.getPrevizProjectId());
@@ -63,7 +66,8 @@ public final class PrevizRuntimeScopeAccess implements RuntimeScopeAccess {
                     "previz:" + ref.getPrevizProjectId() + ":" + (current == null ? "empty" : current),
                     "WRITE");
         } catch (IOException invalid) {
-            throw new ServiceException("工程源码无法读取，请核对本地存储");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_scope_access.2"));
         }
     }
 }

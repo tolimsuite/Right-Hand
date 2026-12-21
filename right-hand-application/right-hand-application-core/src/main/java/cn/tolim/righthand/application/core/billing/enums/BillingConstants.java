@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.billing.enums;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -105,7 +106,8 @@ public final class BillingConstants {
 
     public static int gptImage26OutputTokens(String quality, int width, int height) {
         if (width <= 0 || height <= 0 || width > 3840 || height > 3840 || (long) width * height > 8_294_400L) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("图片尺寸无效");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.billing.enums.billing_constants.1"));
         }
         String tier = quality == null ? "max" : quality.trim().toLowerCase(java.util.Locale.ROOT);
         int longestGrid = switch (tier) {

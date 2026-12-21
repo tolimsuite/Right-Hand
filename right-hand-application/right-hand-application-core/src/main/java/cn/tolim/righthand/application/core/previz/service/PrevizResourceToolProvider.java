@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.previz.service;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.io.IOException;
 import java.util.*;
@@ -75,11 +76,15 @@ public final class PrevizResourceToolProvider implements RuntimeToolProvider {
         if (invocation == null
                 || invocation.getUserId() == null
                 || invocation.getRunId() == null
-                || !CODE.equals(invocation.getToolCode())) throw new ServiceException("资源读取运行身份无效");
+                || !CODE.equals(invocation.getToolCode()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_resource_media_adapter.1"));
         String project = PrevizRuntimeToolProvider.bound(invocation).getString("previzProjectId");
         projects.requireWrite(invocation.getUserId(), project);
         JSONObject args = JSON.parseObject(invocation.getArgumentsJson());
-        if (args == null) throw new ServiceException("资源读取参数无效");
+        if (args == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_resource_tool_provider.1"));
         try {
             JSONArray selected = args.getJSONArray("pages");
             int[] pages = null;
@@ -129,7 +134,8 @@ public final class PrevizResourceToolProvider implements RuntimeToolProvider {
                     "response_language",
                     args.getString("response_language") == null ? "en" : args.getString("response_language"));
             RuntimeToolResult success = RuntimeToolResult.succeeded(result.toJSONString());
-            success.setSafeSummary("参考资料已读取，等待内容分析");
+            success.setSafeSummary(
+                    Messages.get("error.application_core.previz.service.previz_resource_tool_provider.2"));
             return success;
         } catch (InterruptedException cancelled) {
             Thread.currentThread().interrupt();
@@ -150,10 +156,13 @@ public final class PrevizResourceToolProvider implements RuntimeToolProvider {
         failure.setErrorCode(code);
         failure.setSafeSummary(
                 switch (code) {
-                    case "RESOURCE_ADDRESS_FORBIDDEN" -> "资源地址不可访问，请使用公开且已授权的地址";
-                    case "RESOURCE_MEDIA_EXECUTOR_UNAVAILABLE" -> "视频画面解析执行器尚未配置";
-                    case "RESOURCE_FETCH_TIMEOUT" -> "读取资源超时，可稍后重新请求";
-                    default -> "参考资料未读取成功，请检查地址、格式或页码";
+                    case "RESOURCE_ADDRESS_FORBIDDEN" ->
+                        Messages.get("error.application_core.previz.service.previz_resource_tool_provider.3");
+                    case "RESOURCE_MEDIA_EXECUTOR_UNAVAILABLE" ->
+                        Messages.get("error.application_core.previz.service.previz_resource_tool_provider.4");
+                    case "RESOURCE_FETCH_TIMEOUT" ->
+                        Messages.get("error.application_core.previz.service.previz_resource_tool_provider.5");
+                    default -> Messages.get("error.application_core.previz.service.previz_resource_tool_provider.6");
                 });
         failure.setOutputJson(JSONObject.of("errorCode", code, "httpStatus", status, "analysisCompleted", false)
                 .toJSONString());

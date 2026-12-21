@@ -22,6 +22,7 @@ import cn.tolim.righthand.application.core.rps.queue.BatchParentSubmissionGuard;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskExecutionRejectedException;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -77,7 +78,9 @@ public class AudioRecordEventListener {
 
         RightHandAudioRecord audioRecord = rightHandAudioRecordService.getById(mediaTask.getBizTaskId());
         if (Objects.isNull(audioRecord)) {
-            log.warn("AudioRecordEventListener 业务音频记录缺失, audioRecordId={}", mediaTask.getBizTaskId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.1",
+                    mediaTask.getBizTaskId()));
             return;
         }
         executeBusinessEventGuard(
@@ -90,7 +93,10 @@ public class AudioRecordEventListener {
             return;
         }
         if (isCancelledComposeVoiceover(audioRecord)) {
-            log.info("已取消一键配音忽略迟到媒体终态, audioRecordId={}, mediaTaskId={}", audioRecord.getId(), mediaTask.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.2",
+                    audioRecord.getId(),
+                    mediaTask.getId()));
             return;
         }
 
@@ -102,20 +108,23 @@ public class AudioRecordEventListener {
 
         if (MediaTaskStatus.SUCCEEDED.name().equals(mediaTask.getStatus())) {
             if (StrUtil.isBlank(mediaTask.getOssUrl())) {
-                log.info(
-                        "AudioRecordEventListener 媒体任务 SUCCEEDED 但 ossUrl 未就绪, 保持 PROCESSING 等待 OSS 事件, audioRecordId={}, mediaTaskId={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.listener.audio_record_event_listener.3",
                         audioRecord.getId(),
-                        mediaTask.getId());
+                        mediaTask.getId()));
                 try {
                     if (!rightHandAudioRecordService.update(update)) {
-                        log.info(
-                                "已取消一键配音忽略迟到媒体任务ID回填, audioRecordId={}, mediaTaskId={}",
+                        log.info(Messages.get(
+                                "log.application_core.storyboard.listener.audio_record_event_listener.4",
                                 audioRecord.getId(),
-                                mediaTask.getId());
+                                mediaTask.getId()));
                     }
                 } catch (Exception ex) {
                     log.error(
-                            "AudioRecordEventListener 同步 ttsMediaTaskId 异常 audioRecordId={}", audioRecord.getId(), ex);
+                            Messages.get(
+                                    "log.application_core.storyboard.listener.audio_record_event_listener.5",
+                                    audioRecord.getId()),
+                            ex);
                 }
                 return;
             }
@@ -123,21 +132,25 @@ public class AudioRecordEventListener {
             update.set(RightHandAudioRecord::getStatus, MediaTaskStatus.SUCCEEDED.name());
             update.set(RightHandAudioRecord::getErrorMessage, null);
             applyDurationMs(update, audioRecord, mediaTask);
-            log.info(
-                    "AudioRecordEventListener 回填成功(ossUrl) audioRecordId={}, len={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.6",
                     audioRecord.getId(),
-                    StrUtil.length(mediaTask.getOssUrl()));
+                    StrUtil.length(mediaTask.getOssUrl())));
 
             try {
                 if (!rightHandAudioRecordService.update(update)) {
-                    log.info(
-                            "已取消一键配音忽略迟到成功回填, audioRecordId={}, mediaTaskId={}",
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.listener.audio_record_event_listener.7",
                             audioRecord.getId(),
-                            mediaTask.getId());
+                            mediaTask.getId()));
                     return;
                 }
             } catch (Exception ex) {
-                log.error("AudioRecordEventListener 回填异常 audioRecordId={}", audioRecord.getId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.listener.audio_record_event_listener.8",
+                                audioRecord.getId()),
+                        ex);
                 return;
             }
             upsertAudioAsset(audioRecord, mediaTask);
@@ -147,14 +160,18 @@ public class AudioRecordEventListener {
         if (MediaTaskStatus.FAILED.name().equals(mediaTask.getStatus())) {
             update.set(RightHandAudioRecord::getStatus, MediaTaskStatus.FAILED.name());
             update.set(RightHandAudioRecord::getErrorMessage, ERR_MSG_FAILED);
-            log.info(
-                    "AudioRecordEventListener 回填失败 audioRecordId={}, mediaStatus={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.9",
                     audioRecord.getId(),
-                    mediaTask.getStatus());
+                    mediaTask.getStatus()));
             try {
                 rightHandAudioRecordService.update(update);
             } catch (Exception ex) {
-                log.error("AudioRecordEventListener 回填异常 audioRecordId={}", audioRecord.getId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.listener.audio_record_event_listener.8",
+                                audioRecord.getId()),
+                        ex);
             }
         }
     }
@@ -170,12 +187,15 @@ public class AudioRecordEventListener {
             return;
         }
         if (StrUtil.isBlank(mediaTask.getOssUrl())) {
-            log.warn("AudioRecordEventListener ossPersisted 事件 ossUrl 仍为空, mediaTaskId={}", mediaTask.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.10", mediaTask.getId()));
             return;
         }
         RightHandAudioRecord audioRecord = rightHandAudioRecordService.getById(mediaTask.getBizTaskId());
         if (Objects.isNull(audioRecord)) {
-            log.warn("AudioRecordEventListener ossPersisted 业务音频记录缺失, audioRecordId={}", mediaTask.getBizTaskId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.11",
+                    mediaTask.getBizTaskId()));
             return;
         }
         executeBusinessEventGuard(
@@ -188,7 +208,10 @@ public class AudioRecordEventListener {
             return;
         }
         if (isCancelledComposeVoiceover(audioRecord)) {
-            log.info("已取消一键配音忽略迟到OSS结果, audioRecordId={}, mediaTaskId={}", audioRecord.getId(), mediaTask.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.12",
+                    audioRecord.getId(),
+                    mediaTask.getId()));
             return;
         }
 
@@ -204,15 +227,22 @@ public class AudioRecordEventListener {
 
         try {
             if (!rightHandAudioRecordService.update(update)) {
-                log.info("已取消一键配音忽略迟到OSS回填, audioRecordId={}, mediaTaskId={}", audioRecord.getId(), mediaTask.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.listener.audio_record_event_listener.13",
+                        audioRecord.getId(),
+                        mediaTask.getId()));
                 return;
             }
-            log.info(
-                    "AudioRecordEventListener ossPersisted 回填成功 audioRecordId={}, mediaTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.14",
                     audioRecord.getId(),
-                    mediaTask.getId());
+                    mediaTask.getId()));
         } catch (Exception ex) {
-            log.error("AudioRecordEventListener ossPersisted 回填异常 audioRecordId={}", audioRecord.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.listener.audio_record_event_listener.15",
+                            audioRecord.getId()),
+                    ex);
             return;
         }
         upsertAudioAsset(audioRecord, mediaTask);
@@ -239,10 +269,10 @@ public class AudioRecordEventListener {
                         return null;
                     });
         } catch (BatchTaskExecutionRejectedException rejected) {
-            log.info(
-                    "配音媒体事件执行周期已变化，跳过业务回写: mediaTaskId={}, parentTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.16",
                     mediaTask.getId(),
-                    mediaTask.getParentTaskId());
+                    mediaTask.getParentTaskId()));
         }
     }
 
@@ -255,7 +285,8 @@ public class AudioRecordEventListener {
             cn.hutool.json.JSONObject options = request.getJSONObject("options");
             return Objects.isNull(options) ? null : options.getStr("parentExecutionTraceId");
         } catch (Exception ex) {
-            log.warn("配音媒体事件解析父执行周期失败: mediaTaskId={}", mediaTask.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.17", mediaTask.getId()));
             return null;
         }
     }
@@ -290,7 +321,10 @@ public class AudioRecordEventListener {
         try {
             RightHandAudioAsset existing = rightHandAudioAssetService.selectByAudioRecordId(audioRecord.getId());
             if (Objects.nonNull(existing)) {
-                log.info("upsertAudioAsset 资产已存在, audioRecordId={}, assetId={}", audioRecord.getId(), existing.getId());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.listener.audio_record_event_listener.18",
+                        audioRecord.getId(),
+                        existing.getId()));
                 return;
             }
 
@@ -322,13 +356,16 @@ public class AudioRecordEventListener {
             asset.setUpdateTime(now);
 
             int rows = rightHandAudioAssetService.insertRightHandAudioAsset(asset);
-            log.info(
-                    "upsertAudioAsset 资产写入完成, audioRecordId={}, assetId={}, rows={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.19",
                     audioRecord.getId(),
                     asset.getId(),
-                    rows);
+                    rows));
         } catch (Exception ex) {
-            log.info("upsertAudioAsset 写入资产跳过或异常, audioRecordId={}, err={}", audioRecord.getId(), ex.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.20",
+                    audioRecord.getId(),
+                    ex.getMessage()));
         }
     }
 
@@ -339,10 +376,10 @@ public class AudioRecordEventListener {
             try {
                 req = JSONUtil.toBean(requestJson, MediaAudioGenerateRequest.class);
             } catch (Exception ex) {
-                log.info(
-                        "applyRequestSnapshot 解析 request_json 失败, mediaTaskId={}, err={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.listener.audio_record_event_listener.21",
                         mediaTask.getId(),
-                        ex.getMessage());
+                        ex.getMessage()));
             }
         }
         if (Objects.nonNull(req)) {
@@ -375,7 +412,10 @@ public class AudioRecordEventListener {
                 asset.setFileSize(result.getFileSize());
             }
         } catch (Exception ex) {
-            log.info("applyResultSnapshot 查询媒体结果异常, mediaTaskId={}, err={}", mediaTaskId, ex.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.22",
+                    mediaTaskId,
+                    ex.getMessage()));
         }
     }
 
@@ -387,7 +427,10 @@ public class AudioRecordEventListener {
             RightHandAiVoiceLibrary voice = rightHandAiVoiceLibraryService.getById(voiceLibraryId);
             return Objects.isNull(voice) ? null : voice.getVoiceName();
         } catch (Exception ex) {
-            log.info("resolveVoiceName 查询音色异常, voiceLibraryId={}, err={}", voiceLibraryId, ex.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.listener.audio_record_event_listener.23",
+                    voiceLibraryId,
+                    ex.getMessage()));
             return null;
         }
     }

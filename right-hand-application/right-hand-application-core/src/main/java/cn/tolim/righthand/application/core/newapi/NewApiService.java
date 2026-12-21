@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
@@ -76,12 +77,12 @@ public class NewApiService {
     public RightHandAiProvider provider(Long id, boolean account) {
         RightHandAiProvider p = id == null ? null : providers.selectRightHandAiProviderById(id);
         if (p == null || !"NEW_API".equals(p.getIntegrationType())) {
-            log.info("New API 供应商不存在, providerId={}", id);
-            throw new ServiceException("站点配置不存在");
+            log.info(Messages.get("log.application_core.newapi.new_api_service.1", id));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_service.1"));
         }
         if (account && !Boolean.TRUE.equals(p.getNewApiSystemTokenEnabled())) {
-            log.info("New API 账户授权关闭, providerId={}", id);
-            throw new ServiceException("账户授权未开启");
+            log.info(Messages.get("log.application_core.newapi.new_api_service.2", id));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.2"));
         }
         return p;
     }
@@ -90,7 +91,7 @@ public class NewApiService {
         RightHandAiProvider p = provider(id, true);
         JsonNode user = client.get(p, "/api/user/self", true).path("data");
         long userId = user.path("id").asLong();
-        if (userId <= 0) throw invalid("账户响应无效", id);
+        if (userId <= 0) throw invalid(Messages.get("error.application_core.newapi.new_api_service.2"), id);
         p.setNewApiUserId(userId);
         List<Group> groups = groups(p);
         providers
@@ -107,7 +108,7 @@ public class NewApiService {
 
     private List<Group> groups(RightHandAiProvider p) {
         JsonNode root = client.get(p, "/api/user/self/groups", true).path("data");
-        if (!root.isObject()) throw invalid("分组响应无效", p.getId());
+        if (!root.isObject()) throw invalid(Messages.get("error.application_core.newapi.new_api_service.3"), p.getId());
         List<Group> result = new ArrayList<>();
         root.fields()
                 .forEachRemaining(e -> result.add(new Group(
@@ -120,12 +121,13 @@ public class NewApiService {
     }
 
     public TokenPage tokens(Long id, int page) {
-        if (page < 1 || page > 10000) throw invalid("分页参数无效", id);
+        if (page < 1 || page > 10000)
+            throw invalid(Messages.get("error.application_core.platform.service.support.model_reference_guard.3"), id);
         RightHandAiProvider p = provider(id, true);
         JsonNode data =
                 client.get(p, "/api/token/?p=" + page + "&page_size=100", true).path("data");
         JsonNode items = data.isArray() ? data : data.path("items");
-        if (!items.isArray()) throw invalid("令牌响应无效", id);
+        if (!items.isArray()) throw invalid(Messages.get("error.application_core.newapi.new_api_service.4"), id);
         List<Token> result = new ArrayList<>();
         for (JsonNode t : items) result.add(token(t));
         return new TokenPage(
@@ -160,7 +162,7 @@ public class NewApiService {
                     .formatHex(MessageDigest.getInstance("SHA-256").digest(group.getBytes(StandardCharsets.UTF_8)))
                     .substring(0, 12);
         } catch (java.security.NoSuchAlgorithmException ex) {
-            throw invalid("密钥名称生成失败", id);
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.5"), id);
         }
         String name = "right-hand-" + id + "-" + suffix;
         Long tokenId = findDedicatedToken(p, name, group);
@@ -183,7 +185,7 @@ public class NewApiService {
                             false));
             tokenId = findDedicatedToken(p, name, group);
         }
-        if (tokenId == null) throw invalid("请刷新后检查令牌", id);
+        if (tokenId == null) throw invalid(Messages.get("error.application_core.newapi.new_api_service.6"), id);
         bindToken(id, tokenId, group);
     }
 
@@ -191,13 +193,13 @@ public class NewApiService {
         JsonNode data = client.get(p, "/api/token/search?keyword=" + name + "&p=1&page_size=100", true)
                 .path("data");
         JsonNode items = data.isArray() ? data : data.path("items");
-        if (!items.isArray()) throw invalid("令牌响应无效", p.getId());
+        if (!items.isArray()) throw invalid(Messages.get("error.application_core.newapi.new_api_service.4"), p.getId());
         List<Long> found = new ArrayList<>();
         for (JsonNode item : items)
             if (name.equals(item.path("name").asText())
                     && group.equals(item.path("group").asText()))
                 found.add(item.path("id").asLong());
-        if (found.size() > 1) throw invalid("请手动选择令牌", p.getId());
+        if (found.size() > 1) throw invalid(Messages.get("error.application_core.newapi.new_api_service.7"), p.getId());
         return found.isEmpty() ? null : found.get(0);
     }
 
@@ -212,12 +214,14 @@ public class NewApiService {
                 || t.status() != 1
                 || !Objects.equals(t.group(), group)
                 || (t.expiredTime() > 0 && t.expiredTime() <= System.currentTimeMillis() / 1000)
-                || (!t.unlimitedQuota() && t.remainQuota() <= 0)) throw invalid("令牌不可用于此组", id);
+                || (!t.unlimitedQuota() && t.remainQuota() <= 0))
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.8"), id);
         String key = client.post(p, "/api/token/" + tokenId + "/key", Map.of())
                 .path("data")
                 .path("key")
                 .asText();
-        if (StrUtil.isBlank(key) || key.contains("*") || key.length() > 4096) throw invalid("调用密钥无效", id);
+        if (StrUtil.isBlank(key) || key.contains("*") || key.length() > 4096)
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.9"), id);
         List<String> configuredModels = models
                 .list(Wrappers.<RightHandAiModel>lambdaQuery()
                         .eq(RightHandAiModel::getProviderId, id)
@@ -232,9 +236,11 @@ public class NewApiService {
             proposed.setBaseUrl(p.getBaseUrl());
             proposed.setApiKey(key);
             JsonNode available = client.get(proposed, "/v1/models", false).path("data");
-            if (!available.isArray()) throw invalid("调用目录响应无效", id);
+            if (!available.isArray())
+                throw invalid(Messages.get("error.application_core.newapi.new_api_service.10"), id);
             Set<String> visible = new LinkedHashSet<>(available.findValuesAsText("id"));
-            if (!visible.containsAll(configuredModels)) throw invalid("此 Key 未覆盖供应商已有模型，请选择其他 Key 或新建站点", id);
+            if (!visible.containsAll(configuredModels))
+                throw invalid(Messages.get("error.application_core.newapi.new_api_service.11"), id);
         }
         boolean updated = providers
                 .lambdaUpdate()
@@ -246,7 +252,7 @@ public class NewApiService {
                 .set(RightHandAiProvider::getNewApiTokenId, tokenId)
                 .set(RightHandAiProvider::getNewApiGroup, group)
                 .update();
-        if (!updated) throw invalid("站点配置已变化", id);
+        if (!updated) throw invalid(Messages.get("error.application_core.newapi.new_api_service.12"), id);
     }
 
     private void ensureGroupImmutable(RightHandAiProvider provider, String group) {
@@ -256,15 +262,17 @@ public class NewApiService {
                 && models.count(Wrappers.<RightHandAiModel>lambdaQuery()
                                 .eq(RightHandAiModel::getProviderId, id)
                                 .eq(RightHandAiModel::getDelFlag, "0"))
-                        > 0) throw invalid("不同分组请新建站点", id);
+                        > 0) throw invalid(Messages.get("error.application_core.newapi.new_api_service.13"), id);
     }
 
     private Group requireGroup(RightHandAiProvider p, String group) {
-        if (StrUtil.isBlank(group) || group.length() > 128) throw invalid("请选择可用分组", p.getId());
+        if (StrUtil.isBlank(group) || group.length() > 128)
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.14"), p.getId());
         return groups(p).stream()
                 .filter(g -> g.name().equals(group))
                 .findFirst()
-                .orElseThrow(() -> invalid("分组权限已变化", p.getId()));
+                .orElseThrow(
+                        () -> invalid(Messages.get("error.application_core.newapi.new_api_service.15"), p.getId()));
     }
 
     public Catalog catalog(Long id, String group) {
@@ -273,7 +281,7 @@ public class NewApiService {
         JsonNode allowed = client.get(
                         p, "/api/user/models?group=" + URLEncoder.encode(group, StandardCharsets.UTF_8), true)
                 .path("data");
-        if (!allowed.isArray()) throw invalid("模型目录响应无效", id);
+        if (!allowed.isArray()) throw invalid(Messages.get("error.application_core.newapi.new_api_service.16"), id);
         Set<String> names = new LinkedHashSet<>();
         allowed.forEach(n -> {
             if (n.isTextual()) names.add(n.asText());
@@ -282,13 +290,14 @@ public class NewApiService {
         Map<String, JsonNode> prices = new LinkedHashMap<>();
         if (pricing != null) {
             JsonNode items = pricing.path("data");
-            if (!items.isArray()) throw invalid("价格目录响应无效", id);
+            if (!items.isArray()) throw invalid(Messages.get("error.application_core.newapi.new_api_service.17"), id);
             for (JsonNode item : items) prices.put(item.path("model_name").asText(), item);
         }
         Map<String, JsonNode> callable = new LinkedHashMap<>();
         if (Objects.equals(group, p.getNewApiGroup()) && StrUtil.isNotBlank(p.getApiKey())) {
             JsonNode available = client.get(p, "/v1/models", false).path("data");
-            if (!available.isArray()) throw invalid("调用目录响应无效", id);
+            if (!available.isArray())
+                throw invalid(Messages.get("error.application_core.newapi.new_api_service.10"), id);
             available.forEach(n -> callable.put(n.path("id").asText(), n));
             names.retainAll(callable.keySet());
         }
@@ -330,10 +339,10 @@ public class NewApiService {
                 && "newapi-image".equals(model.getProtocol())
                 && "/v1/images/generations".equals(model.getApiSuffix());
         if ((!text && !image) || StrUtil.isBlank(model.getRealModelCode()) || StrUtil.isBlank(p.getApiKey()))
-            throw invalid("请配置 New API 模型协议和调用 Key", p.getId());
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.18"), p.getId());
         JsonNode available = client.get(p, "/v1/models", false).path("data");
         if (!available.isArray() || !available.findValuesAsText("id").contains(model.getRealModelCode()))
-            throw invalid("当前模型 Key 不支持该上游模型", p.getId());
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.19"), p.getId());
         verifyGeneration(p, model);
     }
 
@@ -345,11 +354,12 @@ public class NewApiService {
                 || selections.stream()
                         .anyMatch(s -> s == null || StrUtil.isBlank(s.modelId()) || StrUtil.isBlank(s.fingerprint()))
                 || selections.stream().map(Selection::modelId).distinct().count() != selections.size())
-            throw invalid("模型选择无效", id);
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.20"), id);
         RightHandAiProvider p = provider(id, true);
         if (!Objects.equals(group, p.getNewApiGroup())
                 || p.getNewApiTokenId() == null
-                || StrUtil.isBlank(p.getApiKey())) throw invalid("请先绑定分组密钥", id);
+                || StrUtil.isBlank(p.getApiKey()))
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.21"), id);
         Catalog latest = catalog(id, group);
         Map<String, NewApiModelCompiler.Preview> index = new LinkedHashMap<>();
         latest.previews().forEach(item -> index.put(item.modelId(), item));
@@ -359,7 +369,8 @@ public class NewApiService {
             if (preview == null
                     || preview.model() == null
                     || !preview.blockers().isEmpty()
-                    || !Objects.equals(selection.fingerprint(), preview.fingerprint())) throw invalid("目录已变请刷新", id);
+                    || !Objects.equals(selection.fingerprint(), preview.fingerprint()))
+                throw invalid(Messages.get("error.application_core.newapi.new_api_service.22"), id);
             candidates.add(preview.model());
         }
         for (RightHandAiModel candidate : candidates) {
@@ -378,7 +389,8 @@ public class NewApiService {
                 || !Objects.equals(locked.getBaseUrl(), p.getBaseUrl())
                 || !Objects.equals(locked.getApiKey(), p.getApiKey())
                 || !Objects.equals(locked.getNewApiGroup(), group)
-                || !Boolean.TRUE.equals(locked.getNewApiSystemTokenEnabled())) throw invalid("站点配置已变化", id);
+                || !Boolean.TRUE.equals(locked.getNewApiSystemTokenEnabled()))
+            throw invalid(Messages.get("error.application_core.newapi.new_api_service.12"), id);
         List<Long> created = new ArrayList<>();
         List<Long> existing = new ArrayList<>();
         for (RightHandAiModel candidate : candidates) {
@@ -416,7 +428,9 @@ public class NewApiService {
         request.setOptions(Map.of("max_completion_tokens", 32));
         ProviderSubmitResult response = textClient.chatSync(config, request);
         if (response == null || StrUtil.isBlank(response.getDirectText()))
-            throw invalid("模型 " + model.getRealModelCode() + " 实际生成失败，请核对上游权限和额度", provider.getId());
+            throw invalid(
+                    Messages.get("error.application_core.newapi.new_api_service.23", model.getRealModelCode()),
+                    provider.getId());
     }
 
     private void verifyGeneration(RightHandAiProvider provider, RightHandAiModel model) {
@@ -438,14 +452,14 @@ public class NewApiService {
                     || images.isEmpty()
                     || (images.get(0).path("b64_json").asText().isBlank()
                             && images.get(0).path("url").asText().isBlank()))
-                throw invalid("图片实际生成失败", provider.getId());
+                throw invalid(Messages.get("error.application_core.newapi.new_api_service.24"), provider.getId());
             return;
         }
         verifyTextGeneration(provider, model);
     }
 
     private ServiceException invalid(String message, Long id) {
-        log.info("New API 配置校验失败, providerId={}, reason={}", id, message);
+        log.info(Messages.get("log.application_core.newapi.new_api_service.3", id, message));
         return new ServiceException(message);
     }
 }

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandConfigMapper
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.storage.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -42,10 +43,13 @@ public class LocalStorageRootService {
                 .eq(RightHandConfig::getCategory, "local_storage")
                 .last("FOR UPDATE"));
         if (!Objects.equals(detail().get("configurationDigest"), expectedDigest))
-            throw new ServiceException("目录配置已变化，请刷新后重试", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.local_storage_root_service.1"), 409);
         try {
             Path target = LocalStorageMigration.validateRoot(root);
-            if (target.equals(runtime.activeRoot())) throw new ServiceException("该目录已经生效");
+            if (target.equals(runtime.activeRoot()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.platform.service.local_storage_root_service.2"));
             LocalStorageMigration.preflight(target, runtime.sourceRoots());
             put("previous_root", Objects.toString(runtime.activeRoot(), ""), actor);
             put("root", target.toString(), actor);

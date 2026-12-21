@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiProvider
 import cn.tolim.righthand.application.core.platform.service.spi.ProviderUpstreamAccountOperationsExtension;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -150,7 +151,11 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
             case WAVESPEED -> wavespeedBalance(provider);
             case TOPAZ -> topazBalance(provider);
             case KLING -> klingBalance(provider, startTime, endTime, resourcePackName);
-            case NONE -> throw failure("balance adapter missing, providerId=" + providerId, "供应商不支持");
+            case NONE ->
+                throw failure(
+                        "balance adapter missing, providerId=" + providerId,
+                        Messages.get(
+                                "error.application_core.tokendance.service.impl.token_dance_account_service_impl.7"));
         };
     }
 
@@ -182,7 +187,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         long end = endTime == null ? now : endTime;
         long start = startTime == null ? end - 30L * 24L * 60L * 60L * 1000L : startTime;
         if (start <= 0 || end <= start) {
-            throw failure("invalid balance time range", "余额时间无效");
+            throw failure(
+                    "invalid balance time range",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.2"));
         }
         String identity = cn.hutool.crypto.digest.DigestUtil.sha256Hex(JSONUtil.toJsonStr(java.util.Arrays.asList(
                 provider.getBaseUrl(),
@@ -204,7 +212,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
             }
             Long lastAttempt = balanceAttempts.get(providerId);
             if (lastAttempt != null && now - lastAttempt < 1_000L) {
-                throw failure("balance QPS exceeded", "查询过于频繁");
+                throw failure(
+                        "balance QPS exceeded",
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.3"));
             }
             balanceAttempts.put(providerId, now);
             StringBuilder path = new StringBuilder(buildKlingBalancePath(provider.getTaskQuerySuffix()))
@@ -226,7 +237,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
 
     private Map<String, Object> viduBalance(RightHandAiProvider provider) {
         if (StrUtil.isBlank(provider.getApiKey())) {
-            throw failure("missing Vidu api key, providerId=" + provider.getId(), "API密钥未配置");
+            throw failure(
+                    "missing Vidu api key, providerId=" + provider.getId(),
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.4"));
         }
         String url = buildProviderUrl(provider, VIDU_BALANCE_PATH + "?show_detail=false");
         String headerName = StrUtil.blankToDefault(provider.getAuthHeader(), "Authorization");
@@ -247,7 +261,12 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                         provider.getId(),
                         response.getStatus(),
                         StrUtil.length(raw));
-                throw new ServiceException(response.getStatus() == 401 ? "上游鉴权配置无效" : "余额查询失败");
+                throw new ServiceException(
+                        response.getStatus() == 401
+                                ? Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.20")
+                                : Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.16"));
             }
             return parseViduBalance(root, Instant.now().toEpochMilli());
         } catch (ServiceException ex) {
@@ -257,13 +276,17 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                     "Vidu balance query unavailable, providerId={}, error={}",
                     provider.getId(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游服务暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.1"));
         }
     }
 
     private Map<String, Object> deepseekBalance(RightHandAiProvider provider) {
         if (StrUtil.isBlank(provider.getApiKey())) {
-            throw failure("missing DeepSeek api key, providerId=" + provider.getId(), "API密钥未配置");
+            throw failure(
+                    "missing DeepSeek api key, providerId=" + provider.getId(),
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.4"));
         }
         String url = buildProviderUrl(provider, DEEPSEEK_BALANCE_PATH);
         String headerName = StrUtil.blankToDefault(provider.getAuthHeader(), "Authorization");
@@ -282,7 +305,12 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                         provider.getId(),
                         response.getStatus(),
                         StrUtil.length(raw));
-                throw new ServiceException(response.getStatus() == 401 ? "上游鉴权配置无效" : "余额查询失败");
+                throw new ServiceException(
+                        response.getStatus() == 401
+                                ? Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.20")
+                                : Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.16"));
             }
             return parseDeepseekBalance(root, Instant.now().toEpochMilli());
         } catch (ServiceException ex) {
@@ -292,13 +320,17 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                     "DeepSeek balance query unavailable, providerId={}, error={}",
                     provider.getId(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游服务暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.1"));
         }
     }
 
     private Map<String, Object> wavespeedBalance(RightHandAiProvider provider) {
         if (StrUtil.isBlank(provider.getApiKey())) {
-            throw failure("missing WaveSpeed api key, providerId=" + provider.getId(), "API密钥未配置");
+            throw failure(
+                    "missing WaveSpeed api key, providerId=" + provider.getId(),
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.4"));
         }
         String url = buildProviderUrl(provider, WAVESPEED_BALANCE_PATH);
         try (HttpResponse response = HttpRequest.get(url)
@@ -316,11 +348,18 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                         provider.getId(),
                         response.getStatus(),
                         StrUtil.length(raw));
-                throw new ServiceException(response.getStatus() == 401 ? "上游鉴权配置无效" : "余额查询失败");
+                throw new ServiceException(
+                        response.getStatus() == 401
+                                ? Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.20")
+                                : Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.16"));
             }
             BigDecimal balance = root.path("data").path("balance").decimalValue();
             if (balance.signum() < 0) {
-                throw failure("negative WaveSpeed balance", "余额响应异常");
+                throw failure(
+                        "negative WaveSpeed balance",
+                        Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
             }
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("balance", balance);
@@ -335,13 +374,17 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                     "WaveSpeed balance query unavailable, providerId={}, error={}",
                     provider.getId(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游服务暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.1"));
         }
     }
 
     private Map<String, Object> topazBalance(RightHandAiProvider provider) {
         if (StrUtil.isBlank(provider.getApiKey())) {
-            throw failure("missing Topaz api key, providerId=" + provider.getId(), "API密钥未配置");
+            throw failure(
+                    "missing Topaz api key, providerId=" + provider.getId(),
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.4"));
         }
         String url = buildProviderUrl(provider, TOPAZ_BALANCE_PATH);
         try (HttpResponse response = HttpRequest.get(url)
@@ -361,13 +404,20 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                         provider.getId(),
                         response.getStatus(),
                         StrUtil.length(raw));
-                throw new ServiceException(response.getStatus() == 401 ? "上游鉴权配置无效" : "余额查询失败");
+                throw new ServiceException(
+                        response.getStatus() == 401
+                                ? Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.20")
+                                : Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.16"));
             }
             long available = root.path("available_credits").asLong();
             long reserved = root.path("reserved_credits").asLong(0);
             long total = root.path("total_credits").asLong(available + reserved);
             if (available < 0 || reserved < 0 || total < available + reserved) {
-                throw failure("inconsistent Topaz credit balance", "余额响应异常");
+                throw failure(
+                        "inconsistent Topaz credit balance",
+                        Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
             }
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("balance", available);
@@ -384,7 +434,8 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                     "Topaz balance query unavailable, providerId={}, error={}",
                     provider.getId(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游服务暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.1"));
         }
     }
 
@@ -399,14 +450,20 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         boolean hasSearchType = StrUtil.isNotBlank(safe.getSearchType());
         boolean hasSearchValue = StrUtil.isNotBlank(safe.getSearchValue());
         if (hasSearchType != hasSearchValue) {
-            throw failure("incomplete exact search", "搜索参数不全");
+            throw failure(
+                    "incomplete exact search",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.5"));
         }
         if (hasSearchType) {
             String path = buildExactSearchPath(provider.getTaskQuerySuffix(), safe);
             JsonNode data = request(provider, "GET", buildProviderUrl(provider, path), null)
                     .path("data");
             if (!data.isArray() && !data.isNull() && !data.isMissingNode()) {
-                throw failure("invalid exact task result list", "任务响应异常");
+                throw failure(
+                        "invalid exact task result list",
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
             }
             List<Map<String, Object>> items = data.isArray()
                     ? MAPPER.convertValue(data, new TypeReference<List<Map<String, Object>>>() {})
@@ -418,7 +475,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         JsonNode data = request(provider, "POST", buildProviderUrl(provider, listPath), JSONUtil.toJsonStr(body))
                 .path("data");
         if (!data.isObject()) {
-            throw failure("task page data is not object", "任务响应异常");
+            throw failure(
+                    "task page data is not object",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
         }
         return parseTaskPage(data);
     }
@@ -432,7 +492,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         JsonNode root = requestMinimax(provider, buildProviderUrl(provider, listPath));
         JsonNode rawItems = root.path("items");
         if (!rawItems.isArray() || !root.path("total").canConvertToInt()) {
-            throw failure("invalid MiniMax task page", "任务响应异常");
+            throw failure(
+                    "invalid MiniMax task page",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
         }
         List<Map<String, Object>> items = normalizeMinimaxTasks(rawItems, state.statuses());
         int total = Math.max(0, root.path("total").asInt());
@@ -470,27 +533,43 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
     static MinimaxCursor createMinimaxCursor(ProviderUpstreamTaskQuery query) {
         int limit = query.getLimit() == null ? 20 : query.getLimit();
         if (limit < 1 || limit > 100) {
-            throw failure("invalid MiniMax page size=" + limit, "查询数量无效");
+            throw failure(
+                    "invalid MiniMax page size=" + limit,
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.7"));
         }
         List<String> statuses = normalizeMinimaxStatuses(query.getStatus());
         List<String> taskIds = List.of();
         boolean hasType = StrUtil.isNotBlank(query.getSearchType());
         boolean hasValue = StrUtil.isNotBlank(query.getSearchValue());
         if (hasType != hasValue) {
-            throw failure("incomplete MiniMax exact search", "搜索参数不全");
+            throw failure(
+                    "incomplete MiniMax exact search",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.5"));
         }
         if (hasType) {
             if (!"task_ids".equals(query.getSearchType())) {
-                throw failure("invalid MiniMax exact search type", "搜索类型无效");
+                throw failure(
+                        "invalid MiniMax exact search type",
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.8"));
             }
             taskIds = splitTaskIds(query.getSearchValue());
         }
         String taskType = StrUtil.trimToEmpty(query.getTaskType());
         if (StrUtil.isNotBlank(taskType) && !MINIMAX_TASK_TYPES.contains(taskType)) {
-            throw failure("unsupported MiniMax task type=" + taskType, "任务类型无效");
+            throw failure(
+                    "unsupported MiniMax task type=" + taskType,
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.9"));
         }
         String model = StrUtil.trimToEmpty(query.getModel());
-        if (model.length() > 128) throw failure("MiniMax model filter too long", "模型筛选无效");
+        if (model.length() > 128)
+            throw failure(
+                    "MiniMax model filter too long",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.10"));
         return new MinimaxCursor(1, limit, statuses, taskIds, model, taskType);
     }
 
@@ -507,7 +586,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                 default -> value;
             };
             if (!MINIMAX_TASK_STATUSES.contains(value)) {
-                throw failure("invalid MiniMax task status=" + value, "任务筛选无效");
+                throw failure(
+                        "invalid MiniMax task status=" + value,
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.11"));
             }
             if (!values.contains(value)) {
                 values.add(value);
@@ -521,7 +603,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
             byte[] json = MAPPER.writeValueAsBytes(state);
             return Base64.getUrlEncoder().withoutPadding().encodeToString(json);
         } catch (Exception ex) {
-            throw failure("cannot encode MiniMax cursor", "分页参数无效");
+            throw failure(
+                    "cannot encode MiniMax cursor",
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.3"));
         }
     }
 
@@ -543,7 +627,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
             }
             return state;
         } catch (Exception ex) {
-            throw failure("invalid MiniMax cursor", "分页参数无效");
+            throw failure(
+                    "invalid MiniMax cursor",
+                    Messages.get("error.application_core.platform.service.support.model_reference_guard.3"));
         }
     }
 
@@ -576,12 +662,18 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         for (String item : StrUtil.nullToEmpty(raw).split(",", -1)) {
             String value = item.trim();
             if (StrUtil.isBlank(value) || value.length() > 256) {
-                throw failure("blank MiniMax task id", "搜索关键词无效");
+                throw failure(
+                        "blank MiniMax task id",
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.12"));
             }
             ids.add(value);
         }
         if (ids.isEmpty() || ids.size() > 50) {
-            throw failure("invalid MiniMax task id count", "任务编号过多");
+            throw failure(
+                    "invalid MiniMax task id count",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.13"));
         }
         return List.copyOf(ids);
     }
@@ -592,18 +684,27 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
 
     static String buildExactSearchPath(String taskQuerySuffix, ProviderUpstreamTaskQuery query) {
         if (query == null || !SEARCH_TYPES.contains(query.getSearchType())) {
-            throw failure("invalid exact search type", "搜索类型无效");
+            throw failure(
+                    "invalid exact search type",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.8"));
         }
         List<String> encodedIds = new ArrayList<>();
         for (String raw : StrUtil.nullToEmpty(query.getSearchValue()).split(",", -1)) {
             String id = raw.trim();
             if (StrUtil.isBlank(id)) {
-                throw failure("blank exact search id", "搜索关键词无效");
+                throw failure(
+                        "blank exact search id",
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.12"));
             }
             encodedIds.add(URLEncoder.encode(id, StandardCharsets.UTF_8));
         }
         if (encodedIds.size() > 50) {
-            throw failure("too many exact search ids", "任务编号过多");
+            throw failure(
+                    "too many exact search ids",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.13"));
         }
         return buildTaskCollectionPath(taskQuerySuffix) + "?" + query.getSearchType() + "="
                 + String.join(",", encodedIds);
@@ -614,14 +715,18 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         try {
             normalized = ProviderEndpointUtils.normalizeTaskQueryTemplate(taskQuerySuffix);
         } catch (IllegalArgumentException ex) {
-            throw failure("invalid configured task query path", "查询路径无效");
+            throw failure(
+                    "invalid configured task query path",
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.2"));
         }
         String path = normalized.split("\\?", 2)[0];
         if (path.endsWith("/%s")) {
             path = path.substring(0, path.length() - 3);
         }
         if (path.contains("%s")) {
-            throw failure("task placeholder cannot derive collection", "查询路径无效");
+            throw failure(
+                    "task placeholder cannot derive collection",
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.2"));
         }
         return path;
     }
@@ -630,7 +735,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         String taskPath = buildTaskCollectionPath(taskQuerySuffix);
         int lastSlash = taskPath.lastIndexOf('/');
         if (lastSlash < 0) {
-            throw failure("cannot derive Kling balance path", "查询路径无效");
+            throw failure(
+                    "cannot derive Kling balance path",
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.2"));
         }
         return taskPath.substring(0, lastSlash) + "/account/costs";
     }
@@ -641,25 +748,40 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
             String url = ProviderEndpointUtils.buildSubmitUrl(provider.getBaseUrl(), parts[0]);
             return parts.length == 1 ? url : url + "?" + parts[1];
         } catch (IllegalArgumentException ex) {
-            throw failure("invalid configured provider endpoint", "供应商路径无效");
+            throw failure(
+                    "invalid configured provider endpoint",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.14"));
         }
     }
 
     static Map<String, Object> parseTaskPage(JsonNode data) {
         if (data == null || !data.isObject()) {
-            throw failure("invalid task page", "任务响应异常");
+            throw failure(
+                    "invalid task page",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
         }
         Map<String, Object> result = new LinkedHashMap<>();
         JsonNode rows = data.path("result");
         if (!rows.isMissingNode() && !rows.isNull() && !rows.isArray()) {
-            throw failure("invalid task result list", "任务响应异常");
+            throw failure(
+                    "invalid task result list",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
         }
         if (data.has("has_more") && !data.path("has_more").isBoolean()) {
-            throw failure("invalid task page flag", "任务响应异常");
+            throw failure(
+                    "invalid task page flag",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
         }
         if (data.path("has_more").asBoolean(false)
                 && StrUtil.isBlank(data.path("next_cursor").asText(""))) {
-            throw failure("task page cursor missing", "任务响应异常");
+            throw failure(
+                    "task page cursor missing",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.6"));
         }
         result.put(
                 "result",
@@ -676,7 +798,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         Map<String, Object> body = new LinkedHashMap<>();
         int limit = safe.getLimit() == null ? 100 : safe.getLimit();
         if (limit < 1 || limit > 500) {
-            throw failure("invalid task page size=" + limit, "查询数量无效");
+            throw failure(
+                    "invalid task page size=" + limit,
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.7"));
         }
         List<Map<String, Object>> filters = new ArrayList<>();
         addFilter(filters, "status", safe.getStatus(), TASK_STATUSES);
@@ -692,7 +817,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         long end = safe.getEndTime() == null ? now : safe.getEndTime();
         long start = safe.getStartTime() == null ? end - 30L * 24L * 60L * 60L * 1000L : safe.getStartTime();
         if (start <= 0 || end <= start) {
-            throw failure("invalid task time range", "任务时间无效");
+            throw failure(
+                    "invalid task time range",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.15"));
         }
         body.put("start_time", start);
         body.put("end_time", end);
@@ -705,16 +833,23 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
 
     static Map<String, Object> parseBalanceData(JsonNode data, long queriedAt) {
         if (data == null || !data.isObject() || !data.has("code")) {
-            throw failure("balance data code missing", "余额响应异常");
+            throw failure(
+                    "balance data code missing",
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
         }
         int innerCode;
         try {
             innerCode = Integer.parseInt(data.get("code").asText());
         } catch (Exception ex) {
-            throw failure("balance data code invalid", "余额响应异常");
+            throw failure(
+                    "balance data code invalid",
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
         }
         if (innerCode != 0) {
-            throw failure("balance data rejected, code=" + innerCode, "余额查询失败");
+            throw failure(
+                    "balance data rejected, code=" + innerCode,
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.16"));
         }
         Map<String, Object> result = MAPPER.convertValue(data, new TypeReference<>() {});
         result.remove("code");
@@ -722,7 +857,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         result.remove("message");
         JsonNode rows = data.path("resource_pack_subscribe_infos");
         if (!rows.isMissingNode() && !rows.isNull() && !rows.isArray()) {
-            throw failure("invalid resource package list", "余额响应异常");
+            throw failure(
+                    "invalid resource package list",
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
         }
         result.put(
                 "resource_pack_subscribe_infos",
@@ -739,7 +876,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
 
     static Map<String, Object> parseViduBalance(JsonNode root, long queriedAt) {
         JsonNode rows = root.path("remains");
-        if (!rows.isArray()) throw failure("Vidu remains missing", "余额响应异常");
+        if (!rows.isArray())
+            throw failure(
+                    "Vidu remains missing",
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
         BigDecimal total = BigDecimal.ZERO;
         for (JsonNode row : rows) total = total.add(balanceDecimal(row.path("credit_remain")));
         Map<String, Object> result = new LinkedHashMap<>();
@@ -754,13 +894,18 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
     static Map<String, Object> parseDeepseekBalance(JsonNode root, long queriedAt) {
         JsonNode rows = root.path("balance_infos");
         if (!rows.isArray() || rows.isEmpty() || !root.path("is_available").isBoolean()) {
-            throw failure("DeepSeek balance fields missing", "余额响应异常");
+            throw failure(
+                    "DeepSeek balance fields missing",
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"));
         }
         Set<String> currencies = new java.util.HashSet<>();
         for (JsonNode row : rows) {
             String currency = row.path("currency").asText("");
             if (!Set.of("CNY", "USD").contains(currency) || !currencies.add(currency)) {
-                throw failure("invalid DeepSeek balance currency", "余额币种异常");
+                throw failure(
+                        "invalid DeepSeek balance currency",
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.17"));
             }
             balanceDecimal(row.path("total_balance"));
             balanceDecimal(row.path("granted_balance"));
@@ -781,7 +926,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
             if (!value.isNumber() && !value.isTextual()) throw new NumberFormatException();
             return new BigDecimal(value.asText().trim());
         } catch (NumberFormatException ex) {
-            throw failure("invalid balance amount", "余额金额格式异常");
+            throw failure(
+                    "invalid balance amount",
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.18"));
         }
     }
 
@@ -801,7 +949,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                 continue;
             }
             if (selected != null) {
-                throw failure("duplicate account operation extension, providerId=" + provider.getId(), "供应商扩展冲突");
+                throw failure(
+                        "duplicate account operation extension, providerId=" + provider.getId(),
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.19"));
             }
             selected = extension;
         }
@@ -816,7 +967,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         for (String item : raw.split(",")) {
             String value = item.trim();
             if (!allowed.contains(value)) {
-                throw failure("invalid task filter=" + value, "任务筛选无效");
+                throw failure(
+                        "invalid task filter=" + value,
+                        Messages.get(
+                                "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.11"));
             }
             values.add(value);
         }
@@ -825,7 +979,10 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
 
     private JsonNode request(RightHandAiProvider provider, String method, String url, String body) {
         if (StrUtil.isBlank(provider.getApiKey())) {
-            throw failure("missing provider api key, providerId=" + provider.getId(), "API密钥未配置");
+            throw failure(
+                    "missing provider api key, providerId=" + provider.getId(),
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.4"));
         }
         try (HttpResponse response = "POST".equals(method)
                 ? HttpRequest.post(url)
@@ -862,13 +1019,17 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                     "Provider upstream admin operation unavailable, providerId={}, error={}",
                     provider.getId(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游服务暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.1"));
         }
     }
 
     private JsonNode requestMinimax(RightHandAiProvider provider, String url) {
         if (StrUtil.isBlank(provider.getApiKey())) {
-            throw failure("missing MiniMax api key, providerId=" + provider.getId(), "API密钥未配置");
+            throw failure(
+                    "missing MiniMax api key, providerId=" + provider.getId(),
+                    Messages.get(
+                            "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.4"));
         }
         try (HttpResponse response = HttpRequest.get(url)
                 .header("Authorization", "Bearer " + provider.getApiKey().trim())
@@ -883,7 +1044,12 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                         provider.getId(),
                         response.getStatus(),
                         StrUtil.length(raw));
-                throw new ServiceException(response.getStatus() == 401 ? "上游鉴权配置无效" : "上游任务查询失败");
+                throw new ServiceException(
+                        response.getStatus() == 401
+                                ? Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.20")
+                                : Messages.get(
+                                        "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.21"));
             }
             return root;
         } catch (ServiceException ex) {
@@ -893,7 +1059,8 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
                     "MiniMax upstream task query unavailable, providerId={}, error={}",
                     provider.getId(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游服务暂不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.provider_upstream_operations_service_impl.1"));
         }
     }
 
@@ -912,7 +1079,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
         RightHandAiProvider provider =
                 providerId == null ? null : providerService.selectRightHandAiProviderById(providerId);
         if (provider == null) {
-            throw failure("provider not found, providerId=" + providerId, "供应商不存在");
+            throw failure(
+                    "provider not found, providerId=" + providerId,
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
         }
         return provider;
     }
@@ -920,7 +1089,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
     private RightHandAiProvider requireKling(Long providerId) {
         RightHandAiProvider provider = requireProvider(providerId);
         if (!KLING_PROVIDER_CODE.equalsIgnoreCase(StrUtil.trim(provider.getProviderCode()))) {
-            throw failure("unsupported provider operation, providerId=" + providerId, "供应商不支持");
+            throw failure(
+                    "unsupported provider operation, providerId=" + providerId,
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.7"));
         }
         buildTaskCollectionPath(provider.getTaskQuerySuffix());
         return provider;
@@ -928,7 +1099,9 @@ public class ProviderUpstreamOperationsServiceImpl implements IProviderUpstreamO
 
     private RightHandAiProvider requireMinimax(RightHandAiProvider provider) {
         if (!isMinimaxVideoProvider(provider)) {
-            throw failure("unsupported MiniMax provider operation", "供应商不支持");
+            throw failure(
+                    "unsupported MiniMax provider operation",
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.7"));
         }
         buildTaskCollectionPath(provider.getTaskQuerySuffix());
         return provider;

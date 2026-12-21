@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -74,7 +75,10 @@ public final class ModelCapabilityResolver {
                 && Boolean.FALSE.equals(modelConfig.getSupportsAspectRatio())
                 && !isVideoAspectRatioFollowInput(modelConfig)) {
             if (StrUtil.isNotBlank(requested)) {
-                log.info("视频模型禁止画面比例参数: modelCode={}, aspectRatio={}", modelConfig.getModelCode(), requested);
+                log.info(Messages.get(
+                        "log.application_core.media.util.model_capability_resolver.1",
+                        modelConfig.getModelCode(),
+                        requested));
                 throw new ServiceException(MSG_ASPECT_RATIO_UNSUPPORTED);
             }
             return null;
@@ -99,7 +103,8 @@ public final class ModelCapabilityResolver {
         if (isConcreteAspectRatio(normalized)) {
             return normalized;
         }
-        log.info("跟随输入视频目标比例格式错误: modelCode={}, aspectRatio={}", modelConfig.getModelCode(), trimmed);
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_resolver.2", modelConfig.getModelCode(), trimmed));
         throw new ServiceException(MSG_ASPECT_RATIO_UNSUPPORTED);
     }
 
@@ -111,11 +116,11 @@ public final class ModelCapabilityResolver {
                 throw ex;
             }
             String fallback = resolveVideoAspectRatio(modelConfig, null);
-            log.info(
-                    "项目画面比例不在视频模型能力内，已使用模型默认值: modelCode={}, projectRatio={}, resolved={}",
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.3",
                     modelConfig == null ? null : modelConfig.getModelCode(),
                     projectDefault,
-                    fallback);
+                    fallback));
             return fallback;
         }
     }
@@ -236,13 +241,13 @@ public final class ModelCapabilityResolver {
         String matchedFallback = matchOption(options, fallback);
         String repaired = Objects.nonNull(matchedFallback) ? matchedFallback : options.get(0);
         if (StrUtil.isNotBlank(current)) {
-            log.warn(
-                    "图片场景存量配置不在能力白名单内已回退: modelCode={}, scene={}, key={}, value={}, repaired={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.4",
                     modelConfig.getModelCode(),
                     sceneCode,
                     optionsKey,
                     current,
-                    repaired);
+                    repaired));
         }
         return repaired;
     }
@@ -262,19 +267,13 @@ public final class ModelCapabilityResolver {
         }
         String modelCode = Objects.isNull(modelConfig) ? null : modelConfig.getModelCode();
         if (StrUtil.isNotBlank(requestedAspectRatio)) {
-            log.info(
-                    "模型默认档位为显式像素与比例互斥，按调用方比例出图不下发默认档: modelCode={}, defaultSize={}, aspectRatio={}",
-                    modelCode,
-                    size,
-                    aspectRatio);
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.5", modelCode, size, aspectRatio));
             return new ImageSizeSpec(null, aspectRatio);
         }
         if (StrUtil.isNotBlank(aspectRatio)) {
-            log.info(
-                    "模型默认档位为显式像素已蕴含比例，丢弃兜底比例: modelCode={}, defaultSize={}, defaultAspectRatio={}",
-                    modelCode,
-                    size,
-                    aspectRatio);
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.6", modelCode, size, aspectRatio));
         }
         return new ImageSizeSpec(size, null);
     }
@@ -303,7 +302,11 @@ public final class ModelCapabilityResolver {
         String normalizedSize = normalize(size);
         String normalizedRatio = normalize(requestedAspectRatio);
         if (!normalizedSize.matches("\\d{1,5}x\\d{1,5}") || !isConcreteAspectRatio(normalizedRatio)) {
-            log.info("固定像素尺寸与展示比例格式无效: modelCode={}, size={}, aspectRatio={}", modelCode, size, requestedAspectRatio);
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.7",
+                    modelCode,
+                    size,
+                    requestedAspectRatio));
             throw new ServiceException(MSG_ASPECT_RATIO_UNSUPPORTED);
         }
         String[] dimensions = normalizedSize.split("x", -1);
@@ -316,7 +319,8 @@ public final class ModelCapabilityResolver {
             }
         } catch (NumberFormatException ignored) {
         }
-        log.info("固定像素尺寸与展示比例冲突: modelCode={}, size={}, aspectRatio={}", modelCode, size, requestedAspectRatio);
+        log.info(Messages.get(
+                "log.application_core.media.util.model_capability_resolver.8", modelCode, size, requestedAspectRatio));
         throw new ServiceException(MSG_ASPECT_RATIO_UNSUPPORTED);
     }
 
@@ -324,17 +328,21 @@ public final class ModelCapabilityResolver {
 
     public static void validateImageOutputSelection(AiModelConfigVo model, String size, String ratio) {
         JsonNode capability = parseCapability(model.getCapabilityJson());
-        if (capability == null) throw new ServiceException("模型能力无效");
+        if (capability == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.1"));
         boolean custom = capability.path("allowCustomWH").asBoolean(false);
         List<String> sizes = readOptions(capability, KEY_SIZE_OPTIONS);
         if (StrUtil.isBlank(size)
                 || (matchOption(sizes, size) == null
                         && !(custom && normalize(size).matches("\\d{1,5}x\\d{1,5}")))) {
-            log.info("图片编辑尺寸不受支持: modelCode={}, size={}", model.getModelCode(), size);
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.9", model.getModelCode(), size));
             throw new ServiceException(MSG_SIZE_UNSUPPORTED);
         }
         if (StrUtil.isBlank(ratio)) {
-            log.info("图片编辑比例为空: modelCode={}", model.getModelCode());
+            log.info(
+                    Messages.get("log.application_core.media.util.model_capability_resolver.10", model.getModelCode()));
             throw new ServiceException(MSG_ASPECT_RATIO_UNSUPPORTED);
         }
         if (isExplicitPixelSize(size) && !supportsIndependentImageAspectRatio(model, capability)) {
@@ -345,7 +353,8 @@ public final class ModelCapabilityResolver {
         List<String> ratios = readOptions(capability, KEY_ASPECT_RATIO_OPTIONS);
         if ((!ratios.isEmpty() && matchOption(ratios, ratio) == null)
                 || (ratios.isEmpty() && (!custom || !isConcreteAspectRatio(ratio)))) {
-            log.info("图片编辑比例不受支持: modelCode={}, ratio={}", model.getModelCode(), ratio);
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.11", model.getModelCode(), ratio));
             throw new ServiceException(MSG_ASPECT_RATIO_UNSUPPORTED);
         }
         ModelCapabilityValidator.validateImage(model, size, Map.of("aspect_ratio", ratio));
@@ -368,12 +377,12 @@ public final class ModelCapabilityResolver {
             if (Objects.nonNull(matched)) {
                 return matched;
             }
-            log.info(
-                    "模型能力解析未命中: modelCode={}, key={}, value={}, whitelist={}",
+            log.info(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.12",
                     modelCode,
                     optionsKey,
                     trimmed,
-                    whitelist);
+                    whitelist));
             throw new ServiceException(errorMessage);
         }
         if (StrUtil.isNotBlank(defaultValue)) {
@@ -384,12 +393,12 @@ public final class ModelCapabilityResolver {
             if (Objects.nonNull(matched)) {
                 return matched;
             }
-            log.warn(
-                    "模型默认值不在白名单内已回退白名单首项: modelCode={}, key={}, default={}, whitelist={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.util.model_capability_resolver.13",
                     modelCode,
                     optionsKey,
                     defaultValue,
-                    whitelist);
+                    whitelist));
         }
         return CollectionUtil.isEmpty(whitelist) ? null : whitelist.get(0);
     }
@@ -424,7 +433,7 @@ public final class ModelCapabilityResolver {
             JsonNode root = MAPPER.readTree(capabilityJson);
             return Objects.nonNull(root) && root.isObject() ? root : null;
         } catch (Exception ex) {
-            log.warn("capability_json 解析失败按未声明能力处理, err={}", ex.getMessage());
+            log.warn(Messages.get("log.application_core.media.util.model_capability_resolver.14", ex.getMessage()));
             return null;
         }
     }

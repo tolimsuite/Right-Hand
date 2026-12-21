@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.billing.model.BillingRule;
 import cn.tolim.righthand.application.core.billing.model.VideoTokenEstimateRule;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Map;
@@ -52,14 +53,21 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
         try {
             billingRule = JSONUtil.toBean(modelConfig.getBillingRuleJson(), BillingRule.class);
         } catch (Exception ex) {
-            log.warn("解析视频Token估算规则失败, modelCode={}, err={}", modelConfig.getModelCode(), ex.getMessage());
-            throw new ServiceException("视频计费配置无效");
+            log.warn(Messages.get(
+                    "log.application_core.billing.estimate.token_billing_estimate_strategy.1",
+                    modelConfig.getModelCode(),
+                    ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.estimate.token_billing_estimate_strategy.1"));
         }
         VideoTokenEstimateRule rule = billingRule == null ? null : billingRule.getVideoTokenEstimate();
         if (!isUsableVideoRule(rule)) {
             if (billingRule != null && "VIDEO".equalsIgnoreCase(billingRule.getChargeType())) {
-                log.error("视频TOKEN计费缺少有效估算规则, modelCode={}", modelConfig.getModelCode());
-                throw new ServiceException("视频计费配置无效");
+                log.error(Messages.get(
+                        "log.application_core.billing.estimate.token_billing_estimate_strategy.2",
+                        modelConfig.getModelCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.estimate.token_billing_estimate_strategy.1"));
             }
             return;
         }
@@ -74,12 +82,13 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
 
         int[] dimensions = resolveVideoDimensions(rule, params);
         if (dimensions == null) {
-            log.error(
-                    "视频Token估算缺少分辨率尺寸, modelCode={}, resolution={}, ratio={}",
+            log.error(Messages.get(
+                    "log.application_core.billing.estimate.token_billing_estimate_strategy.3",
                     modelConfig.getModelCode(),
                     strParam(params, "resolution"),
-                    strParam(params, "aspectRatio"));
-            throw new ServiceException("视频计费配置无效");
+                    strParam(params, "aspectRatio")));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.estimate.token_billing_estimate_strategy.1"));
         }
         int tokens = estimatePixelVideoTokens(
                 dimensions[0],
@@ -94,14 +103,14 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
         params.put("outputTokens", tokens);
         params.put("estimatedOutputVideoSeconds", outputSeconds);
         params.put("estimatedInputVideoSeconds", inputSeconds);
-        log.info(
-                "[TOKEN估算-视频] modelCode={}, resolution={}, ratio={}, outputSeconds={}, inputSeconds={}, outputTokens={}",
+        log.info(Messages.get(
+                "log.application_core.billing.estimate.token_billing_estimate_strategy.4",
                 modelConfig.getModelCode(),
                 strParam(params, "resolution"),
                 strParam(params, "aspectRatio"),
                 outputSeconds,
                 inputSeconds,
-                tokens);
+                tokens));
     }
 
     private boolean isUsableVideoRule(VideoTokenEstimateRule rule) {
@@ -242,9 +251,8 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
         params.put("estimatedOutputChars", 0);
         params.put("totalChars", inputChars);
 
-        log.info(
-                "[TOKEN估算-gptImage2] modelCode={}, quality={}, orientation={}, tokensPerImage={}, "
-                        + "imageCount={}, refImageCount={}, inputTokens={}, outputTokens={}",
+        log.info(Messages.get(
+                "log.application_core.billing.estimate.token_billing_estimate_strategy.5",
                 modelCode,
                 quality,
                 orientation,
@@ -252,7 +260,7 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
                 expectedImageCount,
                 refImageCount,
                 inputTokens,
-                estimatedOutputTokens);
+                estimatedOutputTokens));
     }
 
     private void enrichForGeminiImage(Map<String, Object> params, String modelCode) {
@@ -270,16 +278,15 @@ public class TokenBillingEstimateStrategy implements BillingEstimateStrategy {
         params.put("estimatedOutputChars", 0);
         params.put("totalChars", inputChars);
 
-        log.info(
-                "[TOKEN估算-Gemini图片] modelCode={}, resolution={}, aspectRatio={}, tokensPerImage={}, "
-                        + "imageCount={}, inputTokens={}, outputTokens={}",
+        log.info(Messages.get(
+                "log.application_core.billing.estimate.token_billing_estimate_strategy.6",
                 modelCode,
                 resolution,
                 aspectRatio,
                 tokensPerImage,
                 expectedImageCount,
                 inputTokens,
-                estimatedOutputTokens);
+                estimatedOutputTokens));
     }
 
     private void enrichFallbackImageToken(Map<String, Object> params) {

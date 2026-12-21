@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.media.provider;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -52,7 +53,7 @@ public final class ReferenceImageLimiter {
                 return (int) Math.floor(node.doubleValue());
             }
         } catch (Exception e) {
-            log.warn("解析 capability_json.maxReferenceImages 失败, err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.media.provider.reference_image_limiter.1", e.getMessage()));
         }
         return null;
     }
@@ -68,7 +69,7 @@ public final class ReferenceImageLimiter {
                 return Math.max(value, 0);
             }
         } catch (Exception e) {
-            log.warn("解析 capability_json.minReferenceImages 失败, err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.media.provider.reference_image_limiter.2", e.getMessage()));
         }
         return 0;
     }
@@ -93,7 +94,12 @@ public final class ReferenceImageLimiter {
         if (images.size() <= max) {
             return images;
         }
-        log.info("{} 参考图数量不符合模型限制: max={}, actual={}", providerTag, max, images.size());
-        throw new ServiceException(max == FORBID ? "模型不支持图片" : "参考图片数量超限");
+        log.info(Messages.get(
+                "log.application_core.media.provider.reference_image_limiter.3", providerTag, max, images.size()));
+        throw new ServiceException(
+                max == FORBID
+                        ? Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10")
+                        : Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
     }
 }

@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.canvas.publication.service;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Map;
 
@@ -13,7 +14,8 @@ public interface CanvasPublicationPort {
     }
 
     default void requireCopyCapacity(Long userId, String snapshotJson) {
-        throw new cn.tolim.righthand.support.exception.ServiceException("当前环境尚未启用复制容量检查");
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_port.1"));
     }
 
     boolean projectExists(Long projectId);
@@ -37,7 +39,8 @@ public interface CanvasPublicationPort {
     }
 
     default JSONObject authorizeResource(Long resourceId, Long userId) {
-        throw new cn.tolim.righthand.support.exception.ServiceException("复制资源读取暂不可用");
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_port.2"));
     }
 
     Map<String, String> workspaceSceneReferences(Long projectId);
@@ -47,7 +50,8 @@ public interface CanvasPublicationPort {
     void lockSceneEditor(Long projectId, Long userId);
 
     default void requireBundleEditor(Long workspaceId, Long userId) {
-        throw new cn.tolim.righthand.support.exception.ServiceException("模型资源登记未启用");
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_bundle_service.1"));
     }
 
     default JSONObject existingBundle(Long workspaceId, Long userId, String operationId, String hash) {
@@ -56,12 +60,14 @@ public interface CanvasPublicationPort {
 
     default JSONObject registerBundle(
             Long workspaceId, Long userId, String operationId, String hash, JSONObject manifest) {
-        throw new cn.tolim.righthand.support.exception.ServiceException("模型资源登记未启用");
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_bundle_service.1"));
     }
 
     default com.alibaba.fastjson2.JSONArray readBundles(
             Long workspaceId, Long userId, java.util.List<Long> resourceIds) {
-        throw new cn.tolim.righthand.support.exception.ServiceException("模型资源读取未启用");
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_port.3"));
     }
 
     record Capture(long revision, String projectName, String snapshotJson, String videoUrl, String coverUrl) {}

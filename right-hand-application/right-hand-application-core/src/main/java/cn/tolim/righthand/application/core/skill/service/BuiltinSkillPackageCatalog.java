@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.skill.service;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.skill.dto.SkillPackageAdminRequests;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -161,12 +162,16 @@ public class BuiltinSkillPackageCatalog {
         try (InputStream input = new ClassPathResource(path).getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException error) {
-            throw new ServiceException("内置Skill资源不可用").setDetailMessage(path);
+            throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.builtin_skill_package_catalog.1"))
+                    .setDetailMessage(path);
         }
     }
 
     private ServiceException unavailable(String code) {
-        return new ServiceException("内置Skill资源无效").setDetailMessage(code);
+        return new ServiceException(
+                        Messages.get("error.application_core.skill.service.builtin_skill_package_catalog.2"))
+                .setDetailMessage(code);
     }
 
     private boolean blank(String value) {

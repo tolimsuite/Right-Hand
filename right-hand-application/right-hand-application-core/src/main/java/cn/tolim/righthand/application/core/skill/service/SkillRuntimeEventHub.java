@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.skill.service;
 
 import cn.tolim.righthand.application.core.skill.vo.SkillInvocationVO;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.ArrayDeque;
@@ -75,11 +76,11 @@ public class SkillRuntimeEventHub {
             message.put(SOURCE_NODE_FIELD, sourceNodeId);
             redissonClient.getTopic(channel(runId)).publish(message.toJSONString());
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill Runtime实时事件发布失败, runId={}, eventType={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_event_hub.1",
                     runId,
                     event.getEventType(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -201,10 +202,10 @@ public class SkillRuntimeEventHub {
                 removeExtraListener(runId, listenerId);
             }
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill Runtime实时事件订阅失败, runId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_event_hub.2",
                     runId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         } finally {
             state.registering.set(false);
         }
@@ -239,10 +240,10 @@ public class SkillRuntimeEventHub {
             redissonClient.getTopic(channel(runId)).removeListener(listenerId);
             removed = state.listenerId.compareAndSet(listenerId, null);
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill Runtime实时事件取消订阅失败, runId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_event_hub.3",
                     runId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         } finally {
             state.removing.set(false);
         }
@@ -263,11 +264,11 @@ public class SkillRuntimeEventHub {
         try {
             redissonClient.getTopic(channel(runId)).removeListener(listenerId);
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill Runtime重复订阅清理失败, runId={}, listenerId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_event_hub.4",
                     runId,
                     listenerId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -391,10 +392,10 @@ public class SkillRuntimeEventHub {
                 enqueueLocal(runId, parseEvent(value));
             }
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill Runtime实时事件解析失败, runId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_runtime_event_hub.5",
                     runId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 

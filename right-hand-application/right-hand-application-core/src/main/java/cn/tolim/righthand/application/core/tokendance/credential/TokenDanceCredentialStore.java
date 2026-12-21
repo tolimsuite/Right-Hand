@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.tokendance.domain.TokenDanceCredential;
 import cn.tolim.righthand.application.core.tokendance.mapper.TokenDanceCredentialMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -26,18 +27,26 @@ public class TokenDanceCredentialStore {
     @Transactional(rollbackFor = Exception.class)
     public TokenDanceCredential activate(Long providerId, Long adminUserId, String username, String apiKey) {
         if (providerId == null || adminUserId == null || StrUtil.isBlank(apiKey)) {
-            log.error("TokenDance 凭证保存参数不完整，providerId={}, adminUserId={}", providerId, adminUserId);
-            throw new ServiceException("凭证保存失败");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.1",
+                    providerId,
+                    adminUserId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.1"));
         }
         if (credentialMapper.lockProvider(providerId) == null) {
-            log.error("TokenDance 凭证保存时供应商不存在，providerId={}", providerId);
-            throw new ServiceException("供应商不存在");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.2", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
         }
         Integer maxVersion = credentialMapper.selectMaxVersion(providerId);
         int version = (maxVersion == null ? 0 : maxVersion) + 1;
         if (version <= 0) {
-            log.error("TokenDance 凭证版本已耗尽，providerId={}", providerId);
-            throw new ServiceException("凭证版本无效");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.3", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.2"));
         }
         Date now = new Date();
         credentialMapper.update(
@@ -67,8 +76,10 @@ public class TokenDanceCredentialStore {
         credential.setUpdateTime(now);
         credentialMapper.insert(credential);
         if (credentialMapper.syncProviderApiKey(providerId, normalized, username, now) != 1) {
-            log.error("TokenDance 活跃凭证同步供应商失败，providerId={}", providerId);
-            throw new ServiceException("凭证保存失败");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.4", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.1"));
         }
         return credential;
     }
@@ -99,8 +110,10 @@ public class TokenDanceCredentialStore {
     public ResolvedTokenDanceCredential requireActive(Long providerId) {
         TokenDanceCredential credential = active(providerId);
         if (credential == null) {
-            log.info("TokenDance 活跃凭证不存在，providerId={}", providerId);
-            throw new ServiceException("请先授权凭证");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.5", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.3"));
         }
         return resolve(credential);
     }
@@ -119,12 +132,20 @@ public class TokenDanceCredentialStore {
                         .eq(TokenDanceCredential::getCredentialVersion, credentialVersion)
                         .last("limit 1"));
         if (credential == null) {
-            log.error("TokenDance 凭证版本不存在，providerId={}, version={}", providerId, credentialVersion);
-            throw new ServiceException("凭证版本无效");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.6",
+                    providerId,
+                    credentialVersion));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.2"));
         }
         if (!STATUS_ACTIVE.equals(credential.getStatus()) && !STATUS_RETIRED.equals(credential.getStatus())) {
-            log.info("TokenDance 凭证版本已撤销，providerId={}, version={}", providerId, credentialVersion);
-            throw new ServiceException("凭证已撤销");
+            log.info(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.7",
+                    providerId,
+                    credentialVersion));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.4"));
         }
         return resolve(credential);
     }
@@ -132,8 +153,10 @@ public class TokenDanceCredentialStore {
     @Transactional(rollbackFor = Exception.class)
     public void revokeActive(Long providerId, String username) {
         if (credentialMapper.lockProvider(providerId) == null) {
-            log.error("TokenDance 凭证撤销时供应商不存在，providerId={}", providerId);
-            throw new ServiceException("供应商不存在");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.8", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
         }
         Date now = new Date();
         credentialMapper.update(
@@ -146,8 +169,10 @@ public class TokenDanceCredentialStore {
                         .set(TokenDanceCredential::getUpdateBy, username)
                         .set(TokenDanceCredential::getUpdateTime, now));
         if (credentialMapper.clearProviderApiKey(providerId, username, now) != 1) {
-            log.error("TokenDance 撤销凭证时清空供应商镜像失败，providerId={}", providerId);
-            throw new ServiceException("凭证撤销失败");
+            log.error(Messages.get(
+                    "log.application_core.tokendance.credential.token_dance_credential_store.9", providerId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.5"));
         }
     }
 
@@ -166,8 +191,9 @@ public class TokenDanceCredentialStore {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return java.util.HexFormat.of().formatHex(digest);
         } catch (Exception ex) {
-            log.error("TokenDance 凭证指纹生成失败", ex);
-            throw new ServiceException("凭证保存失败");
+            log.error(Messages.get("log.application_core.tokendance.credential.token_dance_credential_store.10"), ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.1"));
         }
     }
 }

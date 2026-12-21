@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.skill.service;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -17,7 +18,9 @@ public final class SkillContractExamples {
 
     public static JSONObject schema(String json) {
         Object parsed = JSON.parse(json == null || json.isBlank() ? "{}" : json);
-        if (!(parsed instanceof JSONObject object)) throw new IllegalArgumentException("契约必须为 JSON 对象");
+        if (!(parsed instanceof JSONObject object))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.1"));
         return object;
     }
 
@@ -41,8 +44,11 @@ public final class SkillContractExamples {
         if (!contract.containsKey(FIELD)) return;
         Object raw = contract.get(FIELD);
         if (!(raw instanceof JSONArray samples) || samples.isEmpty())
-            throw new IllegalArgumentException(field + ".examples 必须是非空样例列表");
-        if (samples.toJSONString().length() > 8192) throw new IllegalArgumentException(field + ".examples 超过 8192 字符");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.2"));
+        if (samples.toJSONString().length() > 8192)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.3"));
         if ("FREE_FORM".equals(contract.getString(INPUT_MODE))) return;
         JSONObject constraints = constraints(contract);
         if (constraints.entrySet().stream()
@@ -52,7 +58,8 @@ public final class SkillContractExamples {
         for (int index = 0; index < samples.size(); index++) {
             var result = validator.validate(samples.get(index));
             if (!result.isSuccess())
-                throw new IllegalArgumentException(field + ".examples[" + index + "] 不符合参数契约：" + result.getMessage());
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_contract_examples.4"));
         }
     }
 
@@ -77,20 +84,27 @@ public final class SkillContractExamples {
         if (!"inputSchemaJson".equals(field)
                 || !(mode instanceof String name)
                 || !Set.of("NONE", "FREE_FORM", "STRUCTURED").contains(name))
-            throw new IllegalArgumentException("输入模式必须为无业务输入、自由文本或附件、结构化参数之一");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.5"));
         boolean structured = constraints(schema).entrySet().stream().anyMatch(entry -> switch (entry.getKey()) {
             case "type" -> !"object".equals(entry.getValue());
             case "properties" -> !(entry.getValue() instanceof JSONObject fields) || !fields.isEmpty();
             case "required" -> !(entry.getValue() instanceof JSONArray fields) || !fields.isEmpty();
             default -> !SCHEMA_ANNOTATIONS.contains(entry.getKey());
         });
-        if ("STRUCTURED".equals(name) != structured) throw new IllegalArgumentException("输入模式与业务参数契约不匹配");
+        if ("STRUCTURED".equals(name) != structured)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.6"));
         if ("NONE".equals(name)) {
-            if (schema.containsKey(FIELD)) throw new IllegalArgumentException("无业务输入不能设置输入样例");
+            if (schema.containsKey(FIELD))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_contract_examples.7"));
         } else if (!(schema.get(FIELD) instanceof JSONArray examples) || examples.isEmpty()) {
-            throw new IllegalArgumentException("当前输入模式需要至少一个输入样例");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.8"));
         } else if ("FREE_FORM".equals(name) && examples.stream().anyMatch(sample -> !freeFormSample(sample))) {
-            throw new IllegalArgumentException("自由输入样例需要正文或附件");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_contract_examples.9"));
         }
     }
 

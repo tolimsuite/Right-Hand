@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import org.springframework.stereotype.Component;
 
@@ -29,13 +30,15 @@ public class DmcH3Probe extends AbstractReadOnlyProbe {
     protected ProbeResult interpret(RightHandAiModel model, RightHandAiProvider provider, ProbeHttpResponse response) {
         JSONObject root = ProbeHttpSupport.parseObject(response.body());
         if (ProbeHttpSupport.isHttpSuccess(response) && root != null && root.getJSONObject("task") != null) {
-            ProbeResult result = ProbeResult.ok("只读查询可用");
-            result.setDetail("未创建视频，当前模型生成能力需单独测试");
+            ProbeResult result =
+                    ProbeResult.ok(Messages.get("message.application_core.model.probe.impl.dmc_h3_probe.1"));
+            result.setDetail(Messages.get("error.application_core.model.probe.impl.dmc_h3_probe.1"));
             return result;
         }
         if (response.status() == 404) {
-            ProbeResult result = ProbeResult.ok("仅网关可达");
-            result.setDetail("随机任务不存在，无法由响应确认密钥或模型权限");
+            ProbeResult result = ProbeResult.ok(
+                    Messages.get("message.application_core.model.probe.impl.abstract_gateway_reachability_probe.1"));
+            result.setDetail(Messages.get("error.application_core.model.probe.impl.dmc_h3_probe.2"));
             return result;
         }
         return ProbeHttpSupport.unexpected(response);

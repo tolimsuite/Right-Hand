@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -63,7 +64,8 @@ public class TokenDanceVideoProviderClient implements VideoProviderClient {
     public void validateRequest(AiModelConfigVo modelConfig, MediaVideoGenerateRequest request) {
         TokenDancePayloadSupport.requireModel(modelConfig, TokenDanceProtocols.VIDEO_PROTOCOLS);
         if (request == null) {
-            throw new ServiceException("视频请求不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.video.token_dance_video_provider_client.1"));
         }
         cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody.apply(
                 modelConfig, requireStrategy(modelConfig.getProtocol()).buildBody(modelConfig, request), request);
@@ -78,7 +80,8 @@ public class TokenDanceVideoProviderClient implements VideoProviderClient {
     public ProviderSubmitResult submit(AiModelConfigVo modelConfig, MediaVideoGenerateRequest request) {
         validateRequest(modelConfig, request);
         if (request == null) {
-            throw new ServiceException("视频请求不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.video.token_dance_video_provider_client.1"));
         }
         TokenDanceVideoProtocolStrategy strategy = requireStrategy(modelConfig.getProtocol());
         TokenDanceVideoInputs inputs = TokenDanceVideoInputs.from(modelConfig, request);
@@ -95,7 +98,9 @@ public class TokenDanceVideoProviderClient implements VideoProviderClient {
                     strategy.protocolHeaders());
             return TokenDanceVideoResponseMapper.submit(response, strategy.responseShape());
         } catch (IOException exception) {
-            return ProviderSubmitResult.builder().rawResponse("上游请求失败").build();
+            return ProviderSubmitResult.builder()
+                    .rawResponse(Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"))
+                    .build();
         }
     }
 
@@ -111,7 +116,8 @@ public class TokenDanceVideoProviderClient implements VideoProviderClient {
         } catch (Exception exception) {
             return ProviderTaskResult.builder()
                     .status("PROCESSING")
-                    .errorMessage("上游查询暂不可用")
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"))
                     .rawErrorMessage(exception.getClass().getSimpleName())
                     .querySuccessful(Boolean.FALSE)
                     .terminalConfirmed(Boolean.FALSE)

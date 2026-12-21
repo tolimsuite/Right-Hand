@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeAgentS
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeAgentToolRef;
 import cn.tolim.righthand.application.core.runtime.dto.RuntimeAgentRequests;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -78,6 +79,7 @@ public final class SpatialPrevisGuidancePolicy {
     }
 
     private static void reject() {
-        throw new ServiceException("空间预演方案助手只能固定 spatial_previs Skill 与只读包工具");
+        throw new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.spatial_previs_guidance_policy.1"));
     }
 }

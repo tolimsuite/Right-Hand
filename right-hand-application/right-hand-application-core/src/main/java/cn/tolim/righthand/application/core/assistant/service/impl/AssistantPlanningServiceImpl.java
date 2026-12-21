@@ -67,6 +67,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMap
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -227,7 +228,10 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
             }
             if (!failed) {
                 throw failure(
-                        HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", Map.of("runId", id(request.getRunId())));
+                        HttpStatus.CONFLICT,
+                        "SNAPSHOT_REQUIRED",
+                        Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                        Map.of("runId", id(request.getRunId())));
             }
             throw failure(
                     HttpStatus.UNPROCESSABLE_ENTITY,
@@ -268,7 +272,7 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
         return failure(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "ASSISTANT_PLANNING_QUOTE_STATUS_UNKNOWN",
-                "报价状态暂时无法确认，请刷新后重试报价",
+                Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.1"),
                 Map.of(
                         "runId",
                         id(request.getRunId()),
@@ -417,9 +421,17 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                         || !Objects.equals(run.getFencingToken(), automaticLease.getFencingToken())
                         || run.getLeaseUntil() == null
                         || !run.getLeaseUntil().after(new Date())))
-            throw failure(HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", stateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "SNAPSHOT_REQUIRED",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                    stateDetails(run, session));
         if (automaticLease == null && automaticText)
-            throw failure(HttpStatus.CONFLICT, "ASSISTANT_TEXT_AUTOMATIC", "本轮文本由系统自动处理", stateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "ASSISTANT_TEXT_AUTOMATIC",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.2"),
+                    stateDetails(run, session));
         replay = findCommand(userId, session.getId(), request.getClientRequestId(), payloadDigest);
         if (replay != null) {
             return JSON.parseObject(replay.getResultJson(), AssistantExecutionViews.PlanningApproval.class);
@@ -430,7 +442,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                 || !(INITIAL_PLANNING_REQUIRED.equals(run.getNextAction())
                         || REPLANNING_REQUIRED.equals(run.getNextAction())
                         || "CONTINUE_AGENT_REQUIRED".equals(run.getNextAction()))) {
-            throw failure(HttpStatus.CONFLICT, "PLANNING_NOT_QUOTABLE", "当前运行不能报价", stateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "PLANNING_NOT_QUOTABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.3"),
+                    stateDetails(run, session));
         }
         Date now = DateUtils.getNowDate();
         active = normalizeQuotedPlanningApproval(userId, session, run, active, now);
@@ -438,7 +454,7 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "APPROVAL_ACTIVE",
-                    "已有待处理授权",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.4"),
                     Map.of(
                             "approvalId",
                             id(active.getId()),
@@ -713,7 +729,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
         verifyScope(userId, session, run);
         RightHandRuntimeApproval approval = requireApproval(userId, request.getApprovalId(), true);
         if (!Objects.equals(approval.getRunId(), run.getId())) {
-            throw failure(HttpStatus.NOT_FOUND, "APPROVAL_NOT_FOUND", "授权不存在", id(request.getApprovalId()));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "APPROVAL_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.5"),
+                    id(request.getApprovalId()));
         }
         replay = findCommand(userId, session.getId(), request.getClientRequestId(), payloadDigest);
         if (replay != null) {
@@ -724,7 +744,7 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "APPROVAL_REVISION_CONFLICT",
-                    "授权状态已更新",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.6"),
                     Map.of(
                             "supplied",
                             request.getExpectedApprovalRevision(),
@@ -733,25 +753,35 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
         }
         if (!"QUOTED".equals(approval.getStatus())) {
             throw failure(
-                    HttpStatus.CONFLICT, "APPROVAL_NOT_CONFIRMABLE", "授权不能确认", Map.of("status", approval.getStatus()));
+                    HttpStatus.CONFLICT,
+                    "APPROVAL_NOT_CONFIRMABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.7"),
+                    Map.of("status", approval.getStatus()));
         }
         Date now = DateUtils.getNowDate();
         if (approval.getExpiresAt() == null || !approval.getExpiresAt().after(now)) {
             throw failure(
                     HttpStatus.CONFLICT,
                     "APPROVAL_EXPIRED",
-                    "报价授权已过期",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.8"),
                     Map.of("expiresAt", iso(approval.getExpiresAt())));
         }
         if (!WAITING_APPROVAL.equals(run.getStatus())) {
-            throw failure(HttpStatus.CONFLICT, "APPROVAL_NOT_CONFIRMABLE", "运行状态不允许确认", stateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "APPROVAL_NOT_CONFIRMABLE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.9"),
+                    stateDetails(run, session));
         }
         AssistantLoopBinding binding = bindingForApproval(session, run, approval);
         requirePersistedQuote(session, run, approval, true);
         String expectedScopeDigest = scopeDigest(approval, binding, value(run.getStateRevision()) + 1);
         if (!Objects.equals(expectedScopeDigest, approval.getScopeDigest())) {
             throw failure(
-                    HttpStatus.CONFLICT, "APPROVAL_SCOPE_STALE", "授权范围已变化", Map.of("approvalId", id(approval.getId())));
+                    HttpStatus.CONFLICT,
+                    "APPROVAL_SCOPE_STALE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.10"),
+                    Map.of("approvalId", id(approval.getId())));
         }
         RightHandRuntimeRunStep step = steps.selectOne(new LambdaQueryWrapper<RightHandRuntimeRunStep>()
                 .eq(RightHandRuntimeRunStep::getRunId, run.getId())
@@ -761,7 +791,10 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                 .last("FOR UPDATE"));
         if (step == null || !Objects.equals(step.getInputDigest(), approval.getRequestDigest())) {
             throw failure(
-                    HttpStatus.CONFLICT, "APPROVAL_SCOPE_STALE", "授权步骤已变化", Map.of("approvalId", id(approval.getId())));
+                    HttpStatus.CONFLICT,
+                    "APPROVAL_SCOPE_STALE",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.11"),
+                    Map.of("approvalId", id(approval.getId())));
         }
         RightHandRuntimeCommand command =
                 startCommand(userId, session.getId(), request.getClientRequestId(), payloadDigest, "APPROVAL_CONFIRM");
@@ -841,7 +874,8 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                 throw failure(
                         HttpStatus.CONFLICT,
                         "APPROVAL_EXPIRED",
-                        "报价授权已过期，请重新报价后确认",
+                        Messages.get(
+                                "error.application_core.assistant.service.impl.assistant_planning_service_impl.12"),
                         Map.of("expiresAt", iso(approval.getExpiresAt())));
             throw rejected;
         }
@@ -908,7 +942,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
         verifyScope(userId, session, run);
         RightHandRuntimeApproval approval = currentPlanningApproval(run, false);
         if (approval == null) {
-            throw failure(HttpStatus.NOT_FOUND, "APPROVAL_NOT_FOUND", "授权不存在", id(run.getId()));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "APPROVAL_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.5"),
+                    id(run.getId()));
         }
         if ("QUOTED".equals(approval.getStatus()) && !matchesCurrentPlanningScope(run, approval)) {
             throw staleApproval(approval, "PLAN_OR_CONTEXT_CHANGED");
@@ -966,7 +1004,8 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                 throw failure(
                         HttpStatus.CONFLICT,
                         "APPROVAL_IDENTITY_AMBIGUOUS",
-                        "存在多个未决主Agent授权",
+                        Messages.get(
+                                "error.application_core.assistant.service.impl.assistant_planning_service_impl.13"),
                         Map.of(
                                 "runId",
                                 id(run.getId()),
@@ -1013,7 +1052,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
         details.put("stepStatus", step.getStatus());
         details.put("providerAcceptanceState", step.getProviderAcceptanceState());
         details.put("nextAction", "WAIT_TASK_RECONCILIATION");
-        return failure(HttpStatus.CONFLICT, "APPROVAL_RECONCILIATION_REQUIRED", "本轮已受理操作尚未核实完成，请查看运行步骤", details);
+        return failure(
+                HttpStatus.CONFLICT,
+                "APPROVAL_RECONCILIATION_REQUIRED",
+                Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.14"),
+                details);
     }
 
     private AssistantServiceException approvalIdentityUnresolved(
@@ -1026,7 +1069,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
         details.put(
                 "linkedStepIds", linked.stream().map(step -> id(step.getId())).toList());
         details.put("nextAction", "REFRESH_SNAPSHOT");
-        return failure(HttpStatus.CONFLICT, "APPROVAL_IDENTITY_UNRESOLVED", "主Agent授权身份不完整", details);
+        return failure(
+                HttpStatus.CONFLICT,
+                "APPROVAL_IDENTITY_UNRESOLVED",
+                Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.15"),
+                details);
     }
 
     private AssistantLoopSubmission prepareSubmission(
@@ -1475,7 +1522,7 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "APPROVAL_INPUT_CONTRACT_STALE",
-                    "请重新获取报价",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.16"),
                     Map.of(
                             "runId",
                             id(run.getId()),
@@ -1732,9 +1779,17 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                         .last("FOR UPDATE"))
                 : sessions.selectById(sessionId);
         if (session == null || !"0".equals(session.getDelFlag()) || !"ASSISTANT".equals(session.getSessionType()))
-            throw failure(HttpStatus.NOT_FOUND, "ASSISTANT_SESSION_NOT_FOUND", "会话不存在", id(sessionId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "ASSISTANT_SESSION_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.2"),
+                    id(sessionId));
         if (!Objects.equals(userId, session.getUserId()))
-            throw failure(HttpStatus.FORBIDDEN, "ASSISTANT_SESSION_FORBIDDEN", "无权访问会话", id(sessionId));
+            throw failure(
+                    HttpStatus.FORBIDDEN,
+                    "ASSISTANT_SESSION_FORBIDDEN",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.57"),
+                    id(sessionId));
         return session;
     }
 
@@ -1746,7 +1801,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                         .last("FOR UPDATE"))
                 : runs.selectById(runId);
         if (run == null || !"0".equals(run.getDelFlag()) || !Objects.equals(userId, run.getUserId()))
-            throw failure(HttpStatus.NOT_FOUND, "RUNTIME_RUN_NOT_FOUND", "运行不存在", id(runId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "RUNTIME_RUN_NOT_FOUND",
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.32"),
+                    id(runId));
         return run;
     }
 
@@ -1758,14 +1817,22 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                         .last("FOR UPDATE"))
                 : approvals.selectById(approvalId);
         if (approval == null || !"0".equals(approval.getDelFlag()) || !Objects.equals(userId, approval.getUserId()))
-            throw failure(HttpStatus.NOT_FOUND, "APPROVAL_NOT_FOUND", "授权不存在", id(approvalId));
+            throw failure(
+                    HttpStatus.NOT_FOUND,
+                    "APPROVAL_NOT_FOUND",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.5"),
+                    id(approvalId));
         return approval;
     }
 
     private void requireActiveRun(RightHandAssistantSession session, RightHandRuntimeRun run) {
         if (!Objects.equals(session.getId(), run.getSessionId())
                 || !Objects.equals(session.getActiveRuntimeRunId(), run.getId()))
-            throw failure(HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", stateDetails(run, session));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "SNAPSHOT_REQUIRED",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                    stateDetails(run, session));
     }
 
     private void requireRevision(Long supplied, long current) {
@@ -1773,7 +1840,7 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "RUNTIME_REVISION_CONFLICT",
-                    "状态已更新",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.59"),
                     Map.of("supplied", supplied == null ? -1L : supplied, "current", current));
     }
 
@@ -1786,12 +1853,16 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
                 .last("LIMIT 1"));
         if (command == null) return null;
         if (!Objects.equals(payloadDigest, command.getPayloadDigest()))
-            throw failure(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "幂等键已用于其他请求", Map.of("key", key));
+            throw failure(
+                    HttpStatus.CONFLICT,
+                    "IDEMPOTENCY_KEY_REUSED",
+                    Messages.get("error.application_core.assistant.service.impl.assistant_planning_service_impl.17"),
+                    Map.of("key", key));
         if (!"COMPLETED".equals(command.getStatus()) || StrUtil.isBlank(command.getResultJson()))
             throw failure(
                     HttpStatus.CONFLICT,
                     "SNAPSHOT_REQUIRED",
-                    "请刷新状态",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
                     Map.of("key", key, "status", command.getStatus()));
         return command;
     }
@@ -1811,7 +1882,10 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
             commands.insert(command);
         } catch (DuplicateKeyException duplicate) {
             throw failure(
-                    HttpStatus.CONFLICT, "SNAPSHOT_REQUIRED", "请刷新状态", Map.of("key", key, "sessionId", id(sessionId)));
+                    HttpStatus.CONFLICT,
+                    "SNAPSHOT_REQUIRED",
+                    Messages.get("error.application_core.assistant.service.assistant_command_recovery_service.3"),
+                    Map.of("key", key, "sessionId", id(sessionId)));
         }
         return command;
     }
@@ -1903,7 +1977,11 @@ public class AssistantPlanningServiceImpl implements AssistantPlanningService {
     }
 
     private AssistantServiceException scopeUnavailable(Object id) {
-        return failure(HttpStatus.UNPROCESSABLE_ENTITY, "ASSISTANT_SCOPE_UNAVAILABLE", "当前范围不可用", id);
+        return failure(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "ASSISTANT_SCOPE_UNAVAILABLE",
+                Messages.get("error.application_core.assistant.scope.runtime_scope_access_registry.1"),
+                id);
     }
 
     private AssistantServiceException failure(HttpStatus status, String code, String message, Object details) {

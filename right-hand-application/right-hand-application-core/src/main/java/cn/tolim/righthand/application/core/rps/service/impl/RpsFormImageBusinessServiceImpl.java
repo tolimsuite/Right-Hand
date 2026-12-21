@@ -52,6 +52,7 @@ import cn.tolim.righthand.communal.integration.rocketmq.config.RocketMqConfigMan
 import cn.tolim.righthand.communal.integration.rocketmq.core.MqTemplateFactory;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -205,8 +206,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
     public RpsAssetVO createImage(RpsFormImageCreateRequest request, Long userId) {
         String sourceType = request.getSourceType();
         if (StrUtil.isBlank(sourceType) || !UPLOAD_OFFICIAL.contains(sourceType)) {
-            log.info("图片创建失败，来源类型错误: sourceType={}", sourceType);
-            throw new RuntimeException("来源类型错误");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.1", sourceType));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.4"));
         }
 
         LambdaQueryWrapper<RightHandRolePropSceneForm> formQuery = Wrappers.lambdaQuery();
@@ -215,8 +218,11 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         formQuery.eq(RightHandRolePropSceneForm::getDelFlag, DEL_FLAG_NORMAL);
         RightHandRolePropSceneForm form = rpsFormService.getOne(formQuery);
         if (Objects.isNull(form)) {
-            log.info("图片创建失败，形态不存在: formId={}", request.getFormId());
-            throw new RuntimeException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.2",
+                    request.getFormId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
 
         LambdaQueryWrapper<RightHandRolePropSceneFormImage> existsQuery = Wrappers.lambdaQuery();
@@ -266,8 +272,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         q.eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL);
         RightHandRolePropSceneFormImage img = rpsFormImageService.getOne(q);
         if (Objects.isNull(img)) {
-            log.info("图片删除失败，不存在或不属于当前用户: imageId={}", imageId);
-            throw new RuntimeException("图片不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.3", imageId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
 
         rpsFormImageService
@@ -377,12 +385,12 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                     .sorted()
                     .toList();
             orderedIds.forEach(imageId -> formImageSelectionService.selectImage(imageId, userId));
-            log.info(
-                    "引用即启用: projectId={}, userId={}, 启用图数={}, ids={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.4",
                     plan.projectId(),
                     userId,
                     orderedIds.size(),
-                    orderedIds);
+                    orderedIds));
         }
     }
 
@@ -396,8 +404,11 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         q.eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL);
         RightHandRolePropSceneFormImage img = rpsFormImageService.getOne(q);
         if (Objects.isNull(img)) {
-            log.info("图片编辑失败，不存在或不属于当前用户: imageId={}", request.getImageId());
-            throw new RuntimeException("图片不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.5",
+                    request.getImageId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
 
         Date now = DateUtils.getNowDate();
@@ -423,16 +434,23 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 try {
                     json = OBJECT_MAPPER.writeValueAsString(request.getReferenceImages());
                 } catch (Exception e) {
-                    log.error("图片编辑失败，参考图序列化失败: imageId={}, err={}", request.getImageId(), e.getMessage());
-                    throw new RuntimeException("参考图异常");
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.6",
+                            request.getImageId(),
+                            e.getMessage()));
+                    throw new RuntimeException(Messages.get(
+                            "error.application_core.rps.service.impl.rps_form_image_business_service_impl.1"));
                 }
             }
             upd.set(RightHandRolePropSceneFormImage::getReferenceImages, json);
             anyField = true;
         }
         if (!anyField) {
-            log.info("图片编辑失败，未提供任何可更新字段: imageId={}", request.getImageId());
-            throw new RuntimeException("更新内容不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.7",
+                    request.getImageId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.9"));
         }
         upd.set(RightHandRolePropSceneFormImage::getUpdateTime, now);
         upd.set(RightHandRolePropSceneFormImage::getUpdateBy, String.valueOf(userId));
@@ -448,12 +466,14 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
     @Override
     public List<RpsFormImageDetailVO> queryImageList(RpsFormImageListRequest request, Long userId) {
         if (Objects.isNull(request)) {
-            log.info("图片列表查询失败，参数为空: userId={}", userId);
-            throw new RuntimeException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.8", userId));
+            throw new RuntimeException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         if (Objects.isNull(request.getFormId()) && StrUtil.isBlank(request.getAssetType())) {
-            log.info("图片列表查询失败，formId 与 assetType 必须至少传一个: userId={}", userId);
-            throw new RuntimeException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.9", userId));
+            throw new RuntimeException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
 
         Set<Long> scopedAssetIds = null;
@@ -866,7 +886,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
             return OBJECT_MAPPER.readValue(
                     json, OBJECT_MAPPER.getTypeFactory().constructCollectionType(List.class, String.class));
         } catch (Exception e) {
-            log.warn("reference_images 解析失败: jsonLen={}, err={}", StrUtil.length(json), e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.10",
+                    StrUtil.length(json),
+                    e.getMessage()));
             return null;
         }
     }
@@ -885,7 +908,8 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 .opsForValue()
                 .setIfAbsent(lockKey, "1", UPSCALE_LOCK_TTL_SECONDS, TimeUnit.SECONDS);
         if (locked == null || !locked) {
-            throw new RuntimeException("任务处理中");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
 
         Long taskId = null;
@@ -950,25 +974,37 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         imgQuery.eq(RightHandRolePropSceneFormImage::getDelFlag, DEL_FLAG_NORMAL);
         RightHandRolePropSceneFormImage img = rpsFormImageService.getOne(imgQuery);
         if (Objects.isNull(img)) {
-            log.info("高清任务提交失败，图片不存在或不属于当前用户: imageId={}", request.getImageId());
-            throw new RuntimeException("图片不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.11",
+                    request.getImageId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
         if (StrUtil.isBlank(img.getImageUrl())) {
-            log.info("高清任务提交失败，图片URL为空: imageId={}", request.getImageId());
-            throw new RuntimeException("图片无内容");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.12",
+                    request.getImageId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.2"));
         }
 
         String effectiveModelCode = StrUtil.trimToNull(request.getModelCode());
         if (StrUtil.isBlank(effectiveModelCode)) {
-            log.info("高清任务提交失败，未传模型: imageId={}", request.getImageId());
-            throw new RuntimeException("请选择模型");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.13",
+                    request.getImageId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.orchestration.impl.ai_orchestration_service_impl.11"));
         }
         validateModelInUpscalePool(effectiveModelCode);
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(effectiveModelCode, FUNC_CODE_IMAGE_UPSCALE, null);
         if (Objects.isNull(modelConfig)) {
-            log.error("高清任务提交失败，模型不存在: modelCode={}", effectiveModelCode);
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.14",
+                    effectiveModelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
 
         String effectiveResolution = resolveUpscaleResolution(request.getResolution(), modelConfig, effectiveModelCode);
@@ -997,7 +1033,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
             update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             extractTaskService.getBaseMapper().update(null, update);
         } catch (Exception ex) {
-            log.error("标记任务FAILED失败: taskId={}", taskId, ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.15", taskId),
+                    ex);
         }
     }
 
@@ -1032,8 +1071,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 TASK_TYPE_IMAGE_UPSCALE,
                 () -> runUpscaleLocally(taskId, userId));
         if (!enqueued) {
-            log.error("高清任务入队失败(可能已取消/推进): taskId={}", taskId);
-            throw new RuntimeException("任务提交失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.16", taskId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
         }
     }
 
@@ -1047,48 +1088,86 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
 
         if (assetExtractService.isTaskCancelled(taskId)) {
             updateUpscaleStatus(taskId, "CANCELLED", "用户取消", null);
-            sseManager.sendCancelled(taskId, "用户取消");
+            sseManager.sendCancelled(
+                    taskId,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
             assetExtractService.clearCancelFlag(taskId, dispatchToken);
             try {
                 redisCache.deleteObject(lockKey);
             } catch (Exception ignore) {
             }
-            log.info("本地高清任务执行前检测到取消: taskId={}", taskId);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.17", taskId));
             return;
         }
 
-        sseManager.sendStepProgress(taskId, "image_upscale", 20, "image_gen", "正在进行图片高清处理...", 1, 1);
+        sseManager.sendStepProgress(
+                taskId,
+                "image_upscale",
+                20,
+                "image_gen",
+                Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.21"),
+                1,
+                1);
         try {
             Map<String, Object> result = doUpscaleImage(taskId, userId);
 
             if (assetExtractService.isTaskCancelled(taskId)) {
                 updateUpscaleStatus(taskId, "CANCELLED", "用户取消", OBJECT_MAPPER.writeValueAsString(result));
-                sseManager.sendCancelled(taskId, "用户取消");
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 assetExtractService.clearCancelFlag(taskId, dispatchToken);
-                log.info("本地高清任务执行后检测到取消(resultData已保留): taskId={}", taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.18", taskId));
                 return;
             }
 
             updateUpscaleStatus(taskId, "SUCCEEDED", null, OBJECT_MAPPER.writeValueAsString(result));
             sseManager.sendComplete(taskId, result);
-            log.info("本地高清完成: taskId={}, imageId={}", taskId, result.get("imageId"));
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.19",
+                    taskId,
+                    result.get("imageId")));
         } catch (Exception e) {
-            log.error("本地高清失败: taskId={}, userId={}", taskId, userId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.20",
+                            taskId,
+                            userId),
+                    e);
             cn.tolim.righthand.application.core.common.error.TaskErrorResult error =
                     cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
-            String msg = StrUtil.sub(StrUtil.blankToDefault(error.getUserMessage(), "生成失败"), 0, 80);
+            String msg = StrUtil.sub(
+                    StrUtil.blankToDefault(
+                            error.getUserMessage(),
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.rps_form_image_business_service_impl.3")),
+                    0,
+                    80);
             updateUpscaleStatus(taskId, "FAILED", msg, null);
             sseManager.sendError(taskId, error);
         } finally {
             try {
                 redisCache.deleteObject(lockKey);
             } catch (Exception ex) {
-                log.warn("本地高清释放防重锁失败: taskId={}, lockKey={}", taskId, lockKey, ex);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.21",
+                                taskId,
+                                lockKey),
+                        ex);
             }
             try {
                 assetExtractService.releaseTaskSlots(taskId, dispatchToken);
             } catch (Exception ex) {
-                log.warn("本地高清释放名额异常(不影响业务): taskId={}", taskId, ex);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.22",
+                                taskId),
+                        ex);
             }
         }
     }
@@ -1130,7 +1209,10 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
             Object idVal = snapshot.get("imageId");
             return Objects.isNull(idVal) ? null : Long.valueOf(String.valueOf(idVal));
         } catch (Exception e) {
-            log.warn("本地高清解析 imageId 失败: taskId={}", taskId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.23", taskId),
+                    e);
             return null;
         }
     }
@@ -1139,7 +1221,7 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         try {
             return rocketMqConfigManager.isEnabled();
         } catch (Exception e) {
-            log.warn("读取MQ配置失败，默认走本地模式: {}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.dual_mode_task_dispatcher.1", e.getMessage()));
             return false;
         }
     }
@@ -1148,15 +1230,20 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
     public Map<String, Object> doUpscaleImage(Long taskId, Long userId) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task)) {
-            throw new RuntimeException("任务不存在");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
 
         Map<String, Object> snapshot;
         try {
             snapshot = OBJECT_MAPPER.readValue(task.getInputSnapshot(), Map.class);
         } catch (Exception e) {
-            log.error("解析高清任务inputSnapshot失败: taskId={}", taskId, e);
-            throw new RuntimeException("参数异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.24", taskId),
+                    e);
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.2"));
         }
 
         Long imageId = Long.valueOf(String.valueOf(snapshot.get("imageId")));
@@ -1164,13 +1251,13 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         String resolution = snapshot.get("resolution") != null ? String.valueOf(snapshot.get("resolution")) : null;
         String referenceUrl = String.valueOf(snapshot.get("referenceUrl"));
 
-        log.info(
-                "高清MQ消费开始: taskId={}, imageId={}, modelCode={}, resolution={}, refUrl={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.25",
                 taskId,
                 imageId,
                 modelCode,
                 resolution,
-                referenceUrl);
+                referenceUrl));
 
         MediaImageGenerateRequest imageRequest = buildUpscaleMediaRequest(
                 task.getProjectId(), task.getEpisodeId(), userId, modelCode, resolution, referenceUrl, taskId);
@@ -1179,12 +1266,18 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
 
         String newImageUrl = resolveUpscaleImageUrl(imageResponse);
         if (StrUtil.isBlank(newImageUrl)) {
-            log.error("高清生成失败，结果URL为空: taskId={}, imageId={}", taskId, imageId);
-            throw new RuntimeException("生成失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.26", taskId, imageId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
         }
 
         updateUpscaledImageInTx(imageId, newImageUrl, userId);
-        log.info("高清生成完成，已覆盖原图: taskId={}, imageId={}, newUrl={}", taskId, imageId, newImageUrl);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.27",
+                taskId,
+                imageId,
+                newImageUrl));
 
         String fullImageUrl = mediaUrlResolver.toFullUrl(newImageUrl);
         Map<String, Object> resultMap = new LinkedHashMap<>();
@@ -1242,21 +1335,30 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
 
     private String resolveAccessibleImageUrl(String rawImageUrl, Long imageId) {
         if (StrUtil.isBlank(rawImageUrl)) {
-            log.error("参考图URL为空，无法解析: imageId={}", imageId);
-            throw new RuntimeException("图片无效");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.28", imageId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         String fullUrl = mediaUrlResolver.toFullUrl(rawImageUrl);
         if (StrUtil.isBlank(fullUrl)
                 || (!fullUrl.toLowerCase().startsWith("http://")
                         && !fullUrl.toLowerCase().startsWith("https://"))) {
-            log.error("参考图URL解析后仍非完整URL，可能域名未配置: imageId={}, rawUrl={}, resolved={}", imageId, rawImageUrl, fullUrl);
-            throw new RuntimeException("图片无效");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.29",
+                    imageId,
+                    rawImageUrl,
+                    fullUrl));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         try {
             PublicMediaHttp.validateDestination(fullUrl);
         } catch (java.io.IOException e) {
-            log.info("高清源图地址不可访问, imageId={}", imageId);
-            throw new ServiceException("图片地址不可用");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.30", imageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.4"));
         }
         return fullUrl;
     }
@@ -1269,32 +1371,38 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
 
         if (StrUtil.isNotBlank(requestedResolution)) {
             if (!supportsResolution) {
-                log.info("模型无已知分辨率支持范围，无法校验前端传值，拒绝: modelCode={}, resolution={}", modelCode, requestedResolution);
-                throw new RuntimeException("档位不支持");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.31",
+                        modelCode,
+                        requestedResolution));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.5"));
             }
             String matched = ModelCapabilityResolver.matchOption(supportedOptions, requestedResolution);
             if (Objects.isNull(matched)) {
-                log.info(
-                        "前端传入 resolution 不在模型支持范围: modelCode={}, requested={}, supported={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.32",
                         modelCode,
                         requestedResolution,
-                        supportedOptions);
-                throw new RuntimeException("档位不支持");
+                        supportedOptions));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.5"));
             }
             return matched;
         }
 
         if (!supportsResolution) {
-            log.info("模型不支持分辨率参数，由模型按自身默认最高能力执行: modelCode={}", modelCode);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.33", modelCode));
             return null;
         }
 
         String maxResolution = pickHighestResolution(supportedOptions);
-        log.info(
-                "前端未传 resolution，自动取模型最高档位: modelCode={}, resolution={}, supported={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.34",
                 modelCode,
                 maxResolution,
-                supportedOptions);
+                supportedOptions));
         return maxResolution;
     }
 
@@ -1316,36 +1424,41 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
 
     private String resolveUpscaleImageUrl(MediaTaskResponse imageResponse) {
         if (Objects.isNull(imageResponse)) {
-            throw new RuntimeException("生成失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
         }
 
         if (Objects.equals(TASK_STATUS_SUCCEEDED, imageResponse.getStatus())) {
             if (StrUtil.isBlank(imageResponse.getOssUrl())) {
-                log.error(
-                        "高清同步成功但 ossUrl 为空: mediaTaskId={}, originUrl={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.35",
                         imageResponse.getTaskId(),
-                        imageResponse.getOriginUrl());
-                throw new RuntimeException("存储失败");
+                        imageResponse.getOriginUrl()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.13"));
             }
             return imageResponse.getOssUrl();
         }
 
         if (!IMAGE_IN_PROGRESS_STATUSES.contains(imageResponse.getStatus())) {
-            log.error(
-                    "高清生成终态失败: mediaTaskId={}, status={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.36",
                     imageResponse.getTaskId(),
                     imageResponse.getStatus(),
-                    imageResponse.getErrorMessage());
-            throw new RuntimeException("生成失败");
+                    imageResponse.getErrorMessage()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
         }
 
         Long mediaTaskId = imageResponse.getTaskId();
         if (Objects.isNull(mediaTaskId)) {
-            log.error("异步高清任务缺少 taskId, 无法轮询");
-            throw new RuntimeException("生成失败");
+            log.error(Messages.get("log.application_core.rps.service.impl.rps_form_image_business_service_impl.37"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
         }
 
-        log.info("高清图异步生成中, 开始轮询: mediaTaskId={}", mediaTaskId);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.38", mediaTaskId));
         long deadline = System.currentTimeMillis() + IMAGE_POLL_TIMEOUT_SECONDS * 1000L;
 
         while (System.currentTimeMillis() < deadline) {
@@ -1353,34 +1466,48 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 Thread.sleep(IMAGE_POLL_INTERVAL_SECONDS * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException("生成中断");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.6"));
             }
 
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
             if (Objects.isNull(polled)) {
-                log.error("轮询高清任务返回空: mediaTaskId={}", mediaTaskId);
-                throw new RuntimeException("生成失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.39", mediaTaskId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
             }
 
             if (Objects.equals(TASK_STATUS_SUCCEEDED, polled.getStatus())) {
                 if (StrUtil.isBlank(polled.getOssUrl())) {
-                    log.warn(
-                            "异步高清成功但 ossUrl 暂空，等待下一轮持久化: mediaTaskId={}, originUrl={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.40",
                             mediaTaskId,
-                            polled.getOriginUrl());
+                            polled.getOriginUrl()));
                     continue;
                 }
-                log.info("高清图异步生成完成: mediaTaskId={}, url={}", mediaTaskId, polled.getOssUrl());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.41",
+                        mediaTaskId,
+                        polled.getOssUrl()));
                 return polled.getOssUrl();
             }
             if ("FAILED".equals(polled.getStatus())) {
-                log.error("异步高清生成失败: mediaTaskId={}, error={}", mediaTaskId, polled.getErrorMessage());
-                throw new RuntimeException("生成失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.42",
+                        mediaTaskId,
+                        polled.getErrorMessage()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"));
             }
         }
 
-        log.error("异步高清生成超时: mediaTaskId={}, timeout={}s", mediaTaskId, IMAGE_POLL_TIMEOUT_SECONDS);
-        throw new RuntimeException("生成超时");
+        log.error(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.43",
+                mediaTaskId,
+                IMAGE_POLL_TIMEOUT_SECONDS));
+        throw new RuntimeException(
+                Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.7"));
     }
 
     @Override
@@ -1388,7 +1515,8 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         BatchOperationResultVO summary = new BatchOperationResultVO();
         List<RpsSceneFormImageSplitVO> results = new ArrayList<>();
         if (CollectionUtil.isEmpty(sourceImageIds)) {
-            log.info("场景批量拆分：入参为空, userId={}", userId);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.44", userId));
             return RpsSceneFormImageBatchSplitVO.builder()
                     .summary(summary.summarize())
                     .results(results)
@@ -1408,16 +1536,21 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                                 .last("LIMIT 1"),
                         false);
                 if (Objects.isNull(probe)) {
-                    summary.addFailure(sourceImageId, "源图不存在");
+                    summary.addFailure(
+                            sourceImageId,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.rps_form_image_business_service_impl.8"));
                     continue;
                 }
                 if (!Objects.equals(probe.getProjectId(), projectId)) {
-                    log.info(
-                            "场景批量拆分-项目不匹配: sourceImageId={}, imgProjectId={}, reqProjectId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.45",
                             sourceImageId,
                             probe.getProjectId(),
-                            projectId);
-                    summary.addFailure(sourceImageId, "项目不匹配");
+                            projectId));
+                    summary.addFailure(
+                            sourceImageId,
+                            Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.26"));
                     continue;
                 }
                 RpsSceneFormImageSplitRequest one = new RpsSceneFormImageSplitRequest();
@@ -1427,17 +1560,28 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 results.add(vo);
                 summary.addSuccess(sourceImageId);
             } catch (RuntimeException e) {
-                log.error("场景批量拆分-单张失败: sourceImageId={}, userId={}, err={}", sourceImageId, userId, e.getMessage(), e);
-                summary.addFailure(sourceImageId, TaskErrorPresentation.toUserMessage(e.getMessage(), "拆分失败"));
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.46",
+                                sourceImageId,
+                                userId,
+                                e.getMessage()),
+                        e);
+                summary.addFailure(
+                        sourceImageId,
+                        TaskErrorPresentation.toUserMessage(
+                                e.getMessage(),
+                                Messages.get(
+                                        "error.application_core.rps.service.impl.rps_form_image_business_service_impl.22")));
             }
         }
-        log.info(
-                "场景批量拆分完成: userId={}, projectId={}, total={}, success={}, fail={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.47",
                 userId,
                 projectId,
                 sourceImageIds.size(),
                 summary.getSuccessIds().size(),
-                summary.getFailures().size());
+                summary.getFailures().size()));
         return RpsSceneFormImageBatchSplitVO.builder()
                 .summary(summary.summarize())
                 .results(results)
@@ -1446,8 +1590,9 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
 
     private void validateProjectOwnership(Long projectId, Long userId) {
         if (Objects.isNull(projectId) || Objects.isNull(userId)) {
-            log.info("项目范围校验失败：参数缺失, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.47", projectId, userId));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
                 .select(RightHandComicProject::getId)
@@ -1456,16 +1601,21 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
                 .last("LIMIT 1"));
         if (Objects.isNull(project)) {
-            log.info("项目范围校验失败：项目不存在或不属于当前用户, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在或无权限操作");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.48", projectId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.8"));
         }
     }
 
     @Override
     public RpsSceneFormImageSplitVO splitSceneImage(RpsSceneFormImageSplitRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(userId) || Objects.isNull(request.getSourceImageId())) {
-            log.info("场景拆分失败：参数缺失, hasReq={}, userId={}", Objects.nonNull(request), userId);
-            throw new ServiceException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.48",
+                    Objects.nonNull(request),
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         Long sourceImageId = request.getSourceImageId();
 
@@ -1489,22 +1639,32 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(sourceImage)) {
-            log.info("场景拆分失败：源图不存在或不属于当前用户, sourceImageId={}, userId={}", sourceImageId, userId);
-            throw new ServiceException("源图不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.49",
+                    sourceImageId,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.8"));
         }
         Long projectId = sourceImage.getProjectId();
         Long episodeId = sourceImage.getEpisodeId();
         if (Objects.nonNull(sourceImage.getIsSplitChild()) && sourceImage.getIsSplitChild() == 1) {
-            log.info("场景拆分失败：源图本身是拆分产物，不可再拆, sourceImageId={}", sourceImageId);
-            throw new ServiceException("子图不可拆分");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.50", sourceImageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.9"));
         }
         if (Objects.nonNull(sourceImage.getIsSplitSource()) && sourceImage.getIsSplitSource() == 1) {
-            log.info("场景拆分失败：源图已被拆分, sourceImageId={}", sourceImageId);
-            throw new ServiceException("内容已拆分");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.51", sourceImageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.10"));
         }
         if (StrUtil.isBlank(sourceImage.getImageUrl())) {
-            log.info("场景拆分失败：源图URL为空, sourceImageId={}", sourceImageId);
-            throw new ServiceException("源图无内容");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.52", sourceImageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.11"));
         }
 
         RightHandRolePropScene asset = rpsService.getOne(
@@ -1521,12 +1681,20 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         if (Objects.isNull(asset)
                 || !DEL_FLAG_NORMAL.equals(asset.getDelFlag())
                 || !Objects.equals(userId, asset.getUserId())) {
-            log.info("场景拆分失败：主资产不存在或不属于当前用户, assetId={}, userId={}", sourceImage.getAssetId(), userId);
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.53",
+                    sourceImage.getAssetId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         if (!ASSET_TYPE_SCENE.equals(asset.getAssetType())) {
-            log.info("场景拆分失败：仅场景可拆分, assetId={}, assetType={}", asset.getId(), asset.getAssetType());
-            throw new ServiceException("仅场景可拆");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.54",
+                    asset.getId(),
+                    asset.getAssetType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.12"));
         }
 
         RightHandRolePropSceneForm form = rpsFormService.getOne(
@@ -1545,26 +1713,31 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         if (Objects.isNull(form)
                 || !DEL_FLAG_NORMAL.equals(form.getDelFlag())
                 || !Objects.equals(userId, form.getUserId())) {
-            log.info("场景拆分失败：形态不存在或不属于当前用户, formId={}, userId={}", sourceImage.getFormId(), userId);
-            throw new ServiceException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.55",
+                    sourceImage.getFormId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         if (!Objects.equals(projectId, form.getProjectId()) || !Objects.equals(episodeId, form.getEpisodeId())) {
-            log.info(
-                    "场景拆分失败：形态项目/剧集不匹配, formId={}, reqProjectId={}, reqEpisodeId={}, "
-                            + "formProjectId={}, formEpisodeId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.56",
                     form.getId(),
                     projectId,
                     episodeId,
                     form.getProjectId(),
-                    form.getEpisodeId());
-            throw new ServiceException("形态数据异常");
+                    form.getEpisodeId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.13"));
         }
         if (!Objects.equals(form.getAssetId(), sourceImage.getAssetId())) {
-            log.info(
-                    "场景拆分失败：形态主资产与源图主资产不匹配, formAssetId={}, imageAssetId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.57",
                     form.getAssetId(),
-                    sourceImage.getAssetId());
-            throw new ServiceException("数据异常");
+                    sourceImage.getAssetId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.63"));
         }
 
         OssProperties ossProps = Objects.nonNull(ossConfigManager) ? ossConfigManager.getOssProperties() : null;
@@ -1580,8 +1753,15 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
             try {
                 uploadedUrl = ossTemplate.uploadBytes(quadrantBytes.get(i), "split." + SPLIT_CHILD_IMAGE_FORMAT, null);
             } catch (Exception e) {
-                log.error("场景拆分失败：第{}张子图上传失败, sourceImageId={}, err={}", i + 1, sourceImageId, e.getMessage(), e);
-                throw new ServiceException("上传失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.58",
+                                i + 1,
+                                sourceImageId,
+                                e.getMessage()),
+                        e);
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.service.impl.rps_form_image_business_service_impl.13"));
             }
             normalizedImageUrls.add(stripConfiguredDomain(uploadedUrl, ossProps));
         }
@@ -1623,8 +1803,12 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 kids.add(child);
             }
             if (!rpsFormImageService.saveBatch(kids)) {
-                log.error("场景拆分入库失败：saveBatch 返回 false, sourceImageId={}, formId={}", sourceImageId, form.getId());
-                throw new ServiceException("保存失败，请重试");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.59",
+                        sourceImageId,
+                        form.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
             }
 
             LambdaUpdateWrapper<RightHandRolePropSceneFormImage> markSource = Wrappers.lambdaUpdate();
@@ -1638,8 +1822,11 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
             markSource.set(RightHandRolePropSceneFormImage::getUpdateTime, now);
             markSource.set(RightHandRolePropSceneFormImage::getUpdateBy, String.valueOf(userId));
             if (!rpsFormImageService.update(markSource)) {
-                log.warn("场景拆分标记源图失败（可能被并发已标记）: sourceImageId={}", sourceImageId);
-                throw new ServiceException("内容已拆分");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.rps_form_image_business_service_impl.60",
+                        sourceImageId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.service.impl.rps_form_image_business_service_impl.10"));
             }
             return kids;
         });
@@ -1664,12 +1851,12 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                     .sortOrder(c.getSortOrder())
                     .build());
         }
-        log.info(
-                "场景拆分完成: sourceImageId={}, formId={}, 新增子图={}, baseName={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_form_image_business_service_impl.61",
                 sourceImageId,
                 form.getId(),
                 children.size(),
-                baseName);
+                baseName));
         return RpsSceneFormImageSplitVO.builder()
                 .sourceImageId(sourceImage.getId())
                 .assetId(asset.getId())
@@ -1699,27 +1886,31 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                     || !path.startsWith(prefix)
                     || path.contains("..")
                     || path.contains("\\")) {
-                throw new ServiceException("源图路径无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.service.impl.rps_form_image_business_service_impl.14"));
             }
             Path base = Paths.get(RightHandAppConfig.getProfile()).toRealPath();
             Path file = base.resolve(path.substring(Constants.RESOURCE_PREFIX.length() + 1))
                     .normalize()
                     .toRealPath();
             if (!file.startsWith(base) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-                throw new ServiceException("源图路径无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.service.impl.rps_form_image_business_service_impl.14"));
             }
             return file;
         } catch (ServiceException e) {
             throw e;
         } catch (IOException | IllegalArgumentException e) {
-            throw new ServiceException("源图读取失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.15"));
         }
     }
 
     private byte[] readLocalImageBytes(Path file, long maxBytes, Long sourceImageId) {
         try {
             if (Files.size(file) > maxBytes) {
-                throw new ServiceException("源图过大");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.service.impl.rps_form_image_business_service_impl.16"));
             }
             try (InputStream in = Files.newInputStream(file);
                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -1729,20 +1920,28 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 while ((count = in.read(buffer)) != -1) {
                     total += count;
                     if (total > maxBytes) {
-                        throw new ServiceException("源图过大");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.rps_form_image_business_service_impl.16"));
                     }
                     out.write(buffer, 0, count);
                 }
                 if (total == 0) {
-                    throw new ServiceException("源图无内容");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.rps.service.impl.rps_form_image_business_service_impl.11"));
                 }
                 return out.toByteArray();
             }
         } catch (ServiceException e) {
             throw e;
         } catch (IOException e) {
-            log.error("场景拆分失败：读取本地源图异常, sourceImageId={}, err={}", sourceImageId, e.getMessage(), e);
-            throw new ServiceException("源图读取失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.62",
+                            sourceImageId,
+                            e.getMessage()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.15"));
         }
     }
 
@@ -1750,12 +1949,16 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         MediaBytesFetcher.Content content =
                 MediaBytesFetcher.fetch(fullUrl, Math.toIntExact(maxBytes), DOWNLOAD_TIMEOUT_MS);
         if (content.truncated()) {
-            log.info("场景拆分源图超过大小上限, sourceImageId={}", sourceImageId);
-            throw new ServiceException("源图过大");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.63", sourceImageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.16"));
         }
         if (content.isEmpty()) {
-            log.info("场景拆分源图无法下载, sourceImageId={}", sourceImageId);
-            throw new ServiceException("源图下载失败");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.64", sourceImageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.17"));
         }
         return content.bytes();
     }
@@ -1765,18 +1968,31 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
         try {
             src = ManagedImageIO.read(new ByteArrayInputStream(sourceBytes));
         } catch (Exception e) {
-            log.error("场景拆分失败：源图解码异常, sourceImageId={}, err={}", sourceImageId, e.getMessage(), e);
-            throw new ServiceException("源图解析失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.65",
+                            sourceImageId,
+                            e.getMessage()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.18"));
         }
         if (Objects.isNull(src)) {
-            log.error("场景拆分失败：源图无法解码为图片, sourceImageId={}", sourceImageId);
-            throw new ServiceException("源图格式有误");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.66", sourceImageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.19"));
         }
         int w = src.getWidth();
         int h = src.getHeight();
         if (w < 2 || h < 2) {
-            log.error("场景拆分失败：源图尺寸过小无法四等分, sourceImageId={}, w={}, h={}", sourceImageId, w, h);
-            throw new ServiceException("源图过小");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.rps_form_image_business_service_impl.67",
+                    sourceImageId,
+                    w,
+                    h));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.20"));
         }
         int halfW = w / 2;
         int halfH = h / 2;
@@ -1795,19 +2011,26 @@ public class RpsFormImageBusinessServiceImpl implements IRpsFormImageBusinessSer
                 g.dispose();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 if (!ManagedImageIO.write(sub, SPLIT_CHILD_IMAGE_FORMAT, baos)) {
-                    log.error(
-                            "场景拆分失败：子图编码无可用 writer, sourceImageId={}, format={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.68",
                             sourceImageId,
-                            SPLIT_CHILD_IMAGE_FORMAT);
-                    throw new ServiceException("切图失败，请重试");
+                            SPLIT_CHILD_IMAGE_FORMAT));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_image_split_service_impl.5"));
                 }
                 result.add(baos.toByteArray());
             }
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("场景拆分失败：切图异常, sourceImageId={}, err={}", sourceImageId, e.getMessage(), e);
-            throw new ServiceException("切图失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_form_image_business_service_impl.69",
+                            sourceImageId,
+                            e.getMessage()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_split_service_impl.5"));
         }
         return result;
     }

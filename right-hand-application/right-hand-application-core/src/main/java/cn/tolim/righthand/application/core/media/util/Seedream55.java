@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.util;
 
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,7 +81,7 @@ public final class Seedream55 {
             String ratio = option(request, "aspect_ratio", option(request, "aspectRatio", ""));
             if (ratio.isEmpty()) return size;
             int index = RATIOS.indexOf(ratio);
-            if (index < 0) throw new ServiceException("Seedream 5.5 不支持此画面比例");
+            if (index < 0) throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.1"));
             return PRESETS.get(size).get(index);
         }
         var dimensions = DIMENSIONS.matcher(size);
@@ -92,35 +93,35 @@ public final class Seedream55 {
                 return width + "x" + height;
             }
         }
-        throw new ServiceException("Seedream 5.5 尺寸需为 1K、1.5K、2K 或符合像素和比例范围的宽x高");
+        throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.2"));
     }
 
     public static void validate(MediaImageGenerateRequest request) {
         Map<String, Object> options = options(request);
         if (!Set.of("png", "jpeg").contains(outputFormat(request))) {
-            throw new ServiceException("Seedream 5.5 输出格式仅支持 PNG 或 JPEG");
+            throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.3"));
         }
         if (options.containsKey("watermark") && !(options.get("watermark") instanceof Boolean)) {
-            throw new ServiceException("水印开关必须为布尔值");
+            throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.4"));
         }
         if (LAYERS.equals(request.getCapabilityCode())) {
             int count = layerCount(request);
             if (count < 2 || count > MAX_LAYER_IMAGES) {
-                throw new ServiceException("Seedream 5.5 图层拆分最大输出张数须在 2 到 100 之间");
+                throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.5"));
             }
             if (options.containsKey("textRecognition") && !(options.get("textRecognition") instanceof Boolean)) {
-                throw new ServiceException("富文本 OCR 开关必须为布尔值");
+                throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.6"));
             }
             return;
         }
         if (request.getExpectedImageCount() != null && request.getExpectedImageCount() != 1) {
-            throw new ServiceException("Seedream 5.5 普通生图仅支持单张输出");
+            throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.7"));
         }
         if (!Set.of("auto", "transparent", "opaque").contains(background(request))) {
-            throw new ServiceException("Seedream 5.5 背景类型无效");
+            throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.8"));
         }
         if ("jpeg".equals(outputFormat(request)) && "transparent".equals(background(request))) {
-            throw new ServiceException("透明图片需要 PNG 输出格式");
+            throw new ServiceException(Messages.get("error.application_core.media.util.seedream55.9"));
         }
         generationSize(request);
     }

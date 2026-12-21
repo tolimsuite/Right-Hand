@@ -8,10 +8,10 @@ import lombok.Data;
 @Data
 public class ReferenceAudioRenameRequest {
 
-    @NotNull(message = "主键不能空")
+    @NotNull(message = "{validation.application_core.asset.audio.dto.reference_audio_delete_request.1}")
     private Long id;
 
-    @NotBlank(message = "名称不能空")
-    @Size(max = 128, message = "名称过长")
+    @NotBlank(message = "{validation.application_core.asset.audio.dto.reference_audio_rename_request.1}")
+    @Size(max = 128, message = "{validation.application_core.asset.audio.dto.reference_audio_rename_request.2}")
     private String audioName;
 }

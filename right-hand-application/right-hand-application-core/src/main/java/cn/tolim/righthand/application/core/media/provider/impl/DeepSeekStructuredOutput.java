@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.StructuredOutputSupport;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.nio.charset.StandardCharsets;
@@ -56,8 +57,9 @@ final class DeepSeekStructuredOutput {
             if (!suffix.endsWith("/responses")) throw new IllegalArgumentException();
             return suffix;
         } catch (IllegalArgumentException invalid) {
-            LOG.info("DeepSeek结构化输出拒绝: 接口路径无效");
-            throw new ServiceException("结构化接口无效");
+            LOG.info(Messages.get("log.application_core.media.provider.impl.deep_seek_structured_output.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.1"));
         }
     }
 
@@ -71,7 +73,9 @@ final class DeepSeekStructuredOutput {
         Object schema = request.getOptions().get(SCHEMA_KEY);
         if (!Boolean.TRUE.equals(request.getOptions().get(StructuredOutputSupport.ENABLED_KEY))
                 || !(schema instanceof Map<?, ?> map)
-                || !"object".equals(map.get("type"))) throw new ServiceException("结构化输出Schema无效");
+                || !"object".equals(map.get("type")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.2"));
         Map<String, Object> providerSchema = expandForProvider(schema);
         JSONObject source = JSON.parseObject(preparedChat);
         if (!"json_object"
@@ -79,19 +83,25 @@ final class DeepSeekStructuredOutput {
                         source.getJSONObject("response_format") == null
                                 ? null
                                 : source.getJSONObject("response_format").getString("type")))
-            throw new ServiceException("模型未声明JSON输出能力");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.3"));
         if (source.containsKey("tools")
                 || source.containsKey("tool_choice")
                 || source.containsKey("stop")
                 || source.containsKey("logprobs")
-                || source.containsKey("top_logprobs")) throw new ServiceException("结构化输出参数组合不支持");
+                || source.containsKey("top_logprobs"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.4"));
         List<Map<String, Object>> input = new ArrayList<>();
         StringBuilder instructions = new StringBuilder();
         for (Object item : source.getJSONArray("messages")) {
-            if (!(item instanceof Map<?, ?> message)) throw new ServiceException("结构化输出消息无效");
+            if (!(item instanceof Map<?, ?> message))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.5"));
             Object role = message.get("role");
             if (!List.of("system", "user", "assistant").contains(role) || message.containsKey("prefix"))
-                throw new ServiceException("结构化输出消息角色不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.6"));
             Map<String, Object> value = new LinkedHashMap<>();
             value.put("role", role);
             Object content = message.get("content");
@@ -99,7 +109,9 @@ final class DeepSeekStructuredOutput {
             else if (content instanceof List<?> parts) {
                 List<Map<String, Object>> mapped = new ArrayList<>();
                 for (Object part : parts) {
-                    if (!(part instanceof Map<?, ?> data)) throw new ServiceException("结构化输出引用无效");
+                    if (!(part instanceof Map<?, ?> data))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.deep_seek_structured_output.7"));
                     if ("text".equals(data.get("type")) && data.get("text") instanceof String text) {
                         mapped.add(
                                 Map.of("type", "assistant".equals(role) ? "output_text" : "input_text", "text", text));
@@ -112,10 +124,14 @@ final class DeepSeekStructuredOutput {
                         mappedImage.put("image_url", url);
                         if (image.get("detail") != null) mappedImage.put("detail", image.get("detail"));
                         mapped.add(mappedImage);
-                    } else throw new ServiceException("结构化输出引用类型不支持");
+                    } else
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.deep_seek_structured_output.8"));
                 }
                 value.put("content", mapped);
-            } else throw new ServiceException("结构化输出消息内容无效");
+            } else
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.9"));
             if ("system".equals(role)) {
                 if (!instructions.isEmpty()) instructions.append('\n');
                 if (content instanceof String text) instructions.append(text);
@@ -155,7 +171,9 @@ final class DeepSeekStructuredOutput {
             if (source.containsKey(field)) body.put(field, source.get(field));
         if (source.containsKey("user_id")) body.put("user", source.get("user_id"));
         String result = JSON.toJSONString(body);
-        if (result.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) throw new ServiceException("请求内容大小超限");
+        if (result.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.10"));
         return result;
     }
 
@@ -399,7 +417,8 @@ final class DeepSeekStructuredOutput {
 
     private static ServiceException invalidSchema(String reason) {
         LOG.info("DeepSeek structured output schema rejected: {}", reason);
-        return new ServiceException("结构化输出Schema无效");
+        return new ServiceException(
+                Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.2"));
     }
 
     private static final class LimitState {

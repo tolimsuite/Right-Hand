@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -130,7 +131,9 @@ public final class ModelRequestParameters {
                 VIDEO_AUDIO_PATHS.stream().filter(fields::containsKey).toList();
         for (String path : declared) {
             Object existing = ModelParameterValidator.read(parameters, path);
-            if (existing != null && !Objects.equals(existing, value)) throw new ServiceException("参数别名冲突：" + path);
+            if (existing != null && !Objects.equals(existing, value))
+                throw new ServiceException(
+                        Messages.get("error.application_core.model.definition.model_request_parameters.1"));
         }
         for (String path : declared) ModelParameterValidator.write(parameters, path, value);
         return !declared.isEmpty();
@@ -156,7 +159,8 @@ public final class ModelRequestParameters {
                 && !(existing instanceof String left
                         && value instanceof String right
                         && ModelCapabilityResolver.normalize(left).equals(ModelCapabilityResolver.normalize(right))))
-            throw new ServiceException("参数别名冲突：" + target);
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_request_parameters.1"));
         if (existing == null) ModelParameterValidator.write(parameters, target, value);
     }
 
@@ -173,7 +177,8 @@ public final class ModelRequestParameters {
         if (definition.getParameters() == null) return;
         for (var parameter : definition.getParameters()) {
             if (!allowed.contains(parameter.getName()))
-                throw new ServiceException("参数来源不支持：" + parameter.getName() + "，扩展参数请放入 options 分组");
+                throw new ServiceException(
+                        Messages.get("error.application_core.model.definition.model_request_parameters.2"));
             Class<?> requestType = switch (modelType) {
                 case "text" -> MediaTextGenerateRequest.class;
                 case "image" -> MediaImageGenerateRequest.class;
@@ -191,9 +196,11 @@ public final class ModelRequestParameters {
                                         ? "boolean"
                                         : type == Integer.class || type == Long.class ? "integer" : "string";
                 if (!expected.equals(parameter.getType()))
-                    throw new ServiceException("参数类型与业务接口不符：" + parameter.getName());
+                    throw new ServiceException(
+                            Messages.get("error.application_core.model.definition.model_request_parameters.3"));
             } catch (NoSuchFieldException ex) {
-                throw new ServiceException("参数来源未实现");
+                throw new ServiceException(
+                        Messages.get("error.application_core.model.definition.model_request_parameters.4"));
             }
         }
     }

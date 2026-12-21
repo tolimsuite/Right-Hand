@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -52,7 +53,9 @@ public final class OpenAiResponsesStream {
                     if (line.startsWith("data:")) {
                         if (!frame.isEmpty()) frame.append('\n');
                         frame.append(line.substring(5).stripLeading());
-                        if (frame.length() > MAX_EVENT_CHARS) throw new IOException("文本事件超限");
+                        if (frame.length() > MAX_EVENT_CHARS)
+                            throw new IOException(
+                                    Messages.get("error.application_core.media.provider.bounded_response_body.5"));
                     } else if (line.isEmpty() && !frame.isEmpty()) {
                         state.accept(frame.toString());
                         frame.setLength(0);
@@ -79,14 +82,17 @@ public final class OpenAiResponsesStream {
         void accept(String data) throws IOException {
             if (terminal) return;
             JsonNode event = JSON.readTree(data);
-            if (event == null || !event.isObject()) throw new IOException("文本事件无效");
+            if (event == null || !event.isObject())
+                throw new IOException(Messages.get("error.application_core.media.provider.open_ai_responses_stream.1"));
             callbacks.onProtocolFrame(event);
             callbacks.onSseDataLine(ReasoningContentSanitizer.sanitizeJson(data));
             String type = event.path("type").asText();
             JsonNode response = event.path("response");
             if (response.hasNonNull("id")) {
                 String id = response.path("id").asText();
-                if (responseId != null && !responseId.equals(id)) throw new IOException("文本响应身份不一致");
+                if (responseId != null && !responseId.equals(id))
+                    throw new IOException(
+                            Messages.get("error.application_core.media.provider.open_ai_responses_stream.2"));
                 responseId = id;
             }
             if ("response.output_text.delta".equals(type)) {
@@ -117,9 +123,17 @@ public final class OpenAiResponsesStream {
                     || response.hasNonNull("error")) {
                 failed = true;
                 terminal = true;
-                callbacks.onError("response.incomplete".equals(type) ? "文本响应未完成" : "文本生成失败", null);
+                callbacks.onError(
+                        "response.incomplete".equals(type)
+                                ? Messages.get(
+                                        "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1")
+                                : Messages.get(
+                                        "error.application_core.media.service.impl.media_generation_service_impl.83"),
+                        null);
             } else if ("response.completed".equals(type)) {
-                if (!"completed".equals(response.path("status").asText())) throw new IOException("文本终态无效");
+                if (!"completed".equals(response.path("status").asText()))
+                    throw new IOException(
+                            Messages.get("error.application_core.media.provider.open_ai_responses_stream.3"));
                 if (!sawText)
                     for (JsonNode item : response.path("output")) {
                         if (!"message".equals(item.path("type").asText())) continue;
@@ -141,7 +155,12 @@ public final class OpenAiResponsesStream {
             if (failed) return;
             if (!completed || !sawText) {
                 failed = true;
-                callbacks.onError(completed ? "响应内容为空" : "文本响应未完成", null);
+                callbacks.onError(
+                        completed
+                                ? Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.5")
+                                : Messages.get(
+                                        "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1"),
+                        null);
             } else {
                 completed = false;
                 failed = true;
@@ -150,7 +169,8 @@ public final class OpenAiResponsesStream {
         }
 
         private static String text(JsonNode value) throws IOException {
-            if (!value.isTextual()) throw new IOException("文本增量类型无效");
+            if (!value.isTextual())
+                throw new IOException(Messages.get("error.application_core.media.provider.open_ai_responses_stream.4"));
             return value.asText();
         }
 

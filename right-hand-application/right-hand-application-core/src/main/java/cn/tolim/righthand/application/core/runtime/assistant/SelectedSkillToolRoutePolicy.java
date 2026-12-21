@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimePlan;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -117,22 +118,30 @@ public final class SelectedSkillToolRoutePolicy {
         JSONObject limits = request == null ? null : request.getJSONObject("contextLimits");
         JSONObject metadata = limits == null ? null : limits.getJSONObject(METADATA_FIELD);
         if (!requirement.active()) {
-            if (metadata != null) throw new ServiceException("原生固定路由元数据无效");
+            if (metadata != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.selected_skill_tool_route_policy.1"));
             return;
         }
         if (metadata == null
                 || !METADATA_FIELDS.containsAll(metadata.keySet())
                 || !metadata.keySet().containsAll(requiredMetadataFields(requirement)))
-            throw new ServiceException("原生固定路由元数据无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.selected_skill_tool_route_policy.1"));
         String status = metadata.getString("status");
         boolean available = STATUS_READY.equals(status);
         if (requirement.valid()) {
-            if (!available && !STATUS_UNAVAILABLE.equals(status)) throw new ServiceException("原生固定路由元数据无效");
+            if (!available && !STATUS_UNAVAILABLE.equals(status))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.selected_skill_tool_route_policy.1"));
         } else if (!STATUS_INVALID.equals(status)) {
-            throw new ServiceException("原生固定路由元数据无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.selected_skill_tool_route_policy.1"));
         }
         JSONObject expected = metadata(requirement, available);
-        if (!Objects.equals(expected, metadata)) throw new ServiceException("原生固定路由元数据已变化");
+        if (!Objects.equals(expected, metadata))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.selected_skill_tool_route_policy.2"));
     }
 
     public static boolean planningReady(JSONObject request) {

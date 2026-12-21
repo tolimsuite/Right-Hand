@@ -5,6 +5,6 @@ import lombok.Data;
 
 @Data
 public class RpsFormImageDeleteRequest {
-    @NotNull(message = "图片ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.form_card_image_generate_request.1}")
     private Long imageId;
 }

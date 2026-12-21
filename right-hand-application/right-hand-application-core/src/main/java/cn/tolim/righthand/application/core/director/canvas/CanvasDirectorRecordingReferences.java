@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.canvas.publication.service.CanvasScen
 import cn.tolim.righthand.application.core.director.mapper.DirectorTakeMapper;
 import cn.tolim.righthand.application.core.director.mapper.DirectorTakeMapper.AppliedReference;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -57,7 +58,9 @@ public class CanvasDirectorRecordingReferences implements CanvasSceneRecordingPo
     }
 
     private static void reject(Long projectId, Long workspaceId) {
-        log.info("拒绝无效录制引用 projectId={} workspaceId={}", projectId, workspaceId);
-        throw new ServiceException("录制引用已失效");
+        log.info(Messages.get(
+                "log.application_core.director.canvas.canvas_director_recording_references.1", projectId, workspaceId));
+        throw new ServiceException(
+                Messages.get("error.application_core.director.canvas.canvas_director_recording_references.1"));
     }
 }

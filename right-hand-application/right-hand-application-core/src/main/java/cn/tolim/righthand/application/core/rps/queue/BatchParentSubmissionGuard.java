@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Objects;
@@ -32,34 +33,40 @@ public class BatchParentSubmissionGuard {
 
     public <T> T execute(Long parentTaskId, Supplier<T> action) {
         if (parentTaskId == null) {
-            throw new ServiceException("任务不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         return execute("parent:" + parentTaskId, action);
     }
 
     public <T> T execute(String scope, Supplier<T> action) {
         if (StrUtil.isBlank(scope) || action == null) {
-            throw new ServiceException("任务不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         RLock lock;
         try {
             lock = redissonClient.getLock(LOCK_PREFIX + scope);
         } catch (Exception ex) {
-            log.error("父任务提交锁初始化异常: scope={}", scope, ex);
-            throw new ServiceException("任务繁忙，请稍后");
+            log.error(Messages.get("log.application_core.rps.queue.batch_parent_submission_guard.1", scope), ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
         }
         boolean acquired;
         try {
             acquired = lock.tryLock(WAIT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("任务繁忙，请稍后");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
         } catch (Exception ex) {
-            log.error("父任务提交锁获取异常: scope={}", scope, ex);
-            throw new ServiceException("任务繁忙，请稍后");
+            log.error(Messages.get("log.application_core.rps.queue.batch_parent_submission_guard.2", scope), ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
         }
         if (!acquired) {
-            throw new ServiceException("任务繁忙，请稍后");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
         }
         try {
             return action.get();
@@ -69,7 +76,8 @@ public class BatchParentSubmissionGuard {
                     lock.unlock();
                 }
             } catch (Exception ex) {
-                log.warn("父任务提交锁释放异常: scope={}, err={}", scope, ex.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.queue.batch_parent_submission_guard.3", scope, ex.getMessage()));
             }
         }
     }
@@ -84,7 +92,8 @@ public class BatchParentSubmissionGuard {
             Supplier<T> action,
             Supplier<? extends RuntimeException> rejectionFactory) {
         if (parentTaskId == null || action == null || rejectionFactory == null) {
-            throw new ServiceException("任务不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(parentTaskId);
         if (Objects.isNull(task)) {
@@ -112,7 +121,8 @@ public class BatchParentSubmissionGuard {
             Supplier<T> action,
             Supplier<? extends RuntimeException> rejectionFactory) {
         if (parentTaskId == null || action == null || rejectionFactory == null) {
-            throw new ServiceException("任务不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(parentTaskId);
         if (Objects.isNull(task)) {

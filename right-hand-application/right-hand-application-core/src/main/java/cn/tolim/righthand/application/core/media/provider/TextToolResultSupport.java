@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest.Te
 import cn.tolim.righthand.application.core.media.util.MediaTaskPayloadSanitizer;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 
@@ -18,7 +19,9 @@ public final class TextToolResultSupport {
         if (message == null) return;
         try {
             var live = JSON.valueToTree(message);
-            if (live.toString().length() > 4_000_000) throw new ServiceException("工具上下文过长");
+            if (live.toString().length() > 4_000_000)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.text_tool_result_support.1"));
             if (message.getToolCalls() == null || message.getToolCalls().isEmpty()) {
                 if (message.getReasoningContent() != null)
                     task.setLiveTextTurn(JSON.convertValue(
@@ -28,16 +31,20 @@ public final class TextToolResultSupport {
             var stored = (com.fasterxml.jackson.databind.node.ObjectNode) live.deepCopy();
             stored.remove(java.util.List.of("reasoningContent", "thinkingBlocks", "responseItems", "content", "parts"));
             String snapshot = JSON.createObjectNode().set(KEY, stored).toString();
-            if (snapshot.length() > 200_000) throw new ServiceException("工具结果过长");
+            if (snapshot.length() > 200_000)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.text_tool_result_support.2"));
             if (!snapshot.equals(MediaTaskPayloadSanitizer.sanitizeForStorage(snapshot)))
-                throw new ServiceException("工具结果含内嵌文件");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.text_tool_result_support.3"));
             task.setLiveTextTurn(JSON.convertValue(
                     live, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}));
             task.setResponseJson(snapshot);
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("工具结果无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.text_tool_result_support.4"));
         }
     }
 
@@ -58,12 +65,15 @@ public final class TextToolResultSupport {
 
     public static TextMessageItem readNative(RightHandMediaTask task) {
         if (task == null || !"TEXT".equals(task.getMediaType()) || !"SUCCEEDED".equals(task.getStatus()))
-            throw new ServiceException("工具结果状态无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.text_tool_result_support.5"));
         try {
             TextMessageItem live = null;
             if (task.getLiveTextTurn() != null) {
                 live = JSON.convertValue(task.getLiveTextTurn(), TextMessageItem.class);
-                if (live == null || !"assistant".equals(live.getRole())) throw new ServiceException("工具结果存档无效");
+                if (live == null || !"assistant".equals(live.getRole()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.text_tool_result_support.6"));
             }
 
             TextMessageItem archived =
@@ -72,14 +82,17 @@ public final class TextToolResultSupport {
                     && live.getToolCalls() != null
                     && !live.getToolCalls().isEmpty();
             if (live != null && !liveHasTools) {
-                if (archived != null) throw new ServiceException("工具结果存档无效");
+                if (archived != null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.text_tool_result_support.6"));
                 return null;
             }
             if (liveHasTools
                     && (archived == null
                             || !JSON.valueToTree(live.getToolCalls())
                                     .equals(JSON.valueToTree(archived.getToolCalls()))))
-                throw new ServiceException("工具结果存档无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.text_tool_result_support.6"));
 
             TextMessageItem message = liveHasTools ? live : archived;
             if (message == null) return null;
@@ -88,18 +101,23 @@ public final class TextToolResultSupport {
         } catch (ServiceException invalid) {
             throw invalid;
         } catch (Exception invalid) {
-            throw new ServiceException("工具结果存档无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.text_tool_result_support.6"));
         }
     }
 
     private static TextMessageItem readArchivedToolMessage(String value) throws Exception {
         var root = JSON.readTree(value);
-        if (root == null || root.size() != 1 || !root.path(KEY).isObject()) throw new ServiceException("工具结果存档无效");
+        if (root == null || root.size() != 1 || !root.path(KEY).isObject())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.text_tool_result_support.6"));
         TextMessageItem message = JSON.treeToValue(root.path(KEY), TextMessageItem.class);
         if (message == null
                 || !"assistant".equals(message.getRole())
                 || message.getToolCalls() == null
-                || message.getToolCalls().isEmpty()) throw new ServiceException("工具结果存档无效");
+                || message.getToolCalls().isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.text_tool_result_support.6"));
         return message;
     }
 

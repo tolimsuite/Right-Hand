@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolInvocation;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvocation;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -88,14 +89,21 @@ public class StoryWorkspaceStateToolProvider implements RuntimeToolProvider {
             state.put("initialized", false);
         }
         RuntimeToolResult result = RuntimeToolResult.succeeded(JSON.toJSONString(state, JSONWriter.Feature.WriteNulls));
-        result.setSafeSummary(state.getBooleanValue("initialized") ? "已读取现有故事工程状态" : "已确认当前故事工程尚未初始化");
+        result.setSafeSummary(
+                state.getBooleanValue("initialized")
+                        ? Messages.get(
+                                "error.application_core.assistant.story.tool.story_workspace_state_tool_provider.2")
+                        : Messages.get(
+                                "error.application_core.assistant.story.tool.story_workspace_state_tool_provider.3"));
         return result;
     }
 
     @Override
     public RuntimeToolResult reconcilePrepared(RuntimeToolPreparedInvocation prepared) {
         if (prepared == null || !DESCRIPTOR.equals(prepared.getDescriptor())) {
-            return RuntimeToolResult.unknown("STORY_STATE_READ_IDENTITY_INVALID", "故事状态读取身份无法核验");
+            return RuntimeToolResult.unknown(
+                    "STORY_STATE_READ_IDENTITY_INVALID",
+                    Messages.get("error.application_core.assistant.story.tool.story_workspace_state_tool_provider.1"));
         }
         return RuntimeToolProvider.super.executePrepared(prepared, null);
     }

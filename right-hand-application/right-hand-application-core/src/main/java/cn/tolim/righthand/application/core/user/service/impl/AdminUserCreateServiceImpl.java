@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.Date;
 import java.util.Locale;
@@ -46,8 +47,9 @@ public class AdminUserCreateServiceImpl implements IAdminUserCreateService {
     @Transactional(rollbackFor = Exception.class)
     public AdminUserCreateVO createUser(AdminUserCreateRequest request, String operator) {
         if (Objects.isNull(request)) {
-            log.info("后台新增用户失败：请求为空");
-            throw new ServiceException("参数不能为空");
+            log.info(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
 
         String email = normalizeEmail(request.getEmail());
@@ -55,8 +57,9 @@ public class AdminUserCreateServiceImpl implements IAdminUserCreateService {
         boolean hasEmail = StrUtil.isNotBlank(email);
         boolean hasPhone = StrUtil.isNotBlank(phonenumber);
         if (Objects.equals(hasEmail, hasPhone)) {
-            log.info("后台新增用户失败：邮箱和手机号未二选一");
-            throw new ServiceException("联系方式二选一");
+            log.info(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.2"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.1"));
         }
         validateContact(email, phonenumber, hasEmail);
 
@@ -78,17 +81,27 @@ public class AdminUserCreateServiceImpl implements IAdminUserCreateService {
         try {
             int rows = userService.insertUser(user);
             if (rows <= 0 || Objects.isNull(user.getUserId())) {
-                log.error("后台新增用户失败：用户未写入");
-                throw new ServiceException("添加用户失败");
+                log.error(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.3"));
+                throw new ServiceException(
+                        Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.2"));
             }
         } catch (DuplicateKeyException e) {
-            log.error("后台新增用户失败：联系方式重复, accountType={}", hasEmail ? ACCOUNT_TYPE_EMAIL : ACCOUNT_TYPE_PHONE, e);
-            throw new ServiceException("账号已存在");
+            log.error(
+                    Messages.get(
+                            "log.application_core.user.service.impl.admin_user_create_service_impl.4",
+                            hasEmail ? ACCOUNT_TYPE_EMAIL : ACCOUNT_TYPE_PHONE),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.3"));
         }
 
         String account = hasEmail ? email : phonenumber;
         String accountType = hasEmail ? ACCOUNT_TYPE_EMAIL : ACCOUNT_TYPE_PHONE;
-        log.info("后台新增用户成功: userId={}, accountType={}, operator={}", user.getUserId(), accountType, user.getCreateBy());
+        log.info(Messages.get(
+                "log.application_core.user.service.impl.admin_user_create_service_impl.5",
+                user.getUserId(),
+                accountType,
+                user.getCreateBy()));
         return AdminUserCreateVO.builder()
                 .userId(user.getUserId())
                 .account(account)
@@ -100,25 +113,29 @@ public class AdminUserCreateServiceImpl implements IAdminUserCreateService {
         SysUser candidate = new SysUser();
         if (hasEmail) {
             if (email.length() > UserConstants.LOGIN_ACCOUNT_MAX_LENGTH || !email.matches(EMAIL_REGEX)) {
-                log.info("后台新增用户失败：邮箱格式错误");
-                throw new ServiceException("邮箱格式错误");
+                log.info(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.6"));
+                throw new ServiceException(
+                        Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.4"));
             }
             candidate.setEmail(email);
             if (!userService.checkEmailUnique(candidate)) {
-                log.info("后台新增用户失败：邮箱已存在");
-                throw new ServiceException("邮箱已存在");
+                log.info(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.7"));
+                throw new ServiceException(
+                        Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.5"));
             }
             return;
         }
 
         if (!phonenumber.matches(PHONE_REGEX)) {
-            log.info("后台新增用户失败：手机号格式错误");
-            throw new ServiceException("手机号格式错误");
+            log.info(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.8"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.6"));
         }
         candidate.setPhonenumber(phonenumber);
         if (!userService.checkPhoneUnique(candidate)) {
-            log.info("后台新增用户失败：手机号已存在");
-            throw new ServiceException("手机号已存在");
+            log.info(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.9"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.7"));
         }
     }
 
@@ -131,8 +148,9 @@ public class AdminUserCreateServiceImpl implements IAdminUserCreateService {
                 return userName;
             }
         }
-        log.error("后台新增用户失败：内部账号生成冲突");
-        throw new ServiceException("账号生成失败");
+        log.error(Messages.get("log.application_core.user.service.impl.admin_user_create_service_impl.10"));
+        throw new ServiceException(
+                Messages.get("error.application_core.user.service.impl.admin_user_create_service_impl.8"));
     }
 
     private String normalizeEmail(String email) {

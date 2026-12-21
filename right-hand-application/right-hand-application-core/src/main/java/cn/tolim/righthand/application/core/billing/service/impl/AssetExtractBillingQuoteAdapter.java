@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.billing.vo.BillingQuoteVO;
 import cn.tolim.righthand.application.core.rps.dto.AssetExtractRequest;
 import cn.tolim.righthand.application.core.rps.service.IAssetExtractService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,7 +40,8 @@ public class AssetExtractBillingQuoteAdapter implements BusinessBillingQuoteAdap
             }
             return assetExtractService.quoteExtractAssets(request, userId);
         } catch (JsonProcessingException e) {
-            throw new ServiceException("报价参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
         }
     }
 }

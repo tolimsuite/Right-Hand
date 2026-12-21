@@ -4,14 +4,16 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-@Schema(description = "个人与官方素材合并分页请求")
+@Schema(description = "Merged pagination request for personal and official assets")
 public class MergedAssetPageRequest {
 
     private String assetType;
 
     private String keyword;
 
-    @Schema(description = "风格分类代码；all或空表示全部，仅用于风格素材", example = "comic_drama")
+    @Schema(
+            description = "Style category code; all or empty selects all; used only for style assets",
+            example = "comic_drama")
     private String categoryCode;
 
     private Integer pageNum;

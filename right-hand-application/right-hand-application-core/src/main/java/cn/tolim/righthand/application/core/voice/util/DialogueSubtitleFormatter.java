@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.rps.resolver.StoryboardAudioReferenceResolver;
 import cn.tolim.righthand.application.core.rps.resolver.StoryboardAudioReferenceResolver.DialogueSegment;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -82,7 +83,9 @@ public final class DialogueSubtitleFormatter {
         if (StrUtil.isBlank(body)) {
             return null;
         }
-        String displaySpeaker = StrUtil.blankToDefault(speaker, "旁白").trim();
+        String displaySpeaker = StrUtil.blankToDefault(
+                        speaker, Messages.get("error.application_core.compose.util.subtitle_speaker_matcher.1"))
+                .trim();
         return displaySpeaker + "：" + body;
     }
 

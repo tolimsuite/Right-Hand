@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -117,14 +118,19 @@ public final class StoryboardDurationResolver {
             return candidate;
         }
         if (candidate <= 0) {
-            log.info("分镜视频时长无效: actual={}", candidate);
-            throw new ServiceException("视频时长无效");
+            log.info(Messages.get("log.application_core.storyboard.support.storyboard_duration_resolver.1", candidate));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_duration_resolver.1"));
         }
         Integer positiveCandidate = candidate;
         List<Integer> allowed = readDurationOptions(modelConfig);
         if (CollectionUtil.isNotEmpty(allowed) && !allowed.contains(positiveCandidate)) {
-            log.info("分镜视频时长未命中模型档位: actual={}, allowed={}", positiveCandidate, allowed);
-            throw new ServiceException("视频时长不支持");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.support.storyboard_duration_resolver.2",
+                    positiveCandidate,
+                    allowed));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_duration_resolver.2"));
         }
         return positiveCandidate;
     }

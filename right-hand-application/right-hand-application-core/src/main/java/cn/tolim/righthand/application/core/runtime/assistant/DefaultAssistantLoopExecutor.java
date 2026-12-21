@@ -5,6 +5,7 @@ import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.assistant.scope.AssistantContextLimits;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -443,20 +444,25 @@ public class DefaultAssistantLoopExecutor implements AssistantLoopExecutor {
                 Object control = option.get("controlAction");
                 if (nativeProtocol
                         && (!(control instanceof String)
-                                || !Set.of("CONTINUE_RUN", "PAUSE_RUN").contains(control))) fail("原生选项动作无效");
-                if (!nativeProtocol && control != null) fail("选项动作无效");
+                                || !Set.of("CONTINUE_RUN", "PAUSE_RUN").contains(control)))
+                    fail(Messages.get("error.application_core.runtime.assistant.default_assistant_loop_executor.1"));
+                if (!nativeProtocol && control != null)
+                    fail(Messages.get("error.application_core.runtime.assistant.default_assistant_loop_executor.2"));
                 if (nativeProtocol && "PAUSE_RUN".equals(control)) {
                     pauseOptions++;
                     if (!NativeAssistantLoopExecutor.PLATFORM_PAUSE_OPTION_ID.equals(option.getString("optionId"))
                             || !NativeAssistantLoopExecutor.PLATFORM_PAUSE_LABEL.equals(option.getString("label"))
                             || !NativeAssistantLoopExecutor.PLATFORM_PAUSE_DESCRIPTION.equals(
                                     option.getString("description"))
-                            || !option.getBooleanValue("exclusive")) fail("原生暂停选项无效");
+                            || !option.getBooleanValue("exclusive"))
+                        fail(Messages.get(
+                                "error.application_core.runtime.assistant.default_assistant_loop_executor.3"));
                 }
                 if ("PAUSE_RUN".equals(control) && "MULTI".equals(type) && !option.getBooleanValue("exclusive"))
-                    fail("暂停选项必须是单选或排他选项");
+                    fail(Messages.get("error.application_core.assistant.service.impl.assistant_core_service_impl.44"));
             }
-            if (nativeProtocol && pauseOptions != 1) fail("原生暂停选项缺失");
+            if (nativeProtocol && pauseOptions != 1)
+                fail(Messages.get("error.application_core.runtime.assistant.default_assistant_loop_executor.4"));
         }
     }
 

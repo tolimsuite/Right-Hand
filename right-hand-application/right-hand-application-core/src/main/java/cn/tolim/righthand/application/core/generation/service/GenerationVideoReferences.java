@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -25,10 +26,13 @@ public final class GenerationVideoReferences {
             Map<String, Object> options,
             MediaUrlResolver mediaUrlResolver) {
         for (ResolvedResource resource : resources) {
-            if ("DOCUMENT".equals(resource.mediaType())) throw new ServiceException("视频生成不支持文档素材");
+            if ("DOCUMENT".equals(resource.mediaType()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_video_references.1"));
             if ("FIRST_FRAME".equals(resource.role())) {
                 if (!"IMAGE".equals(resource.mediaType()) || StrUtil.isNotBlank(mediaRequest.getImageUrl())) {
-                    throw new ServiceException("首帧素材配置错误");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_video_references.2"));
                 }
                 mediaRequest.setImageUrl(resource.url());
                 if ("portrait_combination".equals(mediaRequest.getCapabilityCode())) {
@@ -36,7 +40,8 @@ public final class GenerationVideoReferences {
                 }
             } else if ("LAST_FRAME".equals(resource.role())) {
                 if (!"IMAGE".equals(resource.mediaType()) || options.containsKey("lastFrameImageUrl")) {
-                    throw new ServiceException("尾帧素材配置错误");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_video_references.3"));
                 }
                 options.put("lastFrameImageUrl", resource.url());
             }
@@ -57,7 +62,9 @@ public final class GenerationVideoReferences {
         int audioIndex = 0;
         for (ResolvedResource resource : resources) {
             if (!"AUDIO".equals(resource.mediaType())) continue;
-            if (!"REFERENCE".equals(resource.role())) throw new ServiceException("音频素材角色错误");
+            if (!"REFERENCE".equals(resource.role()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_video_references.4"));
             ReferenceAudioInput audio = new ReferenceAudioInput();
             audio.setIndex(++audioIndex);
             audio.setName(resource.mention());
@@ -74,10 +81,13 @@ public final class GenerationVideoReferences {
             ApiErrorDetails details = new ApiErrorDetails();
             details.setErrorCode("CANVAS_QUOTE_REFERENCE_AUDIO_METADATA_UNAVAILABLE");
             details.setField("references");
-            details.setReason("参考音频缺少服务端确认的格式或时长");
+            details.setReason(Messages.get("error.application_core.generation.service.generation_video_references.6"));
             details.setRetryable(true);
             details.setResourceIds(missingAudioMetadata);
-            throw new ServiceException("请先准备参考音频", 422).setClientErrorData(details);
+            throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_video_references.5"),
+                            422)
+                    .setClientErrorData(details);
         }
         mediaRequest.setReferenceAudios(audios);
         mediaRequest.setOptions(options);

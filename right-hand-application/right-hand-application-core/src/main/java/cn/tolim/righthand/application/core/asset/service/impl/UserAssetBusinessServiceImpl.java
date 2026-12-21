@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandComicAsset
 import cn.tolim.righthand.application.core.platform.vo.StyleCategoryVO;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.List;
@@ -31,8 +32,10 @@ public class UserAssetBusinessServiceImpl implements IUserAssetBusinessService {
                 ? null
                 : request.getAssetType().trim();
         if (StringUtils.isNotEmpty(assetType) && !UserAssetTypeConstants.OFFICIAL_ASSET_TYPES.contains(assetType)) {
-            log.error("官方素材查询-类型非法: assetType={}", assetType);
-            throw new ServiceException("类型错误");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_asset_business_service_impl.1", assetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.1"));
         }
         String assetName = Objects.isNull(request.getAssetName())
                 ? null
@@ -41,8 +44,12 @@ public class UserAssetBusinessServiceImpl implements IUserAssetBusinessService {
         if (StringUtils.isNotEmpty(categoryCode)
                 && StringUtils.isNotEmpty(assetType)
                 && !Objects.equals("style", assetType)) {
-            log.error("官方素材查询-分类仅适用于风格: assetType={}, categoryCode={}", assetType, categoryCode);
-            throw new ServiceException("分类仅限风格");
+            log.error(Messages.get(
+                    "log.application_core.asset.service.impl.user_asset_business_service_impl.2",
+                    assetType,
+                    categoryCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_asset_business_service_impl.2"));
         }
 
         LambdaQueryWrapper<RightHandComicAsset> wrapper = Wrappers.lambdaQuery();

@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -99,7 +100,11 @@ public final class ReferenceMediaRequestNormalizer {
         int before = simple.size() + structured.size();
         Integer max = configuredLimit(modelConfig, KEY_MAX_REFERENCE_IMAGES, providerFallbackMaxImages);
         if (max != null && max >= 0 && before > max) {
-            rejectExcess(modelConfig, "参考图", max, before);
+            rejectExcess(
+                    modelConfig,
+                    Messages.get("error.application_core.billing.util.frozen_video_quote_images.1"),
+                    max,
+                    before);
         }
 
         request.setImageUrl(simple.stream()
@@ -142,7 +147,11 @@ public final class ReferenceMediaRequestNormalizer {
         addVideoUrls(videos, seen, options.get("videos"));
         Integer max = configuredLimit(modelConfig, KEY_MAX_REFERENCE_VIDEOS, providerFallbackMaxVideos);
         if (max != null && max >= 0 && videos.size() > max) {
-            rejectExcess(modelConfig, "参考视频", max, videos.size());
+            rejectExcess(
+                    modelConfig,
+                    Messages.get("error.application_core.media.util.reference_media_request_normalizer.1"),
+                    max,
+                    videos.size());
         }
         for (String key : FEATURE_VIDEO_KEYS) options.remove(key);
         for (String key : BASE_VIDEO_KEYS) options.remove(key);
@@ -195,13 +204,14 @@ public final class ReferenceMediaRequestNormalizer {
     }
 
     private static void rejectExcess(AiModelConfigVo config, String type, int max, int actual) {
-        log.info(
-                "{}超过模型能力上限: modelCode={}, max={}, actual={}",
+        log.info(Messages.get(
+                "log.application_core.media.util.reference_media_request_normalizer.1",
                 type,
                 config == null ? null : config.getModelCode(),
                 max,
-                actual);
-        throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(type + "数量超限");
+                actual));
+        throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                Messages.get("error.application_core.media.util.reference_media_request_normalizer.2", type));
     }
 
     private static Map<String, Object> mutableOptions(Map<String, Object> source) {
@@ -262,8 +272,11 @@ public final class ReferenceMediaRequestNormalizer {
         List<Object> keyFrames = mergeListOptions(options, KEY_FRAME_IMAGE_KEYS);
         if (!settings.isEmpty()) {
             if (!keyFrames.isEmpty()) {
-                log.info("结构化参考图同时存在互斥输入: modelCode={}", modelConfig == null ? null : modelConfig.getModelCode());
-                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("参考图片配置冲突");
+                log.info(Messages.get(
+                        "log.application_core.media.util.reference_media_request_normalizer.2",
+                        modelConfig == null ? null : modelConfig.getModelCode()));
+                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                        Messages.get("error.application_core.media.util.reference_media_request_normalizer.3"));
             }
             List<Object> normalized = new ArrayList<>();
             for (Object value : settings) {
@@ -282,7 +295,8 @@ public final class ReferenceMediaRequestNormalizer {
         for (Object value : keyFrames) {
             String url = structuredImageUrl(value);
             if (StrUtil.isBlank(url)) {
-                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("参考图无效");
+                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                        Messages.get("error.application_core.media.util.reference_media_request_normalizer.4"));
             }
             if (seen.add(url)) {
                 normalized.add(url);
@@ -304,11 +318,13 @@ public final class ReferenceMediaRequestNormalizer {
 
     private static Map<String, Object> normalizeImageSetting(Object value) {
         if (!(value instanceof Map<?, ?> raw)) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("参考图无效");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.util.reference_media_request_normalizer.4"));
         }
         String url = structuredImageUrl(raw);
         if (StrUtil.isBlank(url)) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("参考图无效");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.util.reference_media_request_normalizer.4"));
         }
         Map<String, Object> normalized = new LinkedHashMap<>();
         raw.forEach((key, item) -> {

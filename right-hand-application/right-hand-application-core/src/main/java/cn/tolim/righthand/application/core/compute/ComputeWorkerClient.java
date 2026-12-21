@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.compute;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.*;
@@ -57,14 +58,16 @@ public class ComputeWorkerClient {
     public JSONObject call(String endpoint, String workerId, String secret, String path, Object body, String tlsCaPem) {
         endpoint = ComputeNodeConfiguration.normalizeEndpoint(endpoint);
         if (!Set.of("/v1/configuration/apply", "/v1/configuration/status", "/v1/capabilities", "/v1/jobs/status")
-                .contains(path)) throw new IllegalArgumentException("不支持的节点管理操作");
+                .contains(path))
+            throw new IllegalArgumentException(Messages.get("error.application_core.compute.compute_worker_client.1"));
         byte[] key = Base64.getDecoder().decode(secret);
         try {
             long now = System.currentTimeMillis();
             byte[] nonce = new byte[24];
             random.nextBytes(nonce);
             String payload = canonical(body);
-            if (payload.length() > 200000) throw new ServiceException("节点配置过大", 400);
+            if (payload.length() > 200000)
+                throw new ServiceException(Messages.get("error.application_core.compute.compute_worker_client.2"), 400);
             var auth = new TreeMap<String, Object>();
             auth.put("protocol", "right-hand.scene-compute/1");
             auth.put("workerId", workerId);
@@ -94,24 +97,28 @@ public class ComputeWorkerClient {
                 if (!future.isDone()) future.cancel(true);
             }
             if (response.statusCode() == 401 || response.statusCode() == 403)
-                throw new ServiceException("计算节点认证失败", 400);
+                throw new ServiceException(Messages.get("error.application_core.compute.compute_worker_client.3"), 400);
             JSONObject data = JSON.parseObject(new String(response.body(), StandardCharsets.UTF_8));
             if (data == null
                     || !"right-hand.scene-compute/1".equals(data.getString("protocol"))
-                    || !workerId.equals(data.getString("workerId"))) throw new ServiceException("计算节点身份或协议不匹配", 502);
+                    || !workerId.equals(data.getString("workerId")))
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_probe_service.12"), 502);
             if (response.statusCode() != 200) {
                 String code = data.getString("errorCode");
-                throw new ServiceException(
-                        "节点未接受配置：" + (code != null && code.matches("[A-Z0-9_]{1,80}") ? code : "WORKER_REJECTED"), 409);
+                throw new ServiceException(Messages.get("error.application_core.compute.compute_worker_client.4"), 409);
             }
             return data;
         } catch (ServiceException expected) {
             throw expected;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("节点操作中断，需重新查询配置状态", 503);
+            throw new ServiceException(Messages.get("error.application_core.compute.compute_worker_client.5"), 503);
         } catch (Exception unavailable) {
-            throw new ServiceException(ComputeTlsSupport.connectionError(unavailable, "节点连接或回执未确认；再次操作将先核对已生效版本"), 503);
+            throw new ServiceException(
+                    ComputeTlsSupport.connectionError(
+                            unavailable, Messages.get("error.application_core.compute.compute_worker_client.6")),
+                    503);
         } finally {
             Arrays.fill(key, (byte) 0);
         }

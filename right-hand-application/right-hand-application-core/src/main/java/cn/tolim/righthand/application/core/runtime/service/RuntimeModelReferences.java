@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.service;
 
 import cn.tolim.righthand.application.core.platform.service.support.ModelReferenceContributor;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,7 +74,8 @@ public class RuntimeModelReferences implements ModelReferenceContributor {
                             ref.setVersion(rs.getString("ref_version"));
                             ref.setPurpose(rs.getString("purpose"));
                             ref.setModelId(rs.getString("model_id"));
-                            ref.setReason("当前有效版本或运行仍使用此模型及其默认能力");
+                            ref.setReason(
+                                    Messages.get("error.application_core.runtime.service.runtime_model_references.1"));
                             ref.setManagementPath(
                                     "AGENT_VERSION".equals(ref.getType())
                                             ? "right-hand/runtimeAgent/index"

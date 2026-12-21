@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -59,7 +60,8 @@ public class TokenDanceImageProviderClient implements ImageProviderClient {
     public void validateRequest(AiModelConfigVo modelConfig, MediaImageGenerateRequest request) {
         TokenDancePayloadSupport.requireModel(modelConfig, TokenDanceProtocols.IMAGE_PROTOCOLS);
         if (request == null || StrUtil.isBlank(request.getPrompt())) {
-            throw new ServiceException("请输入图片描述");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_image_provider_client.1"));
         }
         Map<String, Object> body =
                 cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody.apply(
@@ -83,7 +85,8 @@ public class TokenDanceImageProviderClient implements ImageProviderClient {
         validateRequest(modelConfig, request);
         TokenDanceImageProtocolStrategy strategy = requireStrategy(modelConfig.getProtocol());
         if (request == null || StrUtil.isBlank(request.getPrompt())) {
-            throw new ServiceException("请输入图片描述");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_image_provider_client.1"));
         }
         int referenceCount = TokenDancePayloadSupport.concatUrls(
                         request.getReferenceImageUrl(),
@@ -115,7 +118,9 @@ public class TokenDanceImageProviderClient implements ImageProviderClient {
                             (input, status, contentType, recovery) -> {
                                 if (contentType == null
                                         || !contentType.toLowerCase(Locale.ROOT).contains("text/event-stream")) {
-                                    throw new ServiceException("图片流响应无效");
+                                    throw new ServiceException(
+                                            Messages.get(
+                                                    "error.application_core.tokendance.provider.image.token_dance_image_provider_client.2"));
                                 }
                                 streamed.set(TokenDanceImageResponseSupport.decodeSse(input, outputFormat));
                             })
@@ -133,7 +138,8 @@ public class TokenDanceImageProviderClient implements ImageProviderClient {
             List<String> urls = decoded == null ? List.of() : decoded.urls();
             int expectedCount = request.getExpectedImageCount() == null ? 1 : request.getExpectedImageCount();
             if (urls.size() > expectedCount) {
-                throw new ServiceException("图片数量异常");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_provider_client.3"));
             }
             String audit = decoded == null
                     ? null
@@ -149,7 +155,9 @@ public class TokenDanceImageProviderClient implements ImageProviderClient {
                     .rawResponse(audit)
                     .build();
         } catch (IOException exception) {
-            return ProviderSubmitResult.builder().rawResponse("上游请求失败").build();
+            return ProviderSubmitResult.builder()
+                    .rawResponse(Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"))
+                    .build();
         } finally {
             if (requestBody != null) {
                 Arrays.fill(requestBody, (byte) 0);
@@ -209,7 +217,8 @@ public class TokenDanceImageProviderClient implements ImageProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步图片无需查询")
+                .errorMessage(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_image_provider_client.4"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();

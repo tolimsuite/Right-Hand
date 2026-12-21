@@ -51,6 +51,7 @@ import cn.tolim.righthand.communal.integration.oss.properties.OssProperties.Uplo
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -123,7 +124,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
                 .eq(RightHandDiscoveryMedia::getReviewStatus, REVIEW_APPROVED)
                 .eq(RightHandDiscoveryMedia::getStatus, STATUS_ENABLED));
         if (media == null) {
-            throw failure("内容不存在或不可见");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.1"));
         }
         SysUser publisher = Objects.equals(media.getSourceType(), SOURCE_USER)
                 ? sysUserService.selectUserById(media.getUserId())
@@ -150,7 +152,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         media.setUpdateBy(operatorName(username, userId));
         media.setUpdateTime(now);
         if (!discoveryMediaService.save(media)) {
-            throw failure("投稿保存失败");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.2"));
         }
         saveLog(
                 media.getId(),
@@ -198,7 +201,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         RightHandDiscoveryMedia existing = getOwned(request.getId(), userId);
         String before = existing.getReviewStatus();
         if (!Objects.equals(before, REVIEW_REJECTED) && !Objects.equals(before, REVIEW_REVOKED)) {
-            throw failure("当前投稿不能重提");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.3"));
         }
         NormalizedContent content = normalizeUserContent(request);
         Date now = new Date();
@@ -334,7 +338,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         media.setUpdateBy(operatorName(operatorName, operatorId));
         media.setUpdateTime(now);
         if (!discoveryMediaService.save(media)) {
-            throw failure("内容保存失败");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.4"));
         }
         saveLog(
                 media.getId(),
@@ -397,16 +402,24 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         } else if (ACTION_REJECT.equals(action)) {
             before = REVIEW_PENDING;
             after = REVIEW_REJECTED;
-            requireReason(request.getReason(), "拒绝时必须填写原因");
+            requireReason(
+                    request.getReason(),
+                    Messages.get(
+                            "error.application_core.discovery.service.impl.discovery_media_business_service_impl.5"));
         } else if (ACTION_REVOKE.equals(action)) {
             before = REVIEW_APPROVED;
             after = REVIEW_REVOKED;
-            requireReason(request.getReason(), "撤销时必须填写原因");
+            requireReason(
+                    request.getReason(),
+                    Messages.get(
+                            "error.application_core.discovery.service.impl.discovery_media_business_service_impl.6"));
         } else {
-            throw failure("审核操作不正确");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.7"));
         }
         if (!Objects.equals(existing.getReviewStatus(), before)) {
-            throw failure("当前状态不可操作");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.8"));
         }
         Date now = new Date();
         String reason = trimToNull(request.getReason());
@@ -475,7 +488,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
                 .eq(RightHandDiscoveryMedia::getUserId, userId)
                 .eq(RightHandDiscoveryMedia::getSourceType, SOURCE_USER));
         if (media == null) {
-            throw failure("投稿不存在或无权限");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.9"));
         }
         return media;
     }
@@ -484,18 +498,21 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         RightHandDiscoveryMedia media =
                 discoveryMediaService.getOne(baseQuery().eq(RightHandDiscoveryMedia::getId, id));
         if (media == null) {
-            throw failure("发现内容不存在");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.10"));
         }
         return media;
     }
 
     private NormalizedContent normalizeUserContent(UserDiscoverySubmitRequest request) {
         if (request == null) {
-            throw failure("投稿内容不能为空");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.11"));
         }
         String mediaType = StrUtil.trim(request.getMediaType());
         if (!MEDIA_VIDEO.equals(mediaType) && !MEDIA_IMAGE.equals(mediaType)) {
-            throw failure("仅支持图片或视频投稿");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.12"));
         }
         return normalizeContent(
                 mediaType,
@@ -511,7 +528,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
 
     private NormalizedContent normalizeAdminContent(AdminDiscoverySaveRequest request) {
         if (request == null) {
-            throw failure("发现内容不能为空");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.13"));
         }
         return normalizeContent(
                 request.getMediaType(),
@@ -537,10 +555,18 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
             boolean allowVideoWithoutCover) {
         String normalizedType = StrUtil.trim(mediaType);
         if (!MEDIA_VIDEO.equals(normalizedType) && !MEDIA_IMAGE.equals(normalizedType)) {
-            throw failure("媒体类型不支持");
+            throw failure(Messages.get("error.application_core.media.service.impl.media_generation_service_impl.36"));
         }
-        String normalizedName = requiredText(name, 100, "名称不能为空", "名称最多100个字符");
-        String normalizedDescription = requiredText(description, 1000, "描述不能为空", "描述最多1000个字符");
+        String normalizedName = requiredText(
+                name,
+                100,
+                Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"),
+                Messages.get("error.application_core.discovery.service.impl.discovery_media_business_service_impl.14"));
+        String normalizedDescription = requiredText(
+                description,
+                1000,
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.57"),
+                Messages.get("error.application_core.discovery.service.impl.discovery_media_business_service_impl.15"));
         String normalizedCover =
                 allowVideoWithoutCover && MEDIA_VIDEO.equals(normalizedType) && StrUtil.isBlank(coverUrl)
                         ? ""
@@ -553,7 +579,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
                 normalizedPreview = normalizeMediaUrl(previewVideoUrl, MEDIA_VIDEO, "预览视频地址不正确");
             }
         } else if (StrUtil.isNotBlank(mediaUrl) || StrUtil.isNotBlank(previewVideoUrl)) {
-            throw failure("图片无需媒体文件");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.16"));
         }
         String metadataSource = MEDIA_VIDEO.equals(normalizedType) ? normalizedMedia : normalizedCover;
         VerifiedMediaMetadataService.Metadata metadata =
@@ -561,16 +588,17 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         int verifiedWidth = metadata.width();
         int verifiedHeight = metadata.height();
         if (verifiedWidth <= 0 || verifiedHeight <= 0) {
-            throw failure("媒体宽高无效");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.17"));
         }
         if (!Objects.equals(width, verifiedWidth) || !Objects.equals(height, verifiedHeight)) {
-            log.info(
-                    "发现内容媒体宽高已按实际文件校正: type={}, declared={}x{}, verified={}x{}",
+            log.info(Messages.get(
+                    "log.application_core.discovery.service.impl.discovery_media_business_service_impl.1",
                     normalizedType,
                     width,
                     height,
                     verifiedWidth,
-                    verifiedHeight);
+                    verifiedHeight));
         }
         String ratio = DiscoveryAspectRatioResolver.resolve(verifiedWidth, verifiedHeight);
         return new NormalizedContent(
@@ -591,11 +619,17 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         }
         String trimmed = StrUtil.trim(url);
         if (trimmed.length() > 500 || !mediaUrlResolver.isSiteMediaUrl(trimmed)) {
-            throw failure("请使用本站上传文件");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.18"));
         }
         String extension = extractExtension(trimmed);
         if (!allowedExtensions(mediaType).contains(extension)) {
-            throw failure(MEDIA_VIDEO.equals(mediaType) ? "视频格式不支持" : "图片格式不支持");
+            throw failure(
+                    MEDIA_VIDEO.equals(mediaType)
+                            ? Messages.get(
+                                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.6")
+                            : Messages.get(
+                                    "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.12"));
         }
         return mediaUrlResolver.toRelativePath(trimmed);
     }
@@ -707,7 +741,13 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         if (Objects.equals(source.getSourceType(), SOURCE_ADMIN)) {
             target.setPublisherName(ADMIN_PUBLISHER_NAME);
         } else {
-            target.setPublisherName(user == null ? "创作者" : StrUtil.blankToDefault(user.getNickName(), "创作者"));
+            target.setPublisherName(
+                    user == null
+                            ? "创作者"
+                            : StrUtil.blankToDefault(
+                                    user.getNickName(),
+                                    Messages.get(
+                                            "error.application_core.discovery.service.impl.discovery_media_business_service_impl.19")));
             target.setPublisherAvatar(user == null ? null : user.getAvatar());
         }
         target.setPublishTime(source.getPublishTime());
@@ -724,7 +764,11 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
                         ? ADMIN_PUBLISHER_NAME
                         : user == null
                                 ? "用户" + source.getUserId()
-                                : StrUtil.blankToDefault(user.getNickName(), "用户" + source.getUserId()));
+                                : StrUtil.blankToDefault(
+                                        user.getNickName(),
+                                        Messages.get(
+                                                "error.application_core.discovery.service.impl.discovery_media_business_service_impl.20",
+                                                source.getUserId())));
         target.setSourceType(source.getSourceType());
         target.setMediaType(source.getMediaType());
         target.setName(source.getName());
@@ -807,7 +851,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
         log.setCreateBy(operatorName);
         log.setCreateTime(new Date());
         if (!reviewLogService.save(log)) {
-            throw failure("审核记录保存失败");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.21"));
         }
     }
 
@@ -834,14 +879,16 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
 
     private void requireUser(Long userId) {
         if (userId == null || userId <= 0) {
-            throw failure("登录信息无效");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.22"));
         }
     }
 
     private int normalizeSortOrder(Integer value) {
         int normalized = Objects.requireNonNullElse(value, 0);
         if (normalized < 0 || normalized > 999999) {
-            throw failure("排序范围不正确");
+            throw failure(Messages.get(
+                    "error.application_core.discovery.service.impl.discovery_media_business_service_impl.23"));
         }
         return normalized;
     }
@@ -857,7 +904,8 @@ public class DiscoveryMediaBusinessServiceImpl implements IDiscoveryMediaBusines
     }
 
     private ServiceException failure(String message) {
-        log.warn("发现内容业务校验未通过: {}", message);
+        log.warn(Messages.get(
+                "log.application_core.discovery.service.impl.discovery_media_business_service_impl.2", message));
         return new ServiceException(message);
     }
 

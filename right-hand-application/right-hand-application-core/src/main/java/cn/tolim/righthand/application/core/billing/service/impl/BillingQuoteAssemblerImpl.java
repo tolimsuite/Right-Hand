@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.billing.util.BillingSettlementPolicy;
 import cn.tolim.righthand.application.core.billing.vo.BillingQuoteVO;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +51,8 @@ public class BillingQuoteAssemblerImpl implements BillingQuoteAssembler {
     public BillingQuoteVO aggregate(String quoteType, List<BillingQuoteVO> source) {
         List<BillingQuoteVO> items = source == null ? List.of() : new ArrayList<>(source);
         if (items.isEmpty()) {
-            throw new ServiceException("暂无可报价项");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_assembler_impl.1"));
         }
         BigDecimal total = items.stream()
                 .map(BillingQuoteVO::getPreHoldAmount)

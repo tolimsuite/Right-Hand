@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.seo.service.SeoManagementService;
 import cn.tolim.righthand.application.core.seo.service.SeoPageContributor;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -112,7 +113,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
     @Transactional(rollbackFor = Exception.class)
     public void saveSettings(SeoModels.SettingsSave request, String operator) {
         if (request == null) {
-            throw new ServiceException("SEO 配置不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.1"));
         }
         SeoModels.Settings previous = getSettings();
         String siteUrl = normalizeSiteUrl(request.getSiteUrl(), true);
@@ -120,7 +122,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
         assertSameOrigin(siteUrl, baiduSite, "百度站点必须与网站地址同源");
         int batchSize = request.getSubmitBatchSize() == null ? 100 : request.getSubmitBatchSize();
         if (batchSize < 1 || batchSize > 2000) {
-            throw new ServiceException("单批提交数量必须在 1 到 2000 之间");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.2"));
         }
         upsertConfig("site_url", siteUrl);
         upsertConfig("site_name", trim(request.getSiteName(), 80));
@@ -138,7 +141,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                 && !request.getBaiduToken().contains("****")) {
             String token = request.getBaiduToken().trim();
             if (!token.matches("[A-Za-z0-9_-]{8,128}")) {
-                throw new ServiceException("百度准入密钥格式不正确");
+                throw new ServiceException(
+                        Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.3"));
             }
             upsertConfig("baidu_token", secretCodec.encrypt(token));
         }
@@ -227,11 +231,13 @@ public class SeoManagementServiceImpl implements SeoManagementService {
     @Transactional(rollbackFor = Exception.class)
     public SeoModels.PageView savePage(SeoModels.PageSave request, String operator) {
         if (request == null) {
-            throw new ServiceException("页面信息不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.4"));
         }
         SeoModels.Settings settings = getSettings();
         if (!notBlank(settings.getSiteUrl())) {
-            throw new ServiceException("请先配置网站地址");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.5"));
         }
         String pagePath = normalizePagePath(request.getPagePath(), settings.getSiteUrl());
         RightHandSeoPage existing = request.getId() == null ? null : pageMapper.selectById(request.getId());
@@ -321,20 +327,22 @@ public class SeoManagementServiceImpl implements SeoManagementService {
             try {
                 String sourceType = trim(firstNotBlank(contributor.sourceType()), 32);
                 if (!notBlank(sourceType)) {
-                    throw new ServiceException("SEO 页面提供器缺少来源类型");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.6"));
                 }
                 sourceType = sourceType.toUpperCase(Locale.ROOT);
                 if ("MANUAL".equals(sourceType) || "STATIC".equals(sourceType)) {
-                    throw new ServiceException("SEO 页面提供器不能占用系统来源类型");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.7"));
                 }
                 List<SeoModels.ContentCandidate> candidates = contributor.listIndexablePages();
                 List<SeoModels.ContentCandidate> safeCandidates = candidates == null ? List.of() : candidates;
                 Set<String> seenSourceIds = new HashSet<>();
                 for (SeoModels.ContentCandidate candidate : safeCandidates) {
                     if (candidate == null || !notBlank(candidate.getSourceId())) {
-                        log.warn(
-                                "SEO 页面提供器忽略缺少 sourceId 的候选页面, provider={}",
-                                contributor.getClass().getSimpleName());
+                        log.warn(Messages.get(
+                                "log.application_core.seo.service.impl.seo_management_service_impl.1",
+                                contributor.getClass().getSimpleName()));
                         continue;
                     }
                     candidate.setSourceType(sourceType);
@@ -344,15 +352,18 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                 }
                 archiveMissingContributorPages(sourceType, seenSourceIds, operator);
             } catch (Exception ex) {
-                log.error(
-                        "SEO 页面提供器扫描失败, provider={}, error={}",
+                log.error(Messages.get(
+                        "log.application_core.seo.service.impl.seo_management_service_impl.2",
                         contributor.getClass().getSimpleName(),
-                        ex.getMessage());
+                        ex.getMessage()));
             }
         }
         refreshCanonicalUrls(operator);
         upsertConfig("last_scan_epoch", String.valueOf(System.currentTimeMillis()));
-        log.info("SEO 页面扫描完成, trigger={}, discovered={}", safeText(triggerType, 32), changed);
+        log.info(Messages.get(
+                "log.application_core.seo.service.impl.seo_management_service_impl.3",
+                safeText(triggerType, 32),
+                changed));
         return changed;
     }
 
@@ -376,12 +387,14 @@ public class SeoManagementServiceImpl implements SeoManagementService {
         try {
             acquired = lock.tryLock(0, 10, TimeUnit.MINUTES);
             if (!acquired) {
-                throw new ServiceException("SEO 提交任务正在执行，请稍后重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.8"));
             }
             return doSubmit(pageIds, triggerType, operatorId, operatorName);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("SEO 提交任务已中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.9"));
         } finally {
             if (acquired && lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -394,7 +407,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
     public int confirmManual(List<Long> pageIds, Long operatorId, String operatorName) {
         List<Long> ids = cleanIds(pageIds, 20);
         if (ids.isEmpty()) {
-            throw new ServiceException("请选择要确认的页面，最多 20 条");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.10"));
         }
         Date now = new Date();
         String batchNo = batchNo("MANUAL");
@@ -511,7 +525,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
             scan("SCHEDULE", "system");
             submit(List.of(), "SCHEDULE", null, "system");
         } catch (Exception ex) {
-            log.error("SEO 定时扫描提交失败, error={}", ex.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.seo.service.impl.seo_management_service_impl.4", ex.getMessage()));
         }
     }
 
@@ -521,25 +536,25 @@ public class SeoManagementServiceImpl implements SeoManagementService {
         SeoModels.DispatchResult result = new SeoModels.DispatchResult();
         result.setBatchNo(batchNo("BAIDU"));
         if (!Boolean.TRUE.equals(settings.getBaiduEnabled())) {
-            result.setMessage("百度 API 提交未启用");
+            result.setMessage(Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.20"));
             return result;
         }
         String encryptedToken = configValues(CONFIG_CATEGORY).get("baidu_token");
         if (!isEncryptedSecret(encryptedToken)) {
-            result.setMessage("百度准入密钥未配置");
+            result.setMessage(Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.21"));
             return result;
         }
         String token;
         try {
             token = secretCodec.decrypt(encryptedToken);
         } catch (Exception ex) {
-            result.setMessage("百度准入密钥无法解密，请在后台重新保存");
+            result.setMessage(Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.22"));
             return result;
         }
         List<RightHandSeoPage> pages = selectSubmissionPages(requestedIds, settings.getSubmitBatchSize());
         result.setSelected(pages.size());
         if (pages.isEmpty()) {
-            result.setMessage("没有待提交页面");
+            result.setMessage(Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.23"));
             return result;
         }
         Date now = new Date();
@@ -615,7 +630,7 @@ public class SeoManagementServiceImpl implements SeoManagementService {
             }
         }
         if (valid.isEmpty()) {
-            result.setMessage("所选页面均未通过提交前校验");
+            result.setMessage(Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.24"));
             return result;
         }
         try {
@@ -765,11 +780,14 @@ public class SeoManagementServiceImpl implements SeoManagementService {
             }
         }
         if (result.getAccepted() > 0) {
-            result.setMessage(result.getAccepted() + " 条已被百度接口接收；接口接收不代表已建立索引");
+            result.setMessage(Messages.get(
+                    "error.application_core.seo.service.impl.seo_management_service_impl.25", result.getAccepted()));
         } else if (result.getDeferred() > 0) {
-            result.setMessage("本批链接未被百度接收，已安排重试：" + failureMessage);
+            result.setMessage(Messages.get(
+                    "error.application_core.seo.service.impl.seo_management_service_impl.26", failureMessage));
         } else {
-            result.setMessage("本批链接未被百度接收：" + failureMessage + "；请查看提交记录并处理后重试");
+            result.setMessage(Messages.get(
+                    "error.application_core.seo.service.impl.seo_management_service_impl.27", failureMessage));
         }
     }
 
@@ -810,7 +828,7 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                     operatorName);
             result.setDeferred(result.getDeferred() + 1);
         }
-        result.setMessage("本批提交未完成，已记录并安排重试");
+        result.setMessage(Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.28"));
     }
 
     private List<RightHandSeoPage> selectSubmissionPages(List<Long> requestedIds, int batchSize) {
@@ -1161,7 +1179,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
     private RightHandSeoPage requirePage(Long pageId) {
         RightHandSeoPage page = pageId == null ? null : pageMapper.selectById(pageId);
         if (page == null || !NORMAL.equals(page.getDelFlag())) {
-            throw new ServiceException("SEO 页面不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.11"));
         }
         return page;
     }
@@ -1214,7 +1233,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
     private String normalizeSiteUrl(String value, boolean required) {
         if (!notBlank(value)) {
             if (required) {
-                throw new ServiceException("网站地址不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.12"));
             }
             return null;
         }
@@ -1236,7 +1256,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                     + uri.getHost().toLowerCase(Locale.ROOT) + (port > 0 ? ":" + port : "");
         } catch (Exception ex) {
             if (required) {
-                throw new ServiceException("网站地址必须是仅包含协议和域名的完整 URL");
+                throw new ServiceException(
+                        Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.13"));
             }
             return null;
         }
@@ -1244,14 +1265,16 @@ public class SeoManagementServiceImpl implements SeoManagementService {
 
     private String normalizePagePath(String value, String siteUrl) {
         if (!notBlank(value)) {
-            throw new ServiceException("页面路径不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.14"));
         }
         String path = value.trim();
         if (path.startsWith("http://") || path.startsWith("https://")) {
             assertSameOrigin(siteUrl, path, "页面 URL 必须属于当前网站");
             URI uri = URI.create(path);
             if (uri.getRawQuery() != null || uri.getRawFragment() != null) {
-                throw new ServiceException("页面 URL 不能包含查询参数或锚点");
+                throw new ServiceException(
+                        Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.15"));
             }
             path = firstNotBlank(uri.getRawPath(), "/");
         }
@@ -1260,14 +1283,16 @@ public class SeoManagementServiceImpl implements SeoManagementService {
                 || path.contains("#")
                 || path.contains("\\")
                 || path.contains("..")) {
-            throw new ServiceException("页面路径必须以 / 开头，且不能包含查询参数、锚点或路径穿越");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.16"));
         }
         path = path.replaceAll("/{2,}", "/");
         if (path.length() > 1 && path.endsWith("/")) {
             path = path.substring(0, path.length() - 1);
         }
         if (path.length() > 500) {
-            throw new ServiceException("页面路径不能超过 500 个字符");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.17"));
         }
         return path;
     }
@@ -1361,7 +1386,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
             }
             return hex.toString();
         } catch (Exception ex) {
-            throw new IllegalStateException("SEO 页面摘要生成失败", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.18"), ex);
         }
     }
 
@@ -1501,7 +1527,8 @@ public class SeoManagementServiceImpl implements SeoManagementService {
             }
             return host.toLowerCase(Locale.ROOT);
         } catch (Exception ex) {
-            throw new ServiceException("百度站点地址无法转换为资源平台站点参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.seo.service.impl.seo_management_service_impl.19"));
         }
     }
 

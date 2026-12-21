@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.file.FileUploadUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -73,7 +74,9 @@ public class PersonalVoiceAssetService {
 
     public RightHandAudioAsset requireOwned(Long id, Long userId) {
         RightHandAudioAsset asset = findOwned(List.of(id), userId).get(id);
-        if (asset == null) throw new ServiceException("音频不存在");
+        if (asset == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.1"));
         return asset;
     }
 
@@ -81,9 +84,12 @@ public class PersonalVoiceAssetService {
         String title = validateName(name);
         validateAvatar(avatar);
         String format = FileUtil.extName(file.getOriginalFilename()).toLowerCase(Locale.ROOT);
-        if (!AUDIO_FORMATS.contains(format)) throw new ServiceException("录音仅支持 WAV 或 MP3");
+        if (!AUDIO_FORMATS.contains(format))
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.2"));
         if (file.isEmpty() || file.getSize() > MAX_AUDIO_BYTES) {
-            throw new ServiceException("请上传不超过 32 MB 的录音");
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.3"));
         }
         Integer duration;
         try {
@@ -92,9 +98,12 @@ public class PersonalVoiceAssetService {
                     ? AudioDurationProber.probeDurationMs(bytes)
                     : null;
         } catch (IOException e) {
-            throw new ServiceException("录音读取失败，请重新上传");
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.4"));
         }
-        if (duration == null || duration <= 0) throw new ServiceException("无法读取录音，请检查文件格式");
+        if (duration == null || duration <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.5"));
 
         String audioUrl = store(file, "audio");
         String avatarUrl = null;
@@ -112,7 +121,9 @@ public class PersonalVoiceAssetService {
             asset.setDelFlag("0");
             asset.setCreateBy(userId.toString());
             asset.setCreateTime(new Date());
-            if (!audioAssets.save(asset)) throw new ServiceException("录音保存失败");
+            if (!audioAssets.save(asset))
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.6"));
             return asset.getId();
         } catch (RuntimeException e) {
             discardUpload(audioUrl);
@@ -124,7 +135,9 @@ public class PersonalVoiceAssetService {
     public void update(Long id, String name, MultipartFile avatar, boolean resetAvatar, Long userId) {
         requireOwned(id, userId);
         String title = validateName(name);
-        if (resetAvatar && avatar != null) throw new ServiceException("请选择一种头像操作");
+        if (resetAvatar && avatar != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.7"));
         validateAvatar(avatar);
         String avatarUrl = avatar == null ? null : store(avatar, "image");
         try {
@@ -139,7 +152,9 @@ public class PersonalVoiceAssetService {
                             avatarUrl == null ? null : mediaUrlResolver.toRelativePath(avatarUrl))
                     .set(RightHandAudioAsset::getUpdateBy, userId.toString())
                     .set(RightHandAudioAsset::getUpdateTime, new Date()));
-            if (!saved) throw new ServiceException("音频不存在");
+            if (!saved)
+                throw new ServiceException(
+                        Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.1"));
         } catch (RuntimeException e) {
             discardUpload(avatarUrl);
             throw e;
@@ -148,7 +163,9 @@ public class PersonalVoiceAssetService {
 
     private static String validateName(String name) {
         String title = name.strip();
-        if (title.isEmpty() || title.length() > 128) throw new ServiceException("展示名称需为 1 至 128 字");
+        if (title.isEmpty() || title.length() > 128)
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.8"));
         return title;
     }
 
@@ -157,7 +174,8 @@ public class PersonalVoiceAssetService {
         try {
             FileUploadUtils.assertFileTypeAllowed(avatar, new String[] {"png", "jpg", "jpeg"});
         } catch (InvalidExtensionException e) {
-            throw new ServiceException("头像须为 PNG 或 JPEG 图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.audio.service.impl.personal_voice_asset_service.9"));
         }
         ossTemplate.validate(avatar);
     }
@@ -171,7 +189,7 @@ public class PersonalVoiceAssetService {
         try {
             ossBusinessService.deleteListByUrl(List.of(url));
         } catch (RuntimeException e) {
-            log.warn("未能清理未登记的个人音色文件", e);
+            log.warn(Messages.get("log.application_core.asset.audio.service.impl.personal_voice_asset_service.1"), e);
         }
     }
 }

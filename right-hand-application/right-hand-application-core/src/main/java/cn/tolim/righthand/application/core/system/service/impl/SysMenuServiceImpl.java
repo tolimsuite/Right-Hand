@@ -13,6 +13,7 @@ import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.core.domain.vo.MetaVo;
 import cn.tolim.righthand.core.domain.vo.RouterVo;
 import cn.tolim.righthand.core.service.ISysMenuService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -229,13 +230,22 @@ public class SysMenuServiceImpl implements ISysMenuService {
                 String dbPath = sysMenu.getPath();
                 String dbRouteName = StringUtils.isEmpty(sysMenu.getRouteName()) ? dbPath : sysMenu.getRouteName();
                 if (StringUtils.equalsAnyIgnoreCase(path, dbPath) && parentId.longValue() == dbParentId.longValue()) {
-                    log.warn("[同级路由冲突] 同级下已存在相同路由路径 '{}'，冲突菜单：{}", dbPath, sysMenu.getMenuName());
+                    log.warn(Messages.get(
+                            "log.application_core.system.service.impl.sys_menu_service_impl.1",
+                            dbPath,
+                            sysMenu.getMenuName()));
                     return UserConstants.NOT_UNIQUE;
                 } else if (StringUtils.equalsAnyIgnoreCase(path, dbPath) && parentId.longValue() == MENU_ROOT_ID) {
-                    log.warn("[根目录路由冲突] 根目录下路由 '{}' 必须唯一，已被菜单 '{}' 占用", path, sysMenu.getMenuName());
+                    log.warn(Messages.get(
+                            "log.application_core.system.service.impl.sys_menu_service_impl.2",
+                            path,
+                            sysMenu.getMenuName()));
                     return UserConstants.NOT_UNIQUE;
                 } else if (StringUtils.equalsAnyIgnoreCase(routeName, dbRouteName)) {
-                    log.warn("[路由名称冲突] 路由名称 '{}' 需全局唯一，已被菜单 '{}' 使用", routeName, sysMenu.getMenuName());
+                    log.warn(Messages.get(
+                            "log.application_core.system.service.impl.sys_menu_service_impl.3",
+                            routeName,
+                            sysMenu.getMenuName()));
                     return UserConstants.NOT_UNIQUE;
                 }
             }

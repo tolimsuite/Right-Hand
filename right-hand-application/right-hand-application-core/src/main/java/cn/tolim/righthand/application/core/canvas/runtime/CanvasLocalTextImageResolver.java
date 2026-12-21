@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.canvas.service.CanvasResourceService;
 import cn.tolim.righthand.application.core.media.service.ManagedTextImageResolver;
 import cn.tolim.righthand.application.core.media.service.VerifiedMediaMetadataService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -69,6 +70,7 @@ public class CanvasLocalTextImageResolver implements ManagedTextImageResolver {
     }
 
     private ServiceException unavailable() {
-        return new ServiceException("画布内部图片已变更或不可读取");
+        return new ServiceException(
+                Messages.get("error.application_core.canvas.runtime.canvas_local_text_image_resolver.1"));
     }
 }

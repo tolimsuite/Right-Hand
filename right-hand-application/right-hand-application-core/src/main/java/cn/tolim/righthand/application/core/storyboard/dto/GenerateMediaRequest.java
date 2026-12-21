@@ -8,13 +8,13 @@ import lombok.Data;
 @Data
 public class GenerateMediaRequest {
 
-    @NotNull(message = "分镜ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.1}")
     private Long storyboardId;
 
-    @NotBlank(message = "生成类型不能为空")
+    @NotBlank(message = "{validation.application_core.storyboard.dto.generate_media_request.1}")
     private String genType;
 
-    @NotNull(message = "模型ID不能为空")
+    @NotNull(message = "{validation.application_core.storyboard.dto.generate_media_request.2}")
     private Long modelId;
 
     private String userInputText;

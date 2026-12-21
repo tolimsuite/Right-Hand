@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -94,7 +95,9 @@ public class TokenDanceResponsesTextProviderClient extends AbstractTokenDanceTex
         try {
             return MAPPER.writeValueAsString(body);
         } catch (JsonProcessingException exception) {
-            throw new ServiceException("文本参数错误");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.4"));
         }
     }
 
@@ -192,7 +195,9 @@ public class TokenDanceResponsesTextProviderClient extends AbstractTokenDanceTex
                     "role", "user", "content", List.of(Map.of("type", "input_text", "text", request.getPrompt()))));
         }
         if (input.isEmpty()) {
-            throw new ServiceException("请输入文本内容");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.3"));
         }
         return input;
     }
@@ -233,19 +238,25 @@ public class TokenDanceResponsesTextProviderClient extends AbstractTokenDanceTex
             }
         }
         if (parts.isEmpty()) {
-            throw new ServiceException("消息内容不能为空");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.6"));
         }
         return parts;
     }
 
     protected Map<String, Object> additionalInput(MediaTextGenerateRequest.TextContentPart part, String type) {
-        throw new ServiceException("输入类型暂不支持");
+        throw new ServiceException(
+                Messages.get(
+                        "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.5"));
     }
 
     private String normalizeRole(String role) {
         String normalized = StrUtil.blankToDefault(role, "user").trim().toLowerCase();
         if (!Set.of("user", "assistant", "system", "developer").contains(normalized)) {
-            throw new ServiceException("消息角色不支持");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.2"));
         }
         return normalized;
     }

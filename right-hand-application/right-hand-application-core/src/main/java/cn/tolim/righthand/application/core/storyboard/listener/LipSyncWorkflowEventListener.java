@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.event.MediaTaskCompletedEvent;
 import cn.tolim.righthand.application.core.media.event.MediaTaskOssPersistedEvent;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskExecutionRejectedException;
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardLipSyncService;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -49,9 +50,13 @@ public class LipSyncWorkflowEventListener {
         try {
             storyboardLipSyncService.reconcileParentTask(event.getParentTaskId());
         } catch (BatchTaskExecutionRejectedException ignored) {
-            log.debug("对口型任务周期已结束，忽略迟到事件");
+            log.debug(Messages.get("log.application_core.storyboard.listener.lip_sync_workflow_event_listener.1"));
         } catch (Exception ex) {
-            log.error("对口型父任务对账异常, taskId={}", event.getParentTaskId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.listener.lip_sync_workflow_event_listener.2",
+                            event.getParentTaskId()),
+                    ex);
         }
     }
 
@@ -62,9 +67,12 @@ public class LipSyncWorkflowEventListener {
         try {
             storyboardLipSyncService.onChildMediaTaskChanged(mediaTaskId);
         } catch (BatchTaskExecutionRejectedException ignored) {
-            log.debug("对口型任务周期已结束，忽略迟到事件");
+            log.debug(Messages.get("log.application_core.storyboard.listener.lip_sync_workflow_event_listener.1"));
         } catch (Exception ex) {
-            log.error("对口型子任务事件推进异常, mediaTaskId={}", mediaTaskId, ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.listener.lip_sync_workflow_event_listener.3", mediaTaskId),
+                    ex);
         }
     }
 

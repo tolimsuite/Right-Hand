@@ -8,7 +8,8 @@ import lombok.Data;
 
 @Data
 public class RpsFormImageUseRequest {
-    @jakarta.validation.constraints.NotNull(message = "项目不能空")
+    @jakarta.validation.constraints.NotNull(
+            message = "{validation.application_core.asset.audio.dto.reference_audio_list_request.1}")
     private Long projectId;
 
     private Long imageId;

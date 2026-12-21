@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.media.provider.TextOutputLimitResolve
 import cn.tolim.righthand.application.core.media.provider.TextProviderClient;
 import cn.tolim.righthand.application.core.media.provider.TextReasoningOptionsResolver;
 import cn.tolim.righthand.application.core.media.provider.TextStreamCallbacks;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
@@ -33,8 +34,11 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
 
     @Override
     public void validateRequest(AiModelConfigVo modelConfig, MediaTextGenerateRequest request) {
-        if (request == null) throw new IllegalArgumentException("文本请求不能为空");
-        if (modelConfig == null) throw new IllegalArgumentException("模型未配置");
+        if (request == null)
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.1"));
+        if (modelConfig == null)
+            throw new IllegalArgumentException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         TextOutputLimitResolver.normalize(request, modelConfig);
         prepareBody(
                 modelConfig,
@@ -67,7 +71,8 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
     @Override
     public void validateProviderConfiguration(AiModelConfigVo modelConfig, MediaTextGenerateRequest request) {
         if (modelConfig == null) {
-            throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent("模型未配置");
+            throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent(
+                    Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         if (StringUtils.isBlank(modelConfig.getApiKey())) {
             throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent(
@@ -87,10 +92,12 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
                     modelConfig.getAuthPrefix(),
                     OpenAiCompatiblePayloadResolver.parseExtraHeaders(modelConfig.getExtraHeadersJson()));
         } catch (IllegalArgumentException invalidUrl) {
-            throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent("模型服务地址配置错误");
+            throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent(
+                    Messages.get("error.application_core.media.provider.impl.gemini_text_provider_client.1"));
         }
         if (StringUtils.isBlank(resolveEffectiveModel(modelConfig, request))) {
-            throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent("真实模型名称未配置");
+            throw cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSent(Messages.get(
+                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.2"));
         }
     }
 
@@ -104,10 +111,10 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
         }
         String apiKey = modelConfig != null ? modelConfig.getApiKey() : null;
         if (StringUtils.isBlank(apiKey)) {
-            log.error(
-                    "OpenAI 兼容流式: apiKey 为空, providerCode={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.1",
                     modelConfig == null ? null : modelConfig.getProviderCode(),
-                    modelConfig == null ? null : modelConfig.getModelCode());
+                    modelConfig == null ? null : modelConfig.getModelCode()));
             callbacks.onFailure(
                     cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSentEvidence(
                             OpenAiCompatibleConstants.ERROR_API_KEY_EMPTY));
@@ -117,7 +124,10 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
         String body = prepareBody(modelConfig, request, true);
         Map<String, String> extraHeaders =
                 OpenAiCompatiblePayloadResolver.parseExtraHeaders(modelConfig.getExtraHeadersJson());
-        log.info("OpenAI 兼容流式提交, providerCode={}, model={}", modelConfig.getProviderCode(), model);
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.2",
+                modelConfig.getProviderCode(),
+                model));
         OpenAiStyleChatStream.postSseStream(
                 url,
                 apiKey,
@@ -145,10 +155,10 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
                 resolveApiSuffix(modelConfig, request),
                 modelConfig != null ? modelConfig.getExtraQueryJson() : null);
         if (url == null) {
-            log.error(
-                    "OpenAI 兼容非流式: base_url 或 api_suffix 缺失, providerCode={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.3",
                     modelConfig == null ? null : modelConfig.getProviderCode(),
-                    modelConfig == null ? null : modelConfig.getModelCode());
+                    modelConfig == null ? null : modelConfig.getModelCode()));
             return cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSentEvidence(
                             OpenAiCompatibleConstants.ERROR_BASE_URL_EMPTY)
                     .toSubmitResult();
@@ -163,7 +173,10 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
         String body = prepareBody(modelConfig, request, false);
         Map<String, String> extraHeaders =
                 OpenAiCompatiblePayloadResolver.parseExtraHeaders(modelConfig.getExtraHeadersJson());
-        log.info("OpenAI 兼容非流式(NON_STREAM), providerCode={}, model={}", modelConfig.getProviderCode(), model);
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.4",
+                modelConfig.getProviderCode(),
+                model));
         return OpenAiStyleChatStream.postJsonSync(
                 url,
                 apiKey,
@@ -212,7 +225,7 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无上游查询状态")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.3"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -235,20 +248,28 @@ public class GenericOpenAiCompatibleTextProviderClient implements TextProviderCl
         String baseUrl = modelConfig != null ? modelConfig.getBaseUrl() : null;
         String apiSuffix = resolveApiSuffix(modelConfig, request);
         if (StringUtils.isBlank(baseUrl)) {
-            log.error(
-                    "OpenAI 兼容{}: base_url 为空, providerCode={}",
-                    isStream ? "流式" : "非流式",
-                    modelConfig == null ? null : modelConfig.getProviderCode());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.5",
+                    isStream
+                            ? Messages.get(
+                                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.3")
+                            : Messages.get(
+                                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.4"),
+                    modelConfig == null ? null : modelConfig.getProviderCode()));
             callbacks.onFailure(
                     cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSentEvidence(
                             OpenAiCompatibleConstants.ERROR_BASE_URL_EMPTY));
             return null;
         }
         if (StringUtils.isBlank(apiSuffix)) {
-            log.error(
-                    "OpenAI 兼容{}: api_suffix 为空, modelCode={}",
-                    isStream ? "流式" : "非流式",
-                    modelConfig == null ? null : modelConfig.getModelCode());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.6",
+                    isStream
+                            ? Messages.get(
+                                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.3")
+                            : Messages.get(
+                                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.4"),
+                    modelConfig == null ? null : modelConfig.getModelCode()));
             callbacks.onFailure(
                     cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.notSentEvidence(
                             OpenAiCompatibleConstants.ERROR_API_SUFFIX_EMPTY));

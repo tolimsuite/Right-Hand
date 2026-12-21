@@ -22,6 +22,7 @@ import cn.tolim.righthand.application.core.project.service.IProjectContentGuardS
 import cn.tolim.righthand.application.core.runtime.assistant.correction.AssistantDecisionCorrectionCommandNamespace;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeCommandMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -887,7 +888,11 @@ public class CreativeSeriesAdoptionService {
         SeriesAdoptionViews.Receipt receipt =
                 resolveExistingCommand(command, userId, sessionId, mode, clientRequestId, payloadDigest);
         if (!Objects.equals(receipt.projectId(), id(session.getProjectId()))) {
-            fail(HttpStatus.CONFLICT, "SERIES_COMMAND_SCOPE_CONFLICT", "采用范围已变化", null);
+            fail(
+                    HttpStatus.CONFLICT,
+                    "SERIES_COMMAND_SCOPE_CONFLICT",
+                    Messages.get("error.application_core.assistant.creative.series.creative_series_adoption_service.1"),
+                    null);
         }
         return receipt;
     }
@@ -902,7 +907,11 @@ public class CreativeSeriesAdoptionService {
         if (!Objects.equals(command.getActorId(), userId)
                 || !Objects.equals(command.getSessionId(), sessionId)
                 || !Objects.equals(command.getClientRequestId(), clientRequestId)) {
-            fail(HttpStatus.FORBIDDEN, "SERIES_COMMAND_FORBIDDEN", "采用记录无权限", null);
+            fail(
+                    HttpStatus.FORBIDDEN,
+                    "SERIES_COMMAND_FORBIDDEN",
+                    Messages.get("error.application_core.assistant.creative.series.creative_series_adoption_service.2"),
+                    null);
         }
         if (!Objects.equals(payloadDigest, command.getPayloadDigest()))
             fail(

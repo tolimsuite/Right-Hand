@@ -18,6 +18,7 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -179,8 +180,13 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
             }
             return 1;
         } catch (DuplicateKeyException e) {
-            log.error("RightHandAiModel 新增触发唯一键冲突, modelCode={}", rightHandAiModel.getModelCode(), e);
-            throw new ServiceException("编码已存在");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.1",
+                            rightHandAiModel.getModelCode()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.1"));
         }
     }
 
@@ -208,14 +214,20 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                         .last("limit 1"),
                 false);
         if (Objects.isNull(before)) {
-            log.error("RightHandAiModel 更新失败：记录不存在, id={}", rightHandAiModel.getId());
-            throw new ServiceException("模型不存在");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.2",
+                    rightHandAiModel.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         validateOfficialIdentity(rightHandAiModel, before);
         long expectedVersion = before.getConfigVersion() == null ? 0L : before.getConfigVersion();
         if (rightHandAiModel.getConfigVersion() != null && rightHandAiModel.getConfigVersion() != expectedVersion) {
-            log.info("模型配置版本已变化: id={}", rightHandAiModel.getId());
-            throw new ServiceException("配置已更新请刷新");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.3",
+                    rightHandAiModel.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.2"));
         }
         rightHandAiModel.setDedicatedConnectionRevision(null);
         var dedicatedConnection = prepareDedicatedConnection(rightHandAiModel, before);
@@ -235,8 +247,11 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                             .eq(RightHandAiModel::getId, rightHandAiModel.getId())
                             .eq(RightHandAiModel::getConfigVersion, expectedVersion));
             if (!updated) {
-                log.info("模型配置并发保存冲突: id={}", rightHandAiModel.getId());
-                throw new ServiceException("配置已更新请刷新");
+                log.info(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.4",
+                        rightHandAiModel.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_ai_model_service_impl.2"));
             }
             if (dedicatedConnection != null) {
                 modelConnectionStore.save(
@@ -247,11 +262,13 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
             return 1;
         } catch (DuplicateKeyException e) {
             log.error(
-                    "RightHandAiModel 更新触发唯一键冲突, id={}, modelCode={}",
-                    rightHandAiModel.getId(),
-                    rightHandAiModel.getModelCode(),
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.5",
+                            rightHandAiModel.getId(),
+                            rightHandAiModel.getModelCode()),
                     e);
-            throw new ServiceException("编码已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.1"));
         }
     }
 
@@ -265,7 +282,9 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         String apiKey = update.getDedicatedApiKey();
         boolean replaceKey = apiKey != null && !apiKey.isBlank();
         if (url == null && !replaceKey) {
-            if (enabled && revision == null) throw new ServiceException("请配置模型专属地址和 API Key");
+            if (enabled && revision == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_ai_model_service_impl.3"));
             return null;
         }
         var previous = revision == null ? null : modelConnectionStore.load(before.getId(), revision);
@@ -284,11 +303,12 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         try {
             rightHandAiModel.setApiSuffix(ProviderEndpointUtils.normalizeSubmitPath(rightHandAiModel.getApiSuffix()));
         } catch (IllegalArgumentException ex) {
-            log.error(
-                    "RightHandAiModel 保存失败：接口路径无效, modelCode={}, reason={}",
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.6",
                     rightHandAiModel.getModelCode(),
-                    ex.getMessage());
-            throw new ServiceException("接口路径无效");
+                    ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.4"));
         }
     }
 
@@ -367,8 +387,9 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
 
     private void validateModelCodeNotBlank(String modelCode) {
         if (StrUtil.isBlank(modelCode)) {
-            log.error("RightHandAiModel 保存失败：model_code 为空");
-            throw new ServiceException("编码不能空");
+            log.error(Messages.get("log.application_core.platform.service.impl.right_hand_ai_model_service_impl.7"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.5"));
         }
     }
 
@@ -394,14 +415,16 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                 || !code.equals(code.strip())
                 || code.codePointCount(0, code.length()) > 100
                 || code.chars().anyMatch(Character::isISOControl)) {
-            throw new ServiceException("官方模型代码必须与真实型号完全一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.6"));
         }
         RightHandAiModel conflict = rightHandAiModelMapper.selectOfficialIdentityConflict(real, update.getId());
         if (conflict != null) {
             RightHandAiProvider conflictOwner = rightHandAiProviderService.getById(conflict.getProviderId());
             String owner =
                     conflictOwner == null ? String.valueOf(conflict.getProviderId()) : conflictOwner.getProviderName();
-            throw new ServiceException("真实型号已被 " + owner + " / " + conflict.getModelCode() + " 使用，请在原模型维护能力");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.7"));
         }
     }
 
@@ -414,12 +437,13 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
                         .last("limit 1"),
                 false);
         if (Objects.nonNull(exist) && !Objects.equals(exist.getId(), selfId)) {
-            log.error(
-                    "RightHandAiModel 保存失败：model_code 重复, modelCode={}, existId={}, selfId={}",
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.8",
                     modelCode,
                     exist.getId(),
-                    selfId);
-            throw new ServiceException("编码已存在");
+                    selfId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.1"));
         }
     }
 
@@ -513,7 +537,8 @@ public class RightHandAiModelServiceImpl extends ServiceImpl<RightHandAiModelMap
         try {
             return SecurityUtils.getUsername();
         } catch (Exception e) {
-            log.warn("获取当前登录用户失败，审计字段置空: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_ai_model_service_impl.9", e.getMessage()));
             return null;
         }
     }

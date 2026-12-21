@@ -8,7 +8,7 @@ import lombok.Data;
 @Data
 public class OnboardingProgressSyncReq {
 
-    @NotNull(message = "tours不能为空")
+    @NotNull(message = "{validation.application_core.onboarding.dto.onboarding_progress_sync_req.1}")
     @Valid
     private List<OnboardingProgressReportReq> tours;
 }

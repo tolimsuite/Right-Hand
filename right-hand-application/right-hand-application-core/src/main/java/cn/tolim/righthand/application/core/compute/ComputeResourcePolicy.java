@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.compute;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -9,7 +10,9 @@ public final class ComputeResourcePolicy {
 
     public record Resources(long cpuMillis, long memoryBytes, long scratchBytes) {
         public Resources {
-            if (cpuMillis < 0 || memoryBytes < 0 || scratchBytes < 0) throw new IllegalArgumentException("计算资源不能为负数");
+            if (cpuMillis < 0 || memoryBytes < 0 || scratchBytes < 0)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.1"));
         }
 
         public Resources plus(Resources other) {
@@ -33,12 +36,16 @@ public final class ComputeResourcePolicy {
             Resources capacity,
             long minimumFreeBytes) {
         public Limits {
-            if (maxConcurrent < 1 || maxConcurrent > 10000) throw new IllegalArgumentException("单机最高并发必须在1至10000之间");
+            if (maxConcurrent < 1 || maxConcurrent > 10000)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.2"));
             Objects.requireNonNull(capacity, "资源额度不能为空");
             if (capacity.cpuMillis == 0
                     || capacity.memoryBytes == 0
                     || capacity.scratchBytes == 0
-                    || minimumFreeBytes < 0) throw new IllegalArgumentException("CPU、内存、临时空间额度必须大于零，磁盘保留量不能为负数");
+                    || minimumFreeBytes < 0)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.3"));
             engineConcurrent = validateLimits(engineConcurrent, maxConcurrent);
             taskConcurrent = validateLimits(taskConcurrent, maxConcurrent);
         }
@@ -46,7 +53,9 @@ public final class ComputeResourcePolicy {
 
     public record Occupancy(int total, Map<String, Integer> engines, Map<String, Integer> tasks, Resources reserved) {
         public Occupancy {
-            if (total < 0) throw new IllegalArgumentException("占用数量无效");
+            if (total < 0)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.4"));
             Objects.requireNonNull(reserved);
             engines = Map.copyOf(engines);
             tasks = Map.copyOf(tasks);
@@ -54,7 +63,8 @@ public final class ComputeResourcePolicy {
                     || tasks.values().stream().anyMatch(v -> v < 0 || v > total)
                     || engines.values().stream().mapToLong(Integer::longValue).sum() != total
                     || tasks.values().stream().mapToLong(Integer::longValue).sum() != total)
-                throw new IllegalArgumentException("分类占用数量无效");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.5"));
         }
     }
 
@@ -64,7 +74,8 @@ public final class ComputeResourcePolicy {
             key(taskKind);
             Objects.requireNonNull(resources);
             if (resources.cpuMillis == 0 || resources.memoryBytes == 0 || resources.scratchBytes == 0)
-                throw new IllegalArgumentException("任务必须声明CPU、内存和临时空间预算");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.6"));
         }
     }
 
@@ -108,16 +119,21 @@ public final class ComputeResourcePolicy {
     }
 
     private static Map<String, Integer> validateLimits(Map<String, Integer> values, int total) {
-        if (values == null || values.size() > 100) throw new IllegalArgumentException("分类并发配置无效");
+        if (values == null || values.size() > 100)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_resource_policy.7"));
         values.forEach((name, count) -> {
             key(name);
-            if (count == null || count < 0 || count > total) throw new IllegalArgumentException("分类并发必须在0和单机最高并发之间");
+            if (count == null || count < 0 || count > total)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_resource_policy.8"));
         });
         return Map.copyOf(values);
     }
 
     public static void key(String value) {
         if (value == null || !value.matches("[A-Za-z0-9][A-Za-z0-9_.-]{0,99}"))
-            throw new IllegalArgumentException("计算能力编码无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_resource_policy.9"));
     }
 }

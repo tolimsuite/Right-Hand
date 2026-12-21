@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 
@@ -29,12 +30,15 @@ public final class NativeAssistantBindingPolicy {
     private NativeAssistantBindingPolicy() {}
 
     public static String explicitSelector(JSONObject definition) {
-        if (definition == null) throw new ServiceException("固定 Agent 定义无效");
+        if (definition == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_binding_policy.1"));
         JSONObject policy = definition.getJSONObject("responsePolicy");
         if (policy == null || !policy.containsKey(KEY)) return null;
         Object value = policy.get(KEY);
         if (!(value instanceof String text) || !supportedSelector(text))
-            throw new ServiceException("固定 Agent 原生绑定策略无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_binding_policy.2"));
         return text;
     }
 
@@ -67,13 +71,17 @@ public final class NativeAssistantBindingPolicy {
 
     public static JSONObject requireArchivedCompatible(AssistantLoopBinding binding, String bindingsJson) {
         JSONObject archived = JSON.parseObject(bindingsJson);
-        if (archived == null) throw new ServiceException("原生工具绑定缺失");
+        if (archived == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_binding_policy.3"));
         Object version = archived.get("schemaVersion");
         String selected = schemaVersion(binding);
         boolean compatible = strictInputs(selected)
                 ? selected.equals(version)
                 : V3.equals(version) || "assistant-native-bindings/v2".equals(version);
-        if (!compatible) throw new ServiceException("原生工具绑定与固定 Agent 策略不一致");
+        if (!compatible)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_binding_policy.4"));
         return archived;
     }
 

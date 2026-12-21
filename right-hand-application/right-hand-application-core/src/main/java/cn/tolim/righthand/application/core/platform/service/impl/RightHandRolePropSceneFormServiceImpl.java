@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSc
 import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSceneService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -77,8 +78,10 @@ public class RightHandRolePropSceneFormServiceImpl
     @Override
     public int updateRightHandRolePropSceneForm(RightHandRolePropSceneForm rightHandRolePropSceneForm) {
         if (rightHandRolePropSceneForm == null || rightHandRolePropSceneForm.getId() == null) {
-            log.info("后台更新资产形态失败，形态ID为空");
-            throw new ServiceException("形态不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.1"));
         }
         RightHandRolePropSceneForm stored = this.getById(rightHandRolePropSceneForm.getId());
         if (stored == null) {
@@ -100,11 +103,17 @@ public class RightHandRolePropSceneFormServiceImpl
         RightHandRolePropScene root = assetId == null ? null : assetService.getById(assetId);
         if (root == null || !Objects.equals(DEL_FLAG_NORMAL, root.getDelFlag())) {
             if (root != null && Objects.equals(DELETE_REASON_AUTO_OVERWRITE, root.getDeleteReason())) {
-                log.info("后台更新自动覆盖资产形态被拒绝: assetId={}", assetId);
-                throw new ServiceException("资产不可恢复");
+                log.info(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.2",
+                        assetId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.2"));
             }
-            log.info("后台更新资产形态失败，主资产无效: assetId={}", assetId);
-            throw new ServiceException("资产已删除");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.3",
+                    assetId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.3"));
         }
         return root;
     }
@@ -121,12 +130,18 @@ public class RightHandRolePropSceneFormServiceImpl
                         && !Objects.equals(stored.getCreateSource(), update.getCreateSource());
         changed = changed || update.getDelFlag() != null && !Objects.equals(stored.getDelFlag(), update.getDelFlag());
         if (changed) {
-            log.info("后台更新资产形态不可变身份被拒绝: formId={}", stored.getId());
-            throw new ServiceException("形态归属不可改");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.4",
+                    stored.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.4"));
         }
         if (!Objects.equals(DEL_FLAG_NORMAL, stored.getDelFlag())) {
-            log.info("后台更新已删除资产形态被拒绝: formId={}", stored.getId());
-            throw new ServiceException("形态已删除");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.5",
+                    stored.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_form_service_impl.5"));
         }
     }
 

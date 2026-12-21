@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.platform.service.IOssBusinessService;
 import cn.tolim.righthand.communal.integration.image.ImageLayerCompositor;
 import cn.tolim.righthand.communal.integration.image.ImageRegionProcessor;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -66,10 +67,13 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
         RLock lock = redissonClient.getLock(
                 "canvas:image-layer-merge:" + workspace.getId() + ":" + userId + ":" + request.getClientRequestId());
         try {
-            if (!lock.tryLock(10, TimeUnit.SECONDS)) throw new ServiceException("相同图层合并正在处理，请稍后重试");
+            if (!lock.tryLock(10, TimeUnit.SECONDS))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.1"));
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("图层合并等待已中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.2"));
         }
         try {
             Map<String, Object> recovered = recover(request, userId, hash);
@@ -78,11 +82,13 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
             Map<Long, CanvasResource> resources = resources(request.getWorkspaceId(), referencedIds, userId);
             try {
                 if (!PROCESSING_SLOTS.tryAcquire(10, TimeUnit.SECONDS)) {
-                    throw new ServiceException("图层合并繁忙，请稍后重试");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.3"));
                 }
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
-                throw new ServiceException("图层合并等待已中断");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.2"));
             }
             try {
                 return processAndRegister(workspace, request, userId, hash, resources, referencedIds);
@@ -124,14 +130,20 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
             result = ImageLayerCompositor.compose(
                     request.getCanvas().getWidth(), request.getCanvas().getHeight(), background, layers);
         } catch (IllegalArgumentException error) {
-            throw new ServiceException(error.getMessage() == null ? "图层合并参数无效" : error.getMessage());
+            throw new ServiceException(
+                    error.getMessage() == null
+                            ? Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.18")
+                            : error.getMessage());
         } catch (IOException error) {
             log.error(
-                    "画布图层合并编码失败, workspaceId={}, sourceObjectId={}",
-                    request.getWorkspaceId(),
-                    request.getSourceObjectId(),
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.1",
+                            request.getWorkspaceId(),
+                            request.getSourceObjectId()),
                     error);
-            throw new ServiceException("图层合并失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.4"));
         }
 
         List<OssUploadResponse> uploads = new ArrayList<>(1);
@@ -142,10 +154,14 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
             if (uploads.size() != 1
                     || uploads.get(0) == null
                     || uploads.get(0).getUrl() == null
-                    || uploads.get(0).getUrl().isBlank()) throw new ServiceException("图层合并上传失败");
+                    || uploads.get(0).getUrl().isBlank())
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.5"));
             Map<String, Object> response = transactionTemplate.execute(
                     status -> register(workspace, request, userId, hash, result, uploads.get(0), referencedIds));
-            if (response == null) throw new ServiceException("图层合并登记失败");
+            if (response == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.6"));
             return response;
         } catch (RuntimeException error) {
             ossBusinessService.deleteListByUrl(uploads.stream()
@@ -168,7 +184,8 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
         Workspace currentWorkspace =
                 accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         if (!Objects.equals(currentWorkspace.getProjectId(), workspace.getProjectId())) {
-            throw new ServiceException("工作区项目归属已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.7"));
         }
         requireSourceNode(request, referencedIds, true);
         CanvasResource resource = new CanvasResource();
@@ -185,7 +202,9 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
         resource.setStatus("ACTIVE");
         resource.setCreateTime(new Date());
         resource.setUpdateTime(new Date());
-        if (canvasMapper.insertCanvasResource(resource) != 1) throw new ServiceException("图层合并登记失败");
+        if (canvasMapper.insertCanvasResource(resource) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.6"));
         return view(resource, request);
     }
 
@@ -194,13 +213,15 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
                 request.getWorkspaceId(), SOURCE_TYPE, sourceId(request, userId));
         if (resource == null) return null;
         if (!"ACTIVE".equals(resource.getStatus())) {
-            throw new ServiceException("原图层合并结果已失效，请使用新的请求标识重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.8"));
         }
         JSONObject metadata = JSON.parseObject(resource.getMetadataJson());
         if (metadata == null
                 || !Objects.equals(resource.getOwnerUserId(), userId)
                 || !Objects.equals(metadata.getString("mergeRequestHash"), hash)) {
-            throw new ServiceException("图层合并请求标识已被其他参数使用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.9"));
         }
         return view(resource, request);
     }
@@ -213,19 +234,22 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
                 || !"NODE".equals(source.getObjectType())
                 || !Objects.equals(source.getDeleted(), 0)
                 || !Objects.equals(source.getObjectVersion(), request.getExpectedVersion())) {
-            throw new ServiceException("源节点版本已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.10"));
         }
         JSONObject content;
         try {
             content = JSON.parseObject(source.getContentJson());
         } catch (RuntimeException error) {
-            throw new ServiceException("源节点内容无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.11"));
         }
         JSONArray stored = content == null ? null : content.getJSONArray("resourceIds");
         Set<String> storedIds = new LinkedHashSet<>();
         if (stored != null) stored.forEach(id -> storedIds.add(String.valueOf(id)));
         if (referencedIds.stream().anyMatch(id -> !storedIds.contains(String.valueOf(id)))) {
-            throw new ServiceException("源节点未引用全部图层资源");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.12"));
         }
     }
 
@@ -235,7 +259,8 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
         Map<Long, CanvasResource> result = new LinkedHashMap<>();
         for (CanvasResource resource : values) {
             if (!"IMAGE".equals(resource.getMediaType()) || !"ACTIVE".equals(resource.getStatus())) {
-                throw new ServiceException("图层资源不是有效图片");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.13"));
             }
             result.put(resource.getId(), resource);
         }
@@ -253,15 +278,22 @@ public class CanvasImageLayerMergeServiceImpl implements CanvasImageLayerMergeSe
         long pixels =
                 (long) request.getCanvas().getWidth() * request.getCanvas().getHeight();
         if (new LinkedHashSet<>(referencedIds(request)).size() > 25) {
-            throw new ServiceException("合并图片资源数量超过限制");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.14"));
         }
-        if (pixels > ImageRegionProcessor.MAX_PIXELS) throw new ServiceException("合成画布像素超过限制");
+        if (pixels > ImageRegionProcessor.MAX_PIXELS)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.15"));
         Set<String> layerIds = new LinkedHashSet<>();
         for (CanvasRequests.ImageLayer layer : request.getLayers()) {
-            if (!layerIds.add(layer.getLayerId())) throw new ServiceException("图层标识重复");
+            if (!layerIds.add(layer.getLayerId()))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.16"));
             double right = layer.getRect().getX() + layer.getRect().getWidth();
             double bottom = layer.getRect().getY() + layer.getRect().getHeight();
-            if (right > 1.000001 || bottom > 1.000001) throw new ServiceException("图层位置超出画布");
+            if (right > 1.000001 || bottom > 1.000001)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.17"));
         }
     }
 

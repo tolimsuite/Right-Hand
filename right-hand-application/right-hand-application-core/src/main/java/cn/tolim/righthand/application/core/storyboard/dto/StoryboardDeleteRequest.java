@@ -7,6 +7,6 @@ import lombok.Data;
 @Data
 public class StoryboardDeleteRequest {
 
-    @NotEmpty(message = "分镜ID不能为空")
+    @NotEmpty(message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.1}")
     private List<Long> ids;
 }

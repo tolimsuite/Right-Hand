@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import java.util.List;
 
@@ -22,10 +23,11 @@ public enum MediaPreparationErrorCode {
         ApiErrorDetails details = new ApiErrorDetails();
         details.setErrorCode(MEDIA_INPUT_METADATA_REQUIRED.name());
         details.setField(field);
-        details.setReason("已授权图片缺少报价所需的可信元数据");
+        details.setReason(Messages.get("error.application_core.media.service.media_preparation_error_code.2"));
         details.setRetryable(true);
         details.setResourceIds(resourceIds);
-        return new ServiceException("图片素材可信元数据缺失或已变化", 422)
+        return new ServiceException(
+                        Messages.get("error.application_core.media.service.media_preparation_error_code.1"), 422)
                 .setClientErrorData(details)
                 .setDetailMessage(MEDIA_INPUT_METADATA_REQUIRED.name());
     }

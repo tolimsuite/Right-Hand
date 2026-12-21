@@ -22,6 +22,7 @@ import cn.tolim.righthand.application.core.script.service.IUserScriptBusinessSer
 import cn.tolim.righthand.application.core.script.service.ScriptLimitsService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -75,8 +76,9 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         }
         RightHandComicProject project = rightHandComicProjectService.getOne(wrapper);
         if (project == null) {
-            log.info("剧本操作项目缺失或越权, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.1", projectId, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (forUpdate) {
             projectContentGuardService.assertProjectEditable(project);
@@ -94,7 +96,8 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
                         .eq(RightHandComicEpisode::getProjectId, projectId)
                         .eq(RightHandComicEpisode::getDelFlag, "0"));
         if (episode == null) {
-            throw new RuntimeException("剧集不存在或不属于该项目");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.3"));
         }
     }
 
@@ -103,11 +106,13 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         RightHandComicProject project = getAndCheckProject(projectId, userId, lockProject);
         boolean isMovie = ProjectTypeEnum.MOVIE.getValue().equals(project.getProjectType());
         if (isMovie && episodeId != 0L) {
-            throw new RuntimeException("电影类型项目集数ID应为0");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.1"));
         }
         if (!isMovie) {
             if (episodeId == 0L) {
-                throw new RuntimeException("剧集类型项目必须指定集数ID");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.2"));
             }
             checkEpisodeBelongsToProject(episodeId, projectId);
         }
@@ -150,7 +155,8 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
                 .eq(RightHandComicScript::getUserId, userId)
                 .eq(RightHandComicScript::getDelFlag, "0"));
         if (script == null) {
-            throw new RuntimeException("剧本不存在");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.3"));
         }
         getAndCheckProject(script.getProjectId(), userId);
         return script;
@@ -169,8 +175,14 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
             return;
         }
         if (!hasBaseScriptId || !hasBaseContentHash) {
-            log.info("剧本保存基线参数不完整, projectId={}, episodeId={}, userId={}", projectId, episodeId, userId);
-            throw new ServiceException("基线参数有误", 400);
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.2",
+                    projectId,
+                    episodeId,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.4"),
+                    400);
         }
 
         boolean matched;
@@ -183,14 +195,16 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
                             .equalsIgnoreCase(baseContentHash);
         }
         if (!matched) {
-            log.info(
-                    "剧本保存基线冲突, projectId={}, episodeId={}, userId={}, baseScriptId={}, currentScriptId={}",
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.3",
                     projectId,
                     episodeId,
                     userId,
                     baseScriptId,
-                    Objects.isNull(currentScript) ? null : currentScript.getId());
-            throw new ServiceException("剧本内容冲突", 409);
+                    Objects.isNull(currentScript) ? null : currentScript.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.5"),
+                    409);
         }
     }
 
@@ -386,30 +400,39 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         RightHandComicProject project = getAndCheckProject(projectId, userId);
 
         if (Objects.isNull(file) || file.isEmpty()) {
-            log.error("剧本上传失败：文件为空, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("请选择文件");
+            log.error(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.4", projectId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.1"));
         }
 
         String ext = FileUtil.extName(file.getOriginalFilename());
         ext = StrUtil.isBlank(ext) ? "" : ext.toLowerCase();
         if (!ALLOWED_UPLOAD_EXTENSIONS.contains(ext)) {
-            log.error("剧本上传失败：不支持的文件类型, fileName={}", file.getOriginalFilename());
-            throw new ServiceException("格式不支持");
+            log.error(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.5",
+                    file.getOriginalFilename()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.4"));
         }
 
         if (file.getSize() > MAX_UPLOAD_FILE_BYTES) {
-            log.error(
-                    "剧本上传失败：文件过大, fileName={}, size={}B, max={}B",
+            log.error(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.6",
                     file.getOriginalFilename(),
                     file.getSize(),
-                    MAX_UPLOAD_FILE_BYTES);
-            throw new ServiceException("文件过大");
+                    MAX_UPLOAD_FILE_BYTES));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.6"));
         }
 
         String originalText = ScriptFileExtractor.extractText(file, ext);
         if (StrUtil.isBlank(originalText)) {
-            log.error("剧本上传失败：解析后内容为空, fileName={}", file.getOriginalFilename());
-            throw new ServiceException("内容不能为空");
+            log.error(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.7",
+                    file.getOriginalFilename()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.7"));
         }
 
         assertOnlyLineBreakHtml(originalText);
@@ -431,8 +454,10 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         }
 
         ScriptLimitsService.validate(originalText, limits.seriesMaxChars(), "整篇剧本");
-        log.info("剧本上传：剧集整篇请走分集导入接口, projectId={}, userId={}", projectId, userId);
-        throw new ServiceException("请用分集导入");
+        log.info(Messages.get(
+                "log.application_core.script.service.impl.user_script_business_service_impl.8", projectId, userId));
+        throw new ServiceException(
+                Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.8"));
     }
 
     private void assertOnlyLineBreakHtml(String text) {
@@ -441,8 +466,10 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         }
         String stripped = BR_TAG_PATTERN.matcher(text).replaceAll("");
         if (HTML_TAG_PATTERN.matcher(stripped).find()) {
-            log.error("剧本上传失败：含非法 HTML 标签, contentLen={}", text.length());
-            throw new ServiceException("标签格式有误");
+            log.error(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.9", text.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.11"));
         }
     }
 
@@ -462,12 +489,19 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
                 .eq(RightHandComicScript::getDelFlag, "0")
                 .last("FOR UPDATE"));
         if (Objects.isNull(script)) {
-            log.info("剧本删除目标不存在, scriptId={}, userId={}", id, userId);
-            throw new ServiceException("剧本不存在");
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.10", id, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.3"));
         }
         if (!Objects.equals(ScriptStatusEnum.HISTORY.getValue(), script.getStatus())) {
-            log.info("剧本删除目标不是历史版本, scriptId={}, status={}, userId={}", id, script.getStatus(), userId);
-            throw new ServiceException("仅历史可删除");
+            log.info(Messages.get(
+                    "log.application_core.script.service.impl.user_script_business_service_impl.11",
+                    id,
+                    script.getStatus(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.user_script_business_service_impl.9"));
         }
 
         LambdaUpdateWrapper<RightHandComicScript> updateWrapper = Wrappers.lambdaUpdate();

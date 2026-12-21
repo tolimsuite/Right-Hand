@@ -4,6 +4,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.tolim.righthand.application.core.billing.enums.BillingConstants;
 import cn.tolim.righthand.application.core.billing.service.BillingPriceMultiplierService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicLong;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,9 @@ public class BillingPriceMultiplierServiceImpl implements BillingPriceMultiplier
                 }
             }
         } catch (Exception e) {
-            log.warn("读取模型基础倍率失败，按默认值处理, err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.billing.service.impl.billing_price_multiplier_service_impl.1",
+                    e.getMessage()));
         }
         cachedGlobalMultiplier = multiplier;
         globalMultiplierCacheTime.set(now);

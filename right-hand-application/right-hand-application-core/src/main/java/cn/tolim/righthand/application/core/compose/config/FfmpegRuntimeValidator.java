@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.compose.config;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -66,11 +67,26 @@ public class FfmpegRuntimeValidator {
                     || filterResult.exitCode() != 0
                     || !missingEncoders.isEmpty()
                     || !missingFilters.isEmpty()) {
-                throw new IOException("FFmpeg能力不完整，当前=" + currentVersion + "，最低=" + MINIMUM_VERSION
-                        + "，版本=" + StrUtil.blankToDefault(versionIssue, "符合")
-                        + "，FFprobe=" + (probeResult.exitCode() == 0 ? "正常" : "无法运行")
-                        + "，缺少编码器=" + (encoderResult.exitCode() == 0 ? missingEncoders : "无法读取")
-                        + "，缺少滤镜=" + (filterResult.exitCode() == 0 ? missingFilters : "无法读取"));
+                throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.10")
+                        + currentVersion
+                        + Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.11")
+                        + MINIMUM_VERSION
+                        + Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.12")
+                        + StrUtil.blankToDefault(
+                                versionIssue,
+                                Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.8"))
+                        + "，FFprobe="
+                        + (probeResult.exitCode() == 0
+                                ? Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.13")
+                                : Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.14"))
+                        + Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.15")
+                        + (encoderResult.exitCode() == 0
+                                ? missingEncoders
+                                : Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.16"))
+                        + Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.17")
+                        + (filterResult.exitCode() == 0
+                                ? missingFilters
+                                : Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.16")));
             }
             runSmokeTest(ffmpeg, ffprobe, workDir);
         } finally {
@@ -217,16 +233,16 @@ public class FfmpegRuntimeValidator {
 
     private Path requireExecutable(String value, String label) throws IOException {
         if (StrUtil.isBlank(value)) {
-            throw new IOException(label + "路径为空");
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.1"));
         }
         Path path;
         try {
             path = Path.of(value.trim()).normalize();
         } catch (RuntimeException e) {
-            throw new IOException(label + "路径格式错误", e);
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.2"), e);
         }
         if (!path.isAbsolute() || !Files.isRegularFile(path) || !Files.isExecutable(path)) {
-            throw new IOException(label + "必须是可执行绝对路径: " + path);
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.3"));
         }
         return path;
     }
@@ -270,7 +286,7 @@ public class FfmpegRuntimeValidator {
                 "+faststart",
                 output.toString());
         if (compose.exitCode() != 0 || !Files.isRegularFile(output) || Files.size(output) == 0L) {
-            throw new IOException("FFmpeg最小合成失败: " + summarize(compose.output()));
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.4"));
         }
         assertStream(ffprobe, workDir, output, "v:0", "video");
         assertStream(ffprobe, workDir, output, "a:0", "audio");
@@ -291,7 +307,7 @@ public class FfmpegRuntimeValidator {
                 "csv=p=0",
                 output.toString());
         if (result.exitCode() != 0 || !result.output().lines().anyMatch(expected::equals)) {
-            throw new IOException("FFmpeg最小合成缺少" + expected + "流: " + summarize(result.output()));
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.5"));
         }
     }
 
@@ -308,11 +324,11 @@ public class FfmpegRuntimeValidator {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             terminate(process);
-            throw new IOException("FFmpeg校验被中断", e);
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.6"), e);
         }
         if (!completed) {
             terminate(process);
-            throw new IOException("FFmpeg校验超时");
+            throw new IOException(Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.7"));
         }
         return new CommandResult(process.exitValue(), Files.readString(output, StandardCharsets.UTF_8));
     }
@@ -361,8 +377,10 @@ public class FfmpegRuntimeValidator {
     }
 
     private String summarize(String output) {
-        String normalized =
-                StrUtil.blankToDefault(output, "空").replaceAll("\\s+", " ").trim();
+        String normalized = StrUtil.blankToDefault(
+                        output, Messages.get("error.application_core.compose.config.ffmpeg_runtime_validator.9"))
+                .replaceAll("\\s+", " ")
+                .trim();
         return normalized.length() <= 500 ? normalized : normalized.substring(0, 500);
     }
 

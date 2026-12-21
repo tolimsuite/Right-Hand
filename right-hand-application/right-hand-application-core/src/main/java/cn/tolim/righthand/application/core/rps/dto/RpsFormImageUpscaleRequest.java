@@ -6,10 +6,10 @@ import lombok.Data;
 
 @Data
 public class RpsFormImageUpscaleRequest {
-    @NotNull(message = "图片ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.form_card_image_generate_request.1}")
     private Long imageId;
 
-    @NotBlank(message = "请选择模型")
+    @NotBlank(message = "{validation.application_core.rps.dto.rps_form_image_upscale_request.1}")
     private String modelCode;
 
     private String resolution;

@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandAudioRecordM
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.rps.queue.BatchParentSubmissionGuard;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.util.ArrayList;
@@ -75,7 +76,10 @@ public class ComposeAudioReadyListener {
             }
             handleBatch(audioRecord.getComposeBatchId());
         } catch (Exception ex) {
-            log.error("ComposeAudioReadyListener 处理事件异常, taskId={}", event.getTaskId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.listener.compose_audio_ready_listener.1", event.getTaskId()),
+                    ex);
         }
     }
 
@@ -86,7 +90,8 @@ public class ComposeAudioReadyListener {
                 return Boolean.TRUE;
             });
         } catch (Exception ex) {
-            log.error("接口1 合成触发锁定异常, batchId={}", batchId, ex);
+            log.error(
+                    Messages.get("log.application_core.compose.listener.compose_audio_ready_listener.2", batchId), ex);
         }
     }
 
@@ -100,7 +105,10 @@ public class ComposeAudioReadyListener {
             try {
                 composeBatchStore.markTriggered(batchId);
             } catch (Exception markerEx) {
-                log.warn("接口1 已受理合成标记写入失败, batchId={}, err={}", batchId, markerEx.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.compose.listener.compose_audio_ready_listener.3",
+                        batchId,
+                        markerEx.getMessage()));
             }
             if (MediaTaskStatus.FAILED.name().equals(persistedComposeTask.getStatus())) {
                 persistBatchFailed(batchId, "合成失败");
@@ -114,7 +122,7 @@ public class ComposeAudioReadyListener {
         if (anyFailed) {
             markFailedBestEffort(batchId);
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
-            log.info("接口1 批内配音失败, 跳过合成, batchId={}", batchId);
+            log.info(Messages.get("log.application_core.compose.listener.compose_audio_ready_listener.4", batchId));
             return;
         }
         boolean allSucceeded =
@@ -128,39 +136,47 @@ public class ComposeAudioReadyListener {
                 persistBatchFailed(batchId, "合成上下文缺失");
                 markFailedBestEffort(batchId);
                 composeBatchSlotCoordinator.releaseVoiceover(batchId);
-                log.error("接口1 合成上下文缺失,已标记批次失败, batchId={}", batchId);
+                log.error(
+                        Messages.get("log.application_core.compose.listener.compose_audio_ready_listener.5", batchId));
                 return;
             }
             ComposeCommand command = buildCommand(context, records);
             try {
                 composeBatchStore.markTriggered(batchId);
             } catch (Exception markerEx) {
-                log.warn("接口1 合成触发标记写入失败, batchId={}, err={}", batchId, markerEx.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.compose.listener.compose_audio_ready_listener.6",
+                        batchId,
+                        markerEx.getMessage()));
             }
             coreComposeService.compose(command);
             try {
                 composeBatchStore.clearContext(batchId);
             } catch (Exception clearEx) {
-                log.warn("接口1 合成上下文清理失败, batchId={}, err={}", batchId, clearEx.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.compose.listener.compose_audio_ready_listener.7",
+                        batchId,
+                        clearEx.getMessage()));
             }
-            log.info(
-                    "接口1 配音齐全, 触发合成, batchId={}, groups={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.listener.compose_audio_ready_listener.8",
                     batchId,
-                    command.getGroups().size());
+                    command.getGroups().size()));
         } catch (Exception ex) {
             RightHandMediaTask acceptedComposeTask = findPersistedComposeTask(batchId);
             if (Objects.nonNull(acceptedComposeTask)) {
-                log.warn(
-                        "接口1 合成调用异常但任务已受理, batchId={}, mediaTaskId={}, status={}",
+                log.warn(Messages.get(
+                        "log.application_core.compose.listener.compose_audio_ready_listener.9",
                         batchId,
                         acceptedComposeTask.getId(),
-                        acceptedComposeTask.getStatus());
+                        acceptedComposeTask.getStatus()));
                 return;
             }
             persistBatchFailed(batchId, "合成失败");
             markFailedBestEffort(batchId);
             composeBatchSlotCoordinator.releaseVoiceover(batchId);
-            log.error("接口1 触发合成异常,已标记批次失败, batchId={}", batchId, ex);
+            log.error(
+                    Messages.get("log.application_core.compose.listener.compose_audio_ready_listener.10", batchId), ex);
         }
     }
 
@@ -168,7 +184,8 @@ public class ComposeAudioReadyListener {
         try {
             composeBatchStore.markFailed(batchId);
         } catch (Exception ex) {
-            log.warn("接口1 合成失败标记写入异常, batchId={}, err={}", batchId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_audio_ready_listener.11", batchId, ex.getMessage()));
         }
     }
 
@@ -265,7 +282,8 @@ public class ComposeAudioReadyListener {
         }
         Integer probed = AudioDurationProber.probeDurationMs(fullAudioUrl);
         if (Objects.isNull(probed) || probed <= 0) {
-            log.warn("接口1 配音时长探测失败, audioRecordId={}", record.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_audio_ready_listener.12", record.getId()));
             return null;
         }
         try {
@@ -275,9 +293,13 @@ public class ComposeAudioReadyListener {
             update.set(RightHandAudioRecord::getUpdateTime, new Date());
             rightHandAudioRecordMapper.update(null, update);
         } catch (Exception ex) {
-            log.warn("接口1 配音时长回填失败, audioRecordId={}, err={}", record.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_audio_ready_listener.13",
+                    record.getId(),
+                    ex.getMessage()));
         }
-        log.info("接口1 配音时长探测回填, audioRecordId={}, durationMs={}", record.getId(), probed);
+        log.info(Messages.get(
+                "log.application_core.compose.listener.compose_audio_ready_listener.14", record.getId(), probed));
         return probed;
     }
 }

@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.script.helper;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,13 +32,18 @@ public final class ScriptFileExtractor {
             if (EXT_TXT.equals(ext)) {
                 return extractTxt(file);
             }
-            log.error("剧本文件解析失败：不支持的扩展名, ext={}", ext);
-            throw new ServiceException("格式不支持");
+            log.error(Messages.get("log.application_core.script.helper.script_file_extractor.1", ext));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.4"));
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("剧本文件解析失败, fileName={}", file.getOriginalFilename(), e);
-            throw new ServiceException("解析失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.script.helper.script_file_extractor.2", file.getOriginalFilename()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.49"));
         }
     }
 
@@ -57,15 +63,17 @@ public final class ScriptFileExtractor {
         }
         for (byte[] magic : BINARY_MAGIC_HEADERS) {
             if (startsWith(bytes, magic)) {
-                log.error("剧本文件校验失败：命中二进制魔数, fileName={}", fileName);
-                throw new ServiceException("内容非文本");
+                log.error(Messages.get("log.application_core.script.helper.script_file_extractor.3", fileName));
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.helper.script_file_extractor.1"));
             }
         }
         int sniffLength = Math.min(bytes.length, BINARY_SNIFF_LENGTH);
         for (int i = 0; i < sniffLength; i++) {
             if (bytes[i] == 0) {
-                log.error("剧本文件校验失败：内容含NUL字节, fileName={}", fileName);
-                throw new ServiceException("内容非文本");
+                log.error(Messages.get("log.application_core.script.helper.script_file_extractor.4", fileName));
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.helper.script_file_extractor.1"));
             }
         }
     }

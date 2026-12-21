@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.common.error.ErrorNormalizer;
 import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
+import cn.tolim.righthand.support.i18n.Messages;
 
 public final class ProviderSubmissionFailures {
     private ProviderSubmissionFailures() {}
@@ -29,7 +30,10 @@ public final class ProviderSubmissionFailures {
     public static ProviderSubmitResult httpResponse(int status, String body, String model) {
         if (status < 300 || status > 599) throw new IllegalArgumentException("Expected unsuccessful HTTP response");
         String message = ProviderErrorSanitizer.fromHttp(status, body);
-        if (message.equals("HTTP " + status)) message += ": " + ProviderErrorSanitizer.safeMessage(body, "上游请求失败");
+        if (message.equals("HTTP " + status))
+            message += ": "
+                    + ProviderErrorSanitizer.safeMessage(
+                            body, Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"));
         var response = ProviderResponseHelper.readTree(body);
         String taskId = response == null
                 ? null
@@ -99,12 +103,14 @@ public final class ProviderSubmissionFailures {
 
     public static ProviderSubmitResult unknownResponse(String message) {
         return ProviderSubmitResult.builder()
-                .submissionErrorMessage(ProviderErrorSanitizer.safeMessage(message, "上游提交结果无法确认"))
+                .submissionErrorMessage(ProviderErrorSanitizer.safeMessage(
+                        message, Messages.get("error.application_core.media.provider.provider_submission_failures.1")))
                 .build();
     }
 
     public static ProviderSubmitResult reportedFailure(String body, String model) {
-        String message = ProviderErrorSanitizer.safeMessage(body, "上游明确返回生成失败");
+        String message = ProviderErrorSanitizer.safeMessage(
+                body, Messages.get("error.application_core.media.provider.provider_submission_failures.2"));
         return ProviderSubmitResult.builder()
                 .confirmedFailureCode("PROVIDER_REPORTED_FAILURE")
                 .submissionErrorMessage(message)

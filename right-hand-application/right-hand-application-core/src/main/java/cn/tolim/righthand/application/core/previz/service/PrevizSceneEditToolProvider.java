@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunSte
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -109,10 +110,13 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
                     if (editorVersion != null
                             || canonical == null
                             || !project.equals(canonical.getString("previzProjectId")))
-                        throw new ServiceException("三维编辑上下文无效");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.previz.service.previz_scene_edit_tool_provider.1"));
                     editorVersion = canonical.getString("objectId");
                 }
-            if (editorVersion == null) throw new ServiceException("请先保存并绑定当前场景编辑状态");
+            if (editorVersion == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.2"));
             return new RuntimeToolPreparation(
                     (INSPECT.equals(invocation.getToolCode())
                                     ? JSONObject.of(
@@ -133,7 +137,10 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
         } catch (RuntimeToolPreparationRejectedException rejected) {
             throw rejected;
         } catch (IllegalArgumentException invalid) {
-            LOG.warn("三维对象编辑准备拒绝: runId={}, reason={}", invocation.getRunId(), invalid.getMessage());
+            LOG.warn(Messages.get(
+                    "log.application_core.previz.service.previz_scene_edit_tool_provider.1",
+                    invocation.getRunId(),
+                    invalid.getMessage()));
             throw new RuntimeToolPreparationRejectedException(
                     RuntimeToolPreparationRejectedException.Reason.TOOL_PREPARATION_ARGUMENTS_INVALID, invalid);
         } catch (IOException | ServiceException unavailable) {
@@ -145,7 +152,9 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
 
     @Override
     public RuntimeToolResult execute(RuntimeToolInvocation invocation) {
-        if (!INSPECT.equals(invocation.getToolCode())) throw new ServiceException("场景编辑必须通过已审批的执行步骤");
+        if (!INSPECT.equals(invocation.getToolCode()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.3"));
         String project = project(invocation.getUserId(), invocation.getRunId(), invocation.getContextManifestJson());
         JSONObject args = JSON.parseObject(invocation.getArgumentsJson());
         try {
@@ -155,10 +164,13 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
                             args.getString("editorVersion"),
                             args.getJSONObject("request"))
                     .toJSONString());
-            result.setSafeSummary("已读取场景对象及稳定标识");
+            result.setSafeSummary(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.7"));
             return result;
         } catch (IOException unavailable) {
-            return failed("PREVIZ_OBJECT_READ_UNAVAILABLE", "场景对象读取未完成，工程未改变");
+            return failed(
+                    "PREVIZ_OBJECT_READ_UNAVAILABLE",
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.8"));
         }
     }
 
@@ -178,14 +190,16 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
                     operation(prepared),
                     () -> lockAndCheck(prepared, true)));
         } catch (IllegalArgumentException conflict) {
-            LOG.warn(
-                    "三维对象编辑未发布: runId={}, stepId={}, reason={}",
+            LOG.warn(Messages.get(
+                    "log.application_core.previz.service.previz_scene_edit_tool_provider.2",
                     prepared.getRunId(),
                     prepared.getRuntimeStepId(),
-                    conflict.getMessage());
+                    conflict.getMessage()));
             return failed("PREVIZ_EDIT_CONFLICT", conflict.getMessage());
         } catch (IOException unavailable) {
-            return RuntimeToolResult.unknown("PREVIZ_EDIT_RECEIPT_PENDING", "编辑回执待核对，当前工程保留且不会重复执行");
+            return RuntimeToolResult.unknown(
+                    "PREVIZ_EDIT_RECEIPT_PENDING",
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.9"));
         }
     }
 
@@ -197,9 +211,15 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
         String project = project(prepared.getUserId(), prepared.getRunId(), prepared.getContextManifestJson());
         try {
             JSONObject receipt = edits.reconcile(prepared.getUserId(), project, operation(prepared));
-            return receipt == null ? failed("PREVIZ_EDIT_NOT_ENTERED", "经执行锁与持久记录核对，本次编辑尚未写入工程") : result(receipt);
+            return receipt == null
+                    ? failed(
+                            "PREVIZ_EDIT_NOT_ENTERED",
+                            Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.10"))
+                    : result(receipt);
         } catch (IOException unavailable) {
-            return RuntimeToolResult.unknown("PREVIZ_EDIT_RECEIPT_PENDING", "编辑回执暂时无法核对，不重复执行");
+            return RuntimeToolResult.unknown(
+                    "PREVIZ_EDIT_RECEIPT_PENDING",
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.11"));
         }
     }
 
@@ -209,7 +229,9 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
                 || p.getRuntimeStepId() == null
                 || p.getPlanRevision() == null) throw new ServiceException("PREVIZ_EDIT_RUNTIME_REQUIRED");
         RightHandRuntimeRun discovered = runs.selectById(p.getRunId());
-        if (discovered == null) throw new ServiceException("编辑运行不存在");
+        if (discovered == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.4"));
         var session = sessions.selectOne(new LambdaQueryWrapper<RightHandAssistantSession>()
                 .eq(RightHandAssistantSession::getId, discovered.getSessionId())
                 .eq(RightHandAssistantSession::getDelFlag, "0")
@@ -252,7 +274,9 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
     }
 
     private String project(Long actor, Long run, String manifest) {
-        if (actor == null || run == null) throw new ServiceException("缺少三维编辑运行身份");
+        if (actor == null || run == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.5"));
         var invocation = new RuntimeToolInvocation();
         invocation.setContextManifestJson(manifest);
         String id = PrevizRuntimeToolProvider.bound(invocation).getString("previzProjectId");
@@ -261,15 +285,19 @@ public class PrevizSceneEditToolProvider implements RuntimeToolProvider {
     }
 
     private String operation(RuntimeToolPreparedInvocation p) {
-        if (p.getIdempotencyKey() == null || p.getIdempotencyKey().isBlank()) throw new ServiceException("缺少编辑幂等标识");
+        if (p.getIdempotencyKey() == null || p.getIdempotencyKey().isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.6"));
         return SecureUtil.sha256(p.getIdempotencyKey());
     }
 
     private RuntimeToolResult result(JSONObject receipt) {
         if (!"APPLIED".equals(receipt.getString("state")))
-            return failed("PREVIZ_EDIT_NOT_APPLIED", "经核对，本次编辑未写入工程，原场景保留");
+            return failed(
+                    "PREVIZ_EDIT_NOT_APPLIED",
+                    Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.12"));
         var result = RuntimeToolResult.succeeded(receipt.toJSONString());
-        result.setSafeSummary("对象属性与关键帧已保存到工程");
+        result.setSafeSummary(Messages.get("error.application_core.previz.service.previz_scene_edit_tool_provider.13"));
         return result;
     }
 

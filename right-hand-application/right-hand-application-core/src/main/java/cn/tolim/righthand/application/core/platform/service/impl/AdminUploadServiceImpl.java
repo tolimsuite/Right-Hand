@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.integration.oss.exception.OssException;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,14 +45,19 @@ public class AdminUploadServiceImpl implements IAdminUploadService {
     @Override
     public List<OssUploadResponse> uploadList(List<MultipartFile> files) {
         if (CollectionUtil.isEmpty(files)) {
-            log.error("后台上传失败：文件列表为空");
-            throw new OssException("请选择文件");
+            log.error(Messages.get("log.application_core.platform.service.impl.admin_upload_service_impl.1"));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.1"));
         }
 
         int maxBatchCount = resolveMaxBatchCount();
         if (files.size() > maxBatchCount) {
-            log.error("后台上传失败：文件数量超限，count={}, max={}", files.size(), maxBatchCount);
-            throw new OssException("数量超上限");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.admin_upload_service_impl.2",
+                    files.size(),
+                    maxBatchCount));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.2"));
         }
 
         for (MultipartFile file : files) {
@@ -73,8 +79,9 @@ public class AdminUploadServiceImpl implements IAdminUploadService {
 
     private void validateSingle(MultipartFile file, boolean imageOnly) {
         if (Objects.isNull(file) || file.isEmpty()) {
-            log.error("后台上传失败：文件为空");
-            throw new OssException("文件为空");
+            log.error(Messages.get("log.application_core.platform.service.impl.admin_upload_service_impl.3"));
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.3"));
         }
 
         String originalFilename = file.getOriginalFilename();
@@ -82,8 +89,10 @@ public class AdminUploadServiceImpl implements IAdminUploadService {
             String rawExtension = FilenameUtils.getExtension(originalFilename);
             String extension = StrUtil.isBlank(rawExtension) ? "" : rawExtension.toLowerCase(Locale.ROOT);
             if (!isAllowedAvatarExtension(extension)) {
-                log.error("头像上传失败：文件类型错误，extension={}", extension);
-                throw new OssException("文件类型错误");
+                log.error(Messages.get(
+                        "log.application_core.platform.service.impl.admin_upload_service_impl.4", extension));
+                throw new OssException(
+                        Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.4"));
             }
         }
 
@@ -95,8 +104,12 @@ public class AdminUploadServiceImpl implements IAdminUploadService {
                     imageOnly ? "avatar_upload" : "admin_common_upload",
                     currentUserIdOrNull());
         } catch (IOException e) {
-            log.error("后台上传失败：读取文件异常，name={}", originalFilename, e);
-            throw new OssException("文件读取失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.admin_upload_service_impl.5", originalFilename),
+                    e);
+            throw new OssException(
+                    Messages.get("error.application_core.platform.service.impl.admin_upload_service_impl.5"));
         }
     }
 

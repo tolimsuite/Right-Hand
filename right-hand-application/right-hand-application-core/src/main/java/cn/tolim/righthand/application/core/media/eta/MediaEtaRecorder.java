@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.media.eta;
 import cn.tolim.righthand.application.core.platform.domain.RightHandMediaEtaStat;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaEtaStatMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PreDestroy;
 import java.util.Calendar;
 import java.util.Date;
@@ -52,7 +53,7 @@ public class MediaEtaRecorder {
                 (runnable, ignored) -> {
                     long dropped = droppedSamples.incrementAndGet();
                     if (dropped == 1L || dropped % 100L == 0L) {
-                        log.warn("媒体 ETA 采样队列已满，本次样本丢弃, dropped={}", dropped);
+                        log.warn(Messages.get("log.application_core.media.eta.media_eta_recorder.1", dropped));
                     }
                 });
     }
@@ -85,7 +86,8 @@ public class MediaEtaRecorder {
             }
             cleanupExpiredIfDue();
         } catch (Exception e) {
-            log.warn("媒体 ETA 样本记录失败(不影响业务): taskId={}, err={}", sample.taskId, e.getMessage());
+            log.warn(
+                    Messages.get("log.application_core.media.eta.media_eta_recorder.2", sample.taskId, e.getMessage()));
         }
     }
 

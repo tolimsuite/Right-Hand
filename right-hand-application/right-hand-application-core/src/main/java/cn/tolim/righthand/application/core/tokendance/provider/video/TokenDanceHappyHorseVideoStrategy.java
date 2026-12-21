@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitizer;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceEndpoints;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,14 +58,26 @@ final class TokenDanceHappyHorseVideoStrategy implements TokenDanceVideoProtocol
     public Map<String, Object> buildBody(AiModelConfigVo modelConfig, MediaVideoGenerateRequest request) {
         TokenDanceVideoInputs.rejectUnknownRequestOptions(modelConfig, request, Set.of());
         TokenDanceVideoInputs inputs = TokenDanceVideoInputs.from(modelConfig, request);
-        TokenDanceVideoBodySupport.require(StrUtil.isNotBlank(inputs.prompt), "缺少视频描述");
-        TokenDanceVideoBodySupport.reject(!inputs.referenceAudios.isEmpty(), "该协议不支持参考音频");
-        TokenDanceVideoBodySupport.reject(Boolean.FALSE.equals(inputs.generateAudio), "该模型不支持关闭音频");
+        TokenDanceVideoBodySupport.require(
+                StrUtil.isNotBlank(inputs.prompt),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.2"));
+        TokenDanceVideoBodySupport.reject(
+                !inputs.referenceAudios.isEmpty(),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.3"));
+        TokenDanceVideoBodySupport.reject(
+                Boolean.FALSE.equals(inputs.generateAudio),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.4"));
         Mode mode = mode(inputs.model);
         Map<String, Object> input = new LinkedHashMap<>();
         input.put("prompt", inputs.prompt);
         switch (mode) {
-            case TEXT -> TokenDanceVideoBodySupport.reject(inputs.hasReferences(), "文生视频不接收素材");
+            case TEXT ->
+                TokenDanceVideoBodySupport.reject(
+                        inputs.hasReferences(),
+                        Messages.get("error.application_core.media.provider.impl.volcengine_video_provider_client.14"));
             case IMAGE -> imageInput(inputs, input);
             case REFERENCE -> referenceInput(inputs, input);
             case EDIT -> editInput(inputs, input);
@@ -81,23 +94,30 @@ final class TokenDanceHappyHorseVideoStrategy implements TokenDanceVideoProtocol
     }
 
     private void imageInput(TokenDanceVideoInputs inputs, Map<String, Object> input) {
-        TokenDanceVideoBodySupport.require(StrUtil.isNotBlank(inputs.firstFrame), "请选择首帧");
+        TokenDanceVideoBodySupport.require(
+                StrUtil.isNotBlank(inputs.firstFrame),
+                Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.18"));
         TokenDanceVideoBodySupport.reject(
                 StrUtil.isNotBlank(inputs.lastFrame)
                         || TokenDanceVideoBodySupport.hasAny(inputs.referenceImages, inputs.referenceVideos),
-                "输入组合不支持");
+                Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         input.put("img_url", inputs.firstFrame);
     }
 
     private void referenceInput(TokenDanceVideoInputs inputs, Map<String, Object> input) {
         TokenDanceVideoBodySupport.reject(
-                StrUtil.isNotBlank(inputs.lastFrame) || !inputs.referenceVideos.isEmpty(), "输入组合不支持");
+                StrUtil.isNotBlank(inputs.lastFrame) || !inputs.referenceVideos.isEmpty(),
+                Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         List<String> images = new ArrayList<>();
         if (StrUtil.isNotBlank(inputs.firstFrame)) {
             images.add(inputs.firstFrame);
         }
         images.addAll(inputs.referenceImages);
-        TokenDanceVideoBodySupport.require(!images.isEmpty(), "请提供参考图片");
+        TokenDanceVideoBodySupport.require(
+                !images.isEmpty(),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.5"));
         input.put("ref_images_url", List.copyOf(images));
     }
 
@@ -106,8 +126,11 @@ final class TokenDanceHappyHorseVideoStrategy implements TokenDanceVideoProtocol
                 StrUtil.isNotBlank(inputs.firstFrame)
                         || StrUtil.isNotBlank(inputs.lastFrame)
                         || !inputs.referenceImages.isEmpty(),
-                "输入组合不支持");
-        TokenDanceVideoBodySupport.require(inputs.referenceVideos.size() == 1, "编辑视频数量错误");
+                Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
+        TokenDanceVideoBodySupport.require(
+                inputs.referenceVideos.size() == 1,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.6"));
         input.put("video_url", inputs.referenceVideos.get(0));
     }
 
@@ -117,7 +140,8 @@ final class TokenDanceHappyHorseVideoStrategy implements TokenDanceVideoProtocol
         if (normalized.contains("-i2v")) return Mode.IMAGE;
         if (normalized.contains("-r2v")) return Mode.REFERENCE;
         if (normalized.contains("-t2v")) return Mode.TEXT;
-        throw new cn.tolim.righthand.support.exception.ServiceException("模型视频场景错误");
+        throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.1"));
     }
 
     private String size(String resolution, String ratio) {
@@ -133,7 +157,9 @@ final class TokenDanceHappyHorseVideoStrategy implements TokenDanceVideoProtocol
             case "480P" -> 480;
             case "720P" -> 720;
             case "1080P" -> 1080;
-            default -> throw new cn.tolim.righthand.support.exception.ServiceException("分辨率不支持");
+            default ->
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
         };
         String normalizedRatio = StrUtil.blankToDefault(ratio, "16:9").trim();
         return switch (normalizedRatio) {
@@ -146,7 +172,9 @@ final class TokenDanceHappyHorseVideoStrategy implements TokenDanceVideoProtocol
             case "9:21" -> dimensions(shortSide, shortSide * 21 / 9);
             case "21:9" -> dimensions(shortSide * 21 / 9, shortSide);
             case "1:1" -> dimensions(shortSide, shortSide);
-            default -> throw new cn.tolim.righthand.support.exception.ServiceException("视频比例不支持");
+            default ->
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.17"));
         };
     }
 

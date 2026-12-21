@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -97,7 +98,8 @@ final class NativeAskVisibleContextContract {
     static String message(JSONObject arguments) {
         Object value = arguments == null ? null : arguments.get("message");
         if (!(value instanceof String text) || StrUtil.isBlank(text) || text.length() > 100000)
-            throw new ServiceException("原生提问必须携带实际可展示正文，且不能超过100000字符");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_ask_visible_context_contract.1"));
         return text;
     }
 

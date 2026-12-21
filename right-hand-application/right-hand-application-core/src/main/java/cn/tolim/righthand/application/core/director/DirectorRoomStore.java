@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.time.Duration;
@@ -51,7 +52,9 @@ public class DirectorRoomStore {
 
     public DirectorRoom get(String id) {
         String value = redis.opsForValue().get(key(id));
-        if (value == null) throw new DirectorException("SESSION_UNAVAILABLE", 404, "会话不可用");
+        if (value == null)
+            throw new DirectorException(
+                    "SESSION_UNAVAILABLE", 404, Messages.get("error.application_core.director.director_room_store.1"));
         return JSON.parseObject(value, DirectorRoom.class);
     }
 
@@ -69,9 +72,15 @@ public class DirectorRoomStore {
         java.util.List<Runnable> pending = new java.util.ArrayList<>();
         try {
             held = lock.tryLock(500, TimeUnit.MILLISECONDS);
-            if (!held) throw new DirectorException("SESSION_BUSY", 429, "操作繁忙，请稍后");
+            if (!held)
+                throw new DirectorException(
+                        "SESSION_BUSY", 429, Messages.get("error.application_core.director.director_room_store.2"));
             String previous = redis.opsForValue().get(key);
-            if (previous == null) throw new DirectorException("SESSION_UNAVAILABLE", 404, "会话不可用");
+            if (previous == null)
+                throw new DirectorException(
+                        "SESSION_UNAVAILABLE",
+                        404,
+                        Messages.get("error.application_core.director.director_room_store.1"));
             DirectorRoom room = JSON.parseObject(previous, DirectorRoom.class);
             long now = System.currentTimeMillis();
             boolean stale = false;
@@ -107,7 +116,10 @@ public class DirectorRoomStore {
             return result;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new DirectorException("DEPENDENCY_UNAVAILABLE", 503, "连接暂不可用");
+            throw new DirectorException(
+                    "DEPENDENCY_UNAVAILABLE",
+                    503,
+                    Messages.get("error.application_core.director.director_room_store.3"));
         } finally {
             AFTER_COMMIT.remove();
             if (held && lock.isHeldByCurrentThread()) lock.unlock();
@@ -131,7 +143,9 @@ public class DirectorRoomStore {
     public JSONObject consumeTicket(String token) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) throw DirectorException.denied();
         String value = redis.execute(CONSUME, List.of(PREFIX + "ticket:" + DirectorIds.hash(token)));
-        if (value == null) throw new DirectorException("INVALID_TICKET", 401, "连接凭证已失效");
+        if (value == null)
+            throw new DirectorException(
+                    "INVALID_TICKET", 401, Messages.get("error.application_core.director.director_room_store.4"));
         return JSON.parseObject(value);
     }
 
@@ -164,7 +178,9 @@ public class DirectorRoomStore {
                 String.valueOf(room.getExpiresAt()),
                 room.getId(),
                 "2100");
-        if (!Long.valueOf(1).equals(reserved)) throw new DirectorException("CAPACITY_REACHED", 429, "连接数量已达上限");
+        if (!Long.valueOf(1).equals(reserved))
+            throw new DirectorException(
+                    "CAPACITY_REACHED", 429, Messages.get("error.application_core.director.director_room_store.5"));
     }
 
     public void releaseCapacity(DirectorRoom room) {
@@ -174,7 +190,9 @@ public class DirectorRoomStore {
 
     public void rate(String scope, int limit, int seconds) {
         Long count = redis.execute(RATE, List.of(PREFIX + "rate:" + DirectorIds.hash(scope)), String.valueOf(seconds));
-        if (count == null || count > limit) throw new DirectorException("RATE_LIMITED", 429, "操作过于频繁");
+        if (count == null || count > limit)
+            throw new DirectorException(
+                    "RATE_LIMITED", 429, Messages.get("error.application_core.director.director_room_store.6"));
     }
 
     public StringRedisTemplate redis() {

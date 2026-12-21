@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.businessscene;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 
 public interface BusinessSceneStorageProvider {
@@ -18,11 +19,15 @@ public interface BusinessSceneStorageProvider {
                     || maximum < minimum
                     || maximum > 9007199254740991L
                     || defaultValue < minimum
-                    || defaultValue > maximum) throw new IllegalArgumentException("工作区存储字段定义无效");
+                    || defaultValue > maximum)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.businessscene.business_scene_storage_provider.1"));
         }
 
         public long validate(long value) {
-            if (value < minimum || value > maximum) throw new IllegalArgumentException(name + "超出允许范围");
+            if (value < minimum || value > maximum)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.businessscene.business_scene_storage_provider.2"));
             return value;
         }
     }

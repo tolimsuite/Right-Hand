@@ -57,6 +57,7 @@ import cn.tolim.righthand.communal.event.ProjectCascadeDeletingEvent;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -168,20 +169,32 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 .eq(RightHandComicProject::getUserId, ownerUserId)
                 .eq(RightHandComicProject::getDelFlag, NORMAL));
         if (project == null || !Objects.equals(project.getStatus(), PROJECT_STATUS_AUDIT_PASSED)) {
-            log.info("生成发布快照拒绝，项目未过审: projectId={}, ownerUserId={}", projectId, ownerUserId);
-            throw new ServiceException("项目未过审");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.1",
+                    projectId,
+                    ownerUserId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.1"));
         }
 
         ProjectSnapshotDocument document = loadDocument(project);
         int nodeCount = countNodes(document);
         if (nodeCount > MAX_NODE_COUNT) {
-            log.info("生成发布快照拒绝，节点过多: projectId={}, nodes={}", projectId, nodeCount);
-            throw new ServiceException("流程节点过多");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.2",
+                    projectId,
+                    nodeCount));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.2"));
         }
         String snapshotJson = JSON.toJSONString(document);
         if (snapshotJson.getBytes(StandardCharsets.UTF_8).length > MAX_SNAPSHOT_BYTES) {
-            log.info("生成发布快照拒绝，内容过大: projectId={}, chars={}", projectId, snapshotJson.length());
-            throw new ServiceException("流程快照过大");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.3",
+                    projectId,
+                    snapshotJson.length()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.3"));
         }
         String contentHash = sha256(snapshotJson);
         RightHandProjectPublishSnapshot previous =
@@ -201,8 +214,10 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
         snapshot.setCreateTime(DateUtils.getNowDate());
         snapshot.setCreateBy(operator);
         if (snapshotMapper.insert(snapshot) != 1 || snapshot.getId() == null) {
-            log.error("发布快照保存失败: projectId={}", projectId);
-            throw new ServiceException("快照保存失败");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.4", projectId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.4"));
         }
         saveSnapshotMediaReferences(snapshot.getId(), document);
 
@@ -214,16 +229,20 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 .set(RightHandComicProject::getUpdateBy, operator)
                 .set(RightHandComicProject::getUpdateTime, DateUtils.getNowDate()));
         if (!switched) {
-            log.error("发布快照切换失败: projectId={}, snapshotId={}", projectId, snapshot.getId());
-            throw new ServiceException("快照切换失败");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.5",
+                    projectId,
+                    snapshot.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.5"));
         }
         pruneHistoricalSnapshots(projectId, snapshot.getId());
-        log.info(
-                "项目发布快照已固化, projectId={}, snapshotId={}, revision={}, nodes={}",
+        log.info(Messages.get(
+                "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.6",
                 projectId,
                 snapshot.getId(),
                 snapshot.getRevisionNo(),
-                nodeCount);
+                nodeCount));
     }
 
     @Override
@@ -244,12 +263,13 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
         try {
             locked = lock.tryLock(5, TimeUnit.SECONDS);
             if (!locked) {
-                log.info(
-                        "复制请求锁等待超时: projectId={}, userId={}, requestId={}",
+                log.info(Messages.get(
+                        "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.7",
                         request.getId(),
                         userId,
-                        request.getRequestId());
-                throw new ServiceException("复制处理中");
+                        request.getRequestId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.6"));
             }
             if (TransactionSynchronizationManager.isSynchronizationActive()) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -294,8 +314,12 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     .build();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.info("复制项目锁等待被中断: projectId={}, userId={}", request.getId(), userId);
-            throw new ServiceException("复制请求已中断");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.8",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.7"));
         } finally {
             if (locked && !unlockAfterCompletion && lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -310,12 +334,17 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 .eq(RightHandComicProject::getId, request.getId())
                 .eq(RightHandComicProject::getDelFlag, NORMAL));
         if (project == null) {
-            log.info("修改复制标签失败，项目不存在: projectId={}", request.getId());
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.9",
+                    request.getId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (project.getSourceProjectId() == null) {
-            log.info("修改复制标签拒绝，项目无复制来源: projectId={}", request.getId());
-            throw new ServiceException("原创项目无标签");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.10",
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.8"));
         }
         String label = StrUtil.blankToDefault(StrUtil.trim(request.getCopyLabel()), DEFAULT_COPY_LABEL);
         boolean updated = projectService.update(Wrappers.<RightHandComicProject>lambdaUpdate()
@@ -324,8 +353,11 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 .set(RightHandComicProject::getUpdateBy, operator)
                 .set(RightHandComicProject::getUpdateTime, DateUtils.getNowDate()));
         if (!updated) {
-            log.error("修改复制标签失败，更新未生效: projectId={}", project.getId());
-            throw new ServiceException("标签修改失败");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.11",
+                    project.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.9"));
         }
     }
 
@@ -338,7 +370,8 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
         try {
             locked = lock.tryLock(5, TimeUnit.SECONDS);
             if (!locked) {
-                throw new ServiceException("快照正在重建");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.10"));
             }
             if (TransactionSynchronizationManager.isSynchronizationActive()) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -356,34 +389,44 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                     .eq(RightHandComicProject::getDelFlag, NORMAL)
                     .last("FOR UPDATE"));
             if (project == null) {
-                throw new ServiceException("项目不存在");
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
             }
             if (!Objects.equals(project.getStatus(), PROJECT_STATUS_AUDIT_PASSED)) {
-                throw new ServiceException("仅已过审项目可重建快照");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.11"));
             }
             if (!YES.equals(project.getIsPublic())) {
-                throw new ServiceException("仅已发布项目可重建");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.12"));
             }
             RightHandProjectPublishSnapshot current = requireCurrentSnapshot(project);
             ProjectSnapshotDocument currentDocument = loadDocument(project);
             ProjectSnapshotDocument approvedDocument = parseDocument(current);
             if (!Objects.equals(approvedContentDigest(approvedDocument), approvedContentDigest(currentDocument))) {
-                log.info("后台重建项目发布快照拒绝，已过审内容发生变化: projectId={}, snapshotId={}", project.getId(), current.getId());
-                throw new ServiceException("内容已变化请提审");
+                log.info(Messages.get(
+                        "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.12",
+                        project.getId(),
+                        current.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.13"));
             }
             if (Objects.equals(rebuildDigest(approvedDocument), rebuildDigest(currentDocument))) {
-                log.info("后台重建项目发布快照跳过相同内容, projectId={}, snapshotId={}", project.getId(), current.getId());
+                log.info(Messages.get(
+                        "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.13",
+                        project.getId(),
+                        current.getId()));
                 return;
             }
             captureApprovedSnapshot(project.getId(), project.getUserId(), operator);
-            log.info(
-                    "后台重建项目发布快照完成, projectId={}, operator={}, reason={}",
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.14",
                     project.getId(),
                     operator,
-                    StrUtil.trim(request.getReason()).replaceAll("[\\r\\n\\t]+", " "));
+                    StrUtil.trim(request.getReason()).replaceAll("[\\r\\n\\t]+", " ")));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("快照重建已中断");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.14"));
         } finally {
             if (locked && !unlockAfterCompletion && lock.isHeldByCurrentThread()) {
                 lock.unlock();
@@ -713,7 +756,10 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 .in(RightHandProjectPublishSnapshotMedia::getSnapshotId, removable));
         snapshotMapper.delete(Wrappers.<RightHandProjectPublishSnapshot>lambdaQuery()
                 .in(RightHandProjectPublishSnapshot::getId, removable));
-        log.info("项目历史发布快照已清理: projectId={}, count={}", projectId, removable.size());
+        log.info(Messages.get(
+                "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.15",
+                projectId,
+                removable.size()));
     }
 
     private void deleteProjectSnapshotData(Long projectId) {
@@ -776,7 +822,10 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
                 .in(RightHandProjectPublishSnapshotMedia::getSnapshotId, removable));
         snapshotMapper.delete(Wrappers.<RightHandProjectPublishSnapshot>lambdaQuery()
                 .in(RightHandProjectPublishSnapshot::getId, removable));
-        log.info("项目删除已清理发布快照: projectId={}, count={}", logProjectId, removable.size());
+        log.info(Messages.get(
+                "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.16",
+                logProjectId,
+                removable.size()));
     }
 
     private void saveSnapshotMediaReferences(Long snapshotId, ProjectSnapshotDocument document) {
@@ -816,8 +865,11 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
             reference.setMediaUrlHash(sha256(url));
             reference.setMediaUrl(url);
             if (snapshotMediaMapper.insert(reference) != 1) {
-                log.error("发布快照媒体索引保存失败: snapshotId={}", snapshotId);
-                throw new ServiceException("快照保存失败");
+                log.error(Messages.get(
+                        "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.17",
+                        snapshotId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.4"));
             }
         }
     }
@@ -887,8 +939,10 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
         }
         RightHandComicProject project = projectService.getOne(wrapper);
         if (project == null) {
-            log.info("读取发布流程失败，项目未公开: projectId={}", projectId);
-            throw new ServiceException("项目已下架");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.18", projectId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.15"));
         }
         ProjectCaseAccessSummary access = projectCaseAccessService.evaluate(ProjectCaseAccessSubject.builder()
                 .projectId(project.getId())
@@ -910,58 +964,86 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
     }
 
     private void rejectCaseAccess(Long projectId, String reasonCode, boolean copy) {
-        log.info("案例项目访问拒绝: projectId={}, operation={}, reason={}", projectId, copy ? "COPY" : "PREVIEW", reasonCode);
+        log.info(Messages.get(
+                "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.19",
+                projectId,
+                copy ? "COPY" : "PREVIEW",
+                reasonCode));
         if (ProjectCaseAccessReason.PROJECT_TYPE_UNSUPPORTED.name().equals(reasonCode)) {
-            throw new ServiceException("仅支持电影复制");
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.11"));
         }
         if (ProjectCaseAccessReason.PROJECT_COPY_DISABLED.name().equals(reasonCode)) {
-            throw new ServiceException("未开放复制");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.16"));
         }
         if (ProjectCaseAccessReason.PROJECT_CONTENT_SHARING_DISABLED.name().equals(reasonCode)
                 || ProjectCaseAccessReason.PROJECT_CONTENT_NOT_VIEWABLE.name().equals(reasonCode)) {
-            throw new ServiceException("未开放预览");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.17"));
         }
         if (ProjectCaseAccessReason.NO_APPROVED_SNAPSHOT.name().equals(reasonCode)) {
-            throw new ServiceException("暂无发布版本");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.18"));
         }
         if (ProjectCaseAccessReason.PUBLISHED_SNAPSHOT_UNAVAILABLE.name().equals(reasonCode)) {
-            throw new ServiceException("发布版本无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.19"));
         }
-        throw new ServiceException("项目已下架");
+        throw new ServiceException(
+                Messages.get("error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.15"));
     }
 
     private RightHandProjectPublishSnapshot requireCurrentSnapshot(RightHandComicProject project) {
         if (project.getPublishedSnapshotId() == null) {
-            log.info("读取发布流程失败，无发布指针: projectId={}", project.getId());
-            throw new ServiceException("暂无发布版本");
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.20",
+                    project.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.18"));
         }
         RightHandProjectPublishSnapshot snapshot =
                 snapshotMapper.selectOne(Wrappers.<RightHandProjectPublishSnapshot>lambdaQuery()
                         .eq(RightHandProjectPublishSnapshot::getId, project.getPublishedSnapshotId())
                         .eq(RightHandProjectPublishSnapshot::getProjectId, project.getId()));
         if (snapshot == null) {
-            log.error(
-                    "读取发布流程失败，发布版本不存在: projectId={}, snapshotId={}", project.getId(), project.getPublishedSnapshotId());
-            throw new ServiceException("发布版本不存在");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.21",
+                    project.getId(),
+                    project.getPublishedSnapshotId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.20"));
         }
         return snapshot;
     }
 
     private ProjectSnapshotDocument parseDocument(RightHandProjectPublishSnapshot snapshot) {
         if (!Objects.equals(snapshot.getContentHash(), sha256(snapshot.getSnapshotJson()))) {
-            log.error("发布版本内容校验失败: snapshotId={}", snapshot.getId());
-            throw new ServiceException("发布版本校验失败");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.22",
+                    snapshot.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.21"));
         }
         ProjectSnapshotDocument document;
         try {
             document = JSON.parseObject(snapshot.getSnapshotJson(), ProjectSnapshotDocument.class);
         } catch (Exception e) {
-            log.error("发布版本内容解析失败: snapshotId={}", snapshot.getId(), e);
-            throw new ServiceException("发布版本不兼容");
+            log.error(
+                    Messages.get(
+                            "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.23",
+                            snapshot.getId()),
+                    e);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.22"));
         }
         if (document == null || !Objects.equals(document.getSchemaVersion(), SCHEMA_VERSION)) {
-            log.error("发布版本结构不兼容: snapshotId={}, expectedSchema={}", snapshot.getId(), SCHEMA_VERSION);
-            throw new ServiceException("发布版本不兼容");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.24",
+                    snapshot.getId(),
+                    SCHEMA_VERSION));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.22"));
         }
         return document;
     }
@@ -1035,18 +1117,24 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
     }
 
     private void invalidSnapshot(Long snapshotId, String relation, Long referencedId) {
-        log.error("发布版本引用无效: snapshotId={}, relation={}, referencedId={}", snapshotId, relation, referencedId);
-        throw new ServiceException("发布版本无效");
+        log.error(Messages.get(
+                "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.25",
+                snapshotId,
+                relation,
+                referencedId));
+        throw new ServiceException(
+                Messages.get("error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.19"));
     }
 
     private ProjectSnapshotCopyResultVO reuseCopyResult(RightHandProjectCopyRecord record, Long requestedProjectId) {
         if (!Objects.equals(record.getSourceProjectId(), requestedProjectId)) {
-            log.info(
-                    "复制请求标识冲突: requestId={}, sourceProjectId={}, requestedProjectId={}",
+            log.info(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.26",
                     record.getRequestId(),
                     record.getSourceProjectId(),
-                    requestedProjectId);
-            throw new ServiceException("请求标识已占用");
+                    requestedProjectId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.23"));
         }
         return ProjectSnapshotCopyResultVO.builder()
                 .projectId(record.getTargetProjectId())
@@ -1324,8 +1412,12 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
 
     private void ensureCopySaved(boolean saved, String stage, Long sourceProjectId) {
         if (!saved) {
-            log.error("复制工程写入失败: sourceProjectId={}, stage={}", sourceProjectId, stage);
-            throw new ServiceException("复制工程失败");
+            log.error(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.27",
+                    sourceProjectId,
+                    stage));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.24"));
         }
     }
 
@@ -1602,7 +1694,11 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
     private String copyProjectName(String requested, String sourceName) {
         String name = StrUtil.isNotBlank(requested)
                 ? requested.trim()
-                : StrUtil.blankToDefault(sourceName, "未命名项目") + " - 副本";
+                : StrUtil.blankToDefault(
+                                sourceName,
+                                Messages.get(
+                                        "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.27"))
+                        + " - 副本";
         int codePoints = name.codePointCount(0, name.length());
         return codePoints <= 100 ? name : name.substring(0, name.offsetByCodePoints(0, 100));
     }
@@ -1617,8 +1713,11 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
             remapJsonValue(root, storyboardIds, genIds, audioIds);
             return JSON.toJSONString(root);
         } catch (Exception e) {
-            log.error("复制项目失败，预览时间线格式错误", e);
-            throw new ServiceException("预览时间线无效");
+            log.error(
+                    Messages.get("log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.28"),
+                    e);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.25"));
         }
     }
 
@@ -1680,8 +1779,11 @@ public class ProjectSnapshotServiceImpl implements IProjectSnapshotService {
             }
             return result.toString();
         } catch (Exception e) {
-            log.error("SHA-256 初始化失败", e);
-            throw new ServiceException("摘要计算失败");
+            log.error(
+                    Messages.get("log.application_core.project.snapshot.service.impl.project_snapshot_service_impl.29"),
+                    e);
+            throw new ServiceException(Messages.get(
+                    "error.application_core.project.snapshot.service.impl.project_snapshot_service_impl.26"));
         }
     }
 }

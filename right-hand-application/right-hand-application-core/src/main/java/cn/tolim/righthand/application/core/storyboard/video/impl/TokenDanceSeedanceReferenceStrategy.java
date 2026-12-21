@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContex
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -33,11 +34,12 @@ public class TokenDanceSeedanceReferenceStrategy extends AbstractVideoReferenceS
         }
         var references = takeRefs(context.getReferences(), context.getMaxReferenceImages());
         if (references.size() > 1 && !supportsMultiImage(context.getModelConfig())) {
-            log.info(
-                    "Seedance 参考装配不支持多图: modelCode={}, count={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.token_dance_seedance_reference_strategy.1",
                     context.getModelConfig().getModelCode(),
-                    references.size());
-            throw new ServiceException("模型不支持多图");
+                    references.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.video.impl.token_dance_minimax_h3_reference_strategy.1"));
         }
         var urls = references.stream().map(reference -> reference.getUrl()).toList();
         String prompt = composePrompt(

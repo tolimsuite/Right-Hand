@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.notice.vo.NoticeListItemVO;
 import cn.tolim.righthand.application.core.platform.domain.RightHandNotice;
 import cn.tolim.righthand.application.core.platform.service.IRightHandNoticeService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -79,8 +80,9 @@ public class NoticeServiceImpl implements INoticeService {
     @Override
     public NoticeDetailVO getNoticeDetail(NoticeDetailRequest request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.error("公告详情查询入参非法");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get("log.application_core.notice.service.impl.notice_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
 
         LambdaQueryWrapper<RightHandNotice> wrapper = visibleNotices(new Date());
@@ -101,8 +103,9 @@ public class NoticeServiceImpl implements INoticeService {
 
         RightHandNotice entity = rightHandNoticeService.getOne(wrapper);
         if (Objects.isNull(entity)) {
-            log.error("公告不存在或未显示, id={}", request.getId());
-            throw new ServiceException("公告不存在");
+            log.error(Messages.get("log.application_core.notice.service.impl.notice_service_impl.2", request.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.notice.service.impl.notice_service_impl.1"));
         }
 
         try {
@@ -111,7 +114,8 @@ public class NoticeServiceImpl implements INoticeService {
             updateWrapper.eq("id", entity.getId());
             rightHandNoticeService.update(null, updateWrapper);
         } catch (Exception e) {
-            log.error("公告浏览次数自增失败, id={}", entity.getId(), e);
+            log.error(
+                    Messages.get("log.application_core.notice.service.impl.notice_service_impl.3", entity.getId()), e);
         }
 
         boolean isVideo = Objects.equals(FLAG_YES, entity.getIsVideo());

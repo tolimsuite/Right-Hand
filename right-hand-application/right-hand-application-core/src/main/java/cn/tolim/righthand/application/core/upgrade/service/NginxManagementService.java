@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.upgrade.dto.DeploymentConfigVo;
 import cn.tolim.righthand.application.core.upgrade.dto.NginxConfigRequest;
 import cn.tolim.righthand.application.core.upgrade.dto.UpdaterStatusVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.time.Instant;
 import java.util.Map;
@@ -23,7 +24,7 @@ public class NginxManagementService {
     public DeploymentConfigVo configuration() {
         UpdaterStatusVo status = updaterClient.detect();
         if (Objects.isNull(status.getDeploymentConfig())) {
-            throw failure("升级器配置未就绪");
+            throw failure(Messages.get("error.application_core.upgrade.service.nginx_management_service.1"));
         }
         return status.getDeploymentConfig();
     }
@@ -32,7 +33,7 @@ public class NginxManagementService {
         if (!Objects.equals(action, "NGINX_VALIDATE")
                 && !Objects.equals(action, "NGINX_APPLY")
                 && !Objects.equals(action, "NGINX_ROLLBACK")) {
-            throw failure("不支持此操作");
+            throw failure(Messages.get("error.application_core.upgrade.service.nginx_management_service.2"));
         }
         UpdaterStatusVo status = updaterClient.detect();
         DeploymentConfigVo config = status.getDeploymentConfig();
@@ -40,10 +41,10 @@ public class NginxManagementService {
                 || Objects.isNull(config)
                 || Objects.isNull(config.getValues())
                 || !Objects.equals("true", config.getValues().get("NGINX_MANAGEMENT_AVAILABLE"))) {
-            throw failure("请先升级部署组件");
+            throw failure(Messages.get("error.application_core.upgrade.service.nginx_management_service.3"));
         }
         if (!Objects.equals(request.getExpectedRevision(), config.getValues().get("NGINX_REVISION"))) {
-            throw failure("配置已变请刷新");
+            throw failure(Messages.get("error.application_core.upgrade.service.nginx_management_service.4"));
         }
         JSONObject values = new JSONObject();
         if (!Objects.equals(action, "NGINX_ROLLBACK")) {
@@ -53,7 +54,7 @@ public class NginxManagementService {
             requireValue(values, "NGINX_CONNECT_TIMEOUT_SECONDS", request.getConnectTimeoutSeconds());
             String extra = Objects.toString(request.getExtraDirectives(), "").trim();
             if (extra.contains("\n") || extra.contains("\r") || extra.contains("\0")) {
-                throw failure("扩展指令格式错误");
+                throw failure(Messages.get("error.application_core.upgrade.service.nginx_management_service.5"));
             }
             values.put("NGINX_EXTRA_DIRECTIVES", extra);
         }
@@ -65,7 +66,8 @@ public class NginxManagementService {
         task.put("nginxRevision", request.getExpectedRevision());
         task.put("configValues", values);
         updaterClient.submitTask(task);
-        log.info("已受理Nginx配置任务, action={}, taskId={}", action, task.getString("taskId"));
+        log.info(Messages.get(
+                "log.application_core.upgrade.service.nginx_management_service.1", action, task.getString("taskId")));
         return task.getString("taskId");
     }
 
@@ -75,13 +77,13 @@ public class NginxManagementService {
                 || value.contains("\n")
                 || value.contains("\r")
                 || value.contains("\0")) {
-            throw failure("配置参数不完整");
+            throw failure(Messages.get("error.application_core.upgrade.service.nginx_management_service.6"));
         }
         values.put(key, value.trim());
     }
 
     private ServiceException failure(String message) {
-        log.info("Nginx配置请求拒绝: {}", message);
+        log.info(Messages.get("log.application_core.upgrade.service.nginx_management_service.2", message));
         return new ServiceException(message);
     }
 }

@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandUserComicA
 import cn.tolim.righthand.application.core.platform.util.HiddenStylePromptJsonUtils;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -145,8 +146,13 @@ public class RightHandUserComicAssetServiceImpl
         try {
             return HiddenStylePromptJsonUtils.normalize(json);
         } catch (IllegalArgumentException e) {
-            log.error("用户风格隐藏模板格式错误: id={}", id, e);
-            throw new ServiceException("隐藏风格格式错误");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.1",
+                            id),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6"));
         }
     }
 
@@ -154,15 +160,22 @@ public class RightHandUserComicAssetServiceImpl
         try {
             return HiddenStylePromptJsonUtils.withCharacterPrompt(json, promptText);
         } catch (IllegalArgumentException e) {
-            log.error("用户风格隐藏模板格式错误: id={}", id, e);
-            throw new ServiceException("隐藏风格格式错误");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.1",
+                            id),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6"));
         }
     }
 
     private void validateStylePrompt(String promptText, Long id) {
         if (StrUtil.isBlank(promptText)) {
-            log.info("用户风格提示词为空: id={}", id);
-            throw new ServiceException("提示词不能为空");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.2", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.1"));
         }
     }
 }

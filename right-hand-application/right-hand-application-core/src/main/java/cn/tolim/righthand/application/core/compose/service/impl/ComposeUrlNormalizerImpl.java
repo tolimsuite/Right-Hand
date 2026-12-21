@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.integration.oss.config.OssConfigManager;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -38,13 +39,16 @@ public class ComposeUrlNormalizerImpl implements ComposeUrlNormalizer {
     public String normalizeAndValidate(String rawUrl, String materialLabel) {
         String label = StrUtil.blankToDefault(materialLabel, DEFAULT_LABEL);
         if (StrUtil.isBlank(rawUrl)) {
-            log.error("URL规范化失败: rawUrl为空, label={}", label);
-            throw new RuntimeException(label + "为空");
+            log.error(Messages.get("log.application_core.compose.service.impl.compose_url_normalizer_impl.1", label));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.compose_url_normalizer_impl.1"));
         }
         String url = rawUrl.trim();
         if (MaterialUrlGuard.isForbidden(url)) {
-            log.error("URL结构非法(blob/data/嵌套协议), label={}, url={}", label, url);
-            throw new RuntimeException(label + "异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.compose_url_normalizer_impl.2", label, url));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.compose_url_normalizer_impl.2"));
         }
         if (url.startsWith("/")) {
             if (url.startsWith("//")
@@ -53,22 +57,28 @@ public class ComposeUrlNormalizerImpl implements ComposeUrlNormalizer {
                     || url.contains("?")
                     || url.contains("#")
                     || url.chars().anyMatch(Character::isISOControl)) {
-                log.error("系统素材相对路径非法, label={}, url={}", label, url);
-                throw new RuntimeException(label + "异常");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.compose_url_normalizer_impl.3", label, url));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.compose_url_normalizer_impl.2"));
             }
             return url;
         }
         OssProperties oss = ossConfigManager.getOssProperties();
         if (!inWhitelist(url, oss)) {
-            log.error("URL未通过白名单校验, label={}, url={}", label, url);
-            throw new RuntimeException(label + "异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.compose_url_normalizer_impl.4", label, url));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.compose_url_normalizer_impl.2"));
         }
         if (ossTemplate.isManagedResourceUrl(url)) {
             return url;
         }
         if (!isReachable(url)) {
-            log.error("URL经HEAD探测不可达, label={}, url={}", label, url);
-            throw new RuntimeException(label + "异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.compose_url_normalizer_impl.5", label, url));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.compose_url_normalizer_impl.2"));
         }
         return mediaUrlResolver.toProviderUrl(url);
     }
@@ -113,7 +123,7 @@ public class ComposeUrlNormalizerImpl implements ComposeUrlNormalizer {
             int status = response.getStatus();
             return status >= HTTP_OK_MIN && status < HTTP_OK_MAX;
         } catch (Exception e) {
-            log.error("HEAD探测异常, url={}", url, e);
+            log.error(Messages.get("log.application_core.compose.service.impl.compose_url_normalizer_impl.6", url), e);
             return false;
         }
     }

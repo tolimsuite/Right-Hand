@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.projectgenconfig.matrix.vo.GenPoolMod
 import cn.tolim.righthand.application.core.projectgenconfig.matrix.vo.GenPoolOptionsVO;
 import cn.tolim.righthand.application.core.projectgenconfig.matrix.vo.SelectOption;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -82,7 +83,10 @@ public class GenAgentPoolAdminServiceImpl implements IGenAgentPoolAdminService {
                     }
                 }
             } catch (Exception e) {
-                log.error("加载模型选项失败: biz={}, err={}", bizCategoryCode, e.getMessage());
+                log.error(Messages.get(
+                        "log.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.1",
+                        bizCategoryCode,
+                        e.getMessage()));
             }
         }
         return GenPoolOptionsVO.builder()
@@ -267,12 +271,12 @@ public class GenAgentPoolAdminServiceImpl implements IGenAgentPoolAdminService {
         if (CollectionUtil.isNotEmpty(toInsert)) {
             rightHandGenAgentPoolService.saveBatch(toInsert);
         }
-        log.info(
-                "保存智能体矩阵格子: biz={}, creationMode={}, scriptType={}, 插入行数={}",
+        log.info(Messages.get(
+                "log.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.2",
                 request.getBizCategoryCode(),
                 request.getCreationMode(),
                 request.getScriptType(),
-                toInsert.size());
+                toInsert.size()));
     }
 
     @Override
@@ -295,13 +299,16 @@ public class GenAgentPoolAdminServiceImpl implements IGenAgentPoolAdminService {
         String economyAgent = StrUtil.trimToNull(request.getEconomyAgent());
         String performanceAgent = StrUtil.trimToNull(request.getPerformanceAgent());
         if (StrUtil.isBlank(economyAgent) && StrUtil.isBlank(performanceAgent)) {
-            throw new IllegalArgumentException("经济模式和性能模式至少配置一个默认智能体");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.1"));
         }
         if (StrUtil.isNotBlank(request.getEconomyModel()) && StrUtil.isBlank(economyAgent)) {
-            throw new IllegalArgumentException("配置经济模式模型前必须先选择智能体");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.2"));
         }
         if (StrUtil.isNotBlank(request.getPerformanceModel()) && StrUtil.isBlank(performanceAgent)) {
-            throw new IllegalArgumentException("配置性能模式模型前必须先选择智能体");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.3"));
         }
 
         GenPoolOptionsVO options = getOptions(request.getBizCategoryCode());
@@ -321,7 +328,8 @@ public class GenAgentPoolAdminServiceImpl implements IGenAgentPoolAdminService {
         }
         for (String agentCode : requestedAgents) {
             if (!availableAgents.contains(agentCode)) {
-                throw new IllegalArgumentException("智能体【" + agentCode + "】未启用或不属于当前业务分类");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.4"));
             }
         }
         validateModelOption(
@@ -347,23 +355,27 @@ public class GenAgentPoolAdminServiceImpl implements IGenAgentPoolAdminService {
         String code = StrUtil.trimToNull(modelCode);
         if (StrUtil.isBlank(code)) {
             if (StrUtil.isNotBlank(resolution) || StrUtil.isNotBlank(aspectRatio)) {
-                throw new IllegalArgumentException(label + "未选择模型时不能配置清晰度或比例");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.5"));
             }
             return;
         }
         GenPoolModelOptionVO option = availableModels.get(code);
         if (Objects.isNull(option)) {
-            throw new IllegalArgumentException(label + "模型未启用或不属于当前业务模型池");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.6"));
         }
         if (StrUtil.isNotBlank(resolution)
                 && CollectionUtil.isNotEmpty(option.getSizeOptions())
                 && !option.getSizeOptions().contains(resolution)) {
-            throw new IllegalArgumentException(label + "清晰度不在模型能力范围内");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.7"));
         }
         if (StrUtil.isNotBlank(aspectRatio)
                 && CollectionUtil.isNotEmpty(option.getAspectRatioOptions())
                 && !option.getAspectRatioOptions().contains(aspectRatio)) {
-            throw new IllegalArgumentException(label + "比例不在模型能力范围内");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.projectgenconfig.matrix.impl.gen_agent_pool_admin_service_impl.8"));
         }
     }
 

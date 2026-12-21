@@ -12,6 +12,7 @@ import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.oss.entity.UploadResult;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
@@ -75,7 +76,7 @@ public class GeminiImageProviderClient implements ImageProviderClient {
                         modelConfig, GEMINI_IMAGE_REFERENCE_MAX));
         String apiKey = modelConfig != null ? modelConfig.getApiKey() : null;
         if (StringUtils.isBlank(apiKey)) {
-            log.error("Gemini 图片提交失败: apiKey 为空");
+            log.error(Messages.get("log.application_core.media.provider.impl.gemini_image_provider_client.1"));
             return ProviderSubmitResult.builder()
                     .rawResponse(GeminiConstants.ERROR_API_KEY_EMPTY)
                     .build();
@@ -88,7 +89,12 @@ public class GeminiImageProviderClient implements ImageProviderClient {
         try {
             body = buildRequestBody(modelConfig, request);
         } catch (Exception e) {
-            log.error("Gemini 图片请求体构建失败, model={}, error={}", model, e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.gemini_image_provider_client.2",
+                            model,
+                            e.getMessage()),
+                    e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures
                     .localPreparationFailure(e);
         }
@@ -99,12 +105,13 @@ public class GeminiImageProviderClient implements ImageProviderClient {
                     cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody.apply(
                             modelConfig, body, request));
         } catch (Exception e) {
-            log.error("Gemini 图片请求体序列化失败", e);
+            log.error(Messages.get("log.application_core.media.provider.impl.gemini_image_provider_client.3"), e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures
                     .localPreparationFailure(e);
         }
 
-        log.info("Gemini 图片提交, url={}, model={}, requestBodyLen={}", url, model, json.length());
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.gemini_image_provider_client.4", url, model, json.length()));
 
         String respBody;
         try {
@@ -116,7 +123,8 @@ public class GeminiImageProviderClient implements ImageProviderClient {
                         response.statusCode(), response.body(), model);
             respBody = response.body() == null ? "" : response.body();
         } catch (Exception e) {
-            log.error("Gemini 图片提交网络异常, model={}", model, e);
+            log.error(
+                    Messages.get("log.application_core.media.provider.impl.gemini_image_provider_client.5", model), e);
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
                     e.getMessage());
         }
@@ -125,7 +133,12 @@ public class GeminiImageProviderClient implements ImageProviderClient {
             return parseImageResponse(respBody, model);
         } catch (Exception e) {
             String sanitized = sanitizeResponseForLog(respBody);
-            log.error("Gemini 图片响应解析失败, model={}, fullResponse={}", model, sanitized, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.gemini_image_provider_client.6",
+                            model,
+                            sanitized),
+                    e);
             return ProviderSubmitResult.builder().rawResponse(sanitized).build();
         }
     }
@@ -134,7 +147,7 @@ public class GeminiImageProviderClient implements ImageProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无上游查询状态")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.3"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -157,9 +170,15 @@ public class GeminiImageProviderClient implements ImageProviderClient {
         for (String imgUrl : refImages) {
             parts.add(buildInlineDataPart(request, imgUrl));
         }
-        log.info("Gemini 图片请求场景: {}, 参考图数量={}", hasRefImage ? "图生图" : "纯文生图", refImages.size());
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.gemini_image_provider_client.7",
+                hasRefImage
+                        ? Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.5")
+                        : Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.6"),
+                refImages.size()));
         if (parts.isEmpty()) {
-            throw new IllegalArgumentException("请填提示词");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.1"));
         }
         Map<String, Object> content = new LinkedHashMap<>();
         content.put("parts", parts);
@@ -251,7 +270,9 @@ public class GeminiImageProviderClient implements ImageProviderClient {
         byte[] bytes = image.bytes();
         if (bytes.length > MAX_REFERENCE_IMAGE_BYTES)
             throw cn.tolim.righthand.application.core.common.error.TaskErrorPresentation.fromCode(
-                    cn.tolim.righthand.application.core.common.error.TaskErrorCode.USER_FILE_TOO_LARGE, "参考图过大");
+                    cn.tolim.righthand.application.core.common.error.TaskErrorCode.USER_FILE_TOO_LARGE,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.13"));
         String mimeType = inferMimeTypeByMagicBytes(bytes);
         if (mimeType == null) {
             mimeType = inferMimeType(imageUrl);
@@ -308,11 +329,15 @@ public class GeminiImageProviderClient implements ImageProviderClient {
         JsonNode errorNode = root.path("error");
         if (!errorNode.isMissingNode() && !errorNode.isNull()) {
             String errMsg = errorNode.path("message").asText("未知错误");
-            log.error("Gemini 图片生成上游错误, model={}, error={}, fullResponse={}", model, errMsg, logResponse);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_image_provider_client.8",
+                    model,
+                    errMsg,
+                    logResponse));
             JsonNode outputs = root.path("candidates");
             if (outputs.isArray() && !outputs.isEmpty())
                 return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                        "上游同时返回错误和候选结果，需核实结果");
+                        Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.4"));
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.reportedFailure(
                     respBody, model);
         }
@@ -322,12 +347,12 @@ public class GeminiImageProviderClient implements ImageProviderClient {
             String finishReason = candidates.get(0).path("finishReason").asText("");
             if ("NO_IMAGE".equalsIgnoreCase(finishReason)) {
                 JsonNode usageMeta = root.path("usageMetadata");
-                log.error(
-                        "Gemini 图片生成返回 NO_IMAGE, model={}, finishReason={}, " + "usageMetadata={}, fullResponse={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.gemini_image_provider_client.9",
                         model,
                         finishReason,
                         usageMeta.isMissingNode() ? "N/A" : usageMeta.toString(),
-                        logResponse);
+                        logResponse));
                 return ProviderSubmitResult.builder().rawResponse(logResponse).build();
             }
         }
@@ -339,8 +364,9 @@ public class GeminiImageProviderClient implements ImageProviderClient {
                 for (JsonNode part : parts) {
                     JsonNode textNode = part.path("text");
                     if (!textNode.isMissingNode() && StringUtils.isNotBlank(textNode.asText())) {
-                        log.info(
-                                "Gemini 图片模型返回文本, textLen={}", textNode.asText().length());
+                        log.info(Messages.get(
+                                "log.application_core.media.provider.impl.gemini_image_provider_client.10",
+                                textNode.asText().length()));
                     }
                     JsonNode inlineData = part.path("inlineData");
                     if (inlineData.isMissingNode() || inlineData.isNull()) {
@@ -360,21 +386,21 @@ public class GeminiImageProviderClient implements ImageProviderClient {
         }
 
         if (ossUrls.isEmpty()) {
-            log.error("Gemini 图片生成未返回图片, model={}, fullResponse={}", model, logResponse);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_image_provider_client.11", model, logResponse));
             return ProviderSubmitResult.builder().rawResponse(logResponse).build();
         }
 
         Map<String, Object> usage = parseUsageMetadata(root);
-        log.info(
-                "Gemini 图片生成成功, model={}, imageCount={}, prompt_tokens={}, completion_tokens={}, "
-                        + "input_tokens={}, output_tokens={}, total_tokens={}, usageSource=PROVIDER_REAL_USAGE",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.gemini_image_provider_client.12",
                 model,
                 ossUrls.size(),
                 usage.get("prompt_tokens"),
                 usage.get("completion_tokens"),
                 usage.get("input_tokens"),
                 usage.get("output_tokens"),
-                usage.get("total_tokens"));
+                usage.get("total_tokens")));
         return ProviderSubmitResult.builder()
                 .ossUrl(ossUrls.get(0))
                 .resultUrls(ossUrls)
@@ -394,7 +420,12 @@ public class GeminiImageProviderClient implements ImageProviderClient {
             UploadResult uploadResult = OssFactory.instance().uploadSuffix(imageBytes, suffix, mimeType);
             return uploadResult.getUrl();
         } catch (Exception e) {
-            log.error("Gemini 图片 OSS 上传失败, mimeType={}, error={}", mimeType, e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.gemini_image_provider_client.13",
+                            mimeType,
+                            e.getMessage()),
+                    e);
             return null;
         }
     }
@@ -416,19 +447,22 @@ public class GeminiImageProviderClient implements ImageProviderClient {
                     client, req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
-            throw new RuntimeException("请求被中断", ie);
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.2"), ie);
         }
         return resp;
     }
 
     static String buildGenerateContentUrl(String baseUrl, String apiSuffix, String model) {
         if (StringUtils.isBlank(baseUrl)) {
-            log.error("Gemini 图片 baseUrl 为空，请在 right_hand_ai_provider 表配置 base_url");
-            throw new IllegalArgumentException("配置缺失");
+            log.error(Messages.get("log.application_core.media.provider.impl.gemini_image_provider_client.14"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.3"));
         }
         if (StringUtils.isBlank(apiSuffix)) {
-            log.error("Gemini 图片 apiSuffix 为空，请在 right_hand_ai_model 表配置 api_suffix");
-            throw new IllegalArgumentException("配置缺失");
+            log.error(Messages.get("log.application_core.media.provider.impl.gemini_image_provider_client.15"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.3"));
         }
         String suffix = apiSuffix.trim();
         if (!suffix.contains("{model}")) {

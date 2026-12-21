@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.media.util.TrustedMediaProbe;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
@@ -92,7 +93,7 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
         if (isHd(model)) {
             hdTarget(request);
             if (request.sourceVideoIds() == null || request.sourceVideoIds().size() != 1)
-                throw new ServiceException("视频高清只接受一个已授权的源视频");
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_video_client.1"));
         } else {
             DmcH3VideoRequestBuilder.build(model, request, planned);
         }
@@ -140,7 +141,8 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
                                 .firstValue("Content-Type")
                                 .orElse("")
                                 .contains("text/html")) {
-                    return ProviderSubmissionFailures.unknownResponse("Relay 的 " + endpoint + " 返回网页，未收到任务编号");
+                    return ProviderSubmissionFailures.unknownResponse(
+                            Messages.get("error.application_core.relay.official_relay_video_client.6", endpoint));
                 }
                 String id = ProviderResponseHelper.readText(root, "id", "task_id", "data.id", "data.task_id");
                 if (validId(id))
@@ -150,13 +152,16 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
                             .build();
                 if (root != null && root.hasNonNull("error"))
                     return ProviderSubmissionFailures.reportedFailure(raw, model.getModelCode());
-                return ProviderSubmissionFailures.unknownResponse("右手 AI未返回任务编号");
+                return ProviderSubmissionFailures.unknownResponse(
+                        Messages.get("error.application_core.relay.official_relay_video_client.7"));
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return ProviderSubmissionFailures.unknownResponse("右手 AI请求中断，受理状态未知");
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.relay.official_relay_video_client.8"));
         } catch (IOException failure) {
-            return ProviderSubmissionFailures.unknownResponse("右手 AI暂未返回可信的提交结果");
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.relay.official_relay_video_client.9"));
         }
     }
 
@@ -179,7 +184,8 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
         payload.put("model", model.getRealModelCode());
         if (isHd(model)) {
             var videos = request.getResolvedReferenceVideos();
-            if (videos == null || videos.size() != 1) throw new ServiceException("视频高清缺少已解析的源视频");
+            if (videos == null || videos.size() != 1)
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_video_client.2"));
             String inputUrl = publicHttps(videos.get(0).getVideoUrl(), 1024).toASCIIString();
             String target = hdTarget(request);
             payload.put("video_url", inputUrl);
@@ -214,23 +220,29 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
 
     @Override
     public ProviderTaskResult query(AiModelConfigVo model, String taskId) {
-        if (!validId(taskId)) return pending(null, false, "任务编号无效");
+        if (!validId(taskId))
+            return pending(null, false, Messages.get("error.application_core.relay.official_relay_video_client.10"));
         try {
             String url =
                     ProviderEndpointUtils.buildTaskQueryUrl(model.getBaseUrl(), model.getTaskQuerySuffix(), taskId);
             var response = http.send(request(model, url, 20).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
             String raw;
             try (var body = response.body()) {
-                if (response.statusCode() != 200) return pending(null, false, "右手 AI任务查询暂不可用");
+                if (response.statusCode() != 200)
+                    return pending(
+                            null, false, Messages.get("error.application_core.relay.official_relay_video_client.11"));
                 raw = boundedText(body);
             }
             JsonNode root = ProviderResponseHelper.readTree(raw);
             if (root == null
                     || !taskId.equals(
                             ProviderResponseHelper.readText(root, "id", "task_id", "data.id", "data.task_id")))
-                return pending(null, false, "上游任务编号不一致");
+                return pending(
+                        null, false, Messages.get("error.application_core.relay.official_relay_video_client.12"));
             String status = ProviderResponseHelper.readText(root, "status", "data.status");
-            if (status == null) return pending(null, false, "上游未返回任务状态");
+            if (status == null)
+                return pending(
+                        null, false, Messages.get("error.application_core.relay.official_relay_video_client.13"));
             status = status.toLowerCase(Locale.ROOT);
             if (PROCESSING.contains(status)) return pending(status, true, null);
             if (FAILED.contains(status)) {
@@ -239,19 +251,23 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
                         .providerStatus(status)
                         .terminalConfirmed(true)
                         .querySuccessful(true)
-                        .errorMessage("右手 AI视频生成失败")
+                        .errorMessage(Messages.get("error.application_core.relay.official_relay_video_client.14"))
                         .rawErrorMessage(ProviderResponseHelper.readText(
                                 root, "error.message", "data.error.message", "fail_reason"))
                         .rawResponse(raw)
                         .build();
             }
-            if (!FINISHED.contains(status)) return pending(status, false, "上游任务状态未知");
+            if (!FINISHED.contains(status))
+                return pending(
+                        status,
+                        false,
+                        Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.5"));
             return finish(model, taskId, root, raw, status);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return pending(null, false, "右手 AI查询已中断");
+            return pending(null, false, Messages.get("error.application_core.relay.official_relay_video_client.15"));
         } catch (IOException | RuntimeException unavailable) {
-            return pending(null, false, "右手 AI任务结果暂不可用");
+            return pending(null, false, Messages.get("error.application_core.relay.official_relay_video_client.16"));
         }
     }
 
@@ -288,9 +304,13 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
         var response =
                 http.send(request(model, contentUrl, 45).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
         try (var body = response.body()) {
-            if (response.statusCode() != 200) return pending(status, true, "成片暂未可下载");
+            if (response.statusCode() != 200)
+                return pending(
+                        status, true, Messages.get("error.application_core.relay.official_relay_video_client.17"));
             byte[] bytes = body.readNBytes(MAX_VIDEO + 1);
-            if (bytes.length > MAX_VIDEO) return pending(status, true, "成片超过转存大小限制");
+            if (bytes.length > MAX_VIDEO)
+                return pending(
+                        status, true, Messages.get("error.application_core.relay.official_relay_video_client.18"));
             var metadata = mediaProbe.video(bytes);
             String url = OssFactory.instance()
                     .uploadSuffix(bytes, ".mp4", "video/mp4")
@@ -321,7 +341,9 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
                 || model.getBaseUrl() == null
                 || model.getBaseUrl().isBlank()
                 || model.getApiKey() == null
-                || model.getApiKey().isBlank()) throw ProviderSubmissionFailures.notSent("右手 AI中转凭证不可用");
+                || model.getApiKey().isBlank())
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.relay.official_relay_video_client.19"));
     }
 
     public static boolean isH3(AiModelConfigVo model) {
@@ -337,7 +359,8 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
         String value = String.valueOf(
                         options.getOrDefault("targetResolution", options.getOrDefault("resolution", "720p")))
                 .toLowerCase(Locale.ROOT);
-        if (!HD_RESOLUTION.containsKey(value)) throw new ServiceException("视频高清目标分辨率不支持");
+        if (!HD_RESOLUTION.containsKey(value))
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_video_client.3"));
         return value;
     }
 
@@ -363,7 +386,7 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
                     && (uri.getPort() == -1 || uri.getPort() == 443)) return uri;
         } catch (IllegalArgumentException invalid) {
         }
-        throw new ServiceException("右手 AI要求素材使用有效的 HTTPS 地址");
+        throw new ServiceException(Messages.get("error.application_core.relay.official_relay_video_client.4"));
     }
 
     private static String origin(URI uri) {
@@ -376,7 +399,8 @@ public class OfficialRelayVideoClient implements VideoProviderClient {
 
     private static String boundedText(java.io.InputStream body) throws IOException {
         byte[] bytes = body.readNBytes(MAX_JSON + 1);
-        if (bytes.length > MAX_JSON) throw new IOException("上游响应超过大小限制");
+        if (bytes.length > MAX_JSON)
+            throw new IOException(Messages.get("error.application_core.relay.official_relay_video_client.5"));
         return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
     }
 

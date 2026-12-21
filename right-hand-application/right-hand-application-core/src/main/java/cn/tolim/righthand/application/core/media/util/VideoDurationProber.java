@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.util;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +45,7 @@ public final class VideoDurationProber {
             }
             return parseMvhdDurationMs(bytes, mvhd[0], mvhd[1]);
         } catch (Exception ex) {
-            log.warn("视频时长解析异常, err={}", ex.getMessage());
+            log.warn(Messages.get("log.application_core.media.util.video_duration_prober.1", ex.getMessage()));
             return null;
         }
     }

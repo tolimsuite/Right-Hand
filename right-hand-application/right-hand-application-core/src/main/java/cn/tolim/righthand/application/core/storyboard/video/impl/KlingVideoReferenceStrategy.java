@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -85,7 +86,8 @@ public class KlingVideoReferenceStrategy extends AbstractVideoReferenceStrategy 
         }
         List<String> urls = new ArrayList<>(dispatched);
         if (context.getMaxReferenceImages() >= 0 && urls.size() > context.getMaxReferenceImages()) {
-            throw new ServiceException("参考图片数量超限");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
         String prompt = composePrompt(
                 remapPromptForPicked(context.getVideoPrompt(), references),

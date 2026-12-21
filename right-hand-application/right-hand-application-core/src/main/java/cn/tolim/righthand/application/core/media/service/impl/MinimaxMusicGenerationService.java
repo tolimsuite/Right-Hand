@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCo
 import cn.tolim.righthand.application.core.platform.domain.RightHandReferenceAudio;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandReferenceAudioMapper;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -36,20 +37,24 @@ public class MinimaxMusicGenerationService {
 
     public MediaAudioGenerateRequest prepareRequest(MinimaxMusicGenerateRequest input, Long userId) {
         if (input == null || userId == null || userId <= 0 || !MODELS.contains(input.getModelCode())) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("音乐请求无效");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.4"));
         }
         boolean cover = "music-cover".equals(input.getModelCode());
         if (!cover && (input.getReferenceAudioId() != null || StrUtil.isNotBlank(input.getCoverFeatureId()))) {
-            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject("音乐模型不支持翻唱素材");
+            throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.minimax_music_generation_service.1"));
         }
         if (cover && (input.getReferenceAudioId() == null) == StrUtil.isBlank(input.getCoverFeatureId())) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请选择一种翻唱素材");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.minimax_music_generation_service.2"));
         }
         String prompt = StrUtil.trimToEmpty(input.getPrompt());
         String lyrics = StrUtil.trimToEmpty(input.getLyrics());
         String displayText = prompt.isBlank() ? lyrics : prompt;
         if (displayText.isBlank()) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("请填写音乐描述或歌词");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                    Messages.get("error.application_core.media.service.impl.minimax_music_generation_service.3"));
         }
         Map<String, Object> options = new LinkedHashMap<>();
         options.put("prompt", prompt);
@@ -78,10 +83,13 @@ public class MinimaxMusicGenerationService {
                     || !Set.of("mp3", "wav", "flac")
                             .contains(StrUtil.nullToEmpty(reference.getAudioFormat())
                                     .toLowerCase())) {
-                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("翻唱素材不可用");
+                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                        Messages.get("error.application_core.media.service.impl.minimax_music_generation_service.4"));
             }
             String fullUrl = mediaUrlResolver.toFullUrl(reference.getAudioUrl());
-            if (StrUtil.isBlank(fullUrl)) throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("翻唱素材不可用");
+            if (StrUtil.isBlank(fullUrl))
+                throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
+                        Messages.get("error.application_core.media.service.impl.minimax_music_generation_service.4"));
             options.put("audioUrl", fullUrl);
         }
         MediaAudioGenerateRequest request = new MediaAudioGenerateRequest();

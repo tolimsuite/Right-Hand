@@ -220,7 +220,7 @@ public final class LegacyRuntimeAgentRequests {
         @Pattern(regexp = "[0-9a-f]{64}")
         private String draftDigest;
 
-        @NotBlank(message = "请输入 Agent 版本号")
+        @NotBlank(message = "{validation.application_core.runtime.dto.runtime_agent_requests.3}")
         @Pattern(
                 regexp = RuntimeAgentRequests.PACKAGE_VERSION_PATTERN,
                 message = RuntimeAgentRequests.PACKAGE_VERSION_FORMAT_MESSAGE)

@@ -8,6 +8,7 @@ import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.tencent.TencentMediaCosConfig;
 import cn.tolim.righthand.communal.tencent.TencentMediaCosConfigManager;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.ClientConfig;
 import com.qcloud.cos.auth.BasicCOSCredentials;
@@ -78,10 +79,12 @@ public class TencentCiCosMediaGateway {
                 || StrUtil.isBlank(config.secretKey())
                 || !config.region().matches("[a-z0-9-]{3,64}")
                 || !config.bucketName().matches("[A-Za-z0-9-]+-[0-9]+")) {
-            throw new ServiceException("腾讯云数据万象所需 COS 凭证未配置");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.1"));
         }
         if (maxStageBytes < MIN_STAGE_LIMIT || maxStageBytes > MAX_STAGE_LIMIT) {
-            throw new ServiceException("腾讯云数据万象暂存大小上限配置无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.2"));
         }
         ClientConfig clientConfig = new ClientConfig(new Region(config.region()));
         clientConfig.setHttpProtocol(HttpProtocol.https);
@@ -105,7 +108,8 @@ public class TencentCiCosMediaGateway {
             }
             return uri;
         } catch (RuntimeException ex) {
-            throw new ServiceException("媒体来源必须是有效的 HTTPS 地址");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.3"));
         }
     }
 
@@ -117,7 +121,8 @@ public class TencentCiCosMediaGateway {
         String extension =
                 dot > slash && dot + 1 < path.length() ? path.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
         if (!extension.matches("[a-z0-9]{2,8}") || !allowed.contains(extension)) {
-            throw new ServiceException("媒体来源格式不受腾讯云数据万象任务支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.4"));
         }
         return extension;
     }
@@ -168,7 +173,8 @@ public class TencentCiCosMediaGateway {
         StagedObject stage(String source, String objectKey, Set<String> allowedExtensions) {
             String extension = extension(source, allowedExtensions);
             if (!objectKey.endsWith("." + extension)) {
-                throw new ServiceException("腾讯云数据万象暂存对象后缀不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.5"));
             }
             Path file = null;
             try {
@@ -178,7 +184,8 @@ public class TencentCiCosMediaGateway {
                     long sourceBytes =
                             client.getObjectMetadata(bucket, sourceKey).getContentLength();
                     if (sourceBytes <= 0 || sourceBytes > byteLimit) {
-                        throw new ServiceException("媒体来源为空或超过暂存大小上限");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.6"));
                     }
                     return new StagedObject(sourceKey, false);
                 }
@@ -200,11 +207,15 @@ public class TencentCiCosMediaGateway {
                                     client.getObjectMetadata(bucket, objectKey).getContentLength();
                             if (copied <= 0 || copied > byteLimit) {
                                 deleteQuietly(objectKey);
-                                throw new ServiceException("媒体来源为空或超过暂存大小上限");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.6"));
                             }
                             return new StagedObject(objectKey, true);
                         } catch (CosServiceException ex) {
-                            log.info("腾讯云跨桶复制不可用，改用受控流式转存, status={}, code={}", ex.getStatusCode(), ex.getErrorCode());
+                            log.info(Messages.get(
+                                    "log.application_core.media.provider.impl.tencent_ci_cos_media_gateway.1",
+                                    ex.getStatusCode(),
+                                    ex.getErrorCode()));
                         }
                     }
                 }
@@ -227,14 +238,16 @@ public class TencentCiCosMediaGateway {
                         ex.getClass().getSimpleName(),
                         providerCode,
                         providerStatus);
-                throw new ServiceException("媒体素材暂存失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.7"));
             } finally {
                 if (file != null) {
                     try {
                         Files.deleteIfExists(file);
                     } catch (IOException ex) {
-                        log.warn(
-                                "腾讯云数据万象本地暂存文件清理失败, errorType={}", ex.getClass().getSimpleName());
+                        log.warn(Messages.get(
+                                "log.application_core.media.provider.impl.tencent_ci_cos_media_gateway.2",
+                                ex.getClass().getSimpleName()));
                     }
                 }
             }
@@ -255,7 +268,8 @@ public class TencentCiCosMediaGateway {
                     || !objectKey.endsWith("." + extension)
                     || !extension.matches("[a-z0-9]{2,8}")
                     || StrUtil.isBlank(contentType)) {
-                throw new ServiceException("腾讯云数据万象产物信息无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.8"));
             }
             OssProperties site = ossConfigManager.getOssProperties();
             if (site != null
@@ -264,7 +278,9 @@ public class TencentCiCosMediaGateway {
                     && region.equals(site.getCosRegion())) {
                 ObjectMetadata metadata = client.getObjectMetadata(bucket, objectKey);
                 long bytes = metadata.getContentLength();
-                if (bytes <= 0 || bytes > byteLimit) throw new ServiceException("腾讯云数据万象产物大小无效");
+                if (bytes <= 0 || bytes > byteLimit)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.9"));
                 return new PersistedResult(
                         "/" + objectKey, resolvedOutputContentType(contentType, metadata.getContentType()), bytes);
             }
@@ -283,7 +299,8 @@ public class TencentCiCosMediaGateway {
                             ? -1L
                             : object.getObjectMetadata().getContentLength();
                     if (declared == 0L || declared > byteLimit) {
-                        throw new ServiceException("腾讯云数据万象产物为空或超过转存大小上限");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.10"));
                     }
                     persistedContentType = resolvedOutputContentType(
                             contentType,
@@ -295,24 +312,27 @@ public class TencentCiCosMediaGateway {
                 String storedUrl = ossTemplate.uploadSystemGeneratedFile(
                         new PathMultipartFile(file, objectKey, persistedContentType, size), "media/tencent-ci");
                 if (StrUtil.isBlank(storedUrl)) {
-                    throw new ServiceException("腾讯云数据万象产物转存失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.11"));
                 }
                 return new PersistedResult(storedUrl, persistedContentType, size);
             } catch (ServiceException ex) {
                 throw ex;
             } catch (Exception ex) {
-                log.warn(
-                        "腾讯云数据万象产物转存失败, objectKey={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_ci_cos_media_gateway.3",
                         objectKey,
-                        ex.getClass().getSimpleName());
-                throw new ServiceException("腾讯云数据万象产物转存失败");
+                        ex.getClass().getSimpleName()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.11"));
             } finally {
                 if (file != null) {
                     try {
                         Files.deleteIfExists(file);
                     } catch (IOException ex) {
-                        log.warn(
-                                "腾讯云数据万象产物临时文件清理失败, errorType={}", ex.getClass().getSimpleName());
+                        log.warn(Messages.get(
+                                "log.application_core.media.provider.impl.tencent_ci_cos_media_gateway.4",
+                                ex.getClass().getSimpleName()));
                     }
                 }
             }
@@ -330,7 +350,9 @@ public class TencentCiCosMediaGateway {
             try {
                 ossTemplate.deleteByUrl(storedUrl);
             } catch (RuntimeException ex) {
-                log.warn("腾讯云数据万象不完整转存结果清理失败, errorType={}", ex.getClass().getSimpleName());
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_ci_cos_media_gateway.5",
+                        ex.getClass().getSimpleName()));
             }
         }
 
@@ -342,10 +364,10 @@ public class TencentCiCosMediaGateway {
                 client.deleteObject(bucket, objectKey);
                 return true;
             } catch (RuntimeException ex) {
-                log.warn(
-                        "腾讯云数据万象暂存对象清理失败, objectKey={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_ci_cos_media_gateway.6",
                         objectKey,
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
                 return false;
             }
         }
@@ -376,12 +398,14 @@ public class TencentCiCosMediaGateway {
                 try (CloseableHttpResponse response = http.execute(get)) {
                     int status = response.getStatusLine().getStatusCode();
                     if (status < 200 || status >= 300) {
-                        throw new ServiceException("媒体来源下载失败");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.12"));
                     }
                     HttpEntity entity = response.getEntity();
                     long declared = entity == null ? -1L : entity.getContentLength();
                     if (entity == null || declared == 0 || declared > byteLimit) {
-                        throw new ServiceException("媒体来源为空或超过暂存大小上限");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.impl.tencent_ci_cos_media_gateway.6"));
                     }
                     try (InputStream input = entity.getContent();
                             OutputStream output = Files.newOutputStream(file)) {

@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.media.service.IMediaGenerationService
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -56,7 +57,9 @@ public class RuntimeComposeTaskService {
     }
 
     public Quote reprice(Preparation original) {
-        if (original == null) throw new ServiceException("合成准备快照缺失");
+        if (original == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.1"));
         var identity = AssistantMediaQuoteDigest.newQuoteIdentity(300_000L);
         return quote(prepare(original.command(), original.taskId()), identity.quoteId(), identity.expiresAt());
     }
@@ -89,7 +92,8 @@ public class RuntimeComposeTaskService {
         Preparation current =
                 prepare(quote.preparation().command(), quote.preparation().taskId());
         if (!Objects.equals(AssistantMediaQuoteDigest.requestDigest(current), quote.requestDigest())) {
-            throw new ServiceException("合成素材、引擎或计价已变化，请重新报价");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.2"));
         }
     }
 
@@ -102,11 +106,14 @@ public class RuntimeComposeTaskService {
                 || !Objects.equals(context.getQuoteId(), quote.quoteId())
                 || !Objects.equals(context.getQuoteDigest(), quote.quoteDigest())
                 || !Objects.equals(context.getQuoteExpiresAt(), quote.expiresAt())) {
-            throw new ServiceException("合成预算身份不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.3"));
         }
         RightHandMediaTask existing = existing(context.getLogicalCallKey());
         if (existing != null) return replay(existing, quote, context, bizTaskType);
-        if (!quote.expiresAt().after(new Date())) throw new ServiceException("合成报价已过期");
+        if (!quote.expiresAt().after(new Date()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.4"));
         RightHandMediaTask task = compose.prepare(
                 quote.preparation().command(), quote.preparation().taskId());
         Preparation current = new Preparation(
@@ -116,7 +123,8 @@ public class RuntimeComposeTaskService {
                 task.getRequestJson(),
                 JSON.parseObject(task.getBillingSnapshotJson(), ComposeBillingSnapshot.class));
         if (!Objects.equals(AssistantMediaQuoteDigest.requestDigest(current), quote.requestDigest())) {
-            throw new ServiceException("合成素材、引擎或计价已变化，请重新报价");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.2"));
         }
         task.setRequestHash(quote.requestDigest());
         task.setIdempotencyKey(context.getLogicalCallKey());
@@ -129,7 +137,9 @@ public class RuntimeComposeTaskService {
                 tasks.insert(task);
                 admission.claimNewBeforeCommit(task, context);
                 billing.prepareServiceBilling(task, calculation(quote), context);
-                if (tasks.updateById(task) != 1) throw new ServiceException("合成任务保存失败");
+                if (tasks.updateById(task) != 1)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.runtime_compose_task_service.5"));
             });
         } catch (DuplicateKeyException conflict) {
             RightHandMediaTask winner = existing(context.getLogicalCallKey());
@@ -141,7 +151,9 @@ public class RuntimeComposeTaskService {
     }
 
     private RightHandMediaTask existing(String key) {
-        if (key == null || key.isBlank()) throw new ServiceException("合成调用标识缺失");
+        if (key == null || key.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.6"));
         return tasks.selectOne(
                 new LambdaQueryWrapper<RightHandMediaTask>().eq(RightHandMediaTask::getIdempotencyKey, key));
     }
@@ -156,7 +168,8 @@ public class RuntimeComposeTaskService {
                 || !Objects.equals(task.getBizTaskId(), context.getRuntimeStepId())
                 || !"COMPOSE".equals(task.getMediaType())
                 || !Objects.equals(task.getRequestHash(), quote.requestDigest())) {
-            throw new ServiceException("合成幂等键冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.7"));
         }
         return task;
     }
@@ -169,13 +182,16 @@ public class RuntimeComposeTaskService {
                 || quote.expiresAt() == null
                 || quote.quoteId() == null
                 || !quote.quoteId().matches("q_[0-9a-f]{32}")
-                || quote.expiresAt().getTime() % 1000L != 0L) throw new ServiceException("合成报价缺失");
+                || quote.expiresAt().getTime() % 1000L != 0L)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.8"));
         Quote expected = quote(quote.preparation(), quote.quoteId(), quote.expiresAt());
         if (!Objects.equals(expected.requestDigest(), quote.requestDigest())
                 || !Objects.equals(expected.quoteDigest(), quote.quoteDigest())
                 || quote.upperBound() == null
                 || expected.upperBound().compareTo(quote.upperBound()) != 0) {
-            throw new ServiceException("合成报价摘要不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.runtime_compose_task_service.9"));
         }
     }
 

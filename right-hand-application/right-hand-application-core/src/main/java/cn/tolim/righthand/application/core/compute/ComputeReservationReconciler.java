@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.compute;
 import cn.tolim.righthand.application.core.compute.domain.RightHandComputeReservation;
 import cn.tolim.righthand.application.core.compute.mapper.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -35,10 +36,13 @@ public class ComputeReservationReconciler {
         ComputeResourcePolicy.key(key);
         var row = reservations.selectById(key);
         if (row == null || row.getWorkerJobId() == null || row.getNodeKey() == null)
-            throw new ServiceException("尚无可核对的远程执行", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_reconciler.1"), 409);
         if (Set.of("BUILT", "FAILED", "CANCELLED").contains(row.getState())) return row;
         var version = nodes.readRevision(row.getNodeKey(), row.getConfigRevision());
-        if (version == null) throw new ServiceException("执行绑定的配置版本不可用", 409);
+        if (version == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_reconciler.2"), 409);
         var config = JSON.parseObject(version.getDraftConfigJson(), ComputeNodeConfiguration.class);
         String observedState = "UNKNOWN", receiptDigest = null;
         try {
@@ -52,7 +56,8 @@ public class ComputeReservationReconciler {
             String state = receipt.getString("state");
             if (!row.getWorkerJobId().equals(receipt.getString("jobId"))
                     || !row.getProjectKey().equals(receipt.getString("projectId")))
-                throw new ServiceException("执行回执身份不一致", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_reservation_reconciler.3"), 409);
             if (Set.of("BUILT", "FAILED", "CANCELLED").contains(state)) {
                 observedState = state;
                 receiptDigest = ComputeWorkerClient.digest(receipt);
@@ -66,7 +71,8 @@ public class ComputeReservationReconciler {
                     || !Objects.equals(row.getNodeKey(), current.getNodeKey())
                     || !Objects.equals(row.getConfigRevision(), current.getConfigRevision())
                     || !Objects.equals(row.getWorkerJobId(), current.getWorkerJobId()))
-                throw new ServiceException("执行绑定已变化", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_reservation_reconciler.4"), 409);
             if (Set.of("BUILT", "FAILED", "CANCELLED").contains(current.getState())) return current;
             nodes.lock(current.getNodeKey());
             current.setState(finalState);

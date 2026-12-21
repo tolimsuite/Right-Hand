@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.media.util.ModelInputCapabilityValida
 import cn.tolim.righthand.application.core.project.service.IUserProjectBusinessService;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -61,30 +62,36 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
     @Override
     public BillingQuoteVO quote(BillingQuoteRequest request, Long userId) {
         if (request == null || userId == null) {
-            throw new ServiceException("请先登录");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
         }
         JsonNode payload = request.getPayload();
         if (payload == null || payload.isNull() || !payload.isObject()) {
-            throw new ServiceException("报价参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
         }
         if (payload.toString().getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD_BYTES) {
-            throw new ServiceException("报价参数过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.2"));
         }
         String quoteType = Objects.toString(request.getQuoteType(), "").trim().toUpperCase(Locale.ROOT);
         if (TYPE_IMAGE_PRICING.equals(quoteType)) {
             if (request.getQuantity() != null && request.getQuantity() != 1) {
-                throw new ServiceException("计价数量无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.3"));
             }
             return quoteImagePricing(payload, userId);
         }
         if (!quoteType.startsWith("MEDIA_")) {
             if (request.getQuantity() != null && request.getQuantity() != 1) {
-                throw new ServiceException("业务报价数量无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.4"));
             }
             return businessQuoteAdapters.stream()
                     .filter(adapter -> adapter.supports(quoteType))
                     .findFirst()
-                    .orElseThrow(() -> new ServiceException("报价类型不支持"))
+                    .orElseThrow(() -> new ServiceException(
+                            Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.5")))
                     .quote(quoteType, payload, userId);
         }
         rejectBatchPayload(payload);
@@ -93,12 +100,17 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
             case TYPE_VIDEO -> prepareVideo(payload, userId);
             case TYPE_TEXT -> prepareText(payload, userId);
             case TYPE_AUDIO -> prepareAudio(payload, userId);
-            default -> throw new ServiceException("报价类型不支持");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.5"));
         };
         BillingCalcResult result =
                 billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
         if (result == null || !result.isMatched()) {
-            throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+            throw new ServiceException(
+                    result == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : result.getErrorMessage());
         }
         int quantity = request.getQuantity() == null ? 1 : request.getQuantity();
         return billingQuoteAssembler.single(quoteType, prepared.modelConfig(), result, quantity);
@@ -118,7 +130,8 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectByModelCodeForUser(pricing.getModelCode(), userId, capabilityCode);
         if (modelConfig == null || !"image".equalsIgnoreCase(modelConfig.getModelType())) {
-            throw new ServiceException("图片模型不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.6"));
         }
         MediaImageGenerateRequest media = buildPricingImageRequest(pricing, modelConfig);
         ModelInputCapabilityValidator.validateRawImageInputs(modelConfig, media);
@@ -129,7 +142,10 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
                 media, modelConfig.getModelCode(), modelConfig.getMaxOutputCount(), modelConfig);
         BillingCalcResult result = billingPreHoldCalculationService.calculate(modelConfig, input);
         if (result == null || !result.isMatched()) {
-            throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+            throw new ServiceException(
+                    result == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : result.getErrorMessage());
         }
         String meterType =
                 result.getSnapshot() == null ? null : result.getSnapshot().getMeterType();
@@ -138,7 +154,8 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
                 && (amount == null
                         || amount.signum() < 0
                         || (amount.signum() == 0 && !Boolean.TRUE.equals(modelConfig.getIsFree())))) {
-            throw new ServiceException("暂无法预估");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.7"));
         }
         return billingQuoteAssembler.single(TYPE_IMAGE_PRICING, modelConfig, result, 1);
     }
@@ -152,14 +169,16 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
         if (pricing.getExpectedImageCount() != null
                 && pricing.getImageCount() != null
                 && !Objects.equals(pricing.getExpectedImageCount(), pricing.getImageCount())) {
-            throw new ServiceException("生成数量不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.8"));
         }
         int outputCount = requestedCount == null ? 1 : requestedCount;
         String mode = pricing.getGenerateMode().trim().toUpperCase(Locale.ROOT);
         boolean imageEdit = "IMAGE_EDIT".equals(mode) || "IMAGE_TO_IMAGE".equals(mode);
         int referenceCount = pricing.getReferenceImageCount() == null ? 0 : pricing.getReferenceImageCount();
         if (!imageEdit && referenceCount > 0) {
-            throw new ServiceException("生成模式不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.9"));
         }
         if (imageEdit) {
             int minimum = Math.max(1, ReferenceImageLimiter.readMinFromCapabilityJson(modelConfig.getCapabilityJson()));
@@ -169,10 +188,12 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
         if (referenceCount > 0
                 && (Boolean.FALSE.equals(modelConfig.getSupportsImageInput())
                         || Integer.valueOf(0).equals(maxReferenceImages))) {
-            throw new ServiceException("模型不支持图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10"));
         }
         if (maxReferenceImages != null && maxReferenceImages > 0 && referenceCount > maxReferenceImages) {
-            throw new ServiceException("参考图数量超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.11"));
         }
 
         Map<String, Object> options = new LinkedHashMap<>();
@@ -249,19 +270,21 @@ public class BillingQuoteServiceImpl implements BillingQuoteService {
             }
             return value;
         } catch (JsonProcessingException e) {
-            throw new ServiceException("报价参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
         }
     }
 
     private void rejectBatchPayload(JsonNode payload) {
         if (payload.has("items") || payload.has("requests") || payload.has("tasks") || payload.has("batchItems")) {
-            throw new ServiceException("请使用批量报价");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.12"));
         }
     }
 
     private void assertProjectOwnership(Long projectId, Long userId) {
         if (projectId != null && userProjectBusinessService.selectUserProjectById(projectId, userId) == null) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
     }
 }

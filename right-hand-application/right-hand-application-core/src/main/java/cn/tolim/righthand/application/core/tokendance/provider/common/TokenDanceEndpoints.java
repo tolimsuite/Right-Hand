@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.tokendance.provider.common;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -46,7 +47,8 @@ public final class TokenDanceEndpoints {
 
     public static String queryPath(String template, String taskId) {
         if (StrUtil.isBlank(taskId)) {
-            throw new IllegalArgumentException("任务编号不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.tokendance.provider.common.token_dance_endpoints.1"));
         }
         String normalized = ProviderEndpointUtils.normalizeTaskQueryTemplate(template);
         String encoded =

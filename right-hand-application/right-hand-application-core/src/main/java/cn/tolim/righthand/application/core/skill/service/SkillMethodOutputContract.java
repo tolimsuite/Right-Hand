@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.skill.service;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -38,20 +39,25 @@ public final class SkillMethodOutputContract {
     }
 
     public static boolean structured(String definitionJson, String schemaJson, Integer revision) {
-        if (!enabled(revision)) throw new IllegalArgumentException("不支持的方法输出契约版本");
+        if (!enabled(revision))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.1"));
         JSONObject definition = object(definitionJson, "definitionJson");
         JSONObject schema = object(schemaJson, "outputSchemaJson");
         inspect(schema, "$", 0);
         if (schema.containsKey("type") && !"object".equals(schema.get("type")))
-            throw new IllegalArgumentException("outputSchemaJson 根类型必须为 object");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.2"));
         String mode = definition.getString("methodOutputMode");
         if (mode != null && !Set.of("TEXT", "JSON").contains(mode))
-            throw new IllegalArgumentException("definitionJson.methodOutputMode 只支持 TEXT 或 JSON");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.3"));
         boolean constrained = hasBusinessConstraints(schema);
         boolean structured =
                 "JSON".equals(mode) || constrained || Boolean.TRUE.equals(definition.get("structuredOutputEnabled"));
         if (structured && ("TEXT".equals(mode) || Boolean.FALSE.equals(definition.get("structuredOutputEnabled"))))
-            throw new IllegalArgumentException("outputSchemaJson 声明了结构化结果，不能配置为普通文本输出");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.4"));
         if (structured) {
             if (literalSchema(revision)) {
                 JSONObject effective = businessSchema(schema, revision);
@@ -66,7 +72,8 @@ public final class SkillMethodOutputContract {
         boolean structured = structured(definitionJson, schemaJson);
         JSONObject schema = SkillContractExamples.schema(schemaJson);
         if (structured && !hasBusinessConstraints(SkillContractExamples.constraints(schema)))
-            throw new IllegalArgumentException("JSON 输出必须声明明确的业务契约");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.5"));
         if (schema.get("examples") instanceof List<?> examples) {
             for (int index = 0; index < examples.size(); index++) {
                 Object sample = examples.get(index);
@@ -77,7 +84,9 @@ public final class SkillMethodOutputContract {
                             : (String) sample;
                     validatedResult(definitionJson, schemaJson, text);
                 } catch (IllegalArgumentException invalid) {
-                    throw new IllegalArgumentException("outputSchemaJson.examples[" + index + "] 不符合输出契约", invalid);
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.skill.service.skill_method_output_contract.6"),
+                            invalid);
                 }
             }
         }
@@ -95,7 +104,9 @@ public final class SkillMethodOutputContract {
     }
 
     public static String instruction(String definitionJson, String schemaJson, Integer revision) {
-        if (!enabled(revision)) throw new IllegalArgumentException("不支持的方法输出契约版本");
+        if (!enabled(revision))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.1"));
         String format = formatInstruction(definitionJson, schemaJson, revision);
         if (Integer.valueOf(1).equals(revision)) return format;
         String instruction = format + "\n\n事实与表达约束（所有方法 Skill 共用）：保留原文中的人物、数字、时间、否定、条件与不确定性。"
@@ -141,7 +152,9 @@ public final class SkillMethodOutputContract {
 
     public static Object validatedResult(String definitionJson, String schemaJson, String text, Integer revision) {
         boolean structured = structured(definitionJson, schemaJson, revision);
-        if (text == null || text.isBlank()) throw new IllegalArgumentException("Skill 输出为空");
+        if (text == null || text.isBlank())
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.7"));
         if (!structured) {
             if (methodBoundary(revision)) requireNoRawControlBlock(text);
             return text;
@@ -150,7 +163,8 @@ public final class SkillMethodOutputContract {
         try {
             result = JSON.parse(text);
         } catch (RuntimeException invalid) {
-            throw new IllegalArgumentException("Skill 输出不是合法 JSON");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.8"));
         }
         if (!(result instanceof JSONObject)
                 || !(literalSchema(revision)
@@ -158,7 +172,9 @@ public final class SkillMethodOutputContract {
                                 businessSchema(object(schemaJson, "outputSchemaJson"), revision), result)
                         : JSONSchema.of(object(schemaJson, "outputSchemaJson"))
                                 .validate(result)
-                                .isSuccess())) throw new IllegalArgumentException("Skill 输出不符合已发布的 outputSchemaJson");
+                                .isSuccess()))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.9"));
         return result;
     }
 
@@ -204,7 +220,9 @@ public final class SkillMethodOutputContract {
                     }
                 }
             }
-            if (fence == 0 && rawCallOpening(line)) throw new IllegalArgumentException("Skill返回未执行的工具调用标记，未提供可交付的方法正文");
+            if (fence == 0 && rawCallOpening(line))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.10"));
         }
     }
 
@@ -221,62 +239,79 @@ public final class SkillMethodOutputContract {
             if (value instanceof JSONObject object) return SkillContractExamples.constraints(object);
         } catch (RuntimeException ignored) {
         }
-        throw new IllegalArgumentException(field + " 必须为 JSON 对象");
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.skill.service.skill_method_output_contract.11"));
     }
 
     private static void inspect(JSONObject schema, String path, int depth) {
-        if (depth > 16) throw new IllegalArgumentException("outputSchemaJson 嵌套过深");
+        if (depth > 16)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.12"));
         for (String key : schema.keySet()) {
             if (!KEYS.contains(key))
-                throw new IllegalArgumentException("outputSchemaJson " + path + "." + key + " 暂不支持");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.13"));
         }
         Object type = schema.get("type");
         if (type != null && (!(type instanceof String) || !TYPES.contains(type)))
-            throw new IllegalArgumentException("outputSchemaJson " + path + ".type 不支持");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.14"));
         Object required = schema.get("required");
         if (required != null
                 && (!(required instanceof List<?> list) || list.stream().anyMatch(x -> !(x instanceof String))))
-            throw new IllegalArgumentException("outputSchemaJson " + path + ".required 必须为字符串数组");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.15"));
         Object properties = schema.get("properties");
         if (properties != null) {
             if (!(properties instanceof JSONObject map))
-                throw new IllegalArgumentException("outputSchemaJson properties 必须为对象");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.16"));
             for (Map.Entry<String, Object> entry : map.entrySet()) {
                 if (!(entry.getValue() instanceof JSONObject nested))
-                    throw new IllegalArgumentException("outputSchemaJson 属性声明必须为对象");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.skill.service.skill_method_output_contract.17"));
                 inspect(nested, path + ".properties." + entry.getKey(), depth + 1);
             }
         }
         if (schema.containsKey("items")) {
             if (!(schema.get("items") instanceof JSONObject items))
-                throw new IllegalArgumentException("outputSchemaJson items 必须为对象");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.18"));
             inspect(items, path + ".items", depth + 1);
         }
         if (schema.containsKey("additionalProperties") && !(schema.get("additionalProperties") instanceof Boolean))
-            throw new IllegalArgumentException("outputSchemaJson additionalProperties 必须为布尔值");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.19"));
         if (schema.containsKey("enum") && !(schema.get("enum") instanceof List<?>))
-            throw new IllegalArgumentException("outputSchemaJson enum 必须为数组");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.20"));
         if (schema.get("enum") instanceof List<?> values && values.isEmpty())
-            throw new IllegalArgumentException("outputSchemaJson enum 不能为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.21"));
         if (Boolean.FALSE.equals(schema.get("additionalProperties")) && required instanceof List<?> names) {
             if (names.stream().anyMatch(name -> !(properties instanceof JSONObject map) || !map.containsKey(name)))
-                throw new IllegalArgumentException("outputSchemaJson required 包含未声明且不允许的属性");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.22"));
         }
         for (String key : List.of("minItems", "maxItems", "minLength", "maxLength", "minProperties", "maxProperties")) {
             Object number = schema.get(key);
             if (number != null
                     && (!(number instanceof Number n) || n.doubleValue() < 0 || n.doubleValue() != n.longValue()))
-                throw new IllegalArgumentException("outputSchemaJson " + key + " 必须为非负整数");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.23"));
         }
         for (String key : List.of("minimum", "maximum"))
             if (schema.containsKey(key) && !(schema.get(key) instanceof Number))
-                throw new IllegalArgumentException("outputSchemaJson " + key + " 必须为数字");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.24"));
         if (schema.containsKey("uniqueItems") && !(schema.get("uniqueItems") instanceof Boolean))
-            throw new IllegalArgumentException("outputSchemaJson uniqueItems 必须为布尔值");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.skill_method_output_contract.25"));
         for (String suffix : List.of("Items", "Length", "Properties", "imum")) {
             Object min = schema.get("min" + suffix), max = schema.get("max" + suffix);
             if (min instanceof Number a && max instanceof Number b && a.doubleValue() > b.doubleValue())
-                throw new IllegalArgumentException("outputSchemaJson 最小值不能大于最大值");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.skill_method_output_contract.26"));
         }
     }
 }

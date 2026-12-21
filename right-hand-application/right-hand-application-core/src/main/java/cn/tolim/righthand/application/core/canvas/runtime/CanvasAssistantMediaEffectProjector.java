@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.assistant.vo.AssistantTargetViews;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.List;
 import java.util.Objects;
@@ -68,6 +69,8 @@ public class CanvasAssistantMediaEffectProjector implements AssistantRuntimeTool
     }
 
     private static void invalid() {
-        throw new ServiceException("画布媒体结果暂不可定位").setDetailMessage("CANVAS_MEDIA_EFFECT_INVALID");
+        throw new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_media_effect_projector.1"))
+                .setDetailMessage("CANVAS_MEDIA_EFFECT_INVALID");
     }
 }

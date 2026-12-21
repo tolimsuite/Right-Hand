@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.compose.domain.TimedSubtitleCue;
 import cn.tolim.righthand.application.core.voice.util.DialogueSubtitleFormatter;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -99,7 +100,9 @@ public final class SubtitleSpeakerMatcher {
 
     private static String resolveSpeaker(String providerSpeaker, List<ScriptLine> lines, int index) {
         if (index >= 0 && index < lines.size()) {
-            return StrUtil.blankToDefault(lines.get(index).speaker(), "旁白");
+            return StrUtil.blankToDefault(
+                    lines.get(index).speaker(),
+                    Messages.get("error.application_core.compose.util.subtitle_speaker_matcher.1"));
         }
         if (StrUtil.isNotBlank(providerSpeaker)
                 && !providerSpeaker.toLowerCase().startsWith("speaker")) {

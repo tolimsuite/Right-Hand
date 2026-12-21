@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityValidator;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,7 +54,8 @@ public class ModelInvocationResolver {
         List<ModelCapabilityDefinition> all = config.getResolvedCapabilities();
         if (all == null) {
             all = definitions.definitions(config.getId());
-            if (all.isEmpty()) fail("模型能力不可用");
+            if (all.isEmpty())
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.7"));
             config.setResolvedCapabilities(all);
             Map<String, Object> baseline = new LinkedHashMap<>();
             for (String field : PRESENTATION_FIELDS) baseline.put(field, BeanUtil.getProperty(config, field));
@@ -76,7 +78,8 @@ public class ModelInvocationResolver {
         }
         String requested = nonblank(capabilityCode) ? capabilityCode : config.getCapabilityCode();
         List<ModelCapabilityDefinition> candidates = ModelCapabilitySelection.candidates(all, requested);
-        if (candidates.size() != 1) fail("模型能力不可用");
+        if (candidates.size() != 1)
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.7"));
         ModelCapabilityDefinition definition = candidates.get(0);
         String requestedBinding = nonblank(bindingCode)
                 ? bindingCode
@@ -87,7 +90,8 @@ public class ModelInvocationResolver {
                         ? Objects.equals(r.getCode(), requestedBinding)
                         : Boolean.TRUE.equals(r.getDefaultBinding()))
                 .toList();
-        if (routes.size() != 1) fail("模型协议不可用");
+        if (routes.size() != 1)
+            fail(Messages.get("error.application_core.model.definition.model_invocation_resolver.1"));
         ModelProtocolBinding route = routes.get(0);
         definition = ModelEffectiveParameterConstraints.resolve(definition, route);
         String effectiveRouteCode = route.getCode();
@@ -154,7 +158,8 @@ public class ModelInvocationResolver {
         }
         if (config == null || !nonblank(config.getCapabilityCode())) return;
         ModelCapabilityDefinition definition = config.getResolvedDefinition();
-        if (definition == null) fail("模型能力不可用");
+        if (definition == null)
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.7"));
         if (request instanceof MediaVideoGenerateRequest video
                 && MinimaxH3Constants.PROTOCOL_VIDEO.equalsIgnoreCase(config.getProtocol())
                 && ModelCapabilityResolver.isVideoAspectRatioFollowInput(config)
@@ -249,7 +254,7 @@ public class ModelInvocationResolver {
     }
 
     private static void fail(String message) {
-        log.info("模型调用解析失败: {}", message);
+        log.info(Messages.get("log.application_core.model.definition.model_invocation_resolver.1", message));
         throw MediaPreparationErrorCode.MODEL_CAPABILITY_INVALID.reject(message);
     }
 }

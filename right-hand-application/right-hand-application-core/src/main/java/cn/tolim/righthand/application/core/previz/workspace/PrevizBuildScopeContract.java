@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.HashSet;
@@ -78,6 +79,7 @@ public final class PrevizBuildScopeContract {
     }
 
     private static void invalid() {
-        throw new IllegalArgumentException("三维操作范围与已观察对象不一致，尚未提交构建");
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.previz.workspace.previz_build_scope_contract.1"));
     }
 }

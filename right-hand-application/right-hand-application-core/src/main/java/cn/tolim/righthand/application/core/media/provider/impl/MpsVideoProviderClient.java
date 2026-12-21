@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.moderation.tencent.TencentCloudTc3Signer;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -76,8 +77,9 @@ public class MpsVideoProviderClient implements VideoProviderClient {
                 ? null
                 : request.getOptions().get(OPTION_EDIT_MEDIA_REQUEST);
         if (Objects.isNull(body)) {
-            log.error("MPS EditMedia 缺少请求体, options 为空");
-            throw new RuntimeException("合成失败");
+            log.error(Messages.get("log.application_core.media.provider.impl.mps_video_provider_client.1"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
         }
         String payload = JSON.toJSONString(body);
         validateOutputOwnership(parse(payload));
@@ -85,8 +87,10 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         JSONObject root = parse(raw);
         JSONObject response = root.getJSONObject("Response");
         if (Objects.isNull(response)) {
-            log.error("MPS EditMedia 响应异常, responseLen={}", StrUtil.length(raw));
-            throw new ComposeUpstreamUnavailableException("提交待确认");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.2", StrUtil.length(raw)));
+            throw new ComposeUpstreamUnavailableException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.1"));
         }
         JSONObject error = response.getJSONObject("Error");
         if (Objects.nonNull(error)) {
@@ -98,30 +102,36 @@ public class MpsVideoProviderClient implements VideoProviderClient {
                         submitBody.getString("SessionContext"),
                         submitBody.getString("OutputObjectPath"));
                 if (StrUtil.isNotBlank(recoveredTaskId)) {
-                    log.info("MPS EditMedia 重复提交已恢复原任务, providerTaskId={}", recoveredTaskId);
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.impl.mps_video_provider_client.3", recoveredTaskId));
                     return ProviderSubmitResult.builder()
                             .providerTaskId(recoveredTaskId)
                             .rawResponse(raw)
                             .build();
                 }
-                log.warn(
-                        "MPS EditMedia SessionId 已存在但暂未恢复任务 ID, sessionContext={}",
-                        submitBody.getString("SessionContext"));
-                throw new ComposeUpstreamUnavailableException("任务待恢复");
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.mps_video_provider_client.4",
+                        submitBody.getString("SessionContext")));
+                throw new ComposeUpstreamUnavailableException(
+                        Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.2"));
             }
             if (isRetryableApiError(errorCode)) {
-                log.warn("MPS EditMedia 上游暂不可用, error={}", error);
-                throw new ComposeUpstreamUnavailableException("上游暂不可用");
+                log.warn(Messages.get("log.application_core.media.provider.impl.mps_video_provider_client.5", error));
+                throw new ComposeUpstreamUnavailableException(
+                        Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.3"));
             }
-            log.error("MPS EditMedia 提交失败, error={}", error);
-            throw new RuntimeException("合成失败");
+            log.error(Messages.get("log.application_core.media.provider.impl.mps_video_provider_client.6", error));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
         }
         String taskId = response.getString("TaskId");
         if (StrUtil.isBlank(taskId)) {
-            log.error("MPS EditMedia 未返回 TaskId, responseLen={}", StrUtil.length(raw));
-            throw new RuntimeException("合成失败");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.7", StrUtil.length(raw)));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.1"));
         }
-        log.info("MPS EditMedia 提交成功, providerTaskId={}", taskId);
+        log.info(Messages.get("log.application_core.media.provider.impl.mps_video_provider_client.8", taskId));
         return ProviderSubmitResult.builder()
                 .providerTaskId(taskId)
                 .rawResponse(raw)
@@ -225,12 +235,13 @@ public class MpsVideoProviderClient implements VideoProviderClient {
                 || cos == null
                 || !StrUtil.equals(cos.getString("Bucket"), current.bucketName())
                 || !StrUtil.equalsIgnoreCase(cos.getString("Region"), current.region())) {
-            log.error(
-                    "MPS输出存储归属已变化, currentMode={}, currentBucket={}, requestBucket={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.9",
                     current == null ? null : current.legacy(),
                     current == null ? null : current.bucketName(),
-                    cos == null ? null : cos.getString("Bucket"));
-            throw new IllegalStateException("存储已变更");
+                    cos == null ? null : cos.getString("Bucket")));
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.4"));
         }
     }
 
@@ -242,10 +253,10 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         JSONObject root = parse(raw);
         JSONObject response = root.getJSONObject("Response");
         if (Objects.isNull(response)) {
-            log.warn(
-                    "MPS DescribeTaskDetail 响应异常, providerTaskId={}, responseLen={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.10",
                     providerTaskId,
-                    StrUtil.length(raw));
+                    StrUtil.length(raw)));
             return ProviderTaskResult.builder()
                     .status(MediaTaskStatus.PROCESSING.name())
                     .rawResponse(raw)
@@ -255,7 +266,8 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         }
         JSONObject error = response.getJSONObject("Error");
         if (Objects.nonNull(error)) {
-            log.warn("MPS DescribeTaskDetail 查询报错, providerTaskId={}, error={}", providerTaskId, error);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.11", providerTaskId, error));
             return ProviderTaskResult.builder()
                     .status(MediaTaskStatus.PROCESSING.name())
                     .errorMessage(error.toString())
@@ -269,10 +281,15 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         Integer errCode = Objects.nonNull(editTask) ? editTask.getInteger("ErrCode") : null;
         String message = Objects.nonNull(editTask) ? editTask.getString("Message") : null;
         if (!isKnownStatus(mpsStatus)) {
-            log.warn("MPS DescribeTaskDetail 返回未知状态, providerTaskId={}, status={}", providerTaskId, mpsStatus);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.12",
+                    providerTaskId,
+                    mpsStatus));
             return ProviderTaskResult.builder()
                     .status(MediaTaskStatus.PROCESSING.name())
-                    .errorMessage("上游未知状态:" + StrUtil.blankToDefault(mpsStatus, "empty"))
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.mps_video_provider_client.5",
+                            StrUtil.blankToDefault(mpsStatus, "empty")))
                     .rawResponse(raw)
                     .querySuccessful(Boolean.FALSE)
                     .providerStatus(mpsStatus)
@@ -299,10 +316,14 @@ public class MpsVideoProviderClient implements VideoProviderClient {
             builder.resultUrl(resultUrl);
             builder.outputDurationSeconds(duration);
             if (StrUtil.isBlank(resultUrl)) {
-                log.warn("MPS 任务成功但未解析到成片URL, providerTaskId={}, responseLen={}", providerTaskId, StrUtil.length(raw));
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.mps_video_provider_client.13",
+                        providerTaskId,
+                        StrUtil.length(raw)));
                 return ProviderTaskResult.builder()
                         .status(MediaTaskStatus.PROCESSING.name())
-                        .errorMessage("上游成功但结果链接未就绪")
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.agnes_video_provider_client.13"))
                         .rawResponse(raw)
                         .querySuccessful(Boolean.FALSE)
                         .providerStatus(mpsStatus)
@@ -310,11 +331,15 @@ public class MpsVideoProviderClient implements VideoProviderClient {
                         .build();
             }
             if (!isOwnedCosUrl(resultUrl)) {
-                log.error("MPS输出不属于当前COS, providerTaskId={}, resultUrl={}", providerTaskId, resultUrl);
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.mps_video_provider_client.14",
+                        providerTaskId,
+                        resultUrl));
                 return ProviderTaskResult.builder()
                         .status(MediaTaskStatus.FAILED.name())
                         .providerStatus(mpsStatus)
-                        .errorMessage("输出归属错误")
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.aliyun_ims_video_provider_client.5"))
                         .rawErrorMessage("MPS output storage mismatch")
                         .rawResponse(raw)
                         .querySuccessful(Boolean.TRUE)
@@ -350,10 +375,10 @@ public class MpsVideoProviderClient implements VideoProviderClient {
                         .persistedResultMimeTypes(List.of(stored.contentType()))
                         .persistedResultFileSizes(List.of(stored.fileSize()));
             } catch (RuntimeException ex) {
-                log.warn(
-                        "MPS 成片永久存储待重试, providerTaskId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.impl.mps_video_provider_client.15",
                         providerTaskId,
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
                 return unknownStoredResult(raw, mpsStatus);
             }
         } else if (MediaTaskStatus.FAILED.name().equals(normalized)) {
@@ -367,7 +392,7 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         return ProviderTaskResult.builder()
                 .status(MediaTaskStatus.PROCESSING.name())
                 .providerStatus(mpsStatus)
-                .errorMessage("成片保存中，请稍后")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.6"))
                 .rawResponse(raw)
                 .querySuccessful(Boolean.TRUE)
                 .terminalConfirmed(Boolean.FALSE)
@@ -488,8 +513,9 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         if (StrUtil.isBlank(props.getSecretId())
                 || StrUtil.isBlank(props.getSecretKey())
                 || StrUtil.isBlank(props.getRegion())) {
-            log.error("MPS 未配置, 无法调用 {}", action);
-            throw new RuntimeException("未配置");
+            log.error(Messages.get("log.application_core.media.provider.impl.mps_video_provider_client.16", action));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.4"));
         }
         long timestamp = System.currentTimeMillis() / 1000L;
         Map<String, String> headers = TencentCloudTc3Signer.buildHeaders(
@@ -508,13 +534,15 @@ public class MpsVideoProviderClient implements VideoProviderClient {
                 .timeout(HTTP_TIMEOUT_MS)
                 .execute()) {
             if (response.getStatus() == 408 || response.getStatus() == 429 || response.getStatus() >= 500) {
-                throw new ComposeUpstreamUnavailableException("上游暂不可用");
+                throw new ComposeUpstreamUnavailableException(
+                        Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.3"));
             }
             return response.body();
         } catch (ComposeUpstreamUnavailableException e) {
             throw e;
         } catch (Exception e) {
-            throw new ComposeUpstreamUnavailableException("上游暂不可用", e);
+            throw new ComposeUpstreamUnavailableException(
+                    Messages.get("error.application_core.media.provider.impl.mps_video_provider_client.3"), e);
         }
     }
 
@@ -525,7 +553,8 @@ public class MpsVideoProviderClient implements VideoProviderClient {
         try {
             return JSON.parseObject(raw);
         } catch (Exception e) {
-            log.warn("MPS 响应解析失败, responseLen={}", StrUtil.length(raw));
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.mps_video_provider_client.17", StrUtil.length(raw)));
             return new JSONObject();
         }
     }

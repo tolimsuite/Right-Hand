@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.storyboard.service.IStoryboardImageGe
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardVideoGenerationService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Resource;
@@ -142,12 +143,19 @@ public class StoryboardStepChainService {
                 }
             }
         } catch (Exception e) {
-            log.warn("分镜合并链路解析 chainNext 失败: taskId={}", taskId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_step_chain_service.1", taskId),
+                    e);
             return ChainTriggerResult.failed(
                     chainChildTypeByTaskType(taskType), chainFailureMessageByTaskType(taskType));
         }
         if (CollectionUtil.isEmpty(storyboardIds) || CollectionUtil.isEmpty(chainNext)) {
-            log.warn("分镜合并链路参数缺失: taskId={}, storyboardIds={}, chainNext={}", taskId, storyboardIds, chainNext);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.2",
+                    taskId,
+                    storyboardIds,
+                    chainNext));
             return ChainTriggerResult.failed(
                     chainChildTypeByTaskType(taskType), chainFailureMessageByTaskType(taskType));
         }
@@ -157,7 +165,7 @@ public class StoryboardStepChainService {
         try {
             BatchTaskSlotReservation slotReservation = batchTaskSlotService.reservationFromTask(task);
             if (slotReservation == null) {
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
             PersistedChainChildren persistedChildren = loadPersistedChainChildren(task, slotReservation, type);
             backfillClaimedShots(taskId, persistedChildren.storyboardIds());
@@ -220,17 +228,29 @@ public class StoryboardStepChainService {
             if (taskCancelFlagManager.isCancelled(taskId)) {
                 return ChainTriggerResult.empty();
             }
-            log.error("分镜合并链路触发部分失败: taskId={}, type={}, childTaskIds={}", taskId, type, e.getChildTaskIds(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_step_chain_service.3",
+                            taskId,
+                            type,
+                            e.getChildTaskIds()),
+                    e);
             return ChainTriggerResult.failed(
                     e.getChildTaskType(), e.getChildTaskIds(), resolveChainFailureMessage(type, e));
         } catch (Exception e) {
             if (taskCancelFlagManager.isCancelled(taskId)) {
                 return ChainTriggerResult.empty();
             }
-            log.error("分镜合并链路触发下一步失败(提示词已生成,不影响): taskId={}, type={}", taskId, type, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_step_chain_service.4",
+                            taskId,
+                            type),
+                    e);
             return ChainTriggerResult.failed(chainChildType(type), resolveChainFailureMessage(type, e));
         }
-        log.warn("分镜合并链路类型不支持: taskId={}, type={}", taskId, type);
+        log.warn(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_step_chain_service.5", taskId, type));
         return ChainTriggerResult.failed(chainChildType(type), chainFailureMessage(type));
     }
 
@@ -277,7 +297,10 @@ public class StoryboardStepChainService {
         List<Long> ready = filterByPrompt(storyboardIds, RightHandStoryboard::getImagePrompt);
         List<Long> toTrigger = claimUntriggeredShots(promptTaskId, ready);
         if (CollectionUtil.isEmpty(toTrigger)) {
-            log.info("分镜合并出图：无待触发分镜(均无提示词或已触发)，跳过, taskId={}, userId={}", promptTaskId, userId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.6",
+                    promptTaskId,
+                    userId));
             return;
         }
         List<Long> submittedShots = new ArrayList<>();
@@ -305,12 +328,12 @@ public class StoryboardStepChainService {
             releaseShots(promptTaskId, remainingShots(toTrigger, submittedShots));
             throw new ChainSubmitException(CHILD_TASK_TYPE_IMAGE, childTaskIds, e);
         }
-        log.info(
-                "分镜合并出图已触发: promptTaskId={}, shotCount={}, childImageTaskIds={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_step_chain_service.7",
                 promptTaskId,
                 toTrigger.size(),
                 childTaskIds,
-                userId);
+                userId));
     }
 
     private void triggerVideo(
@@ -324,7 +347,10 @@ public class StoryboardStepChainService {
         List<Long> ready = filterByPrompt(storyboardIds, RightHandStoryboard::getVideoPrompt);
         List<Long> toTrigger = claimUntriggeredShots(promptTaskId, ready);
         if (CollectionUtil.isEmpty(toTrigger)) {
-            log.info("分镜合并出片：无待触发分镜(均无提示词或已触发)，跳过, taskId={}, userId={}", promptTaskId, userId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.8",
+                    promptTaskId,
+                    userId));
             return;
         }
         List<Long> submittedShots = new ArrayList<>();
@@ -355,12 +381,12 @@ public class StoryboardStepChainService {
             releaseShots(promptTaskId, remainingShots(toTrigger, submittedShots));
             throw new ChainSubmitException(CHILD_TASK_TYPE_VIDEO, childTaskIds, e);
         }
-        log.info(
-                "分镜合并出片已触发: promptTaskId={}, shotCount={}, childVideoTaskIds={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_step_chain_service.9",
                 promptTaskId,
                 toTrigger.size(),
                 childTaskIds,
-                userId);
+                userId));
     }
 
     private void triggerVideoFromImage(
@@ -374,7 +400,10 @@ public class StoryboardStepChainService {
         List<Long> ready = filterByPrompt(storyboardIds, RightHandStoryboard::getVideoPromptImage);
         List<Long> toTrigger = claimUntriggeredShots(promptTaskId, ready);
         if (CollectionUtil.isEmpty(toTrigger)) {
-            log.info("分镜合并图生出片：无待触发分镜(均无提示词或已触发)，跳过, taskId={}, userId={}", promptTaskId, userId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.10",
+                    promptTaskId,
+                    userId));
             return;
         }
         List<Long> submittedShots = new ArrayList<>();
@@ -406,12 +435,12 @@ public class StoryboardStepChainService {
             releaseShots(promptTaskId, remainingShots(toTrigger, submittedShots));
             throw new ChainSubmitException(CHILD_TASK_TYPE_VIDEO, childTaskIds, e);
         }
-        log.info(
-                "分镜合并图生出片已触发: promptTaskId={}, shotCount={}, childVideoTaskIds={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_step_chain_service.11",
                 promptTaskId,
                 toTrigger.size(),
                 childTaskIds,
-                userId);
+                userId));
     }
 
     private void triggerVideoGrid(
@@ -425,7 +454,10 @@ public class StoryboardStepChainService {
         List<Long> ready = filterByPrompt(storyboardIds, RightHandStoryboard::getVideoPromptImage);
         List<Long> toTrigger = claimUntriggeredShots(promptTaskId, ready);
         if (CollectionUtil.isEmpty(toTrigger)) {
-            log.info("分镜合并宫格出片：无待触发分镜(均无提示词或已触发)，跳过, taskId={}, userId={}", promptTaskId, userId);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.12",
+                    promptTaskId,
+                    userId));
             return;
         }
         List<Long> submittedShots = new ArrayList<>();
@@ -457,12 +489,12 @@ public class StoryboardStepChainService {
             releaseShots(promptTaskId, remainingShots(toTrigger, submittedShots));
             throw new ChainSubmitException(CHILD_TASK_TYPE_VIDEO, childTaskIds, e);
         }
-        log.info(
-                "分镜合并宫格出片已触发: promptTaskId={}, shotCount={}, childVideoTaskIds={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_step_chain_service.13",
                 promptTaskId,
                 toTrigger.size(),
                 childTaskIds,
-                userId);
+                userId));
     }
 
     private void releaseAfterHandoff(Long promptTaskId, List<Long> childTaskIds) {
@@ -477,18 +509,21 @@ public class StoryboardStepChainService {
             Long promptTaskId, BatchTaskSlotReservation reservation, String handoffToken, Supplier<T> submission) {
         return batchParentSubmissionGuard.execute(promptTaskId, () -> {
             if (taskCancelFlagManager.isCancelled(promptTaskId)) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
             RightHandExtractTask root = extractTaskService.selectRightHandExtractTaskById(promptTaskId);
             if (root == null || isChainCancelled(root.getResultData())) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
             BatchTaskSlotReservation currentReservation = batchTaskSlotService.reservationFromTask(root);
             if (currentReservation == null
                     || !Objects.equals(reservation.ownerToken(), currentReservation.ownerToken())
                     || !Objects.equals(reservation.projectId(), currentReservation.projectId())
                     || !Objects.equals(reservation.episodeId(), currentReservation.episodeId())) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
             batchTaskSlotService.renewHandoff(reservation, handoffToken);
             return submission.get();
@@ -540,8 +575,11 @@ public class StoryboardStepChainService {
             }
             Set<Long> childShots = parseChildStoryboardIds(child);
             if (childShots.isEmpty()) {
-                log.error("组合链持久子任务缺少镜头快照: rootTaskId={}, childTaskId={}", root.getId(), child.getId());
-                throw new ServiceException("任务状态异常");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_step_chain_service.14",
+                        root.getId(),
+                        child.getId()));
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
             coveredShots.addAll(childShots);
             childTaskIds.add(child.getId());
@@ -558,8 +596,12 @@ public class StoryboardStepChainService {
             collectStoryboardIds(snapshot.path("allShots"), storyboardIds);
             return storyboardIds;
         } catch (Exception ex) {
-            log.error("组合链持久子任务快照解析失败: childTaskId={}", child.getId(), ex);
-            throw new ServiceException("任务状态异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_step_chain_service.15",
+                            child.getId()),
+                    ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -573,7 +615,7 @@ public class StoryboardStepChainService {
             } else if (value.isObject() && value.path("storyboardId").canConvertToLong()) {
                 target.add(value.path("storyboardId").asLong());
             } else {
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
         }
     }
@@ -607,7 +649,8 @@ public class StoryboardStepChainService {
                 }
             }
         } catch (Exception ex) {
-            log.warn("读取组合链子任务记录失败: err={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.16", ex.getMessage()));
         }
         return childTaskIds;
     }
@@ -619,7 +662,8 @@ public class StoryboardStepChainService {
         try {
             return OBJECT_MAPPER.readTree(resultData).path("chainCancelled").asBoolean(false);
         } catch (Exception ex) {
-            log.warn("读取组合链停止标记失败: err={}", ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.17", ex.getMessage()));
             return true;
         }
     }
@@ -673,7 +717,8 @@ public class StoryboardStepChainService {
             return;
         }
         releaseShots(promptTaskId, shots);
-        throw new IllegalStateException("子任务创建失败");
+        throw new IllegalStateException(
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_step_chain_service.1"));
     }
 
     private void releaseShots(Long promptTaskId, List<Long> shots) {
@@ -687,7 +732,10 @@ public class StoryboardStepChainService {
                     .opsForSet()
                     .remove(key, shots.stream().map(String::valueOf).toArray());
         } catch (Exception e) {
-            log.warn("释放链路占位失败(不影响,可手动出图): promptTaskId={}, shots={}", promptTaskId, shots);
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.18",
+                    promptTaskId,
+                    shots));
         }
     }
 
@@ -700,7 +748,10 @@ public class StoryboardStepChainService {
             redisCache.redisTemplate.opsForList().rightPush(key, String.valueOf(vo.getTaskId()));
             redisCache.redisTemplate.expire(key, CHAIN_ONCE_TTL_SECONDS, TimeUnit.SECONDS);
         } catch (Exception e) {
-            log.warn("记录 child 出图 taskId 失败(不影响): promptTaskId={}, childTaskId={}", promptTaskId, vo.getTaskId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_step_chain_service.19",
+                    promptTaskId,
+                    vo.getTaskId()));
         }
     }
 

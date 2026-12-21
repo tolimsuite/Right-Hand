@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class AdminPublishUserSearchRequest {
 
-    @NotBlank(message = "请输入搜索关键字")
+    @NotBlank(message = "{validation.application_core.publish.dto.admin_publish_user_search_request.1}")
     private String keyword;
 }

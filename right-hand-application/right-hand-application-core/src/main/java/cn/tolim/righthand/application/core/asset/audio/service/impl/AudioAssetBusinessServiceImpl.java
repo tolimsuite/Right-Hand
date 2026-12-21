@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAudioAsset;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAudioAssetService;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -45,8 +46,10 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
     @Override
     public IPage<AudioAssetVO> listForClient(AudioAssetListRequest request, Long userId) {
         if (Objects.isNull(userId) || userId <= 0) {
-            log.info("listForClient 用户ID无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         return listInternal(request, userId, true);
     }
@@ -59,17 +62,26 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
     @Override
     public AudioAssetVO getDetailForClient(Long id, Long userId) {
         if (Objects.isNull(id) || id <= 0 || Objects.isNull(userId)) {
-            log.info("getDetailForClient 参数无效, id={}, userId={}", id, userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2", id, userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAudioAsset entity = rightHandAudioAssetService.selectRightHandAudioAssetById(id);
         if (Objects.isNull(entity) || Objects.equals(DEL_FLAG_DELETED, entity.getDelFlag())) {
-            log.info("getDetailForClient 记录不存在, id={}", id);
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(userId, entity.getUserId())) {
-            log.info("getDetailForClient 无权访问, id={}, owner={}, user={}", id, entity.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.4",
+                    id,
+                    entity.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return toVO(entity, true);
     }
@@ -77,13 +89,17 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
     @Override
     public AudioAssetVO getDetailForAdmin(Long id) {
         if (Objects.isNull(id) || id <= 0) {
-            log.info("getDetailForAdmin 参数无效, id={}", id);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.5", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAudioAsset entity = rightHandAudioAssetService.selectRightHandAudioAssetById(id);
         if (Objects.isNull(entity)) {
-            log.info("getDetailForAdmin 记录不存在, id={}", id);
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         return toVO(entity, false);
     }
@@ -92,26 +108,40 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
     @Transactional(rollbackFor = Exception.class)
     public void renameForClient(AudioAssetRenameRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId()) || Objects.isNull(userId)) {
-            log.info("renameForClient 参数无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.7", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         String title = StrUtil.trim(request.getAssetTitle());
         if (StrUtil.isBlank(title)) {
-            log.info("renameForClient 标题为空");
-            throw new ServiceException("标题格式有误");
+            log.info(Messages.get("log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.8"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.4"));
         }
         if (title.length() > ASSET_TITLE_MAX_LEN) {
-            log.info("renameForClient 标题过长, len={}", title.length());
-            throw new ServiceException("标题过长");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.9",
+                    title.length()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.5"));
         }
         RightHandAudioAsset entity = rightHandAudioAssetService.selectRightHandAudioAssetById(request.getId());
         if (Objects.isNull(entity) || Objects.equals(DEL_FLAG_DELETED, entity.getDelFlag())) {
-            log.info("renameForClient 记录不存在, id={}", request.getId());
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.10",
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(userId, entity.getUserId())) {
-            log.info("renameForClient 无权访问, id={}, owner={}, user={}", request.getId(), entity.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.11",
+                    request.getId(),
+                    entity.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
 
         RightHandAudioAsset update = new RightHandAudioAsset();
@@ -121,8 +151,11 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
         update.setUpdateTime(new Date());
         int rows = rightHandAudioAssetService.updateRightHandAudioAsset(update);
         if (rows <= 0) {
-            log.error("renameForClient 更新失败, id={}", request.getId());
-            throw new ServiceException("保存失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.12",
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
     }
 
@@ -130,17 +163,27 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
     @Transactional(rollbackFor = Exception.class)
     public void deleteForClient(AudioAssetDeleteRequest request, Long userId) {
         if (Objects.isNull(request) || Objects.isNull(request.getId()) || Objects.isNull(userId)) {
-            log.info("deleteForClient 参数无效, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.13", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAudioAsset entity = rightHandAudioAssetService.selectRightHandAudioAssetById(request.getId());
         if (Objects.isNull(entity) || Objects.equals(DEL_FLAG_DELETED, entity.getDelFlag())) {
-            log.info("deleteForClient 记录不存在, id={}", request.getId());
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.14",
+                    request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(userId, entity.getUserId())) {
-            log.info("deleteForClient 无权访问, id={}, owner={}, user={}", request.getId(), entity.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.15",
+                    request.getId(),
+                    entity.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         RightHandAudioAsset update = new RightHandAudioAsset();
         update.setId(entity.getId());
@@ -154,13 +197,17 @@ public class AudioAssetBusinessServiceImpl implements IAudioAssetBusinessService
     @Transactional(rollbackFor = Exception.class)
     public void deleteForAdmin(Long[] ids) {
         if (ids == null || ids.length == 0) {
-            log.info("deleteForAdmin ids 为空");
-            throw new ServiceException("参数错误");
+            log.info(
+                    Messages.get("log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.16"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         for (Long id : ids) {
             if (Objects.isNull(id) || id <= 0) {
-                log.info("deleteForAdmin 非法 id={}", id);
-                throw new ServiceException("参数错误");
+                log.info(Messages.get(
+                        "log.application_core.asset.audio.service.impl.audio_asset_business_service_impl.17", id));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
             }
         }
         String operator = SecurityUtils.getUsername();

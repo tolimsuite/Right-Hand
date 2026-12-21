@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.media.provider.SubmitTimeoutResolver;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
@@ -92,28 +93,35 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
             MediaVideoGenerateRequest request,
             boolean planned,
             Predicate<String> managedResource) {
-        if (blank(model.getApiKey())) throw ProviderSubmissionFailures.notSent("请配置 Sand API Key");
+        if (blank(model.getApiKey()))
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.1"));
         ProviderEndpointUtils.buildSubmitUrl(model.getBaseUrl(), model.getApiSuffix());
         ProviderEndpointUtils.normalizeTaskQueryTemplate(model.getTaskQuerySuffix());
         if ("image_to_video".equals(request.getCapabilityCode())
                 || "start_end_to_video".equals(request.getCapabilityCode())
                 || FRAME_OPTIONS.stream().anyMatch(key -> option(request, key) != null)) {
-            throw ProviderSubmissionFailures.notSent("Sand Native v2 支持参考图，不能指定首帧或尾帧");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.2"));
         }
         String prompt = request.getPrompt();
         if ((!planned && blank(prompt)) || (prompt != null && prompt.codePointCount(0, prompt.length()) > 15_000)) {
-            throw ProviderSubmissionFailures.notSent("Sand 需要 1 至 15000 字符的文本提示词");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.3"));
         }
         if (request.getDurationSeconds() == null || request.getDurationSeconds() < 1) {
-            throw ProviderSubmissionFailures.notSent("Sand 视频时长必须是正整数");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.4"));
         }
         if (request.getAspectRatio() == null || !request.getAspectRatio().matches("[1-9][0-9]{0,4}:[1-9][0-9]{0,4}")) {
-            throw ProviderSubmissionFailures.notSent("Sand 视频画幅格式无效");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.5"));
         }
         Object resolution = option(request, "resolution");
         if (resolution == null) resolution = option(request, "size");
         if (resolution != null && !"1080p".equalsIgnoreCase(resolution.toString())) {
-            throw ProviderSubmissionFailures.notSent("Sand 视频仅支持 1080p");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.6"));
         }
         seed(request);
         validateOptionalBoolean(option(request, "enhancePrompt"));
@@ -138,11 +146,12 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
         try (HttpResponse response = post.execute()) {
             return parseSubmission(model, response.getStatus(), response.body(), response.header("Location"));
         } catch (Exception failure) {
-            log.warn(
-                    "Sand 视频提交响应未确认, model={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.sand_native_video_provider_client.1",
                     model.getModelCode(),
-                    failure.getClass().getSimpleName());
-            return ProviderSubmissionFailures.unknownResponse("Sand 提交响应未确认");
+                    failure.getClass().getSimpleName()));
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.7"));
         }
     }
 
@@ -153,9 +162,14 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
             if (response.isOk()) {
                 return parseQuery(model, taskId, response.body());
             }
-            log.warn("Sand 视频状态查询失败, httpStatus={}, upstreamCode={}", response.getStatus(), readCode(response.body()));
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.sand_native_video_provider_client.2",
+                    response.getStatus(),
+                    readCode(response.body())));
         } catch (Exception failure) {
-            log.warn("Sand 视频状态查询异常, type={}", failure.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.sand_native_video_provider_client.3",
+                    failure.getClass().getSimpleName()));
         }
         return pending(null, false);
     }
@@ -210,16 +224,19 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
         List<ReferenceAudioInput> audio =
                 request.getReferenceAudios() == null ? List.of() : request.getReferenceAudios();
         if (images.size() > 10 || videos.size() > 5 || audio.size() > 5) {
-            throw ProviderSubmissionFailures.notSent("Sand 参考素材数量超限");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.8"));
         }
         if ("video_edit".equals(request.getCapabilityCode()) && videos.isEmpty()) {
-            throw ProviderSubmissionFailures.notSent("Sand 视频编辑需要参考视频");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.9"));
         }
         if ("reference_to_video".equals(request.getCapabilityCode())
                 && images.isEmpty()
                 && videos.isEmpty()
                 && audio.isEmpty()) {
-            throw ProviderSubmissionFailures.notSent("Sand 参考生成需要图片、视频或音频");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.10"));
         }
         validateDurations(
                 videos.stream().map(ReferenceVideoInput::getDurationMs).toList());
@@ -235,7 +252,9 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
         if (value instanceof Collection<?> references) {
             for (Object reference : references) {
                 if (reference instanceof String url && !url.isBlank()) images.add(url);
-                else throw ProviderSubmissionFailures.notSent("Sand 参考图地址无效");
+                else
+                    throw ProviderSubmissionFailures.notSent(Messages.get(
+                            "error.application_core.media.provider.impl.sand_native_video_provider_client.11"));
             }
         }
     }
@@ -244,12 +263,14 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
         long total = 0;
         for (Number duration : durations) {
             if (duration == null || duration.longValue() < 2_000 || duration.longValue() > 30_000) {
-                throw ProviderSubmissionFailures.notSent("Sand 参考视频及音频时长须为 2 至 30 秒");
+                throw ProviderSubmissionFailures.notSent(Messages.get(
+                        "error.application_core.media.provider.impl.sand_native_video_provider_client.12"));
             }
             total += duration.longValue();
         }
         if (total > 30_000) {
-            throw ProviderSubmissionFailures.notSent("Sand 同类型参考视频或音频累计时长不能超过 30 秒");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.13"));
         }
     }
 
@@ -260,7 +281,8 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
         if (blank(url)
                 || url.length() > 8192
                 || (!ProviderMediaAddress.isWebAddress(url, true, false) && !managedResource.test(url))) {
-            throw ProviderSubmissionFailures.notSent("Sand 无法读取参考素材，请检查素材是否可访问");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.14"));
         }
         return Map.of("type", "reference_" + type, type, Map.of("url", url));
     }
@@ -271,7 +293,8 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
 
     private static void validateOptionalBoolean(Object value) {
         if (value != null && !(value instanceof Boolean)) {
-            throw ProviderSubmissionFailures.notSent("Sand 音画同出和提示词增强参数必须为布尔值");
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.15"));
         }
     }
 
@@ -285,7 +308,8 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
             }
         } catch (NumberFormatException ignored) {
         }
-        throw ProviderSubmissionFailures.notSent("Sand 种子须为 -1 或 0 至 4294967295 的整数");
+        throw ProviderSubmissionFailures.notSent(
+                Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.16"));
     }
 
     static ProviderSubmitResult parseSubmission(AiModelConfigVo model, int status, String raw, String location) {
@@ -307,10 +331,14 @@ public class SandNativeVideoProviderClient implements VideoProviderClient {
                 failure.setErrorDetailJson(TaskErrorSnapshot.write(error));
                 failure.setSubmissionErrorMessage(error.getUserMessage());
             }
-            log.warn("Sand 视频提交被拒绝, httpStatus={}, upstreamCode={}", status, readCode(raw));
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.sand_native_video_provider_client.4",
+                    status,
+                    readCode(raw)));
             return failure;
         }
-        return ProviderSubmissionFailures.unknownResponse("Sand 未返回有效的生成 ID");
+        return ProviderSubmissionFailures.unknownResponse(
+                Messages.get("error.application_core.media.provider.impl.sand_native_video_provider_client.17"));
     }
 
     static ProviderTaskResult parseQuery(AiModelConfigVo model, String expectedId, String raw) {

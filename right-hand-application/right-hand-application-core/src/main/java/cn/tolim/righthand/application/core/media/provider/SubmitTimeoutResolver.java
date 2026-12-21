@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.media.provider;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -25,12 +26,12 @@ public final class SubmitTimeoutResolver {
             return fallbackMs;
         }
         if (seconds < MIN_SECONDS || seconds > MAX_SECONDS) {
-            log.warn(
-                    "capability_json.submitTimeoutSeconds={} 超出[{}~{}]范围，回退默认 {}ms",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.submit_timeout_resolver.1",
                     seconds,
                     MIN_SECONDS,
                     MAX_SECONDS,
-                    fallbackMs);
+                    fallbackMs));
             return fallbackMs;
         }
         return seconds * 1000;
@@ -46,7 +47,7 @@ public final class SubmitTimeoutResolver {
                 return (int) Math.floor(node.doubleValue());
             }
         } catch (Exception e) {
-            log.warn("解析 capability_json.submitTimeoutSeconds 失败, err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.media.provider.submit_timeout_resolver.2", e.getMessage()));
         }
         return null;
     }

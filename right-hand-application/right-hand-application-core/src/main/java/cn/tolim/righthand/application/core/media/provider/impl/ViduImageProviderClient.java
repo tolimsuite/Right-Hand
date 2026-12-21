@@ -20,6 +20,7 @@ import cn.tolim.righthand.application.core.media.provider.ViduResultUrlResolver;
 import cn.tolim.righthand.application.core.media.provider.ViduStatusMapper;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -88,7 +89,10 @@ public class ViduImageProviderClient implements ImageProviderClient {
         String raw = doGet(queryUrl, modelConfig.getApiKey());
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (Objects.isNull(root)) {
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         String status = ProviderResponseHelper.readText(
                 root,
@@ -98,14 +102,21 @@ public class ViduImageProviderClient implements ImageProviderClient {
                 ViduConstants.JSON_PATH_DATA_STATUS,
                 ViduConstants.JSON_TASK_STATUS);
         if (!ViduStatusMapper.isKnownState(status)) {
-            return queryAnomaly(raw, StrUtil.isBlank(status) ? "上游响应缺少状态" : "上游返回未知状态:" + status, status);
+            return queryAnomaly(
+                    raw,
+                    StrUtil.isBlank(status)
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                            : Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                    + status,
+                    status);
         }
         String normalized = ViduStatusMapper.normalizeStatus(status);
         String url = ViduResultUrlResolver.resolve(root);
         String readyStatus = ViduResultUrlResolver.resolveReadyStatus(normalized, url);
         boolean resultReady = !ViduConstants.TASK_STATUS_SUCCEEDED.equals(normalized) || StrUtil.isNotBlank(url);
         if (!Objects.equals(normalized, readyStatus)) {
-            log.warn("vidu image query 成功但产物未就绪，保持 PROCESSING, taskId={}", providerTaskId);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_image_provider_client.1", providerTaskId));
         }
         normalized = readyStatus;
         String error = ProviderResponseHelper.readText(
@@ -158,7 +169,8 @@ public class ViduImageProviderClient implements ImageProviderClient {
                     modelConfig)) {
                 images = cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toDataUris(
                         images);
-                log.info("Vidu 参考图按 base64 内联下发, count={}", images.size());
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.vidu_image_provider_client.2", images.size()));
             }
             body.put(ViduConstants.JSON_IMAGES, images);
         }

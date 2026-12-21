@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.script.helper.ScriptEpisodeSplitter;
 import cn.tolim.righthand.application.core.script.helper.UserScriptContentHash;
 import cn.tolim.righthand.application.core.script.service.IUserScriptBusinessService;
 import cn.tolim.righthand.application.core.script.service.ScriptLimitsService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.List;
@@ -52,7 +53,11 @@ public class FlowScreenplaySourcePolicy {
         for (ResolvedContextRef resolved : references) {
             if (!"DOCUMENT".equals(resolved.contextRef().getKind())) continue;
             total += readDocument(userId, session, resolved).length();
-            if (total > MAX_IMPORTED_CODE_UNITS) throw invalid("FLOW_SCRIPT_SOURCE_TOO_LARGE", "参考文档合计过长，请减少附件");
+            if (total > MAX_IMPORTED_CODE_UNITS)
+                throw invalid(
+                        "FLOW_SCRIPT_SOURCE_TOO_LARGE",
+                        Messages.get(
+                                "error.application_core.assistant.creative.series.flow_screenplay_source_policy.3"));
         }
     }
 
@@ -60,7 +65,10 @@ public class FlowScreenplaySourcePolicy {
         var script = scripts.selectUserScriptByProject(session.getProjectId(), session.getEpisodeId(), userId);
         int limit = episodeLimit(session);
         if (script != null && ScriptLimitsService.countChars(script.getOriginalText()) > limit) {
-            throw invalid("FLOW_SCRIPT_EPISODE_TOO_LONG", "当前剧本超过" + limit + "字，请缩短后发送");
+            throw invalid(
+                    "FLOW_SCRIPT_EPISODE_TOO_LONG",
+                    Messages.get(
+                            "error.application_core.assistant.creative.series.flow_screenplay_source_policy.4", limit));
         }
         JSONObject pin = JSONObject.of("version", CONTRACT, "baseline", revision(script), "limit", limit);
         var selections = references.stream()
@@ -95,7 +103,11 @@ public class FlowScreenplaySourcePolicy {
             Long userId, RightHandAssistantSession session, JSONObject pin, List<ResolvedContextRef> references) {
         var script = scripts.selectUserScriptByProject(session.getProjectId(), session.getEpisodeId(), userId);
         if (!revision(script).equals(pin.getString("baseline"))) {
-            throw new AssistantServiceException(409, "FLOW_SCRIPT_BASELINE_CHANGED", "当前剧本已有新修改，请使用最新版本重新发送", null);
+            throw new AssistantServiceException(
+                    409,
+                    "FLOW_SCRIPT_BASELINE_CHANGED",
+                    Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.1"),
+                    null);
         }
         String current = script == null ? "" : java.util.Objects.toString(script.getOriginalText(), "");
         JSONArray sources = new JSONArray();
@@ -137,7 +149,9 @@ public class FlowScreenplaySourcePolicy {
                 || revision.getChunkCount() == null
                 || revision.getChunkCount() < 1
                 || revision.getChunkCount() > 100) {
-            throw invalid("FLOW_SCRIPT_SOURCE_TOO_LARGE", "参考剧本文本过长，请拆分后上传");
+            throw invalid(
+                    "FLOW_SCRIPT_SOURCE_TOO_LARGE",
+                    Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.5"));
         }
         var parts = chunks.selectAuthorizedPage(userId, revision.getId(), -1, 100);
         if (parts.size() != revision.getChunkCount()) throw incomplete();
@@ -162,12 +176,16 @@ public class FlowScreenplaySourcePolicy {
     public void validateDocument(RightHandAssistantSession session, String text) {
         int limit = episodeLimit(session);
         if (text.length() > MAX_IMPORTED_CODE_UNITS) {
-            throw invalid("FLOW_SCRIPT_SOURCE_TOO_LARGE", "参考剧本文本过长，请拆分后上传");
+            throw invalid(
+                    "FLOW_SCRIPT_SOURCE_TOO_LARGE",
+                    Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.5"));
         }
         var episodes = ScriptEpisodeSplitter.split(text, "第一集");
         var chapters = ScriptEpisodeSplitter.split(text, "第一话");
         if (episodes.size() + chapters.size() > 1) {
-            throw invalid("FLOW_SCRIPT_MULTIPLE_EPISODES", "请上传单集剧本，整部剧本请到剧集管理导入");
+            throw invalid(
+                    "FLOW_SCRIPT_MULTIPLE_EPISODES",
+                    Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.6"));
         }
         if (episodes.isEmpty()) episodes = chapters;
         int count = ScriptLimitsService.countChars(text);
@@ -175,11 +193,13 @@ public class FlowScreenplaySourcePolicy {
             throw new AssistantServiceException(
                     422,
                     "FLOW_SCRIPT_EPISODE_TOO_LONG",
-                    "单集剧本超过" + limit + "字，请缩短后上传",
+                    Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.2"),
                     Map.of("count", count, "limit", limit));
         }
         if (count == 0 || !episodes.isEmpty() && !episodes.get(0).isBodyPresent()) {
-            throw invalid("FLOW_SCRIPT_SOURCE_EMPTY", "上传的单集剧本没有正文");
+            throw invalid(
+                    "FLOW_SCRIPT_SOURCE_EMPTY",
+                    Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.7"));
         }
     }
 
@@ -192,7 +212,9 @@ public class FlowScreenplaySourcePolicy {
     }
 
     private AssistantServiceException incomplete() {
-        return invalid("FLOW_SCRIPT_SOURCE_INCOMPLETE", "参考剧本未能完整读取，请重新上传");
+        return invalid(
+                "FLOW_SCRIPT_SOURCE_INCOMPLETE",
+                Messages.get("error.application_core.assistant.creative.series.flow_screenplay_source_policy.8"));
     }
 
     private AssistantServiceException invalid(String code, String message) {

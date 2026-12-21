@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.upgrade.gateway.OfficialGatewayConfig
 import cn.tolim.righthand.communal.satoken.LoginHelper;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -227,8 +228,12 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
         if (model == null) return null;
         RightHandAiProvider provider = rightHandAiProviderService.getById(model.getProviderId());
         if (provider == null) {
-            log.error("模型对应的服务商不存在, modelId={}, providerId={}", model.getId(), model.getProviderId());
-            throw new ServiceException("模型配置异常");
+            log.error(Messages.get(
+                    "log.application_core.service.impl.ai_model_config_service_impl.1",
+                    model.getId(),
+                    model.getProviderId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.ai_model_config_service_impl.1"));
         }
 
         AiModelConfigVo vo = new AiModelConfigVo();
@@ -329,10 +334,12 @@ public class AiModelConfigServiceImpl implements IAiModelConfigService {
         if (!STATUS_NORMAL.equals(provider.getStatus())
                 || cn.tolim.righthand.application.core.relay.OfficialRelayService.CODE.equals(
                         provider.getProviderCode())) {
-            throw new ServiceException("该能力暂无可用的调用连接");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.ai_model_config_service_impl.2"));
         }
         if (Boolean.TRUE.equals(model.getDedicatedConnectionEnabled()) && dedicatedRevision == null) {
-            throw new ServiceException("模型专属连接尚未配置");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.ai_model_config_service_impl.3"));
         }
         applyDirectConnection(config, model, provider, userId, dedicatedRevision, adminTest);
     }

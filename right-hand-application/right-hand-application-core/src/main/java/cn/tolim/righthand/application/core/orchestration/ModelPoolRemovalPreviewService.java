@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandProjectGenCo
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFuncConfigService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandGenAgentPoolService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -51,8 +52,9 @@ public class ModelPoolRemovalPreviewService {
                 || request.getPoolIds().isEmpty()
                 || request.getModelIds().size() > 1000
                 || request.getPoolIds().size() > 100) {
-            log.info("模型池移出预览参数无效");
-            throw new ServiceException("请选择模型及业务池");
+            log.info(Messages.get("log.application_core.orchestration.model_pool_removal_preview_service.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.orchestration.model_pool_removal_preview_service.1"));
         }
         List<Preview> result = new ArrayList<>();
         for (RightHandAiModelFuncConfig pool : functions.list(Wrappers.<RightHandAiModelFuncConfig>lambdaQuery()

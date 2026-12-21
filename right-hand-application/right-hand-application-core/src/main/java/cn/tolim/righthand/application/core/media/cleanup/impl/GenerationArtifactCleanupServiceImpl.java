@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAudioRecord;
 import cn.tolim.righthand.application.core.platform.domain.RightHandGenRecord;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAudioRecordService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandGenRecordService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -108,10 +109,10 @@ public class GenerationArtifactCleanupServiceImpl implements IGenerationArtifact
             rightHandAudioRecordService.removeByIds(audioIds);
         }
         mediaOssCleanupService.cleanupFiles(fileUrls);
-        log.info(
-                "生成产物级联清理完成, 范围[{}], genRecords={}, audioRecords={}",
+        log.info(Messages.get(
+                "log.application_core.media.cleanup.impl.generation_artifact_cleanup_service_impl.1",
                 scopeDesc,
                 CollectionUtil.isEmpty(genRecords) ? 0 : genRecords.size(),
-                CollectionUtil.isEmpty(audioRecords) ? 0 : audioRecords.size());
+                CollectionUtil.isEmpty(audioRecords) ? 0 : audioRecords.size()));
     }
 }

@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -86,7 +87,9 @@ public class TokenDanceAnthropicMessagesTextProviderClient extends AbstractToken
                         StrUtil.blankToDefault(item.getRole(), "user").trim().toLowerCase();
                 if ("system".equals(role)) {
                     if (CollectionUtil.isNotEmpty(item.getParts())) {
-                        throw new ServiceException("系统消息仅支持文本");
+                        throw new ServiceException(
+                                Messages.get(
+                                        "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.1"));
                     }
                     if (StrUtil.isNotBlank(item.getContent())) {
                         system.add(item.getContent());
@@ -94,7 +97,9 @@ public class TokenDanceAnthropicMessagesTextProviderClient extends AbstractToken
                     continue;
                 }
                 if (!"user".equals(role) && !"assistant".equals(role) && !"tool".equals(role)) {
-                    throw new ServiceException("消息角色不支持");
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.2"));
                 }
                 String wireRole = "assistant".equals(role) ? "assistant" : "user";
                 List<Map<String, Object>> parts = anthropicParts(item);
@@ -113,7 +118,9 @@ public class TokenDanceAnthropicMessagesTextProviderClient extends AbstractToken
                     Map.of("role", "user", "content", List.of(Map.of("type", "text", "text", request.getPrompt()))));
         }
         if (messages.isEmpty()) {
-            throw new ServiceException("请输入文本内容");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.3"));
         }
         body.put("messages", messages);
         if (!system.isEmpty()) {
@@ -129,7 +136,9 @@ public class TokenDanceAnthropicMessagesTextProviderClient extends AbstractToken
         try {
             return MAPPER.writeValueAsString(body);
         } catch (JsonProcessingException exception) {
-            throw new ServiceException("文本参数错误");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.4"));
         }
     }
 
@@ -191,12 +200,16 @@ public class TokenDanceAnthropicMessagesTextProviderClient extends AbstractToken
                 } else if ("video".equals(type) && StrUtil.isNotBlank(part.getUrl())) {
                     result.add(Map.of("type", "video", "source", Map.of("type", "url", "url", part.getUrl())));
                 } else {
-                    throw new ServiceException("输入类型暂不支持");
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.5"));
                 }
             }
         }
         if (result.isEmpty()) {
-            throw new ServiceException("消息内容不能为空");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.6"));
         }
         return result;
     }

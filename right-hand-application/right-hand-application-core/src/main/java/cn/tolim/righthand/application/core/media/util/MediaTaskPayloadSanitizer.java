@@ -5,6 +5,7 @@ import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.media.enums.MediaType;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -76,8 +77,10 @@ public final class MediaTaskPayloadSanitizer {
             json = cn.tolim.righthand.application.core.media.provider.ReasoningContentSanitizer.sanitizeJson(json);
         }
         if (containsEmbeddedBinary(json)) {
-            log.error("媒体任务请求包含内嵌文件，拒绝写入数据库, payloadChars={}", StrUtil.length(json));
-            throw new ServiceException("禁止Base64入参");
+            log.error(Messages.get(
+                    "log.application_core.media.util.media_task_payload_sanitizer.1", StrUtil.length(json)));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.util.media_task_payload_sanitizer.1"));
         }
         return json;
     }
@@ -92,14 +95,16 @@ public final class MediaTaskPayloadSanitizer {
                 return payload;
             }
             if (root.isTextual() && looksLikeEmbeddedBinary(root.asText(), null)) {
-                log.error("媒体任务JSON字符串包含内嵌文件，已阻止落库, payloadChars={}", payload.length());
+                log.error(Messages.get(
+                        "log.application_core.media.util.media_task_payload_sanitizer.2", payload.length()));
                 return BINARY_OMITTED;
             }
             boolean changed = sanitizeNode(root, null);
             return changed ? OBJECT_MAPPER.writeValueAsString(root) : payload;
         } catch (Exception parseException) {
             if (looksLikeEmbeddedBinary(payload, null)) {
-                log.error("媒体任务非JSON载荷包含内嵌文件，已阻止落库, payloadChars={}", payload.length());
+                log.error(Messages.get(
+                        "log.application_core.media.util.media_task_payload_sanitizer.3", payload.length()));
                 return BINARY_OMITTED;
             }
             return payload;
@@ -121,7 +126,7 @@ public final class MediaTaskPayloadSanitizer {
         try {
             JsonNode root = OBJECT_MAPPER.readTree(requestJson);
             if (!(root instanceof ObjectNode objectNode)) {
-                log.error("媒体任务终态请求快照不是JSON对象，改用紧凑标记");
+                log.error(Messages.get("log.application_core.media.util.media_task_payload_sanitizer.4"));
                 return compactFallback();
             }
             if (objectNode.path("payloadCompacted").asBoolean(false)) {
@@ -166,7 +171,8 @@ public final class MediaTaskPayloadSanitizer {
             objectNode.put("payloadCompacted", true);
             return OBJECT_MAPPER.writeValueAsString(objectNode);
         } catch (Exception exception) {
-            log.error("媒体任务终态请求快照压缩失败，改用紧凑标记, error={}", exception.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.util.media_task_payload_sanitizer.5", exception.getMessage()));
             return compactFallback();
         }
     }
@@ -203,7 +209,10 @@ public final class MediaTaskPayloadSanitizer {
             optionObject.remove(contextKey);
             return OBJECT_MAPPER.writeValueAsString(objectNode);
         } catch (Exception exception) {
-            log.error("媒体任务扇入上下文清理失败, contextKey={}, error={}", contextKey, exception.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.util.media_task_payload_sanitizer.6",
+                    contextKey,
+                    exception.getMessage()));
             return requestJson;
         }
     }

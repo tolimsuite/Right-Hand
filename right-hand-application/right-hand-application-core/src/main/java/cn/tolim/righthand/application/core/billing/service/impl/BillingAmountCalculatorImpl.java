@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.provider.ProviderUsageSupport;
 import cn.tolim.righthand.application.core.media.provider.TextOutputLimitResolver;
 import cn.tolim.righthand.application.core.platform.service.support.ModelBillingRuleValidator;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
@@ -49,20 +50,27 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         BillingRouteDimensions.apply(modelConfig, billingInput);
         if (BillingMode.of(modelConfig.getBillingMode()) == BillingMode.FIXED) {
             MeterType meterType = resolveMeterType(modelConfig, null, null);
-            log.info("预扣计费分发: modelCode={}, meterType={}", modelConfig.getModelCode(), meterType);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.1",
+                    modelConfig.getModelCode(),
+                    meterType));
             return applyFreeDecision(modelConfig, calculateFixedPreHold(modelConfig, billingInput, meterType));
         }
 
         BillingRule rule = billingRuleResolver.parseRule(modelConfig);
         if (rule == null) {
-            log.error("SKU规则解析失败, modelCode={}", modelConfig.getModelCode());
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.2",
+                    modelConfig.getModelCode()));
             return BillingCalcResult.notMatched("计费规则缺失");
         }
 
         MeterType fallbackMeterType = resolveMeterType(modelConfig, rule, null);
         if (fallbackMeterType == null) {
-            log.error(
-                    "模型级meterType非法，拒绝计费, modelCode={}, meterType={}", modelConfig.getModelCode(), rule.getMeterType());
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.3",
+                    modelConfig.getModelCode(),
+                    rule.getMeterType()));
             return BillingCalcResult.notMatched("计费规则无效");
         }
         if (fallbackMeterType == MeterType.TOKEN || hasEnabledTokenSku(rule)) {
@@ -71,32 +79,35 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
 
         BillingSku matchedSku = billingRuleResolver.resolve(rule, billingInput.getParams());
         if (matchedSku == null) {
-            log.error("SKU未命中, modelCode={}, params={}", modelConfig.getModelCode(), billingInput.getParams());
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.4",
+                    modelConfig.getModelCode(),
+                    billingInput.getParams()));
             return BillingCalcResult.notMatched("计费规则缺失");
         }
 
         MeterType meterType = resolveMeterType(modelConfig, rule, matchedSku);
         if (meterType == null) {
-            log.error(
-                    "SKU级meterType非法，拒绝计费, modelCode={}, skuCode={}, meterType={}",
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.5",
                     modelConfig.getModelCode(),
                     matchedSku.getSkuCode(),
-                    matchedSku.getMeterType());
+                    matchedSku.getMeterType()));
             return BillingCalcResult.notMatched("计费规则无效");
         }
         if (!hasValidMatchedSkuPrice(matchedSku, meterType)) {
-            log.error(
-                    "SKU主价格无效，拒绝计费, modelCode={}, skuCode={}, meterType={}",
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.6",
                     modelConfig.getModelCode(),
                     matchedSku.getSkuCode(),
-                    meterType);
+                    meterType));
             return BillingCalcResult.notMatched("计费规则无效");
         }
-        log.info(
-                "预扣计费分发: modelCode={}, skuCode={}, meterType={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.7",
                 modelConfig.getModelCode(),
                 matchedSku.getSkuCode(),
-                meterType);
+                meterType));
 
         BillingCalcResult result = switch (meterType) {
             case TOKEN -> preHoldToken(modelConfig, matchedSku, rule, billingInput);
@@ -149,11 +160,11 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
             if (skuMeterType != null) {
                 return skuMeterType;
             }
-            log.error(
-                    "SKU级meterType无效, modelCode={}, skuCode={}, meterType={}",
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.8",
                     modelCode,
                     matchedSku.getSkuCode(),
-                    matchedSku.getMeterType());
+                    matchedSku.getMeterType()));
             return null;
         }
         BillingRule rule = parsedRule;
@@ -168,30 +179,34 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                         return mt;
                     }
                     if (parsedRule != null || BillingMode.of(modelConfig.getBillingMode()) == BillingMode.SKU) {
-                        log.error("模型级meterType无效, modelCode={}, meterType={}", modelCode, rule.getMeterType());
+                        log.error(Messages.get(
+                                "log.application_core.billing.service.impl.billing_amount_calculator_impl.9",
+                                modelCode,
+                                rule.getMeterType()));
                         return null;
                     }
                 }
             } catch (Exception e) {
-                log.warn("从billingRuleJson解析meterType失败, modelCode={}", modelCode);
+                log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.3", modelCode));
             }
         }
         String modelType = modelConfig.getModelType();
         if ("TEXT".equalsIgnoreCase(modelType)) {
-            log.warn("meterType未配置, 按modelType=TEXT兜底为TOKEN, modelCode={}", modelCode);
+            log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.4", modelCode));
             return MeterType.TOKEN;
         } else if ("IMAGE".equalsIgnoreCase(modelType)) {
             if (isKnownTokenImageModel(modelCode)) {
-                log.warn("meterType未配置, 但modelCode={}匹配已知TOKEN图片模型族, 兜底为TOKEN", modelCode);
+                log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.5", modelCode));
                 return MeterType.TOKEN;
             }
-            log.warn("meterType未配置, 按modelType=IMAGE兜底为PER_IMAGE, modelCode={}", modelCode);
+            log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.6", modelCode));
             return MeterType.PER_IMAGE;
         } else if ("VIDEO".equalsIgnoreCase(modelType)) {
-            log.warn("meterType未配置, 按modelType=VIDEO兜底为SKU_PACKAGE, modelCode={}", modelCode);
+            log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.7", modelCode));
             return MeterType.SKU_PACKAGE;
         }
-        log.warn("meterType未配置且modelType未知, 兜底为SKU_PACKAGE, modelCode={}, modelType={}", modelCode, modelType);
+        log.warn(Messages.get(
+                "log.application_core.billing.estimate.billing_estimate_resolver.8", modelCode, modelType));
         return MeterType.SKU_PACKAGE;
     }
 
@@ -294,7 +309,8 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         if (searchLimit > 0) {
             BigDecimal searchPrice = rule.getOpenAiWebSearchPricePerCall();
             if (searchPrice == null || searchPrice.signum() <= 0) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("当前模型缺少网页搜索计费规则");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_amount_calculator_impl.1"));
             }
             snapshot.setOpenAiWebSearchPricePerCall(searchPrice);
             snapshot.setOpenAiWebSearchLimit(searchLimit);
@@ -395,12 +411,12 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         int maxDur = safeGetInt(sku.getMatch(), "durationMax", 0);
         if (maxDur > 0 && totalPrice.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal pps = totalPrice.divide(BigDecimal.valueOf(maxDur), 6, RoundingMode.HALF_UP);
-            log.info(
-                    "PER_SECOND兜底推算: skuCode={}, totalPrice={}, durationMax={}, pricePerSecond={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.10",
                     sku.getSkuCode(),
                     totalPrice,
                     maxDur,
-                    pps);
+                    pps));
             return pps;
         }
         return totalPrice;
@@ -424,12 +440,12 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         baseAmount = addInputMediaCharge(baseAmount, rule, matchedSku, billingInput.getParams(), snapshot, modelConfig);
         snapshot.setPreHoldAmount(baseAmount);
         BigDecimal adjusted = applyMultipliersAndSnapshot(modelConfig, baseAmount, snapshot);
-        log.info(
-                "[预冻结-PER_CHAR] pricePerChar={} * chars={} = {}, model={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.11",
                 pricePerChar,
                 chars,
                 baseAmount,
-                modelConfig.getModelCode());
+                modelConfig.getModelCode()));
         BigDecimal finalAmount = adjusted;
         logUnifiedPreHoldFormula(modelConfig, snapshot, MeterType.PER_CHAR, baseAmount, finalAmount);
         return BillingCalcResult.sku(matchedSku.getSkuCode(), matchedSku.getSkuName(), finalAmount, snapshot);
@@ -443,7 +459,8 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         snapshot.setSkuPackagePrice(baseAmount);
         int packageQuantity = safeGetInt(billingInput.getParams(), "packageQuantity", 1);
         if (packageQuantity < 1 || packageQuantity > 1000)
-            throw new cn.tolim.righthand.support.exception.ServiceException("套餐计费数量无效");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_amount_calculator_impl.2"));
         snapshot.setPackageQuantity(packageQuantity);
         baseAmount = baseAmount.multiply(BigDecimal.valueOf(packageQuantity));
         baseAmount = addInputMediaCharge(baseAmount, rule, matchedSku, billingInput.getParams(), snapshot, modelConfig);
@@ -513,14 +530,14 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
             return baseAmount;
         }
         snapshot.setInputMediaAmount(extra);
-        log.info(
-                "[预冻结-输入媒体] model={}, 输入图张数={}, 输入视频秒数={}, 附加费={} (图单价={}, 视频秒价={})",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.12",
                 modelConfig.getModelCode(),
                 snapshot.getBilledInputImageCount(),
                 snapshot.getBilledInputVideoSeconds(),
                 extra,
                 image == null ? null : image.getUnitPrice(),
-                video == null ? null : video.getUnitPrice());
+                video == null ? null : video.getUnitPrice()));
         return baseAmount.add(extra);
     }
 
@@ -567,14 +584,14 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
             snapshot.setFinalBillingMultiplier(finalMultiplier);
         }
         BigDecimal adjusted = baseAmount.multiply(finalMultiplier);
-        log.info(
-                "应用计费倍率, model={}, base={}, modelMul={}, globalMul={}, finalMul={}, adjusted={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.13",
                 modelConfig.getModelCode(),
                 baseAmount,
                 modelMultiplier,
                 globalMultiplier,
                 finalMultiplier,
-                adjusted);
+                adjusted));
         return adjusted;
     }
 
@@ -621,13 +638,17 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         }
 
         MeterType meterType = MeterType.of(snapshot.getMeterType());
-        log.info("结算计费分发: modelName={}, meterType={}", snapshot.getModelName(), meterType);
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.14",
+                snapshot.getModelName(),
+                meterType));
 
         if (meterType == MeterType.PER_MINUTE) {
             BigDecimal rate = snapshot.getUnitPrice();
             int seconds = safeGetInt(usageData == null ? Map.of() : usageData, "actualDuration", 0);
             if (rate == null || rate.signum() < 0) {
-                throw new cn.tolim.righthand.support.exception.ServiceException("分钟计价快照无效");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_amount_calculator_impl.3"));
             }
             BigDecimal actual = preHoldAmount;
             if (seconds > 0) {
@@ -669,7 +690,8 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                     && snapshot.getSkuPackagePrice() != null) {
                 int actualCount = count.intValue();
                 if (actualCount < 1 || actualCount > snapshot.getPackageQuantity())
-                    throw new cn.tolim.righthand.support.exception.ServiceException("上游歌曲数量无法结算");
+                    throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                            "error.application_core.billing.service.impl.billing_amount_calculator_impl.4"));
                 BigDecimal refund = snapshot.getSkuPackagePrice()
                         .multiply(BigDecimal.valueOf(snapshot.getPackageQuantity() - actualCount))
                         .multiply(resolveFinalMultiplierFromSnapshot(snapshot));
@@ -687,7 +709,8 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                     && usageData.get("actualChars") instanceof Number chars) {
                 BigDecimal actualChars = new BigDecimal(chars.toString());
                 if (actualChars.signum() < 0 || actualChars.stripTrailingZeros().scale() > 0)
-                    throw new cn.tolim.righthand.support.exception.ServiceException("上游字符用量无效");
+                    throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                            "error.application_core.billing.service.impl.billing_amount_calculator_impl.5"));
                 BigDecimal actualAmount = snapshot.getUnitPrice()
                         .multiply(actualChars)
                         .multiply(resolveFinalMultiplierFromSnapshot(snapshot))
@@ -999,20 +1022,20 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         if (Objects.nonNull(matched)) {
             MeterType actualMeterType = resolveFrozenSkuMeterType(rule, matched);
             if (actualMeterType != MeterType.TOKEN) {
-                log.error(
-                        "实际Token命中非TOKEN冻结档位，沿用预冻结档位: model={}, skuCode={}, meterType={}",
+                log.error(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.15",
                         snapshot.getModelName(),
                         matched.getSkuCode(),
-                        actualMeterType);
+                        actualMeterType));
                 return null;
             }
         }
         if (Objects.isNull(matched)) {
-            log.error(
-                    "实际Token未命中冻结计费规则，沿用预冻结档位: model={}, inputTokens={}, outputTokens={}",
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.16",
                     snapshot.getModelName(),
                     actualUsage.inputTokens,
-                    actualUsage.outputTokens);
+                    actualUsage.outputTokens));
         }
         return matched;
     }
@@ -1068,7 +1091,8 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         }
         BigDecimal pps = snapshot.getPricePerSecond();
         if (pps == null || pps.compareTo(BigDecimal.ZERO) < 0) {
-            log.info("PER_SECOND结算兜底: pricePerSecond为空, 按预扣金额结算, preHold={}", preHoldAmount);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.17", preHoldAmount));
             markSettleDone(snapshot, preHoldAmount, preHoldAmount);
             return BillingCalcResult.fixed(preHoldAmount, snapshot);
         }
@@ -1080,12 +1104,14 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                 try {
                     actualDuration = new BigDecimal(durationValue.toString());
                 } catch (NumberFormatException ex) {
-                    throw new cn.tolim.righthand.support.exception.ServiceException("实际时长格式无效");
+                    throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                            "error.application_core.billing.service.impl.billing_amount_calculator_impl.6"));
                 }
             }
         }
         if (actualDuration.signum() <= 0) {
-            log.info("PER_SECOND结算兜底: actualDuration为0, 按预扣金额结算, preHold={}", preHoldAmount);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_amount_calculator_impl.18", preHoldAmount));
             markSettleDone(snapshot, preHoldAmount, preHoldAmount);
             return BillingCalcResult.fixed(preHoldAmount, snapshot);
         }
@@ -1104,15 +1130,15 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                 actualDuration.setScale(0, java.math.RoundingMode.CEILING).intValueExact());
         markSettleDone(snapshot, actualAmount, preHoldAmount);
 
-        log.info(
-                "[结算-PER_SECOND] pricePerSecond={}, expectedDur={}, actualDur={}, baseAmount={}, finalMultiplier={}, actualAmount={}, preHold={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.19",
                 pps,
                 snapshot.getExpectedDurationSeconds(),
                 actualDuration,
                 actualBase,
                 finalMultiplier,
                 actualAmount,
-                preHoldAmount);
+                preHoldAmount));
 
         return BillingCalcResult.sku(snapshot.getSkuCode(), snapshot.getSkuName(), actualAmount, snapshot);
     }
@@ -1481,14 +1507,14 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         BigDecimal globalMultiplier =
                 defaultMultiplier(snapshot == null ? null : snapshot.getGlobalBillingMultiplier());
         BigDecimal finalMultiplier = defaultMultiplier(snapshot == null ? null : snapshot.getFinalBillingMultiplier());
-        log.info(
-                "[预冻结] meterType={}, modelCode={}, modelName={}, billingMode={}, skuCode={}, skuName={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.20",
                 meterType,
                 modelConfig.getModelCode(),
                 modelConfig.getModelName(),
                 snapshot == null ? null : snapshot.getBillingMode(),
                 snapshot == null ? null : snapshot.getSkuCode(),
-                snapshot == null ? null : snapshot.getSkuName());
+                snapshot == null ? null : snapshot.getSkuName()));
         switch (meterType) {
             case TOKEN -> {
                 int inputTokens = snapshot.getEstimatedInputTokens() == null ? 0 : snapshot.getEstimatedInputTokens();
@@ -1504,24 +1530,39 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                 int outputChars = snapshot.getRequestParams() != null
                         ? safeGetInt(snapshot.getRequestParams(), "estimatedOutputChars", 0)
                         : 0;
-                log.info("[预冻结-TOKEN] inputChars={}, frozenInputTokens={}", inputChars, inputTokens);
-                log.info("[预冻结-TOKEN] estimatedOutputChars={}, frozenOutputTokens={}", outputChars, outputTokens);
-                log.info("[预冻结-TOKEN] inputTokens={} * inputPrice={}/M = {}", inputTokens, inputPrice, inputCost);
-                log.info("[预冻结-TOKEN] outputTokens={} * outputPrice={}/M = {}", outputTokens, outputPrice, outputCost);
-                log.info("[预冻结-TOKEN] baseAmount={}", baseAmount);
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.21",
+                        inputChars,
+                        inputTokens));
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.22",
+                        outputChars,
+                        outputTokens));
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.23",
+                        inputTokens,
+                        inputPrice,
+                        inputCost));
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.24",
+                        outputTokens,
+                        outputPrice,
+                        outputCost));
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.25", baseAmount));
             }
             case PER_IMAGE -> {
                 BigDecimal unitPrice = snapshot == null ? BigDecimal.ZERO : defaultDecimal(snapshot.getUnitPrice());
                 int count = snapshot != null && snapshot.getExpectedImageCount() != null
                         ? snapshot.getExpectedImageCount()
                         : 1;
-                log.info(
-                        "[预冻结-PER_IMAGE] unitPrice={} * expectedImageCount={} = {}, generateMode={}, size={}",
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.26",
                         unitPrice,
                         count,
                         baseAmount,
                         snapshot == null ? null : snapshot.getGenerateMode(),
-                        resolveSnapshotSizeForLog(snapshot));
+                        resolveSnapshotSizeForLog(snapshot)));
             }
             case PER_SECOND -> {
                 BigDecimal pps = snapshot != null && snapshot.getPricePerSecond() != null
@@ -1530,12 +1571,12 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                 int dur = snapshot != null && snapshot.getExpectedDurationSeconds() != null
                         ? snapshot.getExpectedDurationSeconds()
                         : 0;
-                log.info(
-                        "[预冻结-PER_SECOND] skuTotalPrice={}, pricePerSecond={}, durationSeconds={}, resolution={}",
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.27",
                         baseAmount,
                         pps,
                         dur,
-                        resolveSnapshotSizeForLog(snapshot));
+                        resolveSnapshotSizeForLog(snapshot)));
             }
             case PER_CREDIT ->
                 log.info(
@@ -1543,26 +1584,30 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                         baseAmount,
                         snapshot == null ? null : snapshot.getUnitPrice());
             case SKU_PACKAGE -> {
-                log.info(
-                        "[预冻结-SKU_PACKAGE] skuPackagePrice={}, resolution={}",
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.28",
                         baseAmount,
-                        resolveSnapshotSizeForLog(snapshot));
+                        resolveSnapshotSizeForLog(snapshot)));
             }
             case PER_CHAR -> {
                 BigDecimal unitPrice = snapshot == null ? BigDecimal.ZERO : defaultDecimal(snapshot.getUnitPrice());
                 int chars = snapshot != null && snapshot.getRequestParams() != null
                         ? safeGetInt(snapshot.getRequestParams(), "chars", 0)
                         : 0;
-                log.info("[预冻结-PER_CHAR] pricePerChar={} * chars={} = {}", unitPrice, chars, baseAmount);
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_amount_calculator_impl.29",
+                        unitPrice,
+                        chars,
+                        baseAmount));
             }
         }
-        log.info(
-                "[预冻结] 官方原价={}元, globalMultiplier={}积分/元, modelMultiplier={}, finalMultiplier={}, preHoldCredits={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.30",
                 baseAmount,
                 globalMultiplier,
                 modelMultiplier,
                 finalMultiplier,
-                adjustedAmount);
+                adjustedAmount));
     }
 
     private void logTextTokenSettleFormula(
@@ -1582,42 +1627,46 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         BigDecimal finalMultiplier = defaultMultiplier(snapshot.getFinalBillingMultiplier());
         BigDecimal rawActualAmount = actualBase.multiply(finalMultiplier);
         String usageSource = resolveUsageSource(usageData);
-        log.info(
-                "文本LLM结算费用明细: modelName={}, billingMode={}, skuCode={}, skuName={}, usageSource={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.31",
                 snapshot.getModelName(),
                 snapshot.getBillingMode(),
                 snapshot.getSkuCode(),
                 snapshot.getSkuName(),
-                usageSource);
-        log.info(
-                "文本LLM结算公式: inputTokens={}, inputPricePerMillion={}, inputCost={} * {} / 1000000 = {}",
+                usageSource));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.32",
                 inputTokens,
                 inputPrice,
                 inputTokens,
                 inputPrice,
-                inputCost);
-        log.info(
-                "文本LLM结算公式: outputTokens={}, outputPricePerMillion={}, outputCost={} * {} / 1000000 = {}",
+                inputCost));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.33",
                 outputTokens,
                 outputPrice,
                 outputTokens,
                 outputPrice,
-                outputCost);
-        log.info("文本LLM结算公式: baseAmount={} + {} = {}", inputCost, outputCost, actualBase);
-        log.info(
-                "文本LLM结算公式: modelMultiplier={}, globalMultiplier={}, finalMultiplier={} = {} * {}",
+                outputCost));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.34",
+                inputCost,
+                outputCost,
+                actualBase));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.35",
                 modelMultiplier,
                 globalMultiplier,
                 finalMultiplier,
                 modelMultiplier,
-                globalMultiplier);
-        log.info(
-                "文本LLM结算结果: calculatedCredits={} = actualBaseYuan({}) * finalMultiplier({}), preHoldCredits={}, finalActualCredits={}",
+                globalMultiplier));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.36",
                 rawActualAmount,
                 actualBase,
                 finalMultiplier,
                 preHoldAmount,
-                actualAmount);
+                actualAmount));
     }
 
     private void logTextFlatSettleFormula(
@@ -1633,47 +1682,48 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         BigDecimal finalMultiplier = defaultMultiplier(snapshot.getFinalBillingMultiplier());
         BigDecimal rawActualAmount = actualBase.multiply(finalMultiplier);
         String usageSource = resolveUsageSource(usageData);
-        log.info(
-                "文本LLM结算费用明细: modelName={}, billingMode={}, skuCode={}, skuName={}, usageSource={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.31",
                 snapshot.getModelName(),
                 snapshot.getBillingMode(),
                 snapshot.getSkuCode(),
                 snapshot.getSkuName(),
-                usageSource);
-        log.info(
-                "文本LLM结算公式: actualTotalChars={}, matchedSkuCode={}, matchedSkuName={}, matchedSkuPrice={}",
+                usageSource));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.37",
                 actualTotalChars,
                 matchedSku == null ? null : matchedSku.getSkuCode(),
                 matchedSku == null ? null : matchedSku.getSkuName(),
-                actualBase);
-        log.info("文本LLM结算公式: baseAmount={} (旧SKU固定价重匹配结果)", actualBase);
-        log.info(
-                "文本LLM结算公式: modelMultiplier={}, globalMultiplier={}, finalMultiplier={} = {} * {}",
+                actualBase));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.38", actualBase));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.35",
                 modelMultiplier,
                 globalMultiplier,
                 finalMultiplier,
                 modelMultiplier,
-                globalMultiplier);
-        log.info(
-                "文本LLM结算结果: calculatedCredits={} = actualBaseYuan({}) * finalMultiplier({}), preHoldCredits={}, finalActualCredits={}",
+                globalMultiplier));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.36",
                 rawActualAmount,
                 actualBase,
                 finalMultiplier,
                 preHoldAmount,
-                actualAmount);
+                actualAmount));
     }
 
     private void logTextSettleFallback(
             BillingSnapshot snapshot, BigDecimal preHoldAmount, Map<String, Object> usageData, String reason) {
-        log.info(
-                "文本LLM结算降级: modelName={}, billingMode={}, skuCode={}, skuName={}, reason={}, usageSource={}, finalActualCredits={} (按预冻结积分结算)",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_amount_calculator_impl.39",
                 snapshot == null ? null : snapshot.getModelName(),
                 snapshot == null ? null : snapshot.getBillingMode(),
                 snapshot == null ? null : snapshot.getSkuCode(),
                 snapshot == null ? null : snapshot.getSkuName(),
                 reason,
                 resolveUsageSource(usageData),
-                preHoldAmount);
+                preHoldAmount));
     }
 
     private String resolveUsageSource(Map<String, Object> usageData) {
@@ -1735,7 +1785,8 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
                     return rule.getSettleRule().getCharToTokenRatio();
                 }
             } catch (Exception e) {
-                log.warn("从快照解析charToTokenRatio失败，使用默认值", e);
+                log.warn(
+                        Messages.get("log.application_core.billing.service.impl.billing_amount_calculator_impl.40"), e);
             }
         }
         return BillingConstants.DEFAULT_CHAR_TO_TOKEN_RATIO;
@@ -1776,7 +1827,7 @@ public class BillingAmountCalculatorImpl implements BillingAmountCalculator {
         try {
             return JSONUtil.toBean(json, BillingSnapshot.class);
         } catch (Exception e) {
-            log.error("计费快照JSON解析失败", e);
+            log.error(Messages.get("log.application_core.billing.service.impl.billing_amount_calculator_impl.41"), e);
             return null;
         }
     }

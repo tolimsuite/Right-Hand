@@ -25,6 +25,7 @@ import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.oss.entity.UploadResult;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
@@ -80,41 +81,42 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
                 ? request.getAudioFormat()
                 : VolcengineTtsConstants.DEFAULT_AUDIO_FORMAT;
 
-        log.info(
-                "VolcengineTts 单向流式合成, model={}, voiceCode={}, textLen={}, resourceId={}, requestId={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_tts_provider_client.1",
                 modelConfig.getModelCode(),
                 request.getVoiceCode(),
                 StrUtil.length(request.getTtsText()),
                 resourceId,
-                requestId);
+                requestId));
 
         String raw;
         try {
             raw = doStream(url, modelConfig, resourceId, json, requestId);
         } catch (Exception ex) {
             log.error(
-                    "VolcengineTts 合成网络异常, model={}, voiceCode={}",
-                    modelConfig.getModelCode(),
-                    request.getVoiceCode(),
+                    Messages.get(
+                            "log.application_core.media.provider.impl.volcengine_tts_provider_client.2",
+                            modelConfig.getModelCode(),
+                            request.getVoiceCode()),
                     ex);
             return ProviderSubmitResult.builder().rawResponse(ex.getMessage()).build();
         }
 
         StreamParseResult parsed = parseStream(raw);
         if (StrUtil.isNotBlank(parsed.errorLine)) {
-            log.error(
-                    "VolcengineTts 合成上游错误帧, code={}, message={}, model={}, resourceId={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_tts_provider_client.3",
                     parsed.errorCode,
                     parsed.errorMessage,
                     modelConfig.getModelCode(),
-                    resourceId);
+                    resourceId));
             return errorResult(parsed);
         }
         if (Objects.isNull(parsed.audio) || parsed.audio.length == 0) {
-            log.error(
-                    "VolcengineTts 合成未返回音频分片, model={}, responseLen={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_tts_provider_client.4",
                     modelConfig.getModelCode(),
-                    StrUtil.length(raw));
+                    StrUtil.length(raw)));
             return ProviderSubmitResult.builder()
                     .rawResponse(VolcengineTtsConstants.ERR_TTS_NO_AUDIO)
                     .build();
@@ -122,8 +124,10 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
 
         byte[] audioBytes = wrapWavIfNeeded(parsed.audio, format, resolveSampleRate(request));
         if (Objects.isNull(audioBytes)) {
-            log.error(
-                    "VolcengineTts PCM 封装 wav 失败, model={}, bytes={}", modelConfig.getModelCode(), parsed.audio.length);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_tts_provider_client.5",
+                    modelConfig.getModelCode(),
+                    parsed.audio.length));
             return ProviderSubmitResult.builder()
                     .rawResponse(VolcengineTtsConstants.ERR_TTS_STREAM)
                     .build();
@@ -133,11 +137,11 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
 
         if (request.isPreviewMode()) {
             String audioBase64 = Base64.getEncoder().encodeToString(audioBytes);
-            log.info(
-                    "VolcengineTts 试听合成成功(base64, 不落库), model={}, audioBytes={}, durationMs={}",
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_tts_provider_client.6",
                     modelConfig.getModelCode(),
                     audioBytes.length,
-                    audioDurationMs);
+                    audioDurationMs));
             return ProviderSubmitResult.builder()
                     .audioBase64(audioBase64)
                     .audioDurationMs(audioDurationMs)
@@ -146,16 +150,19 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
 
         String ossUrl = uploadAudioToOss(audioBytes, format);
         if (StrUtil.isBlank(ossUrl)) {
-            log.error("VolcengineTts 音频上传 OSS 失败, model={}, bytes={}", modelConfig.getModelCode(), audioBytes.length);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_tts_provider_client.7",
+                    modelConfig.getModelCode(),
+                    audioBytes.length));
             return ProviderSubmitResult.builder()
                     .rawResponse(VolcengineTtsConstants.ERR_TTS_STREAM)
                     .build();
         }
-        log.info(
-                "VolcengineTts 合成成功(stream→OSS), model={}, audioBytes={}, durationMs={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_tts_provider_client.8",
                 modelConfig.getModelCode(),
                 audioBytes.length,
-                audioDurationMs);
+                audioDurationMs));
         return ProviderSubmitResult.builder()
                 .ossUrl(ossUrl)
                 .audioDurationMs(audioDurationMs)
@@ -164,7 +171,8 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
 
     @Override
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
-        log.error("VolcengineTts query 不应被调用（同步流式模型）, providerTaskId={}", providerTaskId);
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.volcengine_tts_provider_client.9", providerTaskId));
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
                 .errorMessage(VolcengineTtsConstants.ERR_TTS_QUERY)
@@ -306,7 +314,9 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
                     try {
                         buffer.write(Base64.getDecoder().decode(data));
                     } catch (Exception e) {
-                        log.warn("VolcengineTts base64 分片解码失败, len={}", StrUtil.length(data));
+                        log.warn(Messages.get(
+                                "log.application_core.media.provider.impl.volcengine_tts_provider_client.10",
+                                StrUtil.length(data)));
                     }
                 }
             } else if (code == VolcengineTtsConstants.STREAM_CODE_END) {
@@ -348,7 +358,9 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
         }
 
         String errorText() {
-            String message = ProviderErrorSanitizer.safeMessage(errorMessage, "上游语音合成失败");
+            String message = ProviderErrorSanitizer.safeMessage(
+                    errorMessage,
+                    Messages.get("error.application_core.media.provider.impl.volcengine_tts_provider_client.1"));
             return errorCode == null ? message : "code=" + errorCode + ", message=" + message;
         }
     }
@@ -397,7 +409,8 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
     private Long resolveAudioDurationMs(byte[] audioBytes) {
         Integer durationMs = AudioDurationProber.probeDurationMs(audioBytes);
         if (Objects.isNull(durationMs) || durationMs <= 0) {
-            log.warn("VolcengineTts 音频时长解析失败, audioBytes={}", audioBytes.length);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.volcengine_tts_provider_client.11", audioBytes.length));
             return null;
         }
         return durationMs.longValue();
@@ -431,7 +444,11 @@ public class VolcengineTtsProviderClient implements AudioProviderClient {
             UploadResult uploadResult = OssFactory.instance().uploadSuffix(audioBytes, suffix, contentType);
             return uploadResult.getUrl();
         } catch (Exception e) {
-            log.error("VolcengineTts 音频 OSS 上传异常, error={}", e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.volcengine_tts_provider_client.12",
+                            e.getMessage()),
+                    e);
             return null;
         }
     }

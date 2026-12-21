@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -205,11 +206,13 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 || !"UNIVERSAL".equals(sourceSession.getModuleCode())
                 || !Objects.equals(sourceRun.getVersionId(), approved.plan().getAgentVersionId())
                 || !Objects.equals(sourceRun.getContextDigest(), approved.plan().getInputContextDigest()))
-            throw new ServiceException("Agent交接来源无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.1"));
         AssistantLoopBinding sourceBinding = moduleAgents.requirePinned(
                 sourceSession.getModuleCode(), sourceRun.getVersionId(), sourceRun.getVersionDigest());
         if (!"universal_canvas_agent".equals(sourceBinding.getAgentCode()))
-            throw new ServiceException("旧Agent运行不能创建新交接");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.2"));
 
         JSONObject arguments = object(invocation.getArgumentsJson(), "Agent交接参数无效");
         String targetModule = arguments.getString("targetModule");
@@ -217,10 +220,16 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
         String mode = StrUtil.trim(arguments.getString("mode"));
         String selectedSkillCode;
         if ("SCREENWRITER".equals(targetModule)) {
-            if (!List.of("CRAFT", "ADAPT").contains(mode)) throw new ServiceException("编剧交接模式无效");
+            if (!List.of("CRAFT", "ADAPT").contains(mode))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.3"));
             selectedSkillCode = "CRAFT".equals(mode) ? "story_creation_flow" : "story_adaptation_flow";
-        } else throw new ServiceException("Agent交接目标无效");
-        if (StrUtil.isBlank(objective) || objective.length() > 10000) throw new ServiceException("Agent交接目标无效");
+        } else
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.4"));
+        if (StrUtil.isBlank(objective) || objective.length() > 10000)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.4"));
 
         JSONObject targetSnapshot = arguments.getJSONObject("_handoffTarget");
         AssistantLoopBinding targetBinding = moduleAgents.requireActive(targetModule);
@@ -232,7 +241,8 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 || !Objects.equals(targetBinding.getAgentVersionId(), targetSnapshot.getLong("targetAgentVersionId"))
                 || !Objects.equals(targetBinding.getPackageDigest(), targetSnapshot.getString("targetPackageDigest"))
                 || !Objects.equals(selectedSkillCode, targetSnapshot.getString("selectedSkillCode")))
-            throw new ServiceException("目标Agent当前不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.5"));
 
         String operationIdentity = operationIdentity(
                 invocation.getUserId(),
@@ -277,7 +287,8 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 || !Objects.equals(childRun.getSessionId(), childSessionId)
                 || !Objects.equals(childRun.getVersionId(), targetBinding.getAgentVersionId())
                 || !Objects.equals(childRun.getVersionDigest(), targetBinding.getPackageDigest()))
-            throw new ServiceException("目标Agent固定版本已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.6"));
 
         JSONObject output = new JSONObject();
         output.put("targetModule", targetModule);
@@ -311,7 +322,11 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 .eq(RightHandAssistantSession::getSessionType, "ASSISTANT")
                 .eq(RightHandAssistantSession::getDelFlag, "0")
                 .last("LIMIT 1"));
-        if (child == null) return RuntimeToolResult.unknown("AGENT_HANDOFF_RECEIPT_NOT_FOUND", "Agent交接回执待核实");
+        if (child == null)
+            return RuntimeToolResult.unknown(
+                    "AGENT_HANDOFF_RECEIPT_NOT_FOUND",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.12"));
         JSONObject base = object(child.getBaseInputJson(), "Agent交接回执无效");
         JSONObject handoff = base.getJSONObject("handoff");
         if (handoff == null
@@ -337,7 +352,11 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 .eq(RightHandRuntimeRun::getClientRequestId, "handoff-" + identity.substring(0, 48))
                 .eq(RightHandRuntimeRun::getDelFlag, "0")
                 .last("LIMIT 1"));
-        if (childRun == null) return RuntimeToolResult.unknown("AGENT_HANDOFF_RUN_RECEIPT_NOT_FOUND", "Agent交接运行回执待核实");
+        if (childRun == null)
+            return RuntimeToolResult.unknown(
+                    "AGENT_HANDOFF_RUN_RECEIPT_NOT_FOUND",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.13"));
         if (!Objects.equals(childRun.getVersionId(), handoff.getLong("targetAgentVersionId"))
                 || !Objects.equals(childRun.getVersionDigest(), handoff.getString("targetPackageDigest")))
             throw new ServiceException("AGENT_HANDOFF_TARGET_CHANGED");
@@ -427,7 +446,9 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 .eq(RightHandAssistantSession::getUserId, invocation.getUserId())
                 .eq(RightHandAssistantSession::getDelFlag, "0")
                 .last("FOR UPDATE"));
-        if (child == null) throw new ServiceException("Agent交接会话不存在");
+        if (child == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.7"));
         JSONObject base = object(child.getBaseInputJson(), "Agent交接会话无效");
         JSONObject handoff = base.getJSONObject("handoff");
         JSONObject expected = new JSONObject();
@@ -439,11 +460,15 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
         expected.put("targetAgentCode", target.getAgentCode());
         expected.put("targetAgentVersionId", target.getAgentVersionId());
         expected.put("targetPackageDigest", target.getPackageDigest());
-        if (handoff != null && !Objects.equals(handoff, expected)) throw new ServiceException("Agent交接幂等身份冲突");
+        if (handoff != null && !Objects.equals(handoff, expected))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.8"));
         if (handoff == null) {
             base.put("handoff", expected);
             child.setBaseInputJson(base.toJSONString());
-            if (sessions.updateById(child) != 1) throw new ServiceException("Agent交接会话已变化");
+            if (sessions.updateById(child) != 1)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.9"));
         }
     }
 
@@ -453,7 +478,8 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
         if (values == null) return List.of();
         List<AssistantRequests.ContextRef> result = values.toJavaList(AssistantRequests.ContextRef.class);
         if (result == null || result.size() > 20 || result.stream().anyMatch(Objects::isNull))
-            throw new ServiceException("Agent交接上下文无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.10"));
         return List.copyOf(new ArrayList<>(result));
     }
 
@@ -467,7 +493,9 @@ public class AssistantAgentHandoffRuntimeToolProvider implements RuntimeToolProv
                 || StrUtil.isBlank(invocation.getIdempotencyKey())
                 || StrUtil.isBlank(invocation.getArgumentsJson())
                 || !Objects.equals(invocation.getArgumentsDigest(), SecureUtil.sha256(invocation.getArgumentsJson()))
-                || invocation.getApprovalId() == null) throw new ServiceException("Agent交接调用身份无效");
+                || invocation.getApprovalId() == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.tool.assistant_agent_handoff_runtime_tool_provider.11"));
     }
 
     private void requirePreparedIdentity(RuntimeToolPreparedInvocation prepared) {

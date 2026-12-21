@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.Workspac
 import cn.tolim.righthand.application.core.canvas.service.CanvasAccessService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasResourceService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.List;
 import java.util.Objects;
@@ -63,7 +64,10 @@ public class CanvasResourceRuntimeScopeAccess implements RuntimeScopeAccess {
             workspace = accessService.requireWorkspace(requested.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         } catch (ServiceException denied) {
             throw new AssistantServiceException(
-                    HttpStatus.FORBIDDEN.value(), "ASSISTANT_SCOPE_DENIED", "画布素材访问已拒绝", "CANVAS_RESOURCE_DENIED");
+                    HttpStatus.FORBIDDEN.value(),
+                    "ASSISTANT_SCOPE_DENIED",
+                    Messages.get("error.application_core.canvas.runtime.canvas_resource_runtime_scope_access.1"),
+                    "CANVAS_RESOURCE_DENIED");
         }
         CanvasResource resource;
         try {
@@ -117,7 +121,10 @@ public class CanvasResourceRuntimeScopeAccess implements RuntimeScopeAccess {
 
     private static void stale(String reason) {
         throw new AssistantServiceException(
-                HttpStatus.CONFLICT.value(), "ASSISTANT_CONTEXT_STALE", "画布素材上下文已变更", reason);
+                HttpStatus.CONFLICT.value(),
+                "ASSISTANT_CONTEXT_STALE",
+                Messages.get("error.application_core.canvas.runtime.canvas_resource_runtime_scope_access.2"),
+                reason);
     }
 
     private record Resolved(Workspace workspace, CanvasResource resource, String contentHash) {}

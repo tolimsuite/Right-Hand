@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.util;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URI;
@@ -68,7 +69,7 @@ public final class PublicMediaHttp {
             try {
                 step = read(response, reader);
             } catch (org.apache.hc.core5.http.HttpException ex) {
-                throw new IOException("素材响应无效", ex);
+                throw new IOException(Messages.get("error.application_core.media.util.public_media_http.1"), ex);
             } finally {
                 response.close(CloseMode.IMMEDIATE);
             }
@@ -77,7 +78,7 @@ public final class PublicMediaHttp {
             }
             target = parse(target.resolve(step.location()).toString());
         }
-        throw new IOException("素材跳转过多");
+        throw new IOException(Messages.get("error.application_core.media.util.public_media_http.2"));
     }
 
     private static <T> Step<T> read(ClassicHttpResponse response, HttpClientResponseHandler<T> reader)
@@ -86,7 +87,8 @@ public final class PublicMediaHttp {
         if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
             Header location = response.getFirstHeader(HttpHeaders.LOCATION);
             if (location == null || location.getValue().isBlank()) {
-                throw new IOException("素材跳转无效");
+                throw new IOException(
+                        Messages.get("error.application_core.media.service.verified_media_metadata_service.4"));
             }
             return new Step<>(location.getValue(), null);
         }
@@ -101,11 +103,13 @@ public final class PublicMediaHttp {
                     || uri.getHost() == null
                     || uri.getRawUserInfo() != null
                     || uri.getRawFragment() != null) {
-                throw new IOException("素材地址无效");
+                throw new IOException(
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.19"));
             }
             return uri;
         } catch (IllegalArgumentException ex) {
-            throw new IOException("素材地址无效");
+            throw new IOException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.19"));
         }
     }
 
@@ -113,7 +117,7 @@ public final class PublicMediaHttp {
         InetAddress[] addresses = InetAddress.getAllByName(host);
         for (InetAddress address : addresses) {
             if (!isPublicAddress(address)) {
-                throw new UnknownHostException("素材地址不可访问");
+                throw new UnknownHostException(Messages.get("error.application_core.media.util.public_media_http.3"));
             }
         }
         return addresses;

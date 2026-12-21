@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandComicProje
 import cn.tolim.righthand.application.core.platform.util.HiddenStylePromptJsonUtils;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -137,8 +138,12 @@ public class RightHandComicProjectServiceImpl extends ServiceImpl<RightHandComic
         try {
             return HiddenStylePromptJsonUtils.normalize(json);
         } catch (IllegalArgumentException e) {
-            log.error("项目隐藏风格快照格式错误: id={}", id, e);
-            throw new ServiceException("隐藏风格格式错误");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_comic_project_service_impl.1", id),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6"));
         }
     }
 

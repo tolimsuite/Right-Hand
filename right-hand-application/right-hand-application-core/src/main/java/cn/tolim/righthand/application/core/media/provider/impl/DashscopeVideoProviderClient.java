@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitiz
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -83,14 +84,22 @@ public class DashscopeVideoProviderClient implements VideoProviderClient {
         String raw = doGet(queryUrl, modelConfig.getApiKey());
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null) {
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         String taskStatus = ProviderResponseHelper.readText(
                 root, "output.task_status", "task_status", "data.task_status", "status");
         String normalizedStatus = normalizeStatus(taskStatus);
         if (!isAuthoritativeStatus(taskStatus)) {
             return queryAnomaly(
-                    raw, StringUtils.isBlank(taskStatus) ? "上游响应缺少状态" : "上游返回未知状态:" + taskStatus, taskStatus);
+                    raw,
+                    StringUtils.isBlank(taskStatus)
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                            : Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                    + taskStatus,
+                    taskStatus);
         }
         String videoUrl = ProviderResponseHelper.readText(
                 root,
@@ -110,7 +119,10 @@ public class DashscopeVideoProviderClient implements VideoProviderClient {
         Integer inputVideoDuration =
                 ProviderResponseHelper.readInt(root, "usage.input_video_duration", "usage.input_duration");
         if (DashscopeConstants.TASK_STATUS_SUCCEEDED.equals(normalizedStatus) && StringUtils.isBlank(videoUrl)) {
-            return queryAnomaly(raw, "上游成功但结果链接未就绪", taskStatus);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.13"),
+                    taskStatus);
         }
         return ProviderTaskResult.builder()
                 .status(normalizedStatus)

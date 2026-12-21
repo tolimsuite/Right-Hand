@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.model;
 
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,7 +33,8 @@ public final class ModelConfigurationFingerprint {
         try {
             return SecureUtil.sha256(MAPPER.writeValueAsString(values));
         } catch (Exception ex) {
-            throw new IllegalStateException("模型配置无法序列化");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.model.model_configuration_fingerprint.1"));
         }
     }
 }

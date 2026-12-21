@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -36,7 +37,8 @@ final class TokenDanceOpenAiImageStrategy implements TokenDanceImageProtocolStra
         if (seedreamLite) allowed.addAll(Set.of("aspect_ratio", "aspectRatio", "ratio"));
         TokenDancePayloadSupport.rejectUnknownRequestOptions(modelConfig, requestOptions, allowed);
         if (StrUtil.isNotBlank(request.getNegativePrompt())) {
-            throw new ServiceException("该协议不支持负向词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.1"));
         }
         Map<String, Object> options =
                 TokenDancePayloadSupport.requestScopedOptions(modelConfig, requestOptions, OPTIONAL_FIELDS);
@@ -44,7 +46,8 @@ final class TokenDanceOpenAiImageStrategy implements TokenDanceImageProtocolStra
                 || !TokenDancePayloadSupport.urls(requestOptions.get("referenceImages"))
                         .isEmpty()
                 || !TokenDancePayloadSupport.urls(requestOptions.get("images")).isEmpty()) {
-            throw new ServiceException("该协议不支持参考图");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.image.token_dance_open_ai_image_strategy.1"));
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);

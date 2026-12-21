@@ -49,6 +49,7 @@ import cn.tolim.righthand.application.core.skill.service.SkillRuntimeCapabilitie
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.communal.integration.oss.util.MediaPayloadUrlNormalizer;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
@@ -127,20 +128,25 @@ public class GenericRuntimeService {
         if (agent == null
                 || !NORMAL.equals(agent.getStatus())
                 || !("PUBLIC".equals(agent.getVisibility()) || Objects.equals(agent.getOwnerUserId(), userId)))
-            throw new ServiceException("Agent 不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.1"));
         RightHandRuntimeAgentVersion version = agentVersions.selectById(agent.getCurrentVersionId());
         if (version == null || !NORMAL.equals(version.getStatus()) || !NORMAL.equals(version.getDelFlag()))
-            throw new ServiceException("Agent 版本不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.17"));
         requireLegacyAgentVersion(agent, version);
         LegacyRuntimeAgentRequests.DraftPayload definition = legacyDefinition(version);
         if (!"SKILL_ORCHESTRATOR".equals(definition.getExecutorType())) return null;
         if (request.getProjectId() == null || request.getCanvasNode() != null)
-            throw new ServiceException("委托编排需提供项目 ID，当前不接受画布节点占用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.2"));
         RightHandRuntimeAgentSkillRef pinned = skillRefs.selectOne(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
                 .eq(RightHandRuntimeAgentSkillRef::getAgentVersionId, version.getId())
                 .eq(RightHandRuntimeAgentSkillRef::getSkillCode, definition.getDelegatedSkillCode())
                 .last("limit 1"));
-        if (pinned == null) throw new ServiceException("Agent 固定 Skill 依赖缺失", 409);
+        if (pinned == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.3"), 409);
         RightHandSkillVersion pinnedVersion = resourceLoader.loadVersion(pinned.getSkillVersionId());
         if (pinnedVersion == null
                 || !NORMAL.equals(pinnedVersion.getStatus())
@@ -151,7 +157,8 @@ public class GenericRuntimeService {
         String selectedModel = StrUtil.blankToDefault(request.getModelCode(), definition.getDefaultModelCode());
         if (!definition.getSelectableModelCodes().contains(selectedModel)
                 || !modelService.activeModels(List.of(selectedModel), "TEXT").containsKey(selectedModel))
-            throw new ServiceException("Agent 模型不可用或不在可选范围");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.4"));
         SkillInvocationRequests.InvokeRequest delegated = new SkillInvocationRequests.InvokeRequest();
         delegated.setSkillCode(definition.getDelegatedSkillCode());
         delegated.setModelCode(selectedModel);
@@ -172,7 +179,9 @@ public class GenericRuntimeService {
         Object references = options == null ? null : options.get("skillReferences");
         if (references != null) {
             JSONArray raw = JSON.parseArray(JSON.toJSONString(references));
-            if (raw.size() > 20) throw new ServiceException("剧本参考内容超过 20 项");
+            if (raw.size() > 20)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.5"));
             delegated.setReferences(raw.toJavaList(SkillInvocationRequests.ReferenceItem.class));
         }
         ISkillInvocationService.LegacyFixedVersionResult result = legacySkillRuntime.invokeLegacyFixedVersion(
@@ -189,21 +198,27 @@ public class GenericRuntimeService {
     private static String option(Map<String, Object> options, String name, String fallback) {
         Object value = options == null ? null : options.get(name);
         if (value == null) return fallback;
-        if (!(value instanceof String text)) throw new ServiceException("编排参数 " + name + " 类型错误");
+        if (!(value instanceof String text))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.6"));
         return text;
     }
 
     private static Integer integerOption(Map<String, Object> options, String name) {
         Object value = options == null ? null : options.get(name);
         if (value == null) return null;
-        if (!(value instanceof Number number)) throw new ServiceException("编排参数 " + name + " 类型错误");
+        if (!(value instanceof Number number))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.6"));
         return number.intValue();
     }
 
     private static Long longOption(Map<String, Object> options, String name) {
         Object value = options == null ? null : options.get(name);
         if (value == null) return null;
-        if (!(value instanceof Number number)) throw new ServiceException("编排参数 " + name + " 类型错误");
+        if (!(value instanceof Number number))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.6"));
         return number.longValue();
     }
 
@@ -213,7 +228,8 @@ public class GenericRuntimeService {
         if (!Objects.equals(grant.getAdminUserId(), adminUserId)
                 || !Objects.equals(grant.getMemberType(), memberType)
                 || !Objects.equals(grant.getDraftDigest(), input.getDraftDigest()))
-            throw new ServiceException("草稿试运行授权不匹配", 403);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.7"), 403);
         Member member;
         String code;
         if ("SKILL".equals(memberType)) {
@@ -222,13 +238,17 @@ public class GenericRuntimeService {
                     || !"EDITING".equals(draft.getStatus())
                     || !Objects.equals(draft.getOwnerUserId(), adminUserId)
                     || !Objects.equals(draft.getDraftDigest(), input.getDraftDigest()))
-                throw new ServiceException("Skill 草稿已变化", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.8"), 409);
             RightHandSkill identity = skills.selectById(draft.getSkillId());
-            if (identity == null || !NORMAL.equals(identity.getDelFlag())) throw new ServiceException("Skill 不存在");
+            if (identity == null || !NORMAL.equals(identity.getDelFlag()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.9"));
             SkillPackageAdminRequests.PackagePayload body =
                     JSON.parseObject(draft.getDraftJson(), SkillPackageAdminRequests.PackagePayload.class);
             if (!Boolean.TRUE.equals(skillPackages.validateDraft(body).getValid()))
-                throw new ServiceException("Skill 草稿校验失败", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.10"), 409);
             RightHandSkillVersion preview = new RightHandSkillVersion();
             preview.setId(draft.getId());
             preview.setSkillId(identity.getId());
@@ -246,7 +266,8 @@ public class GenericRuntimeService {
             for (SkillPackageAdminRequests.ResourceItem resource : body.getResources()) {
                 if (selected++ >= 4) break;
                 if (instruction.length() + resource.getContent().length() > 100000)
-                    throw new ServiceException("试运行参考资源超出上下文上限");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.11"));
                 instruction
                         .append("\n\n参考资源 ")
                         .append(resource.getResourceKey())
@@ -275,15 +296,23 @@ public class GenericRuntimeService {
                     || !"EDITING".equals(draft.getStatus())
                     || !Objects.equals(draft.getOwnerUserId(), adminUserId)
                     || !Objects.equals(draft.getDraftDigest(), input.getDraftDigest()))
-                throw new ServiceException("Agent 草稿已变化", 409);
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.7"),
+                        409);
             RightHandRuntimeAgent identity = agents.selectById(draft.getAgentId());
             if (identity == null
                     || !NORMAL.equals(identity.getDelFlag())
-                    || !LEGACY_AGENT_FAMILY.equals(identity.getAgentFamily())) throw new ServiceException("Agent 不存在");
+                    || !LEGACY_AGENT_FAMILY.equals(identity.getAgentFamily()))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.20"));
             LegacyRuntimeAgentRequests.DraftPayload body =
                     JSON.parseObject(draft.getDraftJson(), LegacyRuntimeAgentRequests.DraftPayload.class);
             if (!Boolean.TRUE.equals(agentAdmin.validate(body).getBoolean("valid")))
-                throw new ServiceException("Agent 草稿校验失败", 409);
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.9"),
+                        409);
             if ("SKILL_ORCHESTRATOR".equals(body.getExecutorType()))
                 return tryDelegatedDraft(input, grant, identity, draft, body, actor);
             RightHandRuntimeAgentVersion preview = new RightHandRuntimeAgentVersion();
@@ -305,7 +334,8 @@ public class GenericRuntimeService {
                         pinned.put(child.getSkillCode(), child.getCurrentVersionId());
                 }
                 if (pinned.size() != new LinkedHashSet<>(body.getAllowedSkillCodes()).size())
-                    throw new ServiceException("Agent 依赖的 Skill 不可用", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.12"), 409);
             }
             member = new Member(
                     "AGENT",
@@ -323,8 +353,12 @@ public class GenericRuntimeService {
                     pinned,
                     preview);
             code = identity.getAgentCode();
-        } else throw new ServiceException("成员类型错误");
-        if (!Objects.equals(grant.getMemberId(), member.id())) throw new ServiceException("授权目标不匹配", 403);
+        } else
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.13"));
+        if (!Objects.equals(grant.getMemberId(), member.id()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.14"), 403);
         JSONObject flat = JSON.parseObject(JSON.toJSONString(input));
         flat.put("memberType", memberType);
         flat.put("memberCode", code);
@@ -350,9 +384,12 @@ public class GenericRuntimeService {
             RightHandRuntimeAgentDraft draft,
             LegacyRuntimeAgentRequests.DraftPayload body,
             String actor) {
-        if (!Objects.equals(grant.getMemberId(), identity.getId())) throw new ServiceException("试运行授权目标不匹配", 403);
+        if (!Objects.equals(grant.getMemberId(), identity.getId()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.15"), 403);
         if (input.getProjectId() == null || input.getCanvasNode() != null)
-            throw new ServiceException("委托编排试运行须指定项目，暂不接受画布节点占用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.16"));
         canvasAccess.requireRole(input.getProjectId(), grant.getUserId(), "OWNER", "EDITOR");
         RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
                 .eq(RightHandSkill::getSkillCode, body.getDelegatedSkillCode())
@@ -365,13 +402,17 @@ public class GenericRuntimeService {
         if (selected == null
                 || !"ORCHESTRATOR".equals(selected.getExecutorType())
                 || !NORMAL.equals(selected.getStatus())
-                || !NORMAL.equals(selected.getDelFlag())) throw new ServiceException("委托 Skill 固定版本不可用", 409);
+                || !NORMAL.equals(selected.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.17"), 409);
         if (!("PUBLIC".equals(skill.getVisibility()) || Objects.equals(skill.getOwnerUserId(), grant.getAdminUserId())))
-            throw new ServiceException("Agent 无权委托此 Skill", 403);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.18"), 403);
         String chosenModel = StrUtil.blankToDefault(input.getModelCode(), body.getDefaultModelCode());
         if (!body.getSelectableModelCodes().contains(chosenModel)
                 || !modelService.activeModels(List.of(chosenModel), "TEXT").containsKey(chosenModel))
-            throw new ServiceException("委托模型不在 Agent 可选范围", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.19"), 409);
         modelService.resolve(selected, chosenModel);
         SkillInvocationRequests.InvokeRequest delegated = new SkillInvocationRequests.InvokeRequest();
         delegated.setSkillCode(skill.getSkillCode());
@@ -393,7 +434,9 @@ public class GenericRuntimeService {
         Object references = options == null ? null : options.get("skillReferences");
         if (references != null) {
             JSONArray raw = JSON.parseArray(JSON.toJSONString(references));
-            if (raw.size() > 20) throw new ServiceException("剧本参考内容超过 20 项");
+            if (raw.size() > 20)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.5"));
             delegated.setReferences(raw.toJavaList(SkillInvocationRequests.ReferenceItem.class));
         }
         ISkillInvocationService.LegacyFixedVersionResult result = legacySkillRuntime.invokeLegacyFixedVersion(
@@ -463,10 +506,12 @@ public class GenericRuntimeService {
         try {
             inputJson = CANONICAL_JSON.writeValueAsString(requestBody);
         } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
-            throw new ServiceException("运行输入格式无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.20"));
         }
         if (inputJson.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 256 * 1024)
-            throw new ServiceException("运行输入超过 256KB 上限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.21"));
         String inputDigest = SecureUtil.sha256(inputJson + "|" + userId);
         Long stableId =
                 prepared == null ? stableMemberId(request.getMemberType(), request.getMemberCode()) : prepared.id();
@@ -477,17 +522,23 @@ public class GenericRuntimeService {
                 .eq(RightHandRuntimeRun::getClientRequestId, request.getClientRequestId())
                 .last("limit 1"));
         if (prior != null) {
-            if (!Objects.equals(prior.getTrialGrantId(), grantId)) throw new ServiceException("请求标识已用于其他运行", 409);
-            if (!Objects.equals(prior.getRequestDigest(), inputDigest)) throw new ServiceException("请求标识已用于不同内容", 409);
+            if (!Objects.equals(prior.getTrialGrantId(), grantId))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.22"), 409);
+            if (!Objects.equals(prior.getRequestDigest(), inputDigest))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.23"), 409);
             return acceptedGenericRun(prior.getId(), userId, requestClientRequestId);
         }
         Member member = prepared == null ? resolve(request.getMemberType(), request.getMemberCode(), userId) : prepared;
         if (request.getWorkspaceId() == null && request.getCanvasNode() != null)
-            throw new ServiceException("画布节点调用必须提供工作区");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.24"));
         if (request.getWorkspaceId() != null) {
             var workspace = canvasAccess.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
             if (request.getProjectId() != null && !Objects.equals(request.getProjectId(), workspace.getProjectId()))
-                throw new ServiceException("工作区与项目不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.generation.service.generation_resource_resolver.1"));
         } else if (request.getProjectId() != null) {
             canvasAccess.requireRole(request.getProjectId(), userId, "OWNER", "EDITOR");
         }
@@ -496,9 +547,12 @@ public class GenericRuntimeService {
         resourceResolver.resolve(request.getWorkspaceId(), request.getReferences(), userId);
         if (StrUtil.isBlank(request.getPrompt())
                 && !member.clarificationEnabled()
-                && StrUtil.isBlank(member.instruction())) throw new ServiceException("提示词不能为空");
+                && StrUtil.isBlank(member.instruction()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_user_comic_asset_service_impl.1"));
         if (!"TEXT".equals(member.outputKind()) && StrUtil.isBlank(request.getCapabilityCode()))
-            throw new ServiceException("请选择模型目录返回的能力编码");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.25"));
         String chosenModel = chooseModel(member, request.getModelCode());
         JSONObject frozen = new JSONObject();
         frozen.put("request", requestBody);
@@ -536,9 +590,11 @@ public class GenericRuntimeService {
                     .last("limit 1 FOR UPDATE"));
             if (existing != null) {
                 if (!Objects.equals(existing.getTrialGrantId(), grantId))
-                    throw new ServiceException("请求标识已用于其他运行", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.22"), 409);
                 if (!Objects.equals(existing.getRequestDigest(), inputDigest))
-                    throw new ServiceException("请求标识已用于不同内容", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.23"), 409);
                 return existing;
             }
             RightHandRuntimeRun created = new RightHandRuntimeRun();
@@ -597,17 +653,24 @@ public class GenericRuntimeService {
                             ApiErrorDetails detail = new ApiErrorDetails();
                             detail.setErrorCode("RUNTIME_NODE_OCCUPIED");
                             detail.setField("canvasNode.objectId");
-                            detail.setReason("节点已有未结束的 Agent/Skill 运行");
+                            detail.setReason(
+                                    Messages.get("error.application_core.runtime.service.generic_runtime_service.69"));
                             detail.setRetryable(true);
                             if (Objects.equals(occupant.getUserId(), userId))
                                 detail.setSuppliedValue(String.valueOf(occupant.getId()));
-                            throw new ServiceException("节点运行中，请恢复现有运行", 409).setClientErrorData(detail);
+                            throw new ServiceException(
+                                            Messages.get(
+                                                    "error.application_core.runtime.service.generic_runtime_service.26"),
+                                            409)
+                                    .setClientErrorData(detail);
                         }
                     }
-                    throw new ServiceException("运行创建发生并发冲突，请重试", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.27"), 409);
                 }
                 if (!Objects.equals(winner.getRequestDigest(), inputDigest))
-                    throw new ServiceException("请求标识已用于不同内容", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.23"), 409);
                 return winner;
             }
             if (request.getCanvasNode() != null) {
@@ -620,7 +683,8 @@ public class GenericRuntimeService {
                         request.getCanvasNode().getLockToken(),
                         userId);
                 if (request.getProjectId() != null && !Objects.equals(request.getProjectId(), reservation.projectId()))
-                    throw new ServiceException("工作区与项目不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_resource_resolver.1"));
                 created.setProjectId(reservation.projectId());
                 runs.updateById(created);
             }
@@ -671,10 +735,13 @@ public class GenericRuntimeService {
             if (locked.getClarificationKey() != null) {
                 if (!Objects.equals(locked.getClarificationKey(), request.getResponseKey())
                         || !Objects.equals(locked.getClarificationDigest(), digest))
-                    throw new ServiceException("澄清回答已变化");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.28"));
                 return;
             }
-            if (!"WAITING_INPUT".equals(locked.getStatus())) throw new ServiceException("运行不等待澄清");
+            if (!"WAITING_INPUT".equals(locked.getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.29"));
             JSONObject snapshot = JSON.parseObject(locked.getRequestJson());
             JSONObject input = snapshot.getJSONObject("request");
             input.put("prompt", request.getAnswer());
@@ -702,10 +769,13 @@ public class GenericRuntimeService {
         requireContentAccess(owned, userId, true);
         RLock lock = redisson.getLock("runtime:run:" + runId);
         try {
-            if (!lock.tryLock(1, TimeUnit.SECONDS)) throw new ServiceException("运行正在推进，请稍后重试", 409);
+            if (!lock.tryLock(1, TimeUnit.SECONDS))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.30"), 409);
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("取消已中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.31"));
         }
         try {
             CancelDecision decision = transactions.execute(status -> cancelLocked(runId, userId, actor));
@@ -736,13 +806,13 @@ public class GenericRuntimeService {
         Date now = new Date();
         if (step != null) {
             step.setStatus("CANCELED");
-            step.setErrorMessage("用户取消运行");
+            step.setErrorMessage(Messages.get("error.application_core.runtime.service.generic_runtime_service.70"));
             step.setUpdateTime(now);
             steps.updateById(step);
         }
         current.setMediaTaskId(task == null ? null : task.getId());
         current.setStatus("CANCELED");
-        current.setErrorMessage("用户取消运行");
+        current.setErrorMessage(Messages.get("error.application_core.runtime.service.generic_runtime_service.70"));
         current.setUpdateBy(actor);
         current.setUpdateTime(now);
         updateRunWithMediaProjection(current);
@@ -752,7 +822,9 @@ public class GenericRuntimeService {
 
     public JSONObject adminRun(Long runId, String expectedMemberType) {
         RightHandRuntimeRun run = runs.selectById(runId);
-        if (run == null) throw new ServiceException("运行不存在");
+        if (run == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.32"));
         requireGenericRuntimeRun(run);
         if (expectedMemberType != null && !Objects.equals(expectedMemberType, run.getMemberType()))
             throw new ServiceException("RUNTIME_MEMBER_TYPE_MISMATCH", 409);
@@ -798,10 +870,13 @@ public class GenericRuntimeService {
         if (source.getWorkspaceId() != null)
             canvasAccess.requireWorkspace(source.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         if (StrUtil.isNotBlank(source.getNodeObjectId()) && source.getWorkspaceId() == null)
-            throw new ServiceException("按节点查询运行历史须指定工作区");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.33"));
         Long memberId = null;
         if (StrUtil.isNotBlank(source.getMemberCode())) {
-            if (StrUtil.isBlank(source.getMemberType())) throw new ServiceException("成员类型必填");
+            if (StrUtil.isBlank(source.getMemberType()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.34"));
             memberId = resolve(source.getMemberType(), source.getMemberCode(), userId)
                     .id();
         }
@@ -861,10 +936,10 @@ public class GenericRuntimeService {
             try {
                 advance(run.getId());
             } catch (RuntimeException error) {
-                log.warn(
-                        "Runtime 恢复待重试, runId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.runtime.service.generic_runtime_service.1",
                         run.getId(),
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
             }
         }
     }
@@ -876,7 +951,8 @@ public class GenericRuntimeService {
             if (!lock.tryLock(1, TimeUnit.SECONDS)) return;
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("运行恢复被中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.35"));
         }
         try {
             advanceLocked(runId);
@@ -898,7 +974,7 @@ public class GenericRuntimeService {
                             || System.currentTimeMillis() - run.getCreateTime().getTime()
                                     > limits.getLongValue("maxDurationSeconds") * 1000L)
                     && !submissionStateUncertain(evidence.step())) {
-                fail(run, "恢复已停止或运行时限已到");
+                fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.71"));
                 return;
             }
             if (recoverableUnsubmittedToolFailure(evidence)) {
@@ -916,7 +992,9 @@ public class GenericRuntimeService {
                             run,
                             evidence.step(),
                             evidence.task().getId(),
-                            StrUtil.blankToDefault(evidence.task().getErrorMessage(), "任务失败"));
+                            StrUtil.blankToDefault(
+                                    evidence.task().getErrorMessage(),
+                                    Messages.get("error.application_core.runtime.service.generic_runtime_service.72")));
                     return;
                 }
                 if ("CANCELED".equals(evidence.step().getStatus())) {
@@ -924,7 +1002,9 @@ public class GenericRuntimeService {
                             run,
                             evidence.step(),
                             evidence.task().getId(),
-                            StrUtil.blankToDefault(evidence.task().getErrorMessage(), "媒体任务已取消"));
+                            StrUtil.blankToDefault(
+                                    evidence.task().getErrorMessage(),
+                                    Messages.get("error.application_core.runtime.service.generic_runtime_service.73")));
                     return;
                 }
             }
@@ -957,13 +1037,13 @@ public class GenericRuntimeService {
                     reservations.renew(run.getId());
                 } catch (ServiceException revoked) {
                     if (evidence.step() != null && submissionStateUncertain(evidence.step())) {
-                        log.warn(
-                                "Runtime 提交待对账且画布授权已失效, runId={}, step={}",
+                        log.warn(Messages.get(
+                                "log.application_core.runtime.service.generic_runtime_service.2",
                                 run.getId(),
-                                evidence.step().getStepIndex());
+                                evidence.step().getStepIndex()));
                         return;
                     }
-                    fail(run, "画布运行授权已失效；已提交的媒体任务仍按原任务结算");
+                    fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.74"));
                     return;
                 }
             }
@@ -971,7 +1051,7 @@ public class GenericRuntimeService {
                     > frozen.getLongValue("maxDurationSeconds") * 1000L;
             if (expired) {
                 if (evidence.step() != null && submissionStateUncertain(evidence.step())) return;
-                fail(run, "运行时限已到");
+                fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.75"));
                 return;
             }
             if ("WAITING_INPUT".equals(run.getStatus())) {
@@ -987,7 +1067,7 @@ public class GenericRuntimeService {
             if (index > 0
                     && index < plan.size()
                     && !"TEXT".equals(resultMediaType(history.get(index - 1).getOutputJson()))) {
-                fail(run, "媒体产物只能作为最终步骤；请显式选择工作区资源后重试");
+                fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.76"));
                 return;
             }
             String previous =
@@ -1000,7 +1080,7 @@ public class GenericRuntimeService {
             if (index >= frozen.getIntValue("maxSteps")
                     || System.currentTimeMillis() - run.getCreateTime().getTime()
                             > frozen.getLongValue("maxDurationSeconds") * 1000L) {
-                fail(run, "执行预算已用尽");
+                fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.77"));
                 return;
             }
             LegacyRuntimeAgentRequests.Step next = plan.get(index);
@@ -1016,12 +1096,12 @@ public class GenericRuntimeService {
                                     .filter(item -> !"TOOL".equals(item.getStepKind()))
                                     .count()
                             >= frozen.getIntValue("maxTaskCount")) {
-                fail(run, "模型任务预算已用尽");
+                fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.78"));
                 return;
             }
             if ((long) run.getEstimatedTokensUsed() + (prompt.length() + 3L) / 4L
                     > frozen.getIntValue("maxEstimatedTokens")) {
-                fail(run, "上下文预算已用尽");
+                fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.79"));
                 return;
             }
             RightHandRuntimeRunStep step;
@@ -1036,7 +1116,7 @@ public class GenericRuntimeService {
                     String output = tools.execute(next.getToolCode(), previous == null ? prompt : previous);
                     completeStep(step, JSON.toJSONString(Map.of("textContent", output)), null);
                 } catch (RuntimeException ignored) {
-                    fail(run, "Tool 执行失败");
+                    fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.80"));
                     return;
                 }
                 continue;
@@ -1069,7 +1149,9 @@ public class GenericRuntimeService {
         if ("SKILL".equals(plan.getKind())) {
             JSONObject versionIds = frozen.getJSONObject("childVersions");
             step.setSkillVersionId(versionIds == null ? null : versionIds.getLong(plan.getSkillCode()));
-            if (step.getSkillVersionId() == null) throw new ServiceException("Skill 固定版本缺失");
+            if (step.getSkillVersionId() == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.36"));
         }
         step.setInputDigest(SecureUtil.sha256(prompt));
         step.setProviderAcceptanceState("NOT_SUBMITTED");
@@ -1084,11 +1166,14 @@ public class GenericRuntimeService {
             RightHandRuntimeRun latest = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
                     .eq(RightHandRuntimeRun::getId, run.getId())
                     .last("FOR UPDATE"));
-            if (latest == null || TERMINAL.contains(latest.getStatus())) throw new ServiceException("运行不可继续");
+            if (latest == null || TERMINAL.contains(latest.getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.37"));
             try {
                 steps.insert(step);
             } catch (DuplicateKeyException error) {
-                throw new ServiceException("运行步骤已被并发创建");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.38"));
             }
             runs.update(
                     null,
@@ -1111,7 +1196,8 @@ public class GenericRuntimeService {
             String prompt) {
         SubmissionEvidence existing = reconcileSubmission(run.getId());
         if (existing.step() == null || !Objects.equals(existing.step().getId(), step.getId()))
-            throw new ServiceException("运行步骤已变化", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.39"), 409);
         if (existing.task() != null) {
             refreshStep(existing.run(), existing.step());
             return;
@@ -1134,7 +1220,9 @@ public class GenericRuntimeService {
             JSONObject businessInput = JSON.parseObject(frozen.getString("skillBusinessInput"));
             if ("SKILL".equals(plan.getKind())) {
                 RightHandSkillVersion child = resourceLoader.loadVersion(step.getSkillVersionId());
-                if (child == null || !NORMAL.equals(child.getDelFlag())) throw new ServiceException("固定 Skill 版本丢失");
+                if (child == null || !NORMAL.equals(child.getDelFlag()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.40"));
                 outputKind = SkillModelService.outputKind(child);
                 model = modelService.resolve(child, null).modelCode();
                 instruction = child.getSystemPrompt();
@@ -1196,10 +1284,14 @@ public class GenericRuntimeService {
                 generationRequest.setResultFormat(request.getResultFormat());
                 generationRequest.setReferences(request.getReferences());
                 response = generation.generateText(generationRequest, context);
-            } else throw new ServiceException("输出类型不可用");
+            } else
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.41"));
             if (response == null
                     || response.getTask() == null
-                    || response.getTask().getTaskId() == null) throw new ServiceException("模型任务未返回编号");
+                    || response.getTask().getTaskId() == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.42"));
             GenerationTaskView task = response.getTask();
             long taskId = Long.parseLong(String.valueOf(task.getTaskId()));
             updateSubmitted(run, step, taskId, task);
@@ -1210,11 +1302,11 @@ public class GenericRuntimeService {
                 failRejectedSubmission(run, step, serviceError, firstSubmission);
                 return;
             }
-            log.warn(
-                    "Runtime 步骤提交待恢复, runId={}, step={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.runtime.service.generic_runtime_service.3",
                     run.getId(),
                     step.getStepIndex(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             throw error;
         }
     }
@@ -1257,7 +1349,8 @@ public class GenericRuntimeService {
                 });
         }
         if (!com.alibaba.fastjson2.schema.JSONSchema.of(schema).validate(input).isSuccess())
-            throw new ServiceException("Skill 输入未通过契约校验", 422);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.43"), 422);
         return input;
     }
 
@@ -1290,15 +1383,19 @@ public class GenericRuntimeService {
             if (current == null
                     || TERMINAL.contains(current.getStatus())
                     || locked == null
-                    || TERMINAL.contains(locked.getStatus())) throw new ServiceException("运行步骤不可绑定媒体任务", 409);
+                    || TERMINAL.contains(locked.getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.44"), 409);
             if (locked.getMediaTaskId() != null && !Objects.equals(locked.getMediaTaskId(), taskId))
-                throw new ServiceException("运行步骤关联了不同任务");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.45"));
             RightHandMediaTask durable = mediaTasks.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
                     .eq(RightHandMediaTask::getId, taskId)
                     .last("FOR UPDATE"));
             requireTaskIdentity(current, locked, durable);
             if (TERMINAL.contains(next) && !Objects.equals(next, taskStatus(durable.getStatus())))
-                throw new ServiceException("媒体任务终态已变化", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.46"), 409);
             locked.setMediaTaskId(taskId);
             locked.setProviderAcceptanceState("ACCEPTED");
             locked.setStatus(next);
@@ -1320,18 +1417,30 @@ public class GenericRuntimeService {
             try {
                 reservations.renew(run.getId());
             } catch (RuntimeException revoked) {
-                log.warn(
-                        "Runtime 媒体任务已绑定但画布占用续期失败, runId={}, step={}, taskId={}",
+                log.warn(Messages.get(
+                        "log.application_core.runtime.service.generic_runtime_service.4",
                         run.getId(),
                         step.getStepIndex(),
-                        taskId);
+                        taskId));
             }
         }
         if ("FAILED".equals(next)) {
             if (!recoverTextAttempt(run, step, mediaTasks.selectById(taskId), null))
-                failFromAuthoritativeTask(run, step, taskId, StrUtil.blankToDefault(task.getErrorMessage(), "任务失败"));
+                failFromAuthoritativeTask(
+                        run,
+                        step,
+                        taskId,
+                        StrUtil.blankToDefault(
+                                task.getErrorMessage(),
+                                Messages.get("error.application_core.runtime.service.generic_runtime_service.72")));
         } else if ("CANCELED".equals(next))
-            cancelFromAuthoritativeTask(run, step, taskId, StrUtil.blankToDefault(task.getErrorMessage(), "媒体任务已取消"));
+            cancelFromAuthoritativeTask(
+                    run,
+                    step,
+                    taskId,
+                    StrUtil.blankToDefault(
+                            task.getErrorMessage(),
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.73")));
     }
 
     private boolean markSubmissionStarted(RightHandRuntimeRunStep step) {
@@ -1339,14 +1448,17 @@ public class GenericRuntimeService {
             RightHandRuntimeRunStep locked = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
                     .eq(RightHandRuntimeRunStep::getId, step.getId())
                     .last("FOR UPDATE"));
-            if (locked == null || TERMINAL.contains(locked.getStatus())) throw new ServiceException("运行步骤不可提交");
+            if (locked == null || TERMINAL.contains(locked.getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.47"));
             if ("NOT_SUBMITTED".equals(locked.getProviderAcceptanceState())) {
                 locked.setProviderAcceptanceState("SUBMITTING");
                 locked.setUpdateTime(new Date());
                 steps.updateById(locked);
                 return true;
             } else if (!"SUBMITTING".equals(locked.getProviderAcceptanceState())) {
-                throw new ServiceException("运行步骤提交状态异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.48"));
             }
             return false;
         });
@@ -1361,7 +1473,9 @@ public class GenericRuntimeService {
         RightHandRuntimeRun current = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
                 .eq(RightHandRuntimeRun::getId, runId)
                 .last("FOR UPDATE"));
-        if (current == null) throw new ServiceException("运行不存在");
+        if (current == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.32"));
         RightHandRuntimeRunStep step = steps.selectOne(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
                 .eq(RightHandRuntimeRunStep::getRunId, runId)
                 .eq(RightHandRuntimeRunStep::getDelFlag, NORMAL)
@@ -1372,7 +1486,9 @@ public class GenericRuntimeService {
             task = mediaTasks.selectOne(Wrappers.<RightHandMediaTask>lambdaQuery()
                     .eq(RightHandMediaTask::getId, step.getMediaTaskId())
                     .last("FOR UPDATE"));
-            if (task == null) throw new ServiceException("运行步骤媒体任务丢失", 409);
+            if (task == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.49"), 409);
         } else if (step != null && !"TOOL".equals(step.getStepKind())) {
             task = mediaTasks.selectByAssistantOperationForUpdate(
                     current.getUserId(), RUNTIME_BIZ_TASK_TYPE, current.getId(), runtimeCallId(current, step));
@@ -1396,13 +1512,16 @@ public class GenericRuntimeService {
             }
             projection = null;
         } else if (step != null && task != null && step.getMediaTaskId() == null) {
-            throw new ServiceException("终态步骤缺少媒体任务绑定", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.50"), 409);
         }
         if (!active
                 && step != null
                 && task != null
                 && !Objects.equals(step.getStatus(), taskStatus(task.getStatus()))
-                && !hasRejectedSkillResult(current, step, task)) throw new ServiceException("运行步骤与媒体任务终态不一致", 409);
+                && !hasRejectedSkillResult(current, step, task))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.51"), 409);
         boolean markRunning = active
                 && task != null
                 && !TERMINAL.contains(current.getStatus())
@@ -1438,11 +1557,14 @@ public class GenericRuntimeService {
                 || !RUNTIME_BIZ_TASK_TYPE.equals(task.getBizTaskType())
                 || !Objects.equals(task.getBizTaskId(), run.getId())
                 || !Objects.equals(task.getIdempotencyKey(), runtimeCallId(run, step)))
-            throw new ServiceException("运行与媒体任务身份不匹配", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.52"), 409);
     }
 
     private static String runtimeCallId(RightHandRuntimeRun run, RightHandRuntimeRunStep step) {
-        if (step.getStepIndex() == null) throw new ServiceException("运行步骤坐标缺失", 409);
+        if (step.getStepIndex() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.53"), 409);
         return "runtime:" + runtimeRequestIdentity(run, step);
     }
 
@@ -1485,7 +1607,8 @@ public class GenericRuntimeService {
                 RightHandRuntimeRunStep current = evidence.step();
                 if (currentRun == null || TERMINAL.contains(currentRun.getStatus())) return;
                 if (current != null && !TERMINAL.contains(current.getStatus()) && !canFailUnsubmittedStep(evidence))
-                    throw new ServiceException("运行步骤提交结果待权威恢复", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.54"), 409);
 
                 boolean sameStep = current != null && index != null && Objects.equals(current.getStepIndex(), index);
                 boolean nextAfterSuccess = index != null
@@ -1494,33 +1617,39 @@ public class GenericRuntimeService {
                                         && "SUCCEEDED".equals(current.getStatus())
                                         && current.getStepIndex() != null
                                         && current.getStepIndex() + 1 == index);
-                if (index != null && !sameStep && !nextAfterSuccess) throw new ServiceException("运行步骤已变化", 409);
-                if (sameStep && TERMINAL.contains(current.getStatus())) throw new ServiceException("运行步骤终态已变化", 409);
+                if (index != null && !sameStep && !nextAfterSuccess)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.39"), 409);
+                if (sameStep && TERMINAL.contains(current.getStatus()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.55"), 409);
 
                 Date now = new Date();
                 if (canFailUnsubmittedStep(evidence) && (index == null || sameStep)) {
                     current.setStatus("FAILED");
-                    current.setErrorMessage("运行准备失败");
+                    current.setErrorMessage(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.81"));
                     current.setUpdateTime(now);
                     steps.updateById(current);
                 }
                 currentRun.setStatus("FAILED");
-                currentRun.setErrorMessage("运行准备失败");
+                currentRun.setErrorMessage(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.81"));
                 currentRun.setUpdateTime(now);
                 runs.updateById(currentRun);
                 if (currentRun.getNodeObjectId() != null) reservations.release(currentRun.getId());
             });
-            log.warn(
-                    "Runtime 步骤准备失败, runId={}, step={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.runtime.service.generic_runtime_service.5",
                     run.getId(),
                     index,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         } catch (ServiceException guarded) {
-            log.warn(
-                    "Runtime 步骤准备结果待恢复或步骤已变化, runId={}, step={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.runtime.service.generic_runtime_service.6",
                     run.getId(),
                     index,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             throw guarded;
         }
     }
@@ -1530,14 +1659,16 @@ public class GenericRuntimeService {
         SubmissionEvidence evidence = reconcileSubmission(run.getId());
         RightHandRuntimeRunStep current = evidence.step();
         if (current == null || !Objects.equals(current.getId(), step.getId()))
-            throw new ServiceException("运行步骤已变化", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.39"), 409);
         if (evidence.task() != null || !firstSubmission) {
-            log.warn(
-                    "Runtime 步骤拒绝结果待恢复, runId={}, step={}, errorCode={}",
+            log.warn(Messages.get(
+                    "log.application_core.runtime.service.generic_runtime_service.7",
                     run.getId(),
                     step.getStepIndex(),
-                    error.getCode());
-            throw new ServiceException("运行步骤提交结果待权威恢复", 409);
+                    error.getCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.54"), 409);
         }
         failProvenSubmissionRejection(run.getId(), current.getId(), error);
     }
@@ -1545,14 +1676,18 @@ public class GenericRuntimeService {
     private boolean refreshStep(RightHandRuntimeRun run, RightHandRuntimeRunStep step) {
         SubmissionEvidence evidence = reconcileSubmission(run.getId());
         if (evidence.step() == null || !Objects.equals(evidence.step().getId(), step.getId()))
-            throw new ServiceException("运行步骤已变化", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.39"), 409);
         run = evidence.run();
         step = evidence.step();
         if (evidence.task() == null) {
             if (TERMINAL.contains(step.getStatus())) return false;
             if ("ACCEPTED".equals(step.getProviderAcceptanceState())
                     || "UNKNOWN".equals(step.getProviderAcceptanceState())) {
-                log.warn("Runtime 步骤缺少权威媒体任务，保持待对账, runId={}, step={}", run.getId(), step.getStepIndex());
+                log.warn(Messages.get(
+                        "log.application_core.runtime.service.generic_runtime_service.8",
+                        run.getId(),
+                        step.getStepIndex()));
                 return false;
             }
             JSONObject frozen;
@@ -1584,14 +1719,17 @@ public class GenericRuntimeService {
             }
             if ("TOOL".equals(configured.getKind())) {
                 if (!"NOT_SUBMITTED".equals(step.getProviderAcceptanceState())) {
-                    log.warn("Runtime Tool 步骤提交状态异常，保持待人工核对, runId={}, step={}", run.getId(), step.getStepIndex());
+                    log.warn(Messages.get(
+                            "log.application_core.runtime.service.generic_runtime_service.9",
+                            run.getId(),
+                            step.getStepIndex()));
                     return false;
                 }
                 try {
                     String output = tools.execute(configured.getToolCode(), prior == null ? prompt : prior);
                     completeStep(step, JSON.toJSONString(Map.of("textContent", output)), null);
                 } catch (RuntimeException ignored) {
-                    fail(run, "Tool 执行失败");
+                    fail(run, Messages.get("error.application_core.runtime.service.generic_runtime_service.80"));
                 }
                 return true;
             }
@@ -1632,12 +1770,22 @@ public class GenericRuntimeService {
         }
         if ("CANCELED".equals(status)) {
             cancelFromAuthoritativeTask(
-                    run, step, evidence.task().getId(), StrUtil.blankToDefault(task.getErrorMessage(), "媒体任务已取消"));
+                    run,
+                    step,
+                    evidence.task().getId(),
+                    StrUtil.blankToDefault(
+                            task.getErrorMessage(),
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.73")));
             return false;
         }
         if (recoverTextAttempt(run, step, evidence.task(), null)) return false;
         failFromAuthoritativeTask(
-                run, step, evidence.task().getId(), StrUtil.blankToDefault(task.getErrorMessage(), "任务失败"));
+                run,
+                step,
+                evidence.task().getId(),
+                StrUtil.blankToDefault(
+                        task.getErrorMessage(),
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.72")));
         return false;
     }
 
@@ -1727,15 +1875,22 @@ public class GenericRuntimeService {
             SubmissionEvidence evidence = lockSubmissionEvidence(step.getRunId());
             RightHandRuntimeRunStep locked = evidence.step();
             if (locked == null || "SUCCEEDED".equals(locked.getStatus())) return;
-            if (!Objects.equals(locked.getId(), step.getId())) throw new ServiceException("运行步骤已变化", 409);
-            if (TERMINAL.contains(locked.getStatus())) throw new ServiceException("运行步骤终态已变化", 409);
+            if (!Objects.equals(locked.getId(), step.getId()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.39"), 409);
+            if (TERMINAL.contains(locked.getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.55"), 409);
             if (mediaTaskId != null
                     && locked.getMediaTaskId() != null
-                    && !Objects.equals(locked.getMediaTaskId(), mediaTaskId)) throw new ServiceException("运行步骤任务编号已变化");
+                    && !Objects.equals(locked.getMediaTaskId(), mediaTaskId))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.56"));
             if (mediaTaskId != null
                     && (evidence.task() == null
                             || !Objects.equals(evidence.task().getId(), mediaTaskId)))
-                throw new ServiceException("运行步骤权威任务已变化", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.57"), 409);
             locked.setMediaTaskId(mediaTaskId);
             if (mediaTaskId != null) locked.setProviderAcceptanceState("ACCEPTED");
             locked.setStatus("SUCCEEDED");
@@ -1787,7 +1942,10 @@ public class GenericRuntimeService {
             if (locked == null || TERMINAL.contains(locked.getStatus())) return;
             RightHandRuntimeRunStep current = evidence.step();
             if (current != null && !TERMINAL.contains(current.getStatus()) && !canFailUnsubmittedStep(evidence)) {
-                log.warn("Runtime 父运行失败收口被权威提交证据阻止, runId={}, step={}", run.getId(), current.getStepIndex());
+                log.warn(Messages.get(
+                        "log.application_core.runtime.service.generic_runtime_service.10",
+                        run.getId(),
+                        current.getStepIndex()));
                 return;
             }
             Date now = new Date();
@@ -1822,9 +1980,11 @@ public class GenericRuntimeService {
             SubmissionEvidence evidence = lockSubmissionEvidence(runId);
             RightHandRuntimeRun run = evidence.run();
             if (run == null || TERMINAL.contains(run.getStatus())) return;
-            if (!recoverableUnsubmittedToolFailure(evidence)) throw new ServiceException("Tool 运行终态已变化", 409);
+            if (!recoverableUnsubmittedToolFailure(evidence))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.58"), 409);
             run.setStatus("FAILED");
-            run.setErrorMessage("Tool 执行失败");
+            run.setErrorMessage(Messages.get("error.application_core.runtime.service.generic_runtime_service.80"));
             run.setUpdateTime(new Date());
             runs.updateById(run);
             if (run.getNodeObjectId() != null) reservations.release(runId);
@@ -1837,7 +1997,8 @@ public class GenericRuntimeService {
             RightHandRuntimeRunStep step = evidence.step();
             if (step == null || !Objects.equals(step.getId(), stepId) || TERMINAL.contains(step.getStatus())) return;
             if (evidence.task() != null || !"SUBMITTING".equals(step.getProviderAcceptanceState()))
-                throw new ServiceException("运行步骤提交结果待权威恢复", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.54"), 409);
             Date now = new Date();
             step.setStatus("FAILED");
             step.setErrorMessage(limit(error.getMessage(), 1000));
@@ -1866,10 +2027,16 @@ public class GenericRuntimeService {
             if (evidence.step() == null
                     || !Objects.equals(evidence.step().getId(), step.getId())
                     || evidence.task() == null
-                    || !Objects.equals(evidence.task().getId(), taskId)) throw new ServiceException("运行步骤权威任务已变化", 409);
-            if (!mediaStatus.equals(evidence.task().getStatus())) throw new ServiceException("媒体任务终态已变化", 409);
+                    || !Objects.equals(evidence.task().getId(), taskId))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.57"), 409);
+            if (!mediaStatus.equals(evidence.task().getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.46"), 409);
             if (TERMINAL.contains(evidence.step().getStatus())
-                    && !"FAILED".equals(evidence.step().getStatus())) throw new ServiceException("运行步骤终态已变化", 409);
+                    && !"FAILED".equals(evidence.step().getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.55"), 409);
             Date now = new Date();
             evidence.step().setStatus("FAILED");
             evidence.step().setErrorMessage(limit(message, 1000));
@@ -1897,10 +2064,16 @@ public class GenericRuntimeService {
             if (evidence.step() == null
                     || !Objects.equals(evidence.step().getId(), step.getId())
                     || evidence.task() == null
-                    || !Objects.equals(evidence.task().getId(), taskId)) throw new ServiceException("运行步骤权威任务已变化", 409);
-            if (!isMediaCanceled(evidence.task().getStatus())) throw new ServiceException("媒体任务终态已变化", 409);
+                    || !Objects.equals(evidence.task().getId(), taskId))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.57"), 409);
+            if (!isMediaCanceled(evidence.task().getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.46"), 409);
             if (TERMINAL.contains(evidence.step().getStatus())
-                    && !"CANCELED".equals(evidence.step().getStatus())) throw new ServiceException("运行步骤终态已变化", 409);
+                    && !"CANCELED".equals(evidence.step().getStatus()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.55"), 409);
             Date now = new Date();
             evidence.step().setStatus("CANCELED");
             evidence.step().setErrorMessage(limit(message, 1000));
@@ -1994,7 +2167,9 @@ public class GenericRuntimeService {
             if (count < 1
                     || count
                             > cn.tolim.righthand.application.core.runtime.assistant.AssistantModelRecovery.MAX_RETRIES
-                                    + 1) throw new ServiceException("运行重试次数无效", 409);
+                                    + 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.59"), 409);
             for (int attempt = 1; attempt <= count; attempt++) {
                 RightHandRuntimeRunStep coordinate = new RightHandRuntimeRunStep();
                 coordinate.setStepIndex(item.getStepIndex());
@@ -2054,7 +2229,8 @@ public class GenericRuntimeService {
     private RightHandRuntimeRun requireRun(Long runId, Long userId) {
         RightHandRuntimeRun run = runs.selectById(runId);
         if (run == null || !NORMAL.equals(run.getDelFlag()) || !Objects.equals(run.getUserId(), userId))
-            throw new ServiceException("运行不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.32"));
         requireGenericRuntimeRun(run);
         return run;
     }
@@ -2120,12 +2296,15 @@ public class GenericRuntimeService {
     private Long stableMemberId(String type, String code) {
         if ("SKILL".equals(type)) {
             if (SkillRuntimeCapabilities.SCREENPLAY.equals(code))
-                throw new ServiceException("旧剧本Skill入口已停止新调用，请使用编剧主Agent");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.60"));
             RightHandSkill skill = skills.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
                     .select(RightHandSkill::getId)
                     .eq(RightHandSkill::getSkillCode, code)
                     .last("limit 1"));
-            if (skill == null) throw new ServiceException("Skill 不存在");
+            if (skill == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.9"));
             return skill.getId();
         }
         if ("AGENT".equals(type)) {
@@ -2134,10 +2313,12 @@ public class GenericRuntimeService {
                     .eq(RightHandRuntimeAgent::getAgentCode, code)
                     .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
                     .last("limit 1"));
-            if (agent == null) throw new ServiceException("Agent 不存在");
+            if (agent == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.20"));
             return agent.getId();
         }
-        throw new ServiceException("成员类型错误");
+        throw new ServiceException(Messages.get("error.application_core.runtime.service.generic_runtime_service.13"));
     }
 
     private Member resolve(String type, String code, Long userId) {
@@ -2150,7 +2331,8 @@ public class GenericRuntimeService {
                     || !NORMAL.equals(skill.getStatus())
                     || !"ENTRYPOINT".equals(skill.getInvocationScope())
                     || !("PUBLIC".equals(skill.getVisibility()) || Objects.equals(skill.getOwnerUserId(), userId)))
-                throw new ServiceException("Skill 不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.61"));
             SkillPackageResourceLoader.AuthorizedPackage authorized = resourceLoader.loadAuthorizedVersion(
                     skill.getSkillCode(), skill.getCurrentVersionId(), userId, false);
             skill = authorized.skill();
@@ -2159,9 +2341,13 @@ public class GenericRuntimeService {
                     || !NORMAL.equals(version.getStatus())
                     || !NORMAL.equals(version.getDelFlag())
                     || !Objects.equals(version.getSkillId(), skill.getId())
-                    || !"PROMPT".equals(version.getExecutorType())) throw new ServiceException("Skill 可执行版本不可用");
+                    || !"PROMPT".equals(version.getExecutorType()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.62"));
             String output = SkillModelService.outputKind(version);
-            if (!Set.of("TEXT", "IMAGE", "VIDEO").contains(output)) throw new ServiceException("Skill 输出类型不可用");
+            if (!Set.of("TEXT", "IMAGE", "VIDEO").contains(output))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.63"));
             String master = resourceLoader.readAuthorizedResource(
                     skill.getSkillCode(), version.getId(), "SKILL.md", userId, false);
             String systemPrompt = resourceLoader.readAuthorizedResource(
@@ -2170,7 +2356,8 @@ public class GenericRuntimeService {
             for (SkillPackageResourceLoader.SelectedResource resource :
                     resourceLoader.select(skill.getSkillCode(), version, "", "")) {
                 if (instruction.length() + resource.content().length() > 100000)
-                    throw new ServiceException("Skill 参考资源超过上下文上限");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.generic_runtime_service.64"));
                 instruction
                         .append("\n\n参考资源 ")
                         .append(resource.resourceKey())
@@ -2193,7 +2380,9 @@ public class GenericRuntimeService {
                     Map.of(),
                     version);
         }
-        if (!"AGENT".equals(type)) throw new ServiceException("成员类型错误");
+        if (!"AGENT".equals(type))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.13"));
         RightHandRuntimeAgent agent = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
                 .eq(RightHandRuntimeAgent::getAgentCode, code)
                 .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_AGENT_FAMILY)
@@ -2202,25 +2391,30 @@ public class GenericRuntimeService {
         if (agent == null
                 || !NORMAL.equals(agent.getStatus())
                 || !("PUBLIC".equals(agent.getVisibility()) || Objects.equals(agent.getOwnerUserId(), userId)))
-            throw new ServiceException("Agent 不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.1"));
         RightHandRuntimeAgentVersion version = agentVersions.selectById(agent.getCurrentVersionId());
         if (version == null
                 || !NORMAL.equals(version.getStatus())
                 || !NORMAL.equals(version.getDelFlag())
-                || !Objects.equals(version.getAgentId(), agent.getId())) throw new ServiceException("Agent 可执行版本不可用");
+                || !Objects.equals(version.getAgentId(), agent.getId()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.65"));
         requireLegacyAgentVersion(agent, version);
         LegacyRuntimeAgentRequests.DraftPayload definition;
         try {
             definition = JSON.parseObject(version.getDefinitionJson(), LegacyRuntimeAgentRequests.DraftPayload.class);
         } catch (RuntimeException error) {
-            throw new ServiceException("Agent 定义损坏");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.66"));
         }
         Map<String, Long> childVersions = new LinkedHashMap<>();
         List<RightHandRuntimeAgentSkillRef> pinned =
                 skillRefs.selectList(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
                         .eq(RightHandRuntimeAgentSkillRef::getAgentVersionId, version.getId()));
         if (pinned.size() != new LinkedHashSet<>(definition.getAllowedSkillCodes()).size())
-            throw new ServiceException("Agent 固定 Skill 版本缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.67"));
         Set<Long> pinnedVersionIds = new LinkedHashSet<>();
         for (RightHandRuntimeAgentSkillRef ref : pinned) pinnedVersionIds.add(ref.getSkillVersionId());
         Map<Long, RightHandSkillVersion> pinnedVersions = resourceLoader.loadVersions(pinnedVersionIds);
@@ -2237,7 +2431,8 @@ public class GenericRuntimeService {
                     || !Objects.equals(childVersion.getSkillId(), child.getId())
                     || !Objects.equals(childVersion.getPackageDigest(), ref.getPackageDigest())
                     || !("PUBLIC".equals(child.getVisibility()) || Objects.equals(child.getOwnerUserId(), userId)))
-                throw new ServiceException("Agent 依赖的 Skill 不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.generic_runtime_service.12"));
             childVersions.put(ref.getSkillCode(), ref.getSkillVersionId());
         }
         List<LegacyRuntimeAgentRequests.Step> configured = definition.getSteps();
@@ -2269,7 +2464,9 @@ public class GenericRuntimeService {
         if (!definition.getSelectableModelCodes().contains(chosen)
                 || !modelService
                         .activeModels(List.of(chosen), definition.getOutputKind())
-                        .containsKey(chosen)) throw new ServiceException("Agent 模型不可用或不在可选范围");
+                        .containsKey(chosen))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.4"));
         return chosen;
     }
 
@@ -2288,7 +2485,9 @@ public class GenericRuntimeService {
             text.append(step.getInstruction()).append("\n\n");
         text.append(base);
         if (StrUtil.isNotBlank(prior)) text.append("\n\n上一步输出：\n").append(prior);
-        if (text.length() > 100000) throw new ServiceException("运行上下文超过上限");
+        if (text.length() > 100000)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.68"));
         return text.toString();
     }
 

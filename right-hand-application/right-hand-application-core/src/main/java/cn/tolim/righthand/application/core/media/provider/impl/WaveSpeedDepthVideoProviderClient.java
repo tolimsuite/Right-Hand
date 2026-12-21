@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.Set;
@@ -70,42 +71,50 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
         requireKey(model);
         ProviderEndpointUtils.buildSubmitUrl(model.getBaseUrl(), model.getApiSuffix());
         if (model == null || !MODEL.equals(model.getRealModelCode())) {
-            throw new ServiceException("WaveSpeed 视频模型配置不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.1"));
         }
         if (request == null
                 || request.getReferenceVideoRecordIds() == null
                 || request.getReferenceVideoRecordIds().size() != 1) {
-            throw new ServiceException("请提供一条有权访问的源视频记录");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.topaz_express_video_provider_client.2"));
         }
         if (StrUtil.isNotBlank(request.getPrompt())
                 || StrUtil.isNotBlank(request.getImageUrl())
                 || request.getReferenceAudios() != null
                         && !request.getReferenceAudios().isEmpty()) {
-            throw new ServiceException("深度视频只支持一条源视频，不支持提示词、图片或音频");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.2"));
         }
         ReferenceVideoInput input = source(request);
         if (input == null
                 || !request.getReferenceVideoRecordIds().get(0).equals(input.getRecordId())
                 || !ProviderMediaAddress.isWebAddress(input.getVideoUrl(), true, preflight)) {
-            throw new ServiceException("源视频尚未完成鉴权或缺少可访问地址");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.3"));
         }
         if (input.getDurationMs() == null || input.getDurationMs() < 1_000 || input.getDurationMs() > 600_000) {
-            throw new ServiceException("源视频时长须为 1 至 600 秒");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.4"));
         }
         int billableSeconds = (int) Math.max(3L, (input.getDurationMs() + 999L) / 1000L);
         if (request.getDurationSeconds() == null || request.getDurationSeconds() != billableSeconds) {
-            throw new ServiceException("计费时长必须与源视频一致，且最低按 3 秒计费");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.5"));
         }
         if (request.getOptions() != null) {
             Set<String> trustedKeys = Set.of("referenceVideos", "referenceVideoDurations", "referenceVideoSeconds");
             if (request.getOptions().keySet().stream().anyMatch(key -> !trustedKeys.contains(key))) {
-                throw new ServiceException("深度视频模型不接受额外生成参数");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.6"));
             }
             Object urls = request.getOptions().get("referenceVideos");
             if (!(urls instanceof java.util.List<?> list)
                     || list.size() != 1
                     || !input.getVideoUrl().equals(list.get(0))) {
-                throw new ServiceException("源视频记录与请求素材不一致");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.topaz_express_video_provider_client.8"));
             }
         }
     }
@@ -146,10 +155,10 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
         } catch (ServiceException | ProviderSubmissionOutcomeUnknownException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn(
-                    "WaveSpeed 提交结果待核, modelCode={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.wave_speed_depth_video_provider_client.1",
                     model.getModelCode(),
-                    ex.getClass().getSimpleName());
+                    ex.getClass().getSimpleName()));
             throw new ProviderSubmissionOutcomeUnknownException();
         }
     }
@@ -157,7 +166,11 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
     @Override
     public ProviderTaskResult query(AiModelConfigVo model, String taskId) {
         if (StrUtil.isBlank(taskId) || !taskId.matches("[A-Za-z0-9_-]{1,128}")) {
-            return unknown(null, "上游任务编号无效", null);
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.27"),
+                    null);
         }
         try {
             String url =
@@ -169,25 +182,41 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
                 return parseQuery(response.getStatus(), response.body(), taskId);
             }
         } catch (Exception ex) {
-            log.warn(
-                    "WaveSpeed 查询暂不可用, taskId={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.wave_speed_depth_video_provider_client.2",
                     taskId,
-                    ex.getClass().getSimpleName());
-            return unknown(null, "上游查询暂不可用", null);
+                    ex.getClass().getSimpleName()));
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
     }
 
     static ProviderTaskResult parseQuery(int httpStatus, String raw, String taskId) {
-        if (httpStatus != 200) return unknown(null, "上游查询暂不可用", null);
+        if (httpStatus != 200)
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null || (root.has("code") && root.path("code").asInt(-1) != 200)) {
-            return unknown(null, "上游查询响应异常", null);
+            return unknown(
+                    null,
+                    Messages.get("error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.7"),
+                    null);
         }
         JsonNode data = root.has("data") ? root.path("data") : root;
         String returnedModel = data.path("model").asText();
         if (!taskId.equals(data.path("id").asText())
                 || (StrUtil.isNotBlank(returnedModel) && !MODEL.equals(returnedModel))) {
-            return unknown(null, "上游任务信息不匹配", null);
+            return unknown(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.tencent_ci_async_media_provider_client.29"),
+                    null);
         }
         String status = data.path("status").asText();
         return switch (status) {
@@ -205,7 +234,11 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
                         ? ProviderResponseHelper.findFirstUrl(outputs.get(0))
                         : null;
                 if (StrUtil.isBlank(resultUrl) || !resultUrl.startsWith("https://")) {
-                    yield unknown(null, "上游产物尚未就绪", status);
+                    yield unknown(
+                            null,
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"),
+                            status);
                 }
                 yield ProviderTaskResult.builder()
                         .status("SUCCEEDED")
@@ -220,13 +253,18 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
                 ProviderTaskResult.builder()
                         .status("FAILED")
                         .providerStatus(status)
-                        .errorMessage("上游视频处理失败")
+                        .errorMessage(Messages.get(
+                                "error.application_core.media.provider.impl.topaz_express_video_provider_client.27"))
                         .rawErrorMessage(ProviderResponseHelper.readText(data, "error"))
                         .rawResponse(raw)
                         .querySuccessful(true)
                         .terminalConfirmed(true)
                         .build();
-            default -> unknown(null, "上游任务状态未知", status);
+            default ->
+                unknown(
+                        null,
+                        Messages.get("error.application_core.media.provider.impl.dmc_h3_video_provider_client.5"),
+                        status);
         };
     }
 
@@ -239,8 +277,8 @@ public class WaveSpeedDepthVideoProviderClient implements VideoProviderClient {
 
     private static String requireKey(AiModelConfigVo model) {
         if (model == null || StrUtil.isBlank(model.getApiKey()))
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                    "WaveSpeed 密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(Messages.get(
+                    "error.application_core.media.provider.impl.wave_speed_depth_video_provider_client.8"));
         return model.getApiKey().trim();
     }
 

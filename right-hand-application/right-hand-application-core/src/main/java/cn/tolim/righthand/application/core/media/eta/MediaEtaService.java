@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaEtaStatMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.rps.queue.MediaGenFanInSupport;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -360,7 +361,7 @@ public class MediaEtaService {
             }
             return result;
         } catch (Exception e) {
-            log.warn("媒体 ETA 查询批量子任务失败(使用默认估算): parentTaskId={}, err={}", parentTaskId, e.getMessage());
+            log.warn(Messages.get("log.application_core.media.eta.media_eta_service.1", parentTaskId, e.getMessage()));
             return new ArrayList<>();
         }
     }
@@ -407,7 +408,7 @@ public class MediaEtaService {
             long defaultP90 =
                     MediaEtaRecorder.PHASE_QUEUE.equals(phase) ? cfg.queueP90() : cfg.defaultP90(profile.mediaType());
             resolved = new ResolvedStats(new MediaEtaCalculator.DurationStats(defaultP50, defaultP90, 0L), 0L);
-            log.debug("媒体 ETA 统计读取失败，使用默认值: phase={}, mediaType={}", phase, profile.mediaType());
+            log.debug(Messages.get("log.application_core.media.eta.media_eta_service.2", phase, profile.mediaType()));
         }
         statCache.put(cacheKey, new CachedStats(resolved, now + cfg.cacheTtlSeconds() * 1000L));
         if (statCache.size() > 5000) {

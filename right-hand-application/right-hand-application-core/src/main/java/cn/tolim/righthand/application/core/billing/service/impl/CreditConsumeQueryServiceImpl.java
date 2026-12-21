@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.dto.BalanceConsumeAggDTO;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandBalanceLogService;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.github.pagehelper.PageHelper;
@@ -53,7 +54,12 @@ public class CreditConsumeQueryServiceImpl implements ICreditConsumeQueryService
             voList.add(toVO(agg, modelNameMap));
         }
 
-        log.info("查询积分消耗明细: userId={}, pageNum={}, pageSize={}, total={}", userId, pageNum, pageSize, total);
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.credit_consume_query_service_impl.1",
+                userId,
+                pageNum,
+                pageSize,
+                total));
         return AjaxResult.success().put("total", total).put("data", voList);
     }
 

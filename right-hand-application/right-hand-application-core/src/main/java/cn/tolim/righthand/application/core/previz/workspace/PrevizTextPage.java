@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.nio.ByteBuffer;
 import java.nio.charset.CodingErrorAction;
@@ -9,7 +10,9 @@ public final class PrevizTextPage {
     private PrevizTextPage() {}
 
     public static JSONObject read(byte[] bytes, int offset, int limit) throws java.io.IOException {
-        if (offset < 1 || limit < 1 || limit > 1000) throw new IllegalArgumentException("读取起始行或行数无效");
+        if (offset < 1 || limit < 1 || limit > 1000)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_text_page.1"));
         String text = StandardCharsets.UTF_8
                 .newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)

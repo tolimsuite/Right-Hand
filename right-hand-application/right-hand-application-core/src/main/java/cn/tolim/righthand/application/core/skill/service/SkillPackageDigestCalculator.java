@@ -4,6 +4,7 @@ import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkillRelation;
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkillResource;
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Comparator;
@@ -91,7 +92,8 @@ public final class SkillPackageDigestCalculator {
         if (ALGORITHM_V3.equals(algorithm)) {
             return ALGORITHM_V3;
         }
-        throw new IllegalArgumentException("不支持的Skill数据库包摘要算法");
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.skill.service.skill_package_digest_calculator.1"));
     }
 
     private static String value(String value) {

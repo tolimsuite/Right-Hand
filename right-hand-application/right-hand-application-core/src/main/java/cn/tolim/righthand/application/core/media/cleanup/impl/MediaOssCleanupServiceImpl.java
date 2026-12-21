@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandRoleVoiceB
 import cn.tolim.righthand.application.core.platform.service.IRightHandUserComicAssetService;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.net.URI;
 import java.util.ArrayList;
@@ -128,25 +129,32 @@ public class MediaOssCleanupServiceImpl implements IMediaOssCleanupService {
             referencedTargets = findStillReferencedTargets(targets);
         } catch (Exception e) {
             targets.forEach(url -> results.put(url, Boolean.FALSE));
-            log.error("媒体文件引用检查失败，保留全部数据库墓碑: count={}", targets.size(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.1", targets.size()),
+                    e);
             return results;
         }
         for (String url : targets) {
             try {
                 if (referencedTargets.contains(url)) {
-                    log.info("文件仍被业务数据引用，保留对象存储文件, url={}", url);
+                    log.info(Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.2", url));
                     results.put(url, Boolean.TRUE);
                     continue;
                 }
                 if (!ossTemplate.deleteByUrl(url)) {
                     results.put(url, Boolean.FALSE);
-                    log.error("文件删除失败，保留数据库墓碑待重试, url={}", url);
+                    log.error(Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.3", url));
                 } else {
                     results.put(url, Boolean.TRUE);
                 }
             } catch (Exception e) {
                 results.put(url, Boolean.FALSE);
-                log.error("文件删除异常，保留数据库墓碑待重试, url={}", url, e);
+                log.error(
+                        Messages.get("log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.4", url),
+                        e);
             }
         }
         return results;
@@ -156,7 +164,10 @@ public class MediaOssCleanupServiceImpl implements IMediaOssCleanupService {
         try {
             threadPoolTaskExecutor.execute(() -> doCleanup(targets));
         } catch (Exception rejectEx) {
-            log.warn("文件清理提交线程池被拒绝，降级同步执行, count={}", targets.size(), rejectEx);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.5", targets.size()),
+                    rejectEx);
             doCleanup(targets);
         }
     }
@@ -166,22 +177,29 @@ public class MediaOssCleanupServiceImpl implements IMediaOssCleanupService {
         try {
             referencedTargets = findStillReferencedTargets(targets);
         } catch (Exception e) {
-            log.error("媒体文件引用检查失败，本批次跳过物理删除: count={}", targets.size(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.6", targets.size()),
+                    e);
             return;
         }
         for (String url : targets) {
             try {
                 if (referencedTargets.contains(url)) {
-                    log.warn("文件仍被业务数据引用，跳过删除, url={}", url);
+                    log.warn(Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.7", url));
                     continue;
                 }
                 boolean ok = ossTemplate.deleteByUrl(url);
                 if (!ok) {
                     String where = ossTemplate.isLocalFile(url) ? "本地" : "远程OSS/COS";
-                    log.error("{}文件删除失败（不影响业务，请关注残留文件）, url={}", where, url);
+                    log.error(Messages.get(
+                            "log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.8", where, url));
                 }
             } catch (Exception e) {
-                log.error("文件删除异常（不影响业务，请关注残留文件）, url={}", url, e);
+                log.error(
+                        Messages.get("log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.9", url),
+                        e);
             }
         }
     }
@@ -426,7 +444,7 @@ public class MediaOssCleanupServiceImpl implements IMediaOssCleanupService {
                 candidates.add(path.startsWith("/") ? path.substring(1) : "/" + path);
             }
         } catch (IllegalArgumentException ignored) {
-            log.debug("媒体地址不是标准URI，按原值继续引用探测: value={}", value);
+            log.debug(Messages.get("log.application_core.media.cleanup.impl.media_oss_cleanup_service_impl.10", value));
         }
     }
 }

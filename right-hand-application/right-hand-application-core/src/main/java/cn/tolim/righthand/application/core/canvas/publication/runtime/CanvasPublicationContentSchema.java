@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.publication.runtime;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.*;
@@ -90,13 +91,21 @@ final class CanvasPublicationContentSchema {
     }
 
     private static void validateShape(String type, JSONObject object, String path, int depth) {
-        if (depth > 25) fail(path, "层级过深");
+        if (depth > 25)
+            fail(
+                    path,
+                    Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.1"));
         if (type.equals("audioParameters")) {
             validateParameterValue(object, path, depth);
             return;
         }
         String specification = SHAPES.get(type);
-        if (specification == null) fail(path, "未知对象类型");
+        if (specification == null)
+            fail(
+                    path,
+                    Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.2"));
         Map<String, String> allowed = new HashMap<>();
         for (String token : specification.split(" ")) {
             String name = token.split("@", 2)[0].replace("[]", "");
@@ -104,16 +113,28 @@ final class CanvasPublicationContentSchema {
         }
         for (var e : object.entrySet()) {
             String token = allowed.get(e.getKey()), at = path + "." + e.getKey();
-            if (token == null) fail(at, "尚不支持完整发布此字段");
+            if (token == null)
+                fail(
+                        at,
+                        Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.3"));
             Object value = e.getValue();
             boolean array = token.contains("[]");
             String child = token.contains("@") ? token.substring(token.indexOf('@') + 1) : null;
             if (value == null) {
-                if (array || child != null) fail(at, "不能为null");
+                if (array || child != null)
+                    fail(
+                            at,
+                            Messages.get(
+                                    "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.4"));
                 continue;
             }
             if (array) {
-                if (!(value instanceof JSONArray list) || list.size() > 10000) fail(at, "必须为有界数组");
+                if (!(value instanceof JSONArray list) || list.size() > 10000)
+                    fail(
+                            at,
+                            Messages.get(
+                                    "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.5"));
                 for (Object row : (JSONArray) value)
                     if (child != null) validateShape(child, asObject(row, at), at, depth + 1);
                     else scalar(row, at);
@@ -122,33 +143,72 @@ final class CanvasPublicationContentSchema {
         }
         if (type.equals("composer")) {
             if (!Set.of("node", "upload", "frame").contains(Objects.toString(object.getString("kind"), "")))
-                fail(path, "素材引用须转换为nodeId或resourceId");
-            if (!object.containsKey("nodeId") && !object.containsKey("resourceId")) fail(path, "缺少持久引用");
+                fail(
+                        path,
+                        Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.6"));
+            if (!object.containsKey("nodeId") && !object.containsKey("resourceId"))
+                fail(
+                        path,
+                        Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.7"));
             String source = object.getString("sourceKey");
             if (source != null
                     && !source.equals("node:" + object.getString("nodeId"))
-                    && !source.equals("resource:" + object.getString("resourceId"))) fail(path, "sourceKey未转换为持久引用");
+                    && !source.equals("resource:" + object.getString("resourceId")))
+                fail(
+                        path,
+                        Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.8"));
         }
-        if (type.equals("editClip") && !object.containsKey("sourceResourceId")) fail(path, "剪辑须提供冻结的sourceResourceId");
-        if (type.equals("layer") && !object.containsKey("resourceId")) fail(path, "图层缺少resourceId");
+        if (type.equals("editClip") && !object.containsKey("sourceResourceId"))
+            fail(
+                    path,
+                    Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.9"));
+        if (type.equals("layer") && !object.containsKey("resourceId"))
+            fail(
+                    path,
+                    Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.10"));
     }
 
     private static void validateParameterValue(Object value, String path, int depth) {
-        if (depth > 25) fail(path, "层级过深");
+        if (depth > 25)
+            fail(
+                    path,
+                    Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.1"));
         if (value instanceof JSONObject object) {
-            if (object.size() > 1000) fail(path, "参数字段过多");
+            if (object.size() > 1000)
+                fail(
+                        path,
+                        Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.11"));
             for (var entry : object.entrySet()) {
-                if (entry.getKey().isBlank() || entry.getKey().length() > 128) fail(path, "参数字段名无效");
+                if (entry.getKey().isBlank() || entry.getKey().length() > 128)
+                    fail(
+                            path,
+                            Messages.get(
+                                    "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.12"));
                 validateParameterValue(entry.getValue(), path + "." + entry.getKey(), depth + 1);
             }
         } else if (value instanceof JSONArray array) {
-            if (array.size() > 10000) fail(path, "必须为有界数组");
+            if (array.size() > 10000)
+                fail(
+                        path,
+                        Messages.get(
+                                "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.5"));
             for (Object item : array) validateParameterValue(item, path, depth + 1);
         } else scalar(value, path);
     }
 
     private static JSONObject asObject(Object value, String path) {
-        if (!(value instanceof JSONObject)) fail(path, "必须为对象");
+        if (!(value instanceof JSONObject))
+            fail(
+                    path,
+                    Messages.get(
+                            "error.application_core.canvas.publication.runtime.canvas_publication_content_schema.13"));
         return (JSONObject) value;
     }
 
@@ -156,7 +216,9 @@ final class CanvasPublicationContentSchema {
         if (value == null || value instanceof Boolean) return;
         if (value instanceof Number n && Double.isFinite(n.doubleValue())) return;
         if (value instanceof String s && s.length() <= 65536) return;
-        fail(path, "只允许明确的文本、数字或布尔值");
+        fail(
+                path,
+                Messages.get("error.application_core.canvas.publication.runtime.canvas_publication_content_schema.14"));
     }
 
     private static void fail(String path, String reason) {

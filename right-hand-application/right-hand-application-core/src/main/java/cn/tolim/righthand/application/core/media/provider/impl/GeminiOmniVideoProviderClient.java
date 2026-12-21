@@ -20,6 +20,7 @@ import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -99,7 +100,9 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
 
     @Override
     public void validateRequest(AiModelConfigVo model, MediaVideoGenerateRequest request, boolean planned) {
-        if (StrUtil.isBlank(model.getApiKey())) throw ProviderSubmissionFailures.notSent("请配置 Omni 调用密钥");
+        if (StrUtil.isBlank(model.getApiKey()))
+            throw ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.9"));
         ProviderEndpointUtils.buildSubmitUrl(model.getBaseUrl(), model.getApiSuffix());
         ProviderEndpointUtils.normalizeTaskQueryTemplate(model.getTaskQuerySuffix());
         GeminiOmniInteractionsCodec.validate(model, request, planned);
@@ -129,10 +132,10 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
                 ModelConfiguredRequestBody.apply(model, GeminiOmniInteractionsCodec.build(model, request), request);
         String body = JSON.toJSONString(mapped);
         org.slf4j.LoggerFactory.getLogger("media-image-input")
-                .info(
-                        "Omni 请求凭证, requestKey={}, audit={}",
+                .info(Messages.get(
+                        "log.application_core.media.provider.impl.gemini_omni_video_provider_client.1",
                         request.getProviderIdempotencyKey(),
-                        JSON.toJSONString(GeminiOmniInteractionsCodec.requestAudit(mapped, body)));
+                        JSON.toJSONString(GeminiOmniInteractionsCodec.requestAudit(mapped, body))));
         HttpRequest http = authenticate(
                         HttpRequest.post(
                                 ProviderEndpointUtils.buildSubmitUrl(model.getBaseUrl(), model.getApiSuffix())),
@@ -149,17 +152,20 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
                 return ProviderSubmissionFailures.httpResponse(response.getStatus(), raw, model.getModelCode());
             var root = ProviderResponseHelper.readTree(raw);
             String id = root == null ? null : root.path("id").asText();
-            if (StrUtil.isBlank(id)) return ProviderSubmissionFailures.unknownResponse("上游未返回 Interaction ID");
+            if (StrUtil.isBlank(id))
+                return ProviderSubmissionFailures.unknownResponse(Messages.get(
+                        "error.application_core.media.provider.impl.gemini_omni_video_provider_client.10"));
             return ProviderSubmitResult.builder()
                     .providerTaskId(id)
                     .rawResponse(GeminiOmniInteractionsCodec.audit(root))
                     .build();
         } catch (Exception failure) {
-            log.warn(
-                    "Omni 提交连接异常, model={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_omni_video_provider_client.2",
                     model.getModelCode(),
-                    failure.getClass().getSimpleName());
-            return ProviderSubmissionFailures.unknownResponse("Omni 提交连接异常");
+                    failure.getClass().getSimpleName()));
+            return ProviderSubmissionFailures.unknownResponse(
+                    Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.11"));
         }
     }
 
@@ -176,16 +182,19 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
             } catch (ServiceException persistenceFailure) {
                 var root = ProviderResponseHelper.readTree(raw);
                 if (root != null && "completed".equals(root.path("status").asText())) {
-                    log.warn("Omni 结果待保存, interactionId={}, reason={}", interactionId, persistenceFailure.getMessage());
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.gemini_omni_video_provider_client.3",
+                            interactionId,
+                            persistenceFailure.getMessage()));
                     return GeminiOmniInteractionsCodec.pendingPersistence(root);
                 }
                 throw persistenceFailure;
             }
         } catch (Exception failure) {
-            log.warn(
-                    "Omni 查询异常, interactionId={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_omni_video_provider_client.4",
                     interactionId,
-                    failure.getClass().getSimpleName());
+                    failure.getClass().getSimpleName()));
             return GeminiOmniInteractionsCodec.anomaly(null);
         }
     }
@@ -193,22 +202,27 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
     private GeminiOmniInteractionsCodec.StoredVideo storeVideo(
             AiModelConfigVo model, com.fasterxml.jackson.databind.JsonNode content) {
         if (!"video/mp4".equals(content.path("mime_type").asText()))
-            throw new TrustedMediaProbe.InvalidVideoException("上游视频格式不支持");
+            throw new TrustedMediaProbe.InvalidVideoException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.1"));
         byte[] bytes;
         if (content.path("data").isTextual()) {
             String data = content.path("data").asText();
             if (data.length() > (256L * 1024 * 1024 + 2) / 3 * 4)
-                throw new TrustedMediaProbe.InvalidVideoException("上游视频文件过大");
+                throw new TrustedMediaProbe.InvalidVideoException(
+                        Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.2"));
             try {
                 bytes = Base64.getDecoder().decode(data);
             } catch (IllegalArgumentException invalid) {
-                throw new TrustedMediaProbe.InvalidVideoException("上游视频编码无效");
+                throw new TrustedMediaProbe.InvalidVideoException(
+                        Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.3"));
             }
         } else if (content.path("uri").asText().startsWith("gs://")) {
             bytes = readGcsVideo(model, content.path("uri").asText());
         } else {
             var downloaded = MediaBytesFetcher.fetch(content.path("uri").asText(), 256 * 1024 * 1024, 60_000);
-            if (downloaded.isEmpty() || downloaded.truncated()) throw new ServiceException("上游视频读取失败");
+            if (downloaded.isEmpty() || downloaded.truncated())
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.4"));
             bytes = downloaded.bytes();
         }
         TrustedMediaProbe.VideoMetadata metadata = mediaProbe.video(bytes);
@@ -218,7 +232,8 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
                     .getUrl();
             return new GeminiOmniInteractionsCodec.StoredVideo(url, metadata);
         } catch (java.io.IOException failure) {
-            throw new ServiceException("视频存储失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.5"));
         }
     }
 
@@ -229,7 +244,8 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
                                 .asText())
                 || !"Authorization".equalsIgnoreCase(model.getAuthHeader())
                 || !"Bearer ".equals(model.getAuthPrefix()))
-            throw new ServiceException("Cloud 资源读取需配置 Google Bearer 凭证");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.6"));
         try {
             java.net.URI source = java.net.URI.create(location);
             if (source.getHost() == null
@@ -237,7 +253,9 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
                     || source.getRawQuery() != null
                     || source.getRawFragment() != null
                     || source.getPath() == null
-                    || source.getPath().isBlank()) throw new TrustedMediaProbe.InvalidVideoException("上游 Cloud 资源地址无效");
+                    || source.getPath().isBlank())
+                throw new TrustedMediaProbe.InvalidVideoException(
+                        Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.7"));
             String url = new java.net.URI(
                             "https",
                             null,
@@ -249,9 +267,13 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
                     .toASCIIString();
             try (HttpResponse response =
                     authenticate(HttpRequest.get(url), model).executeAsync()) {
-                if (response.getStatus() != 200) throw new ServiceException("Cloud 视频读取暂不可用");
+                if (response.getStatus() != 200)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.impl.gemini_omni_video_provider_client.8"));
                 byte[] bytes = response.bodyStream().readNBytes(256 * 1024 * 1024 + 1);
-                if (bytes.length > 256 * 1024 * 1024) throw new TrustedMediaProbe.InvalidVideoException("上游视频文件过大");
+                if (bytes.length > 256 * 1024 * 1024)
+                    throw new TrustedMediaProbe.InvalidVideoException(Messages.get(
+                            "error.application_core.media.provider.impl.gemini_omni_video_provider_client.2"));
                 return bytes;
             }
         } catch (TrustedMediaProbe.InvalidVideoException failure) {
@@ -259,7 +281,8 @@ public class GeminiOmniVideoProviderClient implements VideoProviderClient {
         } catch (ServiceException failure) {
             throw failure;
         } catch (Exception failure) {
-            throw new ServiceException("Cloud 视频读取暂不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_omni_video_provider_client.8"));
         }
     }
 

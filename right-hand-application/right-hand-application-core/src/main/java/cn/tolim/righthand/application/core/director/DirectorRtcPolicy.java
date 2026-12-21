@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
@@ -121,6 +122,7 @@ public final class DirectorRtcPolicy {
     }
 
     private static void reject() {
-        throw new DirectorException("NETWORK_POLICY_REJECTED", 409, "直连参数不符合要求");
+        throw new DirectorException(
+                "NETWORK_POLICY_REJECTED", 409, Messages.get("error.application_core.director.director_rtc_policy.1"));
     }
 }

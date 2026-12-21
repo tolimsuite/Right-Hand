@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.assistant.scope;
 
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,7 +66,7 @@ public class AssistantContextLimits {
             throw new AssistantServiceException(
                     HttpStatus.UNPROCESSABLE_ENTITY.value(),
                     "ASSISTANT_CONTEXT_REFERENCE_LIMIT",
-                    "引用数量超过助手上下文限制",
+                    Messages.get("error.application_core.assistant.scope.assistant_context_limits.1"),
                     Map.of(
                             "actual",
                             actual,

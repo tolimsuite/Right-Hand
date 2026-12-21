@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.tokendance.provider.text;
 
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -19,13 +20,16 @@ final class TokenDanceKimiOptions {
         if ("kimi-k3".equals(model)) {
             String level = request.getReasoningLevel();
             if (level == null || level.isBlank()) level = "max";
-            if (!Set.of("low", "high", "max").contains(level)) throw new ServiceException("思考档位不支持");
+            if (!Set.of("low", "high", "max").contains(level))
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_kimi_options.1"));
             options.put("reasoning_effort", level);
         } else if (!alwaysThinking) {
             options.put("thinking", Map.of("type", enabled ? "enabled" : "disabled"));
         }
         if (!"kimi-k3".equals(model) && "required".equals(options.get("tool_choice"))) {
-            throw new ServiceException("工具选择不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_kimi_options.2"));
         }
         Map<String, Object> requested = request.getOptions() == null ? Map.of() : request.getOptions();
         for (String key : List.of("temperature", "top_p", "presence_penalty", "frequency_penalty")) {
@@ -37,10 +41,12 @@ final class TokenDanceKimiOptions {
                 };
                 try {
                     if (new BigDecimal(String.valueOf(requested.get(key))).compareTo(expected) != 0) {
-                        throw new ServiceException("采样参数不支持");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.tokendance.provider.text.token_dance_kimi_options.3"));
                     }
                 } catch (NumberFormatException ex) {
-                    throw new ServiceException("采样参数无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.tokendance.provider.text.token_dance_kimi_options.4"));
                 }
             }
             options.remove(key);

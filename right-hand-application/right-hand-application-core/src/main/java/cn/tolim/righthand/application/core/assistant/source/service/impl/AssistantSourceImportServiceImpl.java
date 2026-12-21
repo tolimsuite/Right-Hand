@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.assistant.source.vo.SourceImportViews
 import cn.tolim.righthand.application.core.runtime.assistant.correction.AssistantDecisionCorrectionCommandNamespace;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeCommand;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeCommandMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -1000,7 +1001,12 @@ public class AssistantSourceImportServiceImpl implements AssistantSourceImportSe
 
     private AssistantServiceException failure(int status, String code) {
         log.info("source import rejected, code={}", code);
-        return new AssistantServiceException(status, code, "文档状态不可用", null);
+        return new AssistantServiceException(
+                status,
+                code,
+                Messages.get(
+                        "error.application_core.assistant.source.service.impl.assistant_source_import_service_impl.1"),
+                null);
     }
 
     private record UploadResult(RightHandRuntimeCommand command, boolean newBlobUsed) {}

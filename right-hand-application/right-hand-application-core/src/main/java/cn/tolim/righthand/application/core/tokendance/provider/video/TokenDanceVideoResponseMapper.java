@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceHttpResponse;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.util.Locale;
@@ -43,7 +44,10 @@ final class TokenDanceVideoResponseMapper {
     static ProviderTaskResult query(TokenDanceHttpResponse response, Shape shape) {
         String audit = TokenDanceResponseMapper.auditBody(response);
         if (response == null || !response.isSuccessful()) {
-            String message = TokenDanceResponseMapper.errorMessage(response, "上游查询暂不可用");
+            String message = TokenDanceResponseMapper.errorMessage(
+                    response,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"));
             return ProviderTaskResult.builder()
                     .status("PROCESSING")
                     .errorMessage(message)
@@ -64,7 +68,8 @@ final class TokenDanceVideoResponseMapper {
         if (status == null) {
             return ProviderTaskResult.builder()
                     .status("PROCESSING")
-                    .errorMessage("上游状态待确认")
+                    .errorMessage(
+                            Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14"))
                     .rawResponse(audit)
                     .providerStatus(providerStatus)
                     .querySuccessful(Boolean.FALSE)
@@ -86,8 +91,16 @@ final class TokenDanceVideoResponseMapper {
             TaskErrorResult recovery = TokenDanceResponseMapper.recoveryError(response);
             return ProviderTaskResult.builder()
                     .status(status)
-                    .errorMessage(recovery == null ? "上游任务执行失败" : recovery.getUserMessage())
-                    .rawErrorMessage(ProviderErrorSanitizer.safeMessage(rawError, "上游任务执行失败"))
+                    .errorMessage(
+                            recovery == null
+                                    ? Messages.get(
+                                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.11")
+                                    : recovery.getUserMessage())
+                    .rawErrorMessage(
+                            ProviderErrorSanitizer.safeMessage(
+                                    rawError,
+                                    Messages.get(
+                                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.11")))
                     .rawResponse(audit)
                     .taskError(recovery)
                     .providerStatus(providerStatus)
@@ -99,7 +112,8 @@ final class TokenDanceVideoResponseMapper {
         if (StrUtil.isBlank(result.url)) {
             return ProviderTaskResult.builder()
                     .status("PROCESSING")
-                    .errorMessage("上游产物尚未就绪")
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.12"))
                     .rawResponse(audit)
                     .providerStatus(providerStatus)
                     .querySuccessful(Boolean.FALSE)

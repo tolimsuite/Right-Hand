@@ -29,6 +29,7 @@ import cn.tolim.righthand.application.core.skill.service.SkillModelConfiguration
 import cn.tolim.righthand.application.core.skill.service.SkillModelService;
 import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -187,7 +188,8 @@ public class LegacyRuntimeAgentAdminService {
             RightHandRuntimeAgent sourceIdentity = requireAgent(source.getAgentId());
             if (!"PUBLIC".equals(sourceIdentity.getVisibility())
                     && !Objects.equals(sourceIdentity.getOwnerUserId(), actorId)) {
-                throw new ServiceException("Agent 模板不可访问");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.1"));
             }
             LegacyRuntimeAgentRequests.DraftPayload seed = definition(source);
             seed.setAgentId(agent.getId());
@@ -215,7 +217,8 @@ public class LegacyRuntimeAgentAdminService {
         if (NORMAL.equals(request.getStatus()) && agent.getCurrentVersionId() != null)
             definition(requireVersion(agent.getCurrentVersionId()));
         if (NORMAL.equals(request.getStatus()) && agent.getCurrentVersionId() == null)
-            throw new ServiceException("请先发布并激活 Agent 版本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.2"));
         agent.setStatus(request.getStatus());
         agent.setUpdateBy(actor);
         agent.setUpdateTime(new Date());
@@ -315,7 +318,8 @@ public class LegacyRuntimeAgentAdminService {
                 ? (agent.getCurrentVersionId() == null ? null : requireVersion(agent.getCurrentVersionId()))
                 : requireVersion(baseVersionId);
         if (source != null && !Objects.equals(source.getAgentId(), agentId))
-            throw new ServiceException("Agent 基础版本归属错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.3"));
         LegacyRuntimeAgentRequests.DraftPayload payload =
                 source == null ? new LegacyRuntimeAgentRequests.DraftPayload() : definition(source);
         payload.setAgentId(agentId);
@@ -334,7 +338,9 @@ public class LegacyRuntimeAgentAdminService {
         RightHandRuntimeAgent agent = requireAgent(payload.getAgentId());
         if (payload.getBaseVersionId() != null) {
             RightHandRuntimeAgentVersion base = requireVersion(payload.getBaseVersionId());
-            if (!Objects.equals(base.getAgentId(), agent.getId())) throw new ServiceException("Agent 基础版本归属错误");
+            if (!Objects.equals(base.getAgentId(), agent.getId()))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.3"));
         }
         LegacyRuntimeAgentRequests.DraftPayload editable =
                 JSON.parseObject(JSON.toJSONString(payload), LegacyRuntimeAgentRequests.DraftPayload.class);
@@ -349,7 +355,8 @@ public class LegacyRuntimeAgentAdminService {
                     .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
                     .last("limit 1 FOR UPDATE"));
             if (draft != null && !Objects.equals(draft.getDraftDigest(), digest))
-                throw new ServiceException("已有活动草稿，请带 draftId 和 draftDigest 更新");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.4"));
             if (draft == null) {
                 draft = new RightHandRuntimeAgentDraft();
                 draft.setAgentId(agent.getId());
@@ -366,7 +373,8 @@ public class LegacyRuntimeAgentAdminService {
                 try {
                     drafts.insert(draft);
                 } catch (DuplicateKeyException error) {
-                    throw new ServiceException("已有活动草稿");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.5"));
                 }
             }
         } else {
@@ -376,10 +384,13 @@ public class LegacyRuntimeAgentAdminService {
                     .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
                     .eq(RightHandRuntimeAgentDraft::getStatus, "EDITING")
                     .last("limit 1 FOR UPDATE"));
-            if (draft == null) throw new ServiceException("Agent 草稿不存在");
+            if (draft == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.6"));
             if (!Objects.equals(draft.getDraftDigest(), digest)
                     && !Objects.equals(draft.getDraftDigest(), expectedDigest))
-                throw new ServiceException("Agent 草稿已变化");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.7"));
             draft.setBaseVersionId(payload.getBaseVersionId());
             draft.setDraftJson(canonical);
             draft.setDraftDigest(digest);
@@ -486,20 +497,26 @@ public class LegacyRuntimeAgentAdminService {
                 .eq(RightHandRuntimeAgentDraft::getId, request.getDraftId())
                 .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
                 .last("FOR UPDATE"));
-        if (draft == null) throw new ServiceException("Agent 草稿不存在");
+        if (draft == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.6"));
         if ("PUBLISHED".equals(draft.getStatus())) {
             JSONObject receipt = JSON.parseObject(draft.getDraftJson());
             if (Objects.equals(receipt.getString("sourceDraftDigest"), request.getDraftDigest())
                     && Objects.equals(receipt.getString("versionCode"), request.getVersionCode()))
                 return requireVersion(receipt.getLong("publishedVersionId"));
-            throw new ServiceException("Agent 发布参数已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.8"));
         }
         if (!"EDITING".equals(draft.getStatus()) || !Objects.equals(draft.getDraftDigest(), request.getDraftDigest()))
-            throw new ServiceException("Agent 草稿已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.7"));
         RightHandRuntimeAgent agent = requireAgentForUpdate(draft.getAgentId());
         LegacyRuntimeAgentRequests.DraftPayload payload =
                 JSON.parseObject(draft.getDraftJson(), LegacyRuntimeAgentRequests.DraftPayload.class);
-        if (!Boolean.TRUE.equals(validate(payload).getBoolean("valid"))) throw new ServiceException("Agent 草稿校验失败");
+        if (!Boolean.TRUE.equals(validate(payload).getBoolean("valid")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.9"));
         List<Long> modelIds =
                 modelService.activeModels(payload.getSelectableModelCodes(), payload.getOutputKind()).values().stream()
                         .map(RightHandAiModel::getId)
@@ -508,7 +525,9 @@ public class LegacyRuntimeAgentAdminService {
         if (modelService
                         .activeModels(payload.getSelectableModelCodes(), payload.getOutputKind())
                         .size()
-                != payload.getSelectableModelCodes().size()) throw new ServiceException("Agent 模型已变化，请重新校验");
+                != payload.getSelectableModelCodes().size())
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.10"));
         Set<String> pinnedCodes = new LinkedHashSet<>(payload.getAllowedSkillCodes());
         if ("SKILL_ORCHESTRATOR".equals(payload.getExecutorType())) pinnedCodes.add(payload.getDelegatedSkillCode());
         List<RightHandSkill> children = pinnedCodes.isEmpty()
@@ -524,7 +543,8 @@ public class LegacyRuntimeAgentAdminService {
                                 || child.getCurrentVersionId() == null
                                 || !("PUBLIC".equals(child.getVisibility())
                                         || Objects.equals(child.getOwnerUserId(), actorId))))
-            throw new ServiceException("Agent 依赖的 Skill 已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.11"));
         if ("SKILL_ORCHESTRATOR".equals(payload.getExecutorType())) {
             RightHandSkill delegated = children.stream()
                     .filter(child -> Objects.equals(child.getSkillCode(), payload.getDelegatedSkillCode()))
@@ -535,12 +555,18 @@ public class LegacyRuntimeAgentAdminService {
             if (pinned == null
                     || !"ORCHESTRATOR".equals(pinned.getExecutorType())
                     || !NORMAL.equals(pinned.getStatus())
-                    || !NORMAL.equals(pinned.getDelFlag())) throw new ServiceException("编排 Skill 已变化，请重新校验", 409);
+                    || !NORMAL.equals(pinned.getDelFlag()))
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.12"),
+                        409);
         }
         if (versions.selectCount(Wrappers.<RightHandRuntimeAgentVersion>lambdaQuery()
                         .eq(RightHandRuntimeAgentVersion::getAgentId, agent.getId())
                         .eq(RightHandRuntimeAgentVersion::getVersionCode, request.getVersionCode()))
-                > 0) throw new ServiceException("Agent 版本号已存在");
+                > 0)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.13"));
         RightHandRuntimeAgentVersion version = new RightHandRuntimeAgentVersion();
         version.setAgentId(agent.getId());
         version.setVersionCode(request.getVersionCode());
@@ -565,7 +591,8 @@ public class LegacyRuntimeAgentAdminService {
         try {
             versions.insert(version);
         } catch (DuplicateKeyException error) {
-            throw new ServiceException("Agent 版本号或摘要已存在");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.14"));
         }
         for (RightHandSkill child : children) {
             RightHandSkillVersion pinned = skillVersions.selectById(child.getCurrentVersionId());
@@ -602,11 +629,16 @@ public class LegacyRuntimeAgentAdminService {
     public void activate(LegacyRuntimeAgentRequests.Activate request, String actor) {
         RightHandRuntimeAgent agent = requireAgentForUpdate(request.getAgentId());
         RightHandRuntimeAgentVersion version = requireVersion(request.getVersionId());
-        if (!Objects.equals(version.getAgentId(), agent.getId())) throw new ServiceException("Agent 版本归属错误");
+        if (!Objects.equals(version.getAgentId(), agent.getId()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.15"));
         if (Objects.equals(agent.getCurrentVersionId(), version.getId())) return;
         if (!Objects.equals(agent.getCurrentVersionId(), request.getExpectedCurrentVersionId()))
-            throw new ServiceException("Agent 当前版本已变化");
-        if (!NORMAL.equals(version.getStatus())) throw new ServiceException("Agent 版本不可用");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.16"));
+        if (!NORMAL.equals(version.getStatus()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.17"));
         LegacyRuntimeAgentRequests.DraftPayload definition = definition(version);
         List<Long> modelIds =
                 modelService
@@ -619,7 +651,9 @@ public class LegacyRuntimeAgentAdminService {
         if (modelService
                         .activeModels(definition.getSelectableModelCodes(), definition.getOutputKind())
                         .size()
-                != definition.getSelectableModelCodes().size()) throw new ServiceException("Agent 模型已变化");
+                != definition.getSelectableModelCodes().size())
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.18"));
         agent.setCurrentVersionId(version.getId());
         agent.setUpdateBy(actor);
         agent.setUpdateTime(new Date());
@@ -653,17 +687,25 @@ public class LegacyRuntimeAgentAdminService {
     }
 
     public RightHandRuntimeAgent requireAgent(Long id) {
-        if (id == null || id <= 0) throw new ServiceException("Agent ID 无效");
+        if (id == null || id <= 0)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.19"));
         RightHandRuntimeAgent result = agents.selectById(id);
-        if (result == null || !NORMAL.equals(result.getDelFlag())) throw new ServiceException("Agent 不存在");
+        if (result == null || !NORMAL.equals(result.getDelFlag()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.20"));
         requireLegacyFamily(result);
         return result;
     }
 
     public RightHandRuntimeAgentVersion requireVersion(Long id) {
-        if (id == null || id <= 0) throw new ServiceException("Agent 版本 ID 无效");
+        if (id == null || id <= 0)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.21"));
         RightHandRuntimeAgentVersion result = versions.selectById(id);
-        if (result == null || !NORMAL.equals(result.getDelFlag())) throw new ServiceException("Agent 版本不存在");
+        if (result == null || !NORMAL.equals(result.getDelFlag()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.22"));
         requireAgent(result.getAgentId());
         return result;
     }
@@ -673,7 +715,8 @@ public class LegacyRuntimeAgentAdminService {
         try {
             raw = JSON.parseObject(version.getDefinitionJson());
         } catch (RuntimeException error) {
-            throw new ServiceException("Agent 版本定义损坏");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.23"));
         }
         String executorType = raw == null ? null : raw.getString("executorType");
         String protocolVersion = raw == null ? null : raw.getString("protocolVersion");
@@ -692,7 +735,9 @@ public class LegacyRuntimeAgentAdminService {
                 .eq(RightHandRuntimeAgent::getAgentFamily, LEGACY_FAMILY)
                 .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
                 .last("FOR UPDATE"));
-        if (result == null) throw new ServiceException("Agent 不存在");
+        if (result == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.legacy.service.legacy_runtime_agent_admin_service.20"));
         return result;
     }
 

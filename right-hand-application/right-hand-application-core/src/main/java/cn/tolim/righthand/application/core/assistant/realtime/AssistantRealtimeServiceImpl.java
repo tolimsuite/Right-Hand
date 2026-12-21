@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeEvent;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeEventMapper;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -131,7 +132,7 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
             throw failure(
                     HttpStatus.CONFLICT,
                     "ASSISTANT_REALTIME_CURSOR_INVALID",
-                    "事件序号无效",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.1"),
                     Map.of("afterSeq", request.getAfterSeq(), "lastEventSeq", lastEventSeq));
         }
         String connectionId = UUID.randomUUID().toString().replace("-", "");
@@ -168,19 +169,31 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
     public ConnectionView consumeTicket(
             String ticket, String clientIp, Consumer<String> outbound, String endpointPath) {
         if (StrUtil.isBlank(ticket) || ticket.length() > TICKET_MAX_LENGTH) {
-            throw failure(HttpStatus.UNAUTHORIZED, "ASSISTANT_REALTIME_TICKET_INVALID", "实时票据无效", null);
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "ASSISTANT_REALTIME_TICKET_INVALID",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.2"),
+                    null);
         }
         String key = ticketKey(ticket);
         TicketPayload payload = redisCache.getCacheObject(key, TicketPayload.class);
         if (payload == null || !redisCache.deleteObject(key)) {
-            throw failure(HttpStatus.UNAUTHORIZED, "ASSISTANT_REALTIME_TICKET_INVALID", "实时票据已失效", null);
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "ASSISTANT_REALTIME_TICKET_INVALID",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.3"),
+                    null);
         }
         RightHandAssistantSession session =
                 assistantCoreService.authorizeSession(payload.getUserId(), payload.getSessionId(), false);
         String authorizedPath = requireEnabled(session);
         String ticketPath = payload.getEndpointPath() == null ? "/ws/canvas/assistant" : payload.getEndpointPath();
         if (!authorizedPath.equals(endpointPath) || !ticketPath.equals(endpointPath))
-            throw failure(HttpStatus.UNAUTHORIZED, "ASSISTANT_REALTIME_ENDPOINT_MISMATCH", "实时票据与入口不匹配", null);
+            throw failure(
+                    HttpStatus.UNAUTHORIZED,
+                    "ASSISTANT_REALTIME_ENDPOINT_MISMATCH",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.4"),
+                    null);
         LiveConnection live = new LiveConnection(
                 payload.getConnectionId(),
                 payload.getSessionId(),
@@ -196,7 +209,7 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
                 throw failure(
                         HttpStatus.SERVICE_UNAVAILABLE,
                         "ASSISTANT_REALTIME_SUBSCRIPTION_UNAVAILABLE",
-                        "实时订阅暂不可用",
+                        Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.5"),
                         null);
             }
             RightHandAssistantSession replaySession =
@@ -215,7 +228,11 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
     public HeartbeatView heartbeat(String connectionId, Long acknowledgedSeq) {
         LiveConnection live = connections.get(connectionId);
         if (live == null) {
-            throw failure(HttpStatus.GONE, "ASSISTANT_REALTIME_CONNECTION_EXPIRED", "实时连接已失效", null);
+            throw failure(
+                    HttpStatus.GONE,
+                    "ASSISTANT_REALTIME_CONNECTION_EXPIRED",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.6"),
+                    null);
         }
         long now = System.currentTimeMillis();
         live.lastHeartbeatAt = now;
@@ -643,7 +660,11 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
             String current = connectionMap().get(live.connectionId);
             if (current == null) {
                 closeConnection(live.connectionId, "连接状态已失效");
-                throw failure(HttpStatus.GONE, "ASSISTANT_REALTIME_CONNECTION_EXPIRED", "实时连接已失效", null);
+                throw failure(
+                        HttpStatus.GONE,
+                        "ASSISTANT_REALTIME_CONNECTION_EXPIRED",
+                        Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.6"),
+                        null);
             }
             connectionMap().put(live.connectionId, current, IDLE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (AssistantServiceException known) {
@@ -659,10 +680,10 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
         try {
             connectionMap().remove(live.connectionId);
         } catch (RuntimeException error) {
-            log.warn(
-                    "助手实时连接状态删除失败, connectionId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_service_impl.1",
                     live.connectionId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
         AutoCloseable subscription = live.subscription;
         live.subscription = null;
@@ -722,7 +743,9 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
                     .filter(live -> live.lastHeartbeatAt < cutoff)
                     .forEach(live -> closeConnection(live.connectionId, "连接心跳超时"));
         } catch (RuntimeException error) {
-            log.warn("助手实时连接清理失败, errorType={}", error.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_service_impl.2",
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -792,7 +815,11 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
         requireEnabled();
         String transport = AssistantEntryTransport.of(session);
         if (moduleExtensions != null && !moduleExtensions.moduleCodes(transport).contains(session.getModuleCode()))
-            throw failure(HttpStatus.UNPROCESSABLE_ENTITY, "ASSISTANT_REALTIME_UNAVAILABLE", "当前会话不支持此入口", null);
+            throw failure(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ASSISTANT_REALTIME_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.7"),
+                    null);
         if ("CANVAS".equals(transport)) return "/ws/canvas/assistant";
         if (cn.tolim.righthand.application.core.assistant.service.AssistantAutomaticTextExecution.supportsFlow(session))
             return cn.tolim.righthand.application.core.assistant.creative.series.FlowScreenplaySourcePolicy
@@ -801,12 +828,20 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
                 ? null
                 : moduleExtensions.realtimeWebSocketPath(session.getModuleCode(), transport);
         if (path != null) return path;
-        throw failure(HttpStatus.UNPROCESSABLE_ENTITY, "ASSISTANT_REALTIME_UNAVAILABLE", "实时通道未启用", null);
+        throw failure(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "ASSISTANT_REALTIME_UNAVAILABLE",
+                Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.8"),
+                null);
     }
 
     private void requireEnabled() {
         if (!realtimeEnabled)
-            throw failure(HttpStatus.UNPROCESSABLE_ENTITY, "ASSISTANT_REALTIME_UNAVAILABLE", "实时通道未启用", null);
+            throw failure(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ASSISTANT_REALTIME_UNAVAILABLE",
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.8"),
+                    null);
     }
 
     private RightHandAssistantSession authorizeRealtimeSession(Long userId, Long sessionId) {
@@ -836,11 +871,19 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
     }
 
     private AssistantServiceException capacityFailure() {
-        return failure(HttpStatus.TOO_MANY_REQUESTS, "ASSISTANT_REALTIME_CAPACITY", "实时连接已达上限", null);
+        return failure(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "ASSISTANT_REALTIME_CAPACITY",
+                Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.9"),
+                null);
     }
 
     private AssistantServiceException admissionUnavailable() {
-        return failure(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_REALTIME_ADMISSION_UNAVAILABLE", "实时连接暂不可用", null);
+        return failure(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "ASSISTANT_REALTIME_ADMISSION_UNAVAILABLE",
+                Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.10"),
+                null);
     }
 
     private static AssistantServiceException failure(HttpStatus status, String code, String message, Object details) {
@@ -860,7 +903,8 @@ public class AssistantRealtimeServiceImpl implements AssistantRealtimeService {
     }
 
     private static String safeReason(String reason) {
-        String value = StrUtil.blankToDefault(reason, "连接已关闭");
+        String value = StrUtil.blankToDefault(
+                reason, Messages.get("error.application_core.assistant.realtime.assistant_realtime_service_impl.11"));
         return value.length() <= 40 ? value : value.substring(0, 40);
     }
 

@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunStep;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
@@ -218,7 +219,10 @@ public class CanvasAssistantMediaBindingVerifier {
             RightHandRuntimeRunStep step) {}
 
     private static void check(boolean valid, String code) {
-        if (!valid) throw new ServiceException("画布媒体任务校验失败").setDetailMessage(code);
+        if (!valid)
+            throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.runtime.canvas_assistant_media_binding_verifier.1"))
+                    .setDetailMessage(code);
     }
 
     private static Long numericId(Object value) {

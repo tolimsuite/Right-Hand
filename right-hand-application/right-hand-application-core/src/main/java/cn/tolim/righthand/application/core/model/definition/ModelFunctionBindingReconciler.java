@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFun
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -66,7 +67,10 @@ public class ModelFunctionBindingReconciler {
                     .filter(d -> Boolean.TRUE.equals(d.getEnabled()))
                     .toList();
             if (candidates.isEmpty()) {
-                fail("模型【" + modelLabel(id) + "】与模型池【" + poolLabel(function) + "】没有兼容能力");
+                fail(Messages.get(
+                        "error.application_core.model.definition.model_function_binding_reconciler.1",
+                        modelLabel(id),
+                        poolLabel(function)));
             }
 
             List<RightHandAiBusinessModelBinding> rows;
@@ -96,7 +100,10 @@ public class ModelFunctionBindingReconciler {
                                     .filter(row -> Boolean.TRUE.equals(row.getDefaultCapability()))
                                     .count()
                             != 1) {
-                fail("模型【" + modelLabel(id) + "】在模型池【" + poolLabel(function) + "】需要选择默认能力");
+                fail(Messages.get(
+                        "error.application_core.model.definition.model_function_binding_reconciler.2",
+                        modelLabel(id),
+                        poolLabel(function)));
             }
             Set<String> codes = new LinkedHashSet<>();
             for (RightHandAiBusinessModelBinding row : rows) {
@@ -105,7 +112,10 @@ public class ModelFunctionBindingReconciler {
                         .findFirst()
                         .orElse(null);
                 if (definition == null || !codes.add(row.getCapabilityCode())) {
-                    fail("模型【" + modelLabel(id) + "】在模型池【" + poolLabel(function) + "】的能力不可用或重复");
+                    fail(Messages.get(
+                            "error.application_core.model.definition.model_function_binding_reconciler.3",
+                            modelLabel(id),
+                            poolLabel(function)));
                 }
                 RightHandAiBusinessModelBinding previousBinding = existingIds.contains(id)
                         ? previous.stream()
@@ -116,14 +126,14 @@ public class ModelFunctionBindingReconciler {
                         : null;
                 if (StoryboardVideoPoolCapabilityPolicy.rejects(function.getFuncCode(), definition.getGenerateMode())
                         && previousBinding == null) {
-                    fail("多参模型池不能绑定首尾帧能力，请使用首尾帧模型池");
+                    fail(Messages.get("error.application_core.model.definition.model_business_binding_service.10"));
                 }
                 String retainedRoute = previousBinding == null
                         ? null
                         : ModelBusinessBindingService.protocolBinding(previousBinding.getDefaultsJson());
                 String requestedRoute = ModelBusinessBindingService.protocolBinding(row.getDefaultsJson());
                 if (requestedRoute != null && !Objects.equals(requestedRoute, retainedRoute)) {
-                    fail("业务池编辑不能修改已有调用协议");
+                    fail(Messages.get("error.application_core.model.definition.model_function_binding_reconciler.4"));
                 }
                 String parameterDefaults = ModelBusinessBindingService.parameterDefaults(row.getDefaultsJson());
                 if (parameterDefaults != null && !parameterDefaults.isBlank())
@@ -175,15 +185,21 @@ public class ModelFunctionBindingReconciler {
                 ? null
                 : requested.getDefaultCapabilityCode().trim();
         if (codes.isEmpty() || defaultCode == null || defaultCode.isBlank() || !codes.contains(defaultCode)) {
-            fail("模型【" + modelLabel(modelId) + "】在模型池【" + poolLabel(function) + "】需要选择默认能力");
+            fail(Messages.get(
+                    "error.application_core.model.definition.model_function_binding_reconciler.2",
+                    modelLabel(modelId),
+                    poolLabel(function)));
         }
         if (!allowed.containsAll(codes)) {
-            fail("模型【" + modelLabel(modelId) + "】与模型池【" + poolLabel(function) + "】没有兼容能力");
+            fail(Messages.get(
+                    "error.application_core.model.definition.model_function_binding_reconciler.1",
+                    modelLabel(modelId),
+                    poolLabel(function)));
         }
         if (candidates.stream()
                 .anyMatch(d -> codes.contains(d.getCode())
                         && StoryboardVideoPoolCapabilityPolicy.rejects(function.getFuncCode(), d.getGenerateMode()))) {
-            fail("多参模型池不能绑定首尾帧能力，请使用首尾帧模型池");
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.10"));
         }
         return codes.stream()
                 .map(code -> binding(modelId, code, Objects.equals(code, defaultCode)))
@@ -212,7 +228,7 @@ public class ModelFunctionBindingReconciler {
     }
 
     private static void fail(String message) {
-        log.info("业务模型绑定失败: {}", message);
+        log.info(Messages.get("log.application_core.model.definition.model_business_binding_service.1", message));
         throw new ServiceException(message);
     }
 }

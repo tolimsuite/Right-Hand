@@ -38,6 +38,7 @@ import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
 import cn.tolim.righthand.core.domain.SysConfig;
 import cn.tolim.righthand.core.service.ISysConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -93,11 +94,13 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
     public SkillAdminVO.SkillSummary createSkill(
             SkillAdminRequests.CreateRequest request, Long operatorId, String operatorName, boolean platform) {
         if (!platform) {
-            throw new ServiceException("请通过Skill创建器创建");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.1"));
         }
         String skillCode = request.getSkillCode();
         if (skillCode == null || !SKILL_CODE.matcher(skillCode).matches()) {
-            throw new ServiceException("Skill编码须为2-64位，以小写字母开头，且仅含小写字母、数字和下划线");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.2"));
         }
         RightHandSkill skill = new RightHandSkill();
         skill.setSkillCode(skillCode);
@@ -130,9 +133,12 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
         skill.setUpdateBy(operator(operatorName, operatorId));
         skill.setUpdateTime(new Date());
         try {
-            if (skillMapper.insert(skill) != 1) throw new ServiceException("Skill创建失败");
+            if (skillMapper.insert(skill) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_authoring_storage_service.10"));
         } catch (DuplicateKeyException error) {
-            throw new ServiceException("Skill编码已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_authoring_storage_service.11"));
         }
         if (request.getTemplateVersionId() != null) {
             packageAdminService.copyVersionToNewSkill(
@@ -228,7 +234,8 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
         if (requiredOwnerUserId != null
                 && (!"USER".equals(skill.getOwnerType())
                         || !Objects.equals(skill.getOwnerUserId(), requiredOwnerUserId))) {
-            throw new ServiceException("Skill不存在或无权编辑");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.3"));
         }
         String nextName = StrUtil.trim(request.getName());
         String nextDescription = StrUtil.trim(request.getDescription());
@@ -249,7 +256,8 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
         if ("PUBLIC".equals(nextVisibility)) {
             if (skill.getCurrentVersionId() == null) {
                 if (NORMAL.equals(nextStatus)) {
-                    throw new ServiceException("请先发布并激活公开Skill版本");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.4"));
                 }
             } else if (NORMAL.equals(nextStatus)) {
                 packageAdminService.assertCurrentVersionRunnable(skill.getId(), nextVisibility);
@@ -291,7 +299,9 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
         String nextStatus = normalizeStatus(request.getStatus());
         validateUserPublicStatusTransition(skill, skill.getVisibility(), nextStatus);
         if (DISABLED.equals(skill.getStatus()) && NORMAL.equals(nextStatus) && "PUBLIC".equals(skill.getVisibility())) {
-            if (!skillCoverPolicy.validUploadedCover(skill)) throw new ServiceException("请先上传Skill封面");
+            if (!skillCoverPolicy.validUploadedCover(skill))
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.5"));
             packageAdminService.assertCurrentVersionRunnable(skill.getId(), skill.getVisibility());
         }
         if (DISABLED.equals(skill.getStatus()) && NORMAL.equals(nextStatus)) {
@@ -370,13 +380,17 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
             created.setConfigType("Y");
             created.setCreateBy(operator(operatorName, operatorId));
             created.setCreateTime(new Date());
-            if (sysConfigService.insertConfig(created) != 1) throw new ServiceException("公开配置保存失败");
+            if (sysConfigService.insertConfig(created) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.6"));
         } else {
             SysConfig update = rows.get(0);
             update.setConfigValue(value);
             update.setUpdateBy(operator(operatorName, operatorId));
             update.setUpdateTime(new Date());
-            if (sysConfigService.updateConfig(update) != 1) throw new ServiceException("公开配置保存失败");
+            if (sysConfigService.updateConfig(update) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.6"));
         }
     }
 
@@ -386,7 +400,8 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
             SkillAdminRequests.ModerateUnpublishRequest request, Long operatorId, String operatorName) {
         RightHandSkill skill = requireActiveSkillForUpdate(request.getId());
         if (!"USER".equals(skill.getOwnerType()) || !"PUBLIC".equals(skill.getVisibility())) {
-            throw new ServiceException("用户公开Skill不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.7"));
         }
         Date now = new Date();
         ensureChanged(skillMapper.update(
@@ -412,7 +427,8 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
         SkillCoverPolicy.UploadEvidence evidence = skillCoverPolicy.inspect(file);
         OssUploadResponse uploaded = adminUploadService.uploadAvatar(file);
         if (uploaded == null || !skillCoverPolicy.validManagedImageUrl(uploaded.getUrl())) {
-            throw new ServiceException("Skill封面上传失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.8"));
         }
         try {
             transactionTemplate.executeWithoutResult(status -> {
@@ -774,29 +790,34 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
                 && "USER".equals(skill.getOwnerType())
                 && "PUBLIC".equals(nextVisibility)
                 && !userPublicSkillsAllowed()) {
-            throw new ServiceException("用户公开Skill已关闭");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.9"));
         }
     }
 
     private void validateVisibilityChange(
             RightHandSkill skill, String visibility, boolean cacheToDisk, String iconUrl, boolean coverChanged) {
         if (!Set.of("PUBLIC", "PRIVATE").contains(visibility)) {
-            throw new ServiceException("Skill可见性错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.10"));
         }
         if ("USER".equals(skill.getOwnerType())
                 && "PUBLIC".equals(visibility)
                 && !"PUBLIC".equals(skill.getVisibility())
                 && !userPublicSkillsAllowed()) {
-            throw new ServiceException("用户公开Skill已关闭");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.9"));
         }
         if ("PUBLIC".equals(visibility)
                 && (coverChanged
                         || !Objects.equals(iconUrl, skill.getIconUrl())
                         || !skillCoverPolicy.validUploadedCover(skill))) {
-            throw new ServiceException("请先上传Skill封面");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.5"));
         }
         if (cacheToDisk && !"PLATFORM".equals(skill.getOwnerType())) {
-            throw new ServiceException("仅平台 Skill 可缓存到本地磁盘");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.11"));
         }
     }
 
@@ -808,7 +829,8 @@ public class SkillAdminServiceImpl implements ISkillAdminService {
     private static void assertCoverUploadOwner(RightHandSkill skill, Long operatorId, boolean platformAdmin) {
         if (!platformAdmin
                 && (!"USER".equals(skill.getOwnerType()) || !Objects.equals(skill.getOwnerUserId(), operatorId))) {
-            throw new ServiceException("Skill不存在或无权编辑");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_admin_service_impl.3"));
         }
     }
 

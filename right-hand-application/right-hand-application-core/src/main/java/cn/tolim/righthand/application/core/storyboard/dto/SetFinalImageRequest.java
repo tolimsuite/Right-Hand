@@ -8,10 +8,12 @@ import lombok.Data;
 
 @Data
 public class SetFinalImageRequest {
-    @jakarta.validation.constraints.NotNull(message = "项目不能空")
+    @jakarta.validation.constraints.NotNull(
+            message = "{validation.application_core.asset.audio.dto.reference_audio_list_request.1}")
     private Long projectId;
 
-    @jakarta.validation.constraints.NotNull(message = "剧集不能空")
+    @jakarta.validation.constraints.NotNull(
+            message = "{validation.application_core.storyboard.dto.set_final_image_request.1}")
     private Long episodeId;
 
     private Long storyboardId;

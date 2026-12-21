@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class UserProjectDeleteRequest {
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long id;
 }

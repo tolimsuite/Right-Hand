@@ -6,12 +6,12 @@ import jakarta.validation.constraints.Min;
 import lombok.Data;
 
 @Data
-@Schema(description = "我的发现投稿分页请求")
+@Schema(description = "Pagination request for my Discover submissions")
 public class UserDiscoveryPageRequest {
-    @Min(value = 1, message = "页码必须大于0")
+    @Min(value = 1, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.1}")
     private Integer pageNum = 1;
 
-    @Min(value = 1, message = "每页条数必须大于0")
-    @Max(value = 100, message = "每页最多查询100条")
+    @Min(value = 1, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.2}")
+    @Max(value = 100, message = "{validation.application_core.discovery.dto.admin_discovery_page_request.3}")
     private Integer pageSize = 20;
 }

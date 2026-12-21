@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.publication.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Set;
@@ -37,12 +38,19 @@ public final class CanvasPublicationMediaMetadata {
             if (value == null) continue;
             if (!(value instanceof String)
                     && !(value instanceof Number number && Double.isFinite(number.doubleValue())))
-                throw new ServiceException("媒体技术属性格式错误：" + key, 400);
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.canvas.publication.service.canvas_publication_media_metadata.1"),
+                        400);
             result.put(key, value);
         }
         if (!result.containsKey("durationSeconds") && source.get("durationMs") instanceof Number ms) {
             double duration = ms.doubleValue() / 1000D;
-            if (!Double.isFinite(duration) || duration < 0) throw new ServiceException("媒体时长格式错误", 400);
+            if (!Double.isFinite(duration) || duration < 0)
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.canvas.publication.service.canvas_publication_media_metadata.2"),
+                        400);
             result.put("durationSeconds", duration);
         }
         return result.isEmpty() ? null : result.toJSONString();

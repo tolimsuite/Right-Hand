@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -114,7 +115,8 @@ public class ConversationResultReferenceToolProvider implements RuntimeToolProvi
             RuntimeToolResult failure = new RuntimeToolResult();
             failure.setStatus("FAILED");
             failure.setErrorCode("CONVERSATION_RESULT_REFERENCE_INVALID");
-            failure.setSafeSummary("历史产物来源、参数或读取范围无法核验；未执行生成或写入，不代表历史媒体任务失败");
+            failure.setSafeSummary(
+                    Messages.get("error.application_core.runtime.tool.conversation_result_reference_tool_provider.1"));
             return failure;
         }
     }
@@ -203,7 +205,8 @@ public class ConversationResultReferenceToolProvider implements RuntimeToolProvi
             else output.put("nextBeforeRunId", String.valueOf(source.getId()));
         }
         RuntimeToolResult result = RuntimeToolResult.succeeded(output.toJSONString());
-        result.setSafeSummary("已核对同会话授权产物记录；未生成、修改或重新选用结果，未进行视觉质量评审");
+        result.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.conversation_result_reference_tool_provider.2"));
         return result;
     }
 

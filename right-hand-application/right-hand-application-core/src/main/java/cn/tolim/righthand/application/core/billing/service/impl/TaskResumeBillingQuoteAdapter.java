@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.billing.vo.BillingQuoteVO;
 import cn.tolim.righthand.application.core.rps.dto.TaskResumeRequest;
 import cn.tolim.righthand.application.core.rps.service.ITaskResumeService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,7 +30,8 @@ public class TaskResumeBillingQuoteAdapter implements BusinessBillingQuoteAdapte
     public BillingQuoteVO quote(String quoteType, JsonNode payload, Long userId) {
         try {
             if (payload == null || !payload.isObject() || payload.size() != 1 || !payload.has("taskId")) {
-                throw new ServiceException("报价参数无效");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
             }
             TaskResumeRequest request = objectMapper.treeToValue(payload, TaskResumeRequest.class);
             ConstraintViolation<TaskResumeRequest> violation = validator.validate(request).stream()
@@ -42,7 +44,8 @@ public class TaskResumeBillingQuoteAdapter implements BusinessBillingQuoteAdapte
             }
             return taskResumeService.quoteResume(request.getTaskId(), userId);
         } catch (JsonProcessingException e) {
-            throw new ServiceException("报价参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
         }
     }
 }

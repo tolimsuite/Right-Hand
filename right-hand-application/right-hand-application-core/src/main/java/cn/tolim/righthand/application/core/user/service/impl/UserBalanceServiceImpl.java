@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandUserProfil
 import cn.tolim.righthand.application.core.user.service.IUserBalanceService;
 import cn.tolim.righthand.application.core.user.vo.UserBalanceVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -21,13 +22,14 @@ public class UserBalanceServiceImpl implements IUserBalanceService {
     @Override
     public UserBalanceVO getBalance(Long userId) {
         if (Objects.isNull(userId)) {
-            log.error("查询账户积分失败：登录用户为空");
-            throw new ServiceException("登录已失效");
+            log.error(Messages.get("log.application_core.user.service.impl.user_balance_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.user.service.impl.user_balance_service_impl.1"));
         }
 
         RightHandUserProfile profile = rightHandUserProfileService.getAccountBalanceByUserId(userId);
         if (Objects.isNull(profile)) {
-            log.info("用户账户扩展信息未初始化，按零积分返回: userId={}", userId);
+            log.info(Messages.get("log.application_core.user.service.impl.user_balance_service_impl.2", userId));
             return buildZeroBalance();
         }
 

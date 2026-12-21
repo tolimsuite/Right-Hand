@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeAgentV
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeAgentMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeAgentVersionMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -123,7 +124,7 @@ public class RuntimeAgentVersionLoader {
         if (agentId == null) return;
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-                log.error("Runtime Agent版本缓存未注册事务后失效，agentId={}", agentId);
+                log.error(Messages.get("log.application_core.runtime.service.runtime_agent_version_loader.1", agentId));
                 return;
             }
             try {
@@ -134,7 +135,9 @@ public class RuntimeAgentVersionLoader {
                     }
                 });
             } catch (RuntimeException error) {
-                log.error("注册Runtime Agent版本缓存失效失败，agentId={}", agentId, error);
+                log.error(
+                        Messages.get("log.application_core.runtime.service.runtime_agent_version_loader.2", agentId),
+                        error);
             }
             return;
         }
@@ -207,12 +210,12 @@ public class RuntimeAgentVersionLoader {
             }
             leasesByAgent.values().forEach(this::endLoad);
         }
-        log.info(
-                "Runtime Agent版本缓存预加载完成：scanned={}, loaded={}, skipped={}, failed={}",
+        log.info(Messages.get(
+                "log.application_core.runtime.service.runtime_agent_version_loader.3",
                 scanned,
                 loaded,
                 skipped,
-                failed);
+                failed));
     }
 
     static String calculatePackageDigest(RightHandRuntimeAgentVersion version) {
@@ -286,7 +289,9 @@ public class RuntimeAgentVersionLoader {
                 }
             }
         } catch (RuntimeException error) {
-            log.error("Runtime Agent版本缓存失效失败，agentId={}", agentId, error);
+            log.error(
+                    Messages.get("log.application_core.runtime.service.runtime_agent_version_loader.4", agentId),
+                    error);
         }
     }
 
@@ -328,7 +333,8 @@ public class RuntimeAgentVersionLoader {
                 || !Objects.equals(expected.getStatus(), current.getStatus())
                 || !Objects.equals(expected.getDelFlag(), current.getDelFlag())
                 || updateFingerprint(expected.getUpdateTime()) != updateFingerprint(current.getUpdateTime()))
-            throw new ServiceException("Agent版本已更新");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_version_loader.1"));
         return current;
     }
 
@@ -341,7 +347,8 @@ public class RuntimeAgentVersionLoader {
             return future.join();
         } catch (CompletionException error) {
             if (error.getCause() instanceof RuntimeException runtime) throw runtime;
-            throw new ServiceException("Agent版本不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_version_loader.2"));
         }
     }
 
@@ -367,7 +374,8 @@ public class RuntimeAgentVersionLoader {
     private void requireGenerationLocked(LoadLease lease) {
         AgentLoadState current = activeLoadStates.get(lease.agentId());
         if (current != lease.state() || current.generation != lease.generation())
-            throw new ServiceException("Agent版本已更新");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_version_loader.1"));
     }
 
     private long updateFingerprint(Date updateTime) {

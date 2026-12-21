@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeTestGr
 import cn.tolim.righthand.application.core.runtime.dto.RuntimeTestGrantRequests;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeTestGrantMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
 import java.util.Objects;
@@ -18,7 +19,9 @@ public class RuntimeTestGrantService {
 
     public RightHandRuntimeTestGrant peek(Long grantId) {
         RightHandRuntimeTestGrant grant = grants.selectById(grantId);
-        if (grant == null) throw new ServiceException("试运行授权不存在", 404);
+        if (grant == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_test_grant_service.1"), 404);
         return grant;
     }
 
@@ -46,19 +49,25 @@ public class RuntimeTestGrantService {
                 || !Objects.equals(grant.getAdminUserId(), adminUserId)
                 || !Objects.equals(grant.getMemberType(), type)
                 || !Objects.equals(grant.getMemberId(), memberId)
-                || !Objects.equals(grant.getDraftDigest(), digest)) throw new ServiceException("草稿试运行授权不匹配", 403);
+                || !Objects.equals(grant.getDraftDigest(), digest))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.generic_runtime_service.7"), 403);
         if ("CONSUMED".equals(grant.getStatus())) {
             if (Objects.equals(grant.getClientRequestId(), clientRequestId)) return grant;
-            throw new ServiceException("试运行授权已使用", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_test_grant_service.2"), 409);
         }
         if (!"ISSUED".equals(grant.getStatus()) || grant.getExpiresAt().before(new Date()))
-            throw new ServiceException("试运行授权已过期", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_test_grant_service.3"), 409);
         return grant;
     }
 
     public void consume(RightHandRuntimeTestGrant grant, String clientRequestId, Long runId) {
         if ("CONSUMED".equals(grant.getStatus())) {
-            if (!Objects.equals(grant.getRunId(), runId)) throw new ServiceException("试运行授权已被其他请求使用", 409);
+            if (!Objects.equals(grant.getRunId(), runId))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_test_grant_service.4"), 409);
             return;
         }
         grant.setStatus("CONSUMED");
@@ -87,9 +96,11 @@ public class RuntimeTestGrantService {
         if (grant == null
                 || !"CONSUMED".equals(grant.getStatus())
                 || !Objects.equals(grant.getClientRequestId(), clientRequestId))
-            throw new ServiceException("委托试运行授权状态已改变", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_test_grant_service.5"), 409);
         if (grant.getRunId() != null && !Objects.equals(grant.getRunId(), legacyRunId))
-            throw new ServiceException("委托试运行已关联另一运行", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_test_grant_service.6"), 409);
         grant.setRunId(legacyRunId);
         grant.setUpdateTime(new Date());
         grants.updateById(grant);

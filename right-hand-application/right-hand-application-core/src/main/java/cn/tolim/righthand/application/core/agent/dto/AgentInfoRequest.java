@@ -5,6 +5,6 @@ import lombok.Data;
 
 @Data
 public class AgentInfoRequest {
-    @NotBlank(message = "智能体编码不能为空")
+    @NotBlank(message = "{validation.application_core.agent.dto.agent_info_request.1}")
     private String agentCode;
 }

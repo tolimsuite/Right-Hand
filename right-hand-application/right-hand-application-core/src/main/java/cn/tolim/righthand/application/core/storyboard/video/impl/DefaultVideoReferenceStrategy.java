@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.storyboard.video.AbstractVideoReferen
 import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -29,10 +30,10 @@ public class DefaultVideoReferenceStrategy extends AbstractVideoReferenceStrateg
                 ? java.util.Collections.singletonList(firstFrame)
                 : java.util.Collections.emptyList();
         if (ctx.getReferences().size() > 1) {
-            log.info(
-                    "默认视频参考装配: 未知厂商按单首帧安全口径，{} 个引用收敛为 1 张, providerCode={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.default_video_reference_strategy.1",
                     ctx.getReferences().size(),
-                    ctx.getModelConfig() == null ? null : ctx.getModelConfig().getProviderCode());
+                    ctx.getModelConfig() == null ? null : ctx.getModelConfig().getProviderCode()));
         }
         return VideoReferencePlan.of(finalPrompt, urls, firstFrame);
     }

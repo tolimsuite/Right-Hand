@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.prompt.dto.OfficialPromptItemListRequ
 import cn.tolim.righthand.application.core.prompt.service.IOfficialPromptService;
 import cn.tolim.righthand.application.core.prompt.vo.OfficialPromptCategoryVO;
 import cn.tolim.righthand.application.core.prompt.vo.OfficialPromptItemVO;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -67,8 +68,9 @@ public class OfficialPromptServiceImpl implements IOfficialPromptService {
     @Override
     public IPage<OfficialPromptItemVO> listItems(OfficialPromptItemListRequest request) {
         if (Objects.isNull(request)) {
-            log.error("官方词条列表查询入参为空");
-            throw new RuntimeException("参数错误");
+            log.error(Messages.get("log.application_core.prompt.service.impl.official_prompt_service_impl.1"));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
 
         int pageNum = Objects.isNull(request.getPageNum()) || request.getPageNum() < 1 ? 1 : request.getPageNum();
@@ -110,8 +112,9 @@ public class OfficialPromptServiceImpl implements IOfficialPromptService {
     @Override
     public OfficialPromptItemVO getItemDetail(OfficialPromptItemDetailRequest request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.error("官方词条详情查询入参非法");
-            throw new RuntimeException("参数错误");
+            log.error(Messages.get("log.application_core.prompt.service.impl.official_prompt_service_impl.2"));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
 
         LambdaQueryWrapper<RightHandPromptLib> wrapper = Wrappers.lambdaQuery();
@@ -132,12 +135,18 @@ public class OfficialPromptServiceImpl implements IOfficialPromptService {
 
         RightHandPromptLib entity = rightHandPromptLibService.getOne(wrapper);
         if (Objects.isNull(entity)) {
-            log.error("官方词条不存在, id={}", request.getId());
-            throw new RuntimeException("词条不存在");
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.official_prompt_service_impl.3", request.getId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.prompt.service.impl.official_prompt_service_impl.1"));
         }
         if (!OfficialPromptCategory.isAllowed(entity.getPromptType())) {
-            log.error("官方词条分类非法, id={}, promptType={}", entity.getId(), entity.getPromptType());
-            throw new RuntimeException("词条不存在");
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.official_prompt_service_impl.4",
+                    entity.getId(),
+                    entity.getPromptType()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.prompt.service.impl.official_prompt_service_impl.1"));
         }
         return toItemVO(entity);
     }
@@ -155,8 +164,10 @@ public class OfficialPromptServiceImpl implements IOfficialPromptService {
             }
         }
         if (merged.isEmpty()) {
-            log.error("官方词条列表查询未传分类: single={}, multi={}", single, multi);
-            throw new RuntimeException("分类必传");
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.official_prompt_service_impl.5", single, multi));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.prompt.service.impl.official_prompt_service_impl.2"));
         }
         Set<String> illegal = new HashSet<>();
         for (String code : merged) {
@@ -165,8 +176,9 @@ public class OfficialPromptServiceImpl implements IOfficialPromptService {
             }
         }
         if (!illegal.isEmpty()) {
-            log.error("官方词条列表查询分类非法: {}", illegal);
-            throw new RuntimeException("分类非法");
+            log.error(Messages.get("log.application_core.prompt.service.impl.official_prompt_service_impl.6", illegal));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.prompt.service.impl.official_prompt_service_impl.3"));
         }
         return merged;
     }

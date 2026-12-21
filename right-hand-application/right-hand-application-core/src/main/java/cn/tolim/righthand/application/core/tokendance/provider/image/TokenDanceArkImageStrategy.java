@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +55,8 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
         Map<String, Object> requestOptions = request.getOptions() == null ? Map.of() : request.getOptions();
         TokenDancePayloadSupport.rejectUnknownRequestOptions(modelConfig, requestOptions, REQUEST_FIELDS);
         if (StrUtil.isNotBlank(request.getNegativePrompt())) {
-            throw new ServiceException("该协议不支持负向词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.1"));
         }
         Map<String, Object> options =
                 TokenDancePayloadSupport.requestScopedOptions(modelConfig, requestOptions, SAFE_CONFIG_DEFAULTS);
@@ -62,7 +64,8 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
         ModelVariant variant = variant(model);
         int count = request.getExpectedImageCount() == null ? 1 : request.getExpectedImageCount();
         if (count <= 0) {
-            throw new ServiceException("图片数量无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.2"));
         }
         boolean stream = strictBoolean(requestOptions, "stream", false);
         boolean sequential = sequentialRequested(requestOptions, count);
@@ -88,10 +91,12 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
                 request.getReferenceImageUrl(), requestOptions.get("referenceImages"), requestOptions.get("images"));
         int referenceLimit = variant == ModelVariant.PRO ? 10 : variant == ModelVariant.LITE ? 14 : Integer.MAX_VALUE;
         if (images.size() > referenceLimit) {
-            throw new ServiceException("参考图数量超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.11"));
         }
         if (variant == ModelVariant.LITE && (long) images.size() + count > 15) {
-            throw new ServiceException("输入输出图片超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.3"));
         }
         if (images.size() == 1) {
             body.put("image", images.get(0));
@@ -110,17 +115,20 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
             Object raw = options.get(key);
             if (raw == null) continue;
             if (!(raw instanceof String text) || text.isBlank()) {
-                throw new ServiceException("画面比例不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
             }
             String value = text.trim();
             if (ratio != null && !ratio.equals(value)) {
-                throw new ServiceException("画面比例冲突");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.4"));
             }
             ratio = value;
         }
         if (ratio == null) return;
         if (variant == ModelVariant.OTHER || !SEEDREAM_RATIOS.contains(ratio)) {
-            throw new ServiceException("画面比例不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
         }
         String size = String.valueOf(body.getOrDefault("size", ""));
         if (size.matches("\\d+x\\d+")) {
@@ -129,7 +137,8 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
             double actual = Double.parseDouble(pixels[0]) / Double.parseDouble(pixels[1]);
             double expected = Double.parseDouble(parts[0]) / Double.parseDouble(parts[1]);
             if (!Double.isFinite(actual) || Math.abs(actual / expected - 1) > 0.02) {
-                throw new ServiceException("尺寸与比例冲突");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.5"));
             }
             return;
         }
@@ -185,7 +194,9 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
                         "4992x3328",
                         "3328x4992",
                         "6240x2656");
-            default -> throw new ServiceException("请指定图片规格");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.6"));
         };
         body.put("size", pixels.get(ratios.indexOf(ratio)));
     }
@@ -217,28 +228,41 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
             return;
         }
         if (stream) {
-            throw new ServiceException(variant == ModelVariant.PRO ? "专业版不支持流式" : "该模型不支持流式");
+            throw new ServiceException(
+                    variant == ModelVariant.PRO
+                            ? Messages.get(
+                                    "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.18")
+                            : Messages.get(
+                                    "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.19"));
         }
         if (sequential) {
-            throw new ServiceException(variant == ModelVariant.PRO ? "专业版不支持组图" : "该模型不支持组图");
+            throw new ServiceException(
+                    variant == ModelVariant.PRO
+                            ? Messages.get(
+                                    "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.20")
+                            : Messages.get(
+                                    "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.21"));
         }
     }
 
     private boolean sequentialRequested(Map<String, Object> options, int count) {
         Object enabled = options.get("enable_sequential");
         if (enabled != null && !(enabled instanceof Boolean)) {
-            throw new ServiceException("组图开关无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.7"));
         }
         Object upstream = options.get("sequential_image_generation");
         if (upstream != null && !Set.of("auto", "disabled").contains(String.valueOf(upstream))) {
-            throw new ServiceException("组图模式无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.8"));
         }
         boolean requested = Boolean.TRUE.equals(enabled)
                 || "auto".equals(upstream)
                 || options.get("sequential_image_generation_options") != null
                 || count > 1;
         if (requested && (Boolean.FALSE.equals(enabled) || "disabled".equals(upstream))) {
-            throw new ServiceException("组图参数冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.9"));
         }
         return requested;
     }
@@ -254,7 +278,8 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
                 || !(map.get("max_images") instanceof Number number)
                 || number.doubleValue() != Math.rint(number.doubleValue())
                 || number.intValue() != count) {
-            throw new ServiceException("组图数量不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.10"));
         }
     }
 
@@ -264,7 +289,8 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
             return fallback;
         }
         if (!(raw instanceof Boolean value)) {
-            throw new ServiceException("流式开关无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.11"));
         }
         return value;
     }
@@ -272,17 +298,21 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
     private void validateOutputFields(Map<String, Object> body) {
         Object output = body.get("output_format");
         if (output != null && !Set.of("png", "jpeg").contains(String.valueOf(output))) {
-            throw new ServiceException("图片格式不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.12"));
         }
         Object response = body.get("response_format");
         if (response != null && !Set.of("url", "b64_json").contains(String.valueOf(response))) {
-            throw new ServiceException("图片响应格式错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.13"));
         }
         if (body.get("watermark") != null && !(body.get("watermark") instanceof Boolean)) {
-            throw new ServiceException("水印开关无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.14"));
         }
         if (body.get("seed") != null && !(body.get("seed") instanceof Number)) {
-            throw new ServiceException("图片种子无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.15"));
         }
     }
 
@@ -301,16 +331,19 @@ final class TokenDanceArkImageStrategy implements TokenDanceImageProtocolStrateg
                                 || pixels < min
                                 || pixels > max
                                 || (double) width / height < 1.0 / 16
-                                || (double) width / height > 16)) throw new ServiceException("图片尺寸超限");
+                                || (double) width / height > 16))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.16"));
             } catch (ArithmeticException | NumberFormatException ex) {
-                throw new ServiceException("图片尺寸无效");
+                throw new ServiceException(Messages.get("error.application_core.billing.enums.billing_constants.1"));
             }
             return size;
         }
         String preset = size.toUpperCase(Locale.ROOT);
         if (variant == ModelVariant.LITE && !LITE_PRESETS.contains(preset)
                 || variant == ModelVariant.PRO && !PRO_PRESETS.contains(preset)) {
-            throw new ServiceException("图片规格不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.image.token_dance_ark_image_strategy.17"));
         }
         return preset;
     }

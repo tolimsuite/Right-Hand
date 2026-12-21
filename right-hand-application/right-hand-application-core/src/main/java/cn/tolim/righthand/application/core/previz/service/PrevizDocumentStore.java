@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizStoragePolicy;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -66,7 +67,8 @@ public final class PrevizDocumentStore {
             PrevizStoragePolicy policy)
             throws IOException {
         if (maximumBytes < 1024 || maximumBytes > 64 * 1024 * 1024 || quotaBytes < maximumBytes || maximumVersions < 1)
-            throw new IllegalArgumentException("工程文档存储配置无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.1"));
         directory(root);
         this.root = root.toRealPath();
         this.projects = projects;
@@ -133,8 +135,12 @@ public final class PrevizDocumentStore {
             java.util.function.Consumer<String> beforePublish)
             throws IOException {
         projects.requireWrite(actor, project);
-        if (expected != null && !expected.matches("[a-f0-9]{64}")) throw new IllegalArgumentException("工程版本无效");
-        if (document == null) throw new IllegalArgumentException("工程文档不能为空");
+        if (expected != null && !expected.matches("[a-f0-9]{64}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.2"));
+        if (document == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.3"));
         byte[] bytes =
                 JSON.toJSONBytes(document, JSONWriter.Feature.MapSortField, JSONWriter.Feature.WriteMapNullValue);
         if (bytes.length > maximumBytes) throw new IOException("DOCUMENT_SIZE_EXCEEDED");
@@ -235,7 +241,8 @@ public final class PrevizDocumentStore {
         try {
             if (before != null) cursor = Long.parseLong(before);
         } catch (NumberFormatException failure) {
-            throw new IllegalArgumentException("历史分页无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.4"));
         }
         var entries = workspace.history(actor, project, cursor, limit);
         List<JSONObject> values = new ArrayList<>();
@@ -289,7 +296,9 @@ public final class PrevizDocumentStore {
     }
 
     private Path bodyFolder(String project, boolean create) throws IOException {
-        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}")) throw new IllegalArgumentException("工程标识无效");
+        if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_document_store.5"));
         Path bodies = root.resolve("bodies"), folder = bodies.resolve(project);
         if (Files.isSymbolicLink(root) || Files.isSymbolicLink(bodies) || Files.isSymbolicLink(folder))
             throw new IOException("DOCUMENT_LINK_INVALID");

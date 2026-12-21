@@ -15,6 +15,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.time.ZoneId;
@@ -70,16 +71,19 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
     @Transactional
     public OnboardingProgressVO sync(Long userId, OnboardingProgressSyncReq req) {
         if (req.getTours() == null || req.getTours().isEmpty()) {
-            log.info("用户引导-sync-列表为空, userId={}", userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.onboarding.service.impl.user_onboarding_service_impl.1", userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (req.getTours().size() > MAX_SYNC_TOURS) {
-            log.info(
-                    "用户引导-sync-列表超上限, userId={}, size={}, max={}",
+            log.info(Messages.get(
+                    "log.application_core.onboarding.service.impl.user_onboarding_service_impl.2",
                     userId,
                     req.getTours().size(),
-                    MAX_SYNC_TOURS);
-            throw new ServiceException("同步条数过多");
+                    MAX_SYNC_TOURS));
+            throw new ServiceException(
+                    Messages.get("error.application_core.onboarding.service.impl.user_onboarding_service_impl.1"));
         }
         getOrCreateProfile(userId);
         for (OnboardingProgressReportReq tourReq : req.getTours()) {
@@ -98,19 +102,25 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
             LambdaQueryWrapper<RightHandUserOnboardingTour> wrapper = Wrappers.lambdaQuery();
             wrapper.eq(RightHandUserOnboardingTour::getUserId, userId);
             tourService.getBaseMapper().delete(wrapper);
-            log.info("用户引导-重置全部: userId={}", userId);
+            log.info(Messages.get(
+                    "log.application_core.onboarding.service.impl.user_onboarding_service_impl.3", userId));
         } else {
             for (String tourId : tourIds) {
                 if (!isValidTourId(tourId)) {
-                    log.error("用户引导-重置失败-非法tourId: userId={}, tourId={}", userId, tourId);
-                    throw new ServiceException("参数错误");
+                    log.error(Messages.get(
+                            "log.application_core.onboarding.service.impl.user_onboarding_service_impl.4",
+                            userId,
+                            tourId));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
                 }
             }
             LambdaQueryWrapper<RightHandUserOnboardingTour> wrapper = Wrappers.lambdaQuery();
             wrapper.eq(RightHandUserOnboardingTour::getUserId, userId);
             wrapper.in(RightHandUserOnboardingTour::getTourId, tourIds);
             tourService.getBaseMapper().delete(wrapper);
-            log.info("用户引导-重置指定: userId={}, tourIds={}", userId, tourIds);
+            log.info(Messages.get(
+                    "log.application_core.onboarding.service.impl.user_onboarding_service_impl.5", userId, tourIds));
         }
 
         return getProgress(userId);
@@ -130,7 +140,10 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
         profile.setUpdateTime(DateUtils.getNowDate());
         profile.setUpdateBy(String.valueOf(userId));
         profileService.updateById(profile);
-        log.info("用户引导-dismiss: userId={}, dismissed={}", userId, req.getDismissed());
+        log.info(Messages.get(
+                "log.application_core.onboarding.service.impl.user_onboarding_service_impl.6",
+                userId,
+                req.getDismissed()));
         return getProgress(userId);
     }
 
@@ -141,7 +154,11 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
         if (existing == null) {
             RightHandUserOnboardingTour tour = buildTour(userId, req, clientTime);
             tourService.save(tour);
-            log.info("用户引导-report-新增: userId={}, tourId={}, status={}", userId, req.getTourId(), req.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.onboarding.service.impl.user_onboarding_service_impl.7",
+                    userId,
+                    req.getTourId(),
+                    req.getStatus()));
             return true;
         }
 
@@ -149,7 +166,11 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
         if (cmp > 0) {
             updateTour(existing, req, clientTime);
             tourService.updateById(existing);
-            log.info("用户引导-report-覆盖(时间更新): userId={}, tourId={}, status={}", userId, req.getTourId(), req.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.onboarding.service.impl.user_onboarding_service_impl.8",
+                    userId,
+                    req.getTourId(),
+                    req.getStatus()));
             return true;
         } else if (cmp == 0) {
             OnboardingTourStatus newStatus = OnboardingTourStatus.fromCode(req.getStatus());
@@ -157,22 +178,22 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
             if (newStatus != null && oldStatus != null && newStatus.getPriority() > oldStatus.getPriority()) {
                 updateTour(existing, req, clientTime);
                 tourService.updateById(existing);
-                log.info(
-                        "用户引导-report-覆盖(优先级): userId={}, tourId={}, {} -> {}",
+                log.info(Messages.get(
+                        "log.application_core.onboarding.service.impl.user_onboarding_service_impl.9",
                         userId,
                         req.getTourId(),
                         oldStatus.getCode(),
-                        newStatus.getCode());
+                        newStatus.getCode()));
                 return true;
             }
         }
 
-        log.info(
-                "用户引导-report-忽略: userId={}, tourId={}, clientTime={}, dbTime={}",
+        log.info(Messages.get(
+                "log.application_core.onboarding.service.impl.user_onboarding_service_impl.10",
                 userId,
                 req.getTourId(),
                 req.getClientUpdatedAt(),
-                DATE_FORMAT.format(existing.getClientUpdatedAt().toInstant()));
+                DATE_FORMAT.format(existing.getClientUpdatedAt().toInstant())));
         return false;
     }
 
@@ -248,19 +269,24 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
 
     private void validateReportReq(OnboardingProgressReportReq req) {
         if (!isValidTourId(req.getTourId())) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (OnboardingTourStatus.fromCode(req.getStatus()) == null) {
-            throw new ServiceException("引导状态异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.onboarding.service.impl.user_onboarding_service_impl.2"));
         }
         if (req.getTourVersion() == null || req.getTourVersion() < 1) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (StringUtils.isEmpty(req.getClientUpdatedAt())) {
-            throw new ServiceException("客户端时间有误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.onboarding.service.impl.user_onboarding_service_impl.3"));
         }
         if (DateUtils.parseDate(req.getClientUpdatedAt()) == null) {
-            throw new ServiceException("客户端时间有误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.onboarding.service.impl.user_onboarding_service_impl.3"));
         }
     }
 
@@ -285,6 +311,7 @@ public class UserOnboardingServiceImpl implements IUserOnboardingService {
         redisCache.deleteObject(OnboardingConstants.TOUR_CONFIG_CACHE_KEY);
         redisCache.setCacheSet(OnboardingConstants.TOUR_CONFIG_CACHE_KEY, tourIds);
         redisCache.expire(OnboardingConstants.TOUR_CONFIG_CACHE_KEY, OnboardingConstants.TOUR_CONFIG_CACHE_TTL);
-        log.info("用户引导-刷新Tour白名单缓存: {} 个", tourIds.size());
+        log.info(Messages.get(
+                "log.application_core.onboarding.service.impl.user_onboarding_service_impl.11", tourIds.size()));
     }
 }

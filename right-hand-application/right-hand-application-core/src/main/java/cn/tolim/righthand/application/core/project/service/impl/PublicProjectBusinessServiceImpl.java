@@ -21,6 +21,7 @@ import cn.tolim.righthand.application.core.project.vo.PublicVideoVO;
 import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.AjaxResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -349,17 +350,23 @@ public class PublicProjectBusinessServiceImpl implements IPublicProjectBusinessS
         RightHandComicProject project = rightHandComicProjectService.getOne(wrapper);
 
         if (Objects.isNull(project)) {
-            log.info("公开项目查询失败：项目不存在, projectId={}", projectId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.public_project_business_service_impl.1", projectId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(project.getIsPublic(), IS_PUBLIC_YES)) {
-            log.info("公开项目查询失败：项目未公开, projectId={}", projectId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.public_project_business_service_impl.2", projectId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(project.getStatus(), PROJECT_STATUS_APPROVED)
                 && !Objects.equals(project.getStatus(), PROJECT_STATUS_AUDITING)) {
-            log.info("公开项目查询失败：项目未审核通过, projectId={}, status={}", projectId, project.getStatus());
-            throw new ServiceException("项目未审核");
+            log.info(Messages.get(
+                    "log.application_core.project.service.impl.public_project_business_service_impl.3",
+                    projectId,
+                    project.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.public_project_business_service_impl.1"));
         }
         return project;
     }

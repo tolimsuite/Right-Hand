@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.util.MediaBytesFetcher;
 import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.application.core.media.util.TrustedMediaProbe;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -42,14 +43,18 @@ public final class GeminiOmniInteractionsCodec {
 
     public static JsonNode capability(AiModelConfigVo model) {
         JsonNode value = ModelCapabilityResolver.parseCapability(model.getCapabilityJson());
-        if (value == null || !value.isObject()) throw new ServiceException("Omni 能力配置不完整");
+        if (value == null || !value.isObject())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.1"));
         return value;
     }
 
     public static String mode(AiModelConfigVo model, MediaVideoGenerateRequest request) {
         String code = StrUtil.blankToDefault(request.getCapabilityCode(), model.getCapabilityCode());
         if (StrUtil.isBlank(code)) code = model.getGenerateMode();
-        if (!TASKS.containsKey(code)) throw new ServiceException("请选择 Omni 视频能力");
+        if (!TASKS.containsKey(code))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.2"));
         return code;
     }
 
@@ -60,7 +65,9 @@ public final class GeminiOmniInteractionsCodec {
         for (String key : List.of("lastFrameImageUrl", "endImageUrl", "end_image_url")) {
             Object value = option(request, key);
             if (value == null) continue;
-            if (last != null && !last.equals(value)) throw new ServiceException("尾帧参数冲突");
+            if (last != null && !last.equals(value))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.3"));
             last = value;
         }
         addImage(result, last);
@@ -75,7 +82,9 @@ public final class GeminiOmniInteractionsCodec {
 
     private static void addImage(List<String> result, Object source) {
         if (source == null) return;
-        if (!(source instanceof String text) || text.isBlank()) throw new ServiceException("参考图参数无效");
+        if (!(source instanceof String text) || text.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.4"));
         result.add(text);
     }
 
@@ -93,14 +102,20 @@ public final class GeminiOmniInteractionsCodec {
         JsonNode cap = capability(model);
         String mode = mode(model, request);
         String shape = cap.path("interactionsResponseFormat").asText();
-        if (!List.of("array", "object").contains(shape)) throw new ServiceException("请配置 Interactions 响应格式类型");
+        if (!List.of("array", "object").contains(shape))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.5"));
         if (shape.equals("array")
                 && cap.path("interactionsDelivery").asText("inline").equals("uri")) {
             String gcs = cap.path("interactionsOutputGcsUri").asText();
-            if (!gcs.startsWith("gs://") || gcs.length() < 8) throw new ServiceException("Cloud 地址交付需配置输出 GCS 路径");
+            if (!gcs.startsWith("gs://") || gcs.length() < 8)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.6"));
         }
         JsonNode tasks = cap.path("interactionsTasks");
-        if (!tasks.isArray() || !contains(tasks, TASKS.get(mode))) throw new ServiceException("当前调用通道不支持此视频能力");
+        if (!tasks.isArray() || !contains(tasks, TASKS.get(mode)))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.7"));
         List<String> images = images(request);
         int imageCount = images.size();
         int min = switch (mode) {
@@ -117,17 +132,26 @@ public final class GeminiOmniInteractionsCodec {
         int videoCount =
                 request.sourceVideoIds() == null ? 0 : request.sourceVideoIds().size();
         if (mode.equals("reference_to_video") && videoCount > 0) min = 0;
-        if ((!planned && imageCount < min) || imageCount > max) throw new ServiceException("参考图数量不符合所选视频能力");
+        if ((!planned && imageCount < min) || imageCount > max)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.8"));
         boolean requiresVideo =
                 List.of("video_edit", "video_extend", "video_enhance").contains(mode);
         if ((!planned && requiresVideo && videoCount != 1)
-                || videoCount > cap.path("maxReferenceVideos").asInt(0)) throw new ServiceException("参考视频数量不符合所选视频能力");
+                || videoCount > cap.path("maxReferenceVideos").asInt(0))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.9"));
         if (request.getReferenceAudios() != null
-                && !request.getReferenceAudios().isEmpty()) throw new ServiceException("Omni 不支持独立参考音频");
+                && !request.getReferenceAudios().isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.10"));
         if (!planned && !mode.equals("video_enhance") && StrUtil.isBlank(request.getPrompt()))
-            throw new ServiceException("请输入视频描述");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.11"));
         String resolution = resolution(model, request);
-        if (!contains(cap.path("sizeOptions"), resolution)) throw new ServiceException("当前调用通道不支持此视频分辨率");
+        if (!contains(cap.path("sizeOptions"), resolution))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.12"));
         if (!mode.equals("video_enhance")) {
             Integer duration = request.getDurationSeconds();
             int maxDuration = List.of("start_end_to_video", "video_extend").contains(mode) ? 10 : 15;
@@ -135,34 +159,43 @@ public final class GeminiOmniInteractionsCodec {
                     || duration < 3
                     || duration > maxDuration
                     || !contains(cap.path("durationOptions"), duration.toString()))
-                throw new ServiceException("视频时长不在所选能力支持范围内");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.13"));
         }
         String ratio = request.getAspectRatio();
         if (StrUtil.isNotBlank(ratio) && !contains(cap.path("aspectRatioOptions"), ratio))
-            throw new ServiceException("视频比例不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.17"));
         for (String unsupported : List.of("fps", "targetFps", "slowMotion", "interpolation")) {
             Object value = option(request, unsupported);
-            if (value != null && !Boolean.FALSE.equals(value)) throw new ServiceException("此模型不支持补帧、慢动作或自定义帧率");
+            if (value != null && !Boolean.FALSE.equals(value))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.14"));
         }
         Object interpolation = option(request, "interpolationMode");
         if (interpolation != null && !"NONE".equalsIgnoreCase(interpolation.toString()))
-            throw new ServiceException("此模型不支持补帧");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.15"));
         Object slowMotion = option(request, "slowMotionFactor");
-        if (slowMotion != null && !"1".equals(slowMotion.toString())) throw new ServiceException("此模型不支持慢动作");
+        if (slowMotion != null && !"1".equals(slowMotion.toString()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.16"));
         if (!planned
                 && videoCount > 0
                 && (request.getResolvedReferenceVideos() == null
                         || request.getResolvedReferenceVideos().size() != videoCount))
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode
                     .MEDIA_INPUT_METADATA_REQUIRED
-                    .reject("请先补齐参考视频元数据");
+                    .reject(Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.17"));
         if (request.getResolvedReferenceVideos() != null)
             for (ReferenceVideoInput video : request.getResolvedReferenceVideos()) {
                 if (video.getDurationMs() == null || video.getWidth() == null || video.getHeight() == null)
-                    throw new ServiceException("请先补齐参考视频元数据");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.17"));
                 long maximum = mode.equals("video_extend") ? 30_000 : 15_000;
                 if (video.getDurationMs() <= 0 || video.getDurationMs() > maximum)
-                    throw new ServiceException("参考视频时长超出能力限制");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.18"));
                 if (mode.equals("video_enhance")) validateUpscale(video, resolution, cap);
             }
     }
@@ -172,7 +205,8 @@ public final class GeminiOmniInteractionsCodec {
         String from = height == 360 ? "360p" : height == 720 ? "720p" : "unsupported";
         if (!List.of("360p:720p", "360p:1080p", "720p:1080p", "720p:4k").contains(from + ":" + target.toLowerCase())
                 || !contains(capability.path("upscalePairs").path(from), target))
-            throw new ServiceException("此源视频与目标高清分辨率组合不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.19"));
     }
 
     private static boolean contains(JsonNode values, String expected) {
@@ -189,7 +223,9 @@ public final class GeminiOmniInteractionsCodec {
             input.add(Map.of("type", "text", "text", request.getPrompt()));
         for (String source : images(request)) {
             var bytes = MediaBytesFetcher.fetchAuthorized(source, 20 * 1024 * 1024, 30_000);
-            if (bytes.isEmpty() || bytes.truncated()) throw ProviderSubmissionFailures.notSent("已授权参考图读取失败或超过20MB");
+            if (bytes.isEmpty() || bytes.truncated())
+                throw ProviderSubmissionFailures.notSent(
+                        Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.20"));
             input.add(Map.of(
                     "type",
                     "image",
@@ -202,7 +238,8 @@ public final class GeminiOmniInteractionsCodec {
             for (ReferenceVideoInput video : request.getResolvedReferenceVideos()) {
                 var content = MediaBytesFetcher.fetchAuthorized(video.getVideoUrl(), 20 * 1024 * 1024, 30_000);
                 if (content.isEmpty() || content.truncated())
-                    throw ProviderSubmissionFailures.notSent("参考视频读取失败或超过20MB内联限制");
+                    throw ProviderSubmissionFailures.notSent(
+                            Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.21"));
                 input.add(Map.of(
                         "type",
                         "video",
@@ -250,7 +287,8 @@ public final class GeminiOmniInteractionsCodec {
                 if (List.of("mif1", "msf1").contains(brand)) return "image/heif";
             }
         }
-        throw ProviderSubmissionFailures.notSent("参考图格式不在 Omni 支持范围内");
+        throw ProviderSubmissionFailures.notSent(
+                Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.22"));
     }
 
     public record StoredVideo(String url, TrustedMediaProbe.VideoMetadata metadata) {}
@@ -356,7 +394,14 @@ public final class GeminiOmniInteractionsCodec {
                         videos.isEmpty() ? null : (videos.get(0).metadata().durationMs() + 999) / 1000)
                 .resultText(texts.isEmpty() ? null : String.join("\n\n", texts))
                 .usage(usage)
-                .errorMessage(failed ? complete ? "模型未返回有效视频" : "视频生成未完成，请查看任务详情" : null)
+                .errorMessage(
+                        failed
+                                ? complete
+                                        ? Messages.get(
+                                                "error.application_core.media.provider.gemini_omni_interactions_codec.25")
+                                        : Messages.get(
+                                                "error.application_core.media.provider.gemini_omni_interactions_codec.26")
+                                : null)
                 .rawResponse(audit(root))
                 .build();
     }
@@ -366,7 +411,7 @@ public final class GeminiOmniInteractionsCodec {
                 .status("PROCESSING")
                 .querySuccessful(false)
                 .terminalConfirmed(false)
-                .errorMessage("上游任务查询暂不可用")
+                .errorMessage(Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.23"))
                 .rawResponse(raw)
                 .build();
     }
@@ -380,7 +425,7 @@ public final class GeminiOmniInteractionsCodec {
                 .querySuccessful(true)
                 .terminalConfirmed(false)
                 .usage(usage(root.path("usage")))
-                .errorMessage("视频已生成，保存暂未完成")
+                .errorMessage(Messages.get("error.application_core.media.provider.gemini_omni_interactions_codec.24"))
                 .rawResponse(receipt.toString())
                 .build();
     }

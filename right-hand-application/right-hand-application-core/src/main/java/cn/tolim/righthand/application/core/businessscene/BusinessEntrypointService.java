@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.compute.ComputeWorkerClient;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
 import cn.tolim.righthand.application.core.model.vo.AiModelVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -94,7 +95,9 @@ public class BusinessEntrypointService {
             try {
                 var descriptor = provider(b.providerCode())
                         .resolve(scene, new BusinessEntrypointProvider.Reference(b.kind(), b.code(), b.versionId()));
-                if (!b.packageDigest().equals(descriptor.packageDigest())) throw new ServiceException("固定版本摘要不一致");
+                if (!b.packageDigest().equals(descriptor.packageDigest()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.businessscene.business_entrypoint_service.1"));
                 var allowed = descriptor.selectableModelCodes().stream()
                         .filter(codes::contains)
                         .toList();
@@ -113,27 +116,38 @@ public class BusinessEntrypointService {
 
     private BusinessEntrypointProvider provider(String code) {
         var provider = providers.get(code);
-        if (provider == null) throw new ServiceException("执行入口适配器不可用", 409);
+        if (provider == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_entrypoint_service.2"), 409);
         return provider;
     }
 
     @Transactional(rollbackFor = Exception.class)
     public View save(Save input, String actor) {
-        if (input == null) throw new ServiceException("场景入口参数不能为空", 400);
+        if (input == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_entrypoint_service.3"), 400);
         ComputeResourcePolicy.key(input.sceneCode());
-        if (rows.lockScene(input.sceneCode()) == null) throw new ServiceException("业务场景不存在或已删除", 404);
+        if (rows.lockScene(input.sceneCode()) == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_entrypoint_service.4"), 404);
         var prior = stored(input.sceneCode()).stream().map(this::binding).toList();
-        if (input.bindings() == null || input.bindings().size() > 100) throw new ServiceException("场景入口数量无效", 400);
+        if (input.bindings() == null || input.bindings().size() > 100)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_entrypoint_service.5"), 400);
         if (!ComputeWorkerClient.digest(prior).equals(input.expectedRevision())) {
             if (prior.equals(input.bindings())) return read(input.sceneCode());
-            throw new ServiceException("业务场景绑定已被更新，请重新读取", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessscene.business_entrypoint_service.6"), 409);
         }
         var seen = new HashSet<String>();
         var defaults = new HashSet<String>();
         Set<String> modelCodes = new HashSet<>();
         models.listAvailableModelsByFuncCode(input.sceneCode()).forEach(m -> modelCodes.add(m.getModelCode()));
         for (var b : input.bindings()) {
-            if (b == null) throw new ServiceException("入口绑定不能为空", 400);
+            if (b == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessscene.business_entrypoint_service.7"), 400);
             ComputeResourcePolicy.key(b.providerCode());
             ComputeResourcePolicy.key(b.code());
             if (b.kind() == null
@@ -145,12 +159,16 @@ public class BusinessEntrypointService {
                     || b.packageDigest() == null
                     || !b.packageDigest().matches("[a-f0-9]{64}")
                     || !seen.add(b.providerCode() + ":" + b.kind() + ":" + b.code()))
-                throw new ServiceException("入口绑定字段无效或重复", 400);
-            if (b.defaultEntry() && !defaults.add(b.kind())) throw new ServiceException("每类入口只能配置一个默认项", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessscene.business_entrypoint_service.8"), 400);
+            if (b.defaultEntry() && !defaults.add(b.kind()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessscene.business_entrypoint_service.9"), 400);
             try {
                 Long.parseLong(b.versionId());
             } catch (NumberFormatException invalid) {
-                throw new ServiceException("入口版本标识超出范围", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessscene.business_entrypoint_service.10"), 400);
             }
             var resolved = provider(b.providerCode())
                     .resolve(
@@ -158,7 +176,8 @@ public class BusinessEntrypointService {
                             new BusinessEntrypointProvider.Reference(b.kind(), b.code(), b.versionId()));
             if (!b.packageDigest().equals(resolved.packageDigest())
                     || resolved.selectableModelCodes().stream().noneMatch(modelCodes::contains))
-                throw new ServiceException("固定入口摘要或业务可用模型不匹配", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessscene.business_entrypoint_service.11"), 409);
         }
         var affected = new TreeSet<String>();
         prior.forEach(b -> affected.add(b.providerCode()));

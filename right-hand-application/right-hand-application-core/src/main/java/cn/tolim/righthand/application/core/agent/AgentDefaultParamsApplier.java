@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -36,7 +37,8 @@ public class AgentDefaultParamsApplier {
                 && params.get(PARAM_SIZE) instanceof String size
                 && StrUtil.isNotBlank(size)) {
             request.setSize(size);
-            log.info("Agent默认参数兜底: image.size={}, modelCode={}", size, modelConfig.getModelCode());
+            log.info(Messages.get(
+                    "log.application_core.agent.agent_default_params_applier.1", size, modelConfig.getModelCode()));
         }
 
         if (Boolean.TRUE.equals(modelConfig.getSupportsAspectRatio())
@@ -45,10 +47,10 @@ public class AgentDefaultParamsApplier {
             Map<String, Object> options = ensureOptions(request);
             Object existing = options.putIfAbsent(OPTIONS_ASPECT_RATIO, aspectRatio);
             if (existing == null) {
-                log.info(
-                        "Agent默认参数兜底: image.options.aspect_ratio={}, modelCode={}",
+                log.info(Messages.get(
+                        "log.application_core.agent.agent_default_params_applier.2",
                         aspectRatio,
-                        modelConfig.getModelCode());
+                        modelConfig.getModelCode()));
             }
         }
 
@@ -60,7 +62,10 @@ public class AgentDefaultParamsApplier {
             }
             if (target > 0 && (request.getExpectedImageCount() == null || request.getExpectedImageCount() <= 0)) {
                 request.setExpectedImageCount(target);
-                log.info("Agent默认参数兜底: image.expectedImageCount={}, modelCode={}", target, modelConfig.getModelCode());
+                log.info(Messages.get(
+                        "log.application_core.agent.agent_default_params_applier.3",
+                        target,
+                        modelConfig.getModelCode()));
             }
         }
     }
@@ -81,7 +86,8 @@ public class AgentDefaultParamsApplier {
             Map<String, Object> options = ensureVideoOptions(request);
             Object existing = options.putIfAbsent(PARAM_SIZE, size);
             if (existing == null) {
-                log.info("Agent默认参数兜底: video.options.size={}, modelCode={}", size, modelConfig.getModelCode());
+                log.info(Messages.get(
+                        "log.application_core.agent.agent_default_params_applier.4", size, modelConfig.getModelCode()));
             }
         }
 
@@ -90,7 +96,10 @@ public class AgentDefaultParamsApplier {
                 && params.get(PARAM_ASPECT_RATIO) instanceof String aspectRatio
                 && StrUtil.isNotBlank(aspectRatio)) {
             request.setAspectRatio(aspectRatio);
-            log.info("Agent默认参数兜底: video.aspectRatio={}, modelCode={}", aspectRatio, modelConfig.getModelCode());
+            log.info(Messages.get(
+                    "log.application_core.agent.agent_default_params_applier.5",
+                    aspectRatio,
+                    modelConfig.getModelCode()));
         }
 
         if (Boolean.TRUE.equals(modelConfig.getSupportsDuration())
@@ -99,7 +108,10 @@ public class AgentDefaultParamsApplier {
             int intValue = duration.intValue();
             if (intValue > 0) {
                 request.setDurationSeconds(intValue);
-                log.info("Agent默认参数兜底: video.durationSeconds={}, modelCode={}", intValue, modelConfig.getModelCode());
+                log.info(Messages.get(
+                        "log.application_core.agent.agent_default_params_applier.6",
+                        intValue,
+                        modelConfig.getModelCode()));
             }
         }
     }

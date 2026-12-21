@@ -38,6 +38,7 @@ import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -68,8 +69,10 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
 
     private void validatePromptType(String promptType) {
         if (StringUtils.isNotEmpty(promptType) && PromptTypeEnum.getByValue(promptType) == null) {
-            log.info("提示词分类非法, promptType={}", promptType);
-            throw new ServiceException("分类错误");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.1", promptType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.1"));
         }
     }
 
@@ -99,14 +102,21 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         wrapper.eq(RightHandPromptLib::getDelFlag, "0");
         RightHandPromptLib prompt = rightHandPromptLibService.getOne(wrapper);
         if (prompt == null) {
-            log.info("提示词详情-记录缺失, id={}, userId={}", id, userId);
-            throw new ServiceException("提示词不存在");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.2", id, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         if (prompt.getUserId() != null
                 && prompt.getUserId() > 0
                 && !prompt.getUserId().equals(userId)) {
-            log.info("提示词详情-归属校验失败, id={}, ownerId={}, userId={}", id, prompt.getUserId(), userId);
-            throw new ServiceException("提示词不存在");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.3",
+                    id,
+                    prompt.getUserId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         return prompt;
     }
@@ -138,16 +148,29 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         queryWrapper.eq(RightHandPromptLib::getDelFlag, "0");
         RightHandPromptLib prompt = rightHandPromptLibService.getOne(queryWrapper);
         if (prompt == null) {
-            log.info("提示词修改-记录缺失, id={}, userId={}", request.getId(), userId);
-            throw new ServiceException("提示词不存在");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.4",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         if (prompt.getUserId() != null && prompt.getUserId() == 0L) {
-            log.info("提示词修改-拒绝操作官方提示词, id={}, userId={}", request.getId(), userId);
-            throw new ServiceException("无权操作");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.5",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         if (!prompt.getUserId().equals(userId)) {
-            log.info("提示词修改-归属校验失败, id={}, ownerId={}, userId={}", request.getId(), prompt.getUserId(), userId);
-            throw new ServiceException("提示词不存在");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.6",
+                    request.getId(),
+                    prompt.getUserId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         LambdaUpdateWrapper<RightHandPromptLib> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.eq(RightHandPromptLib::getId, request.getId());
@@ -156,13 +179,14 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         if (request.getPromptName() != null) {
             if (StringUtils.isEmpty(request.getPromptName())
                     || request.getPromptName().length() > 100) {
-                log.info(
-                        "提示词修改-名称非法, id={}, length={}",
+                log.info(Messages.get(
+                        "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.7",
                         request.getId(),
                         request.getPromptName() == null
                                 ? 0
-                                : request.getPromptName().length());
-                throw new ServiceException("名称超长");
+                                : request.getPromptName().length()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.1"));
             }
             updateWrapper.set(RightHandPromptLib::getPromptName, request.getPromptName());
         }
@@ -188,16 +212,25 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         queryWrapper.eq(RightHandPromptLib::getDelFlag, "0");
         RightHandPromptLib prompt = rightHandPromptLibService.getOne(queryWrapper);
         if (prompt == null) {
-            log.info("提示词删除-记录缺失, id={}, userId={}", id, userId);
-            throw new ServiceException("提示词不存在");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.8", id, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         if (prompt.getUserId() != null && prompt.getUserId() == 0L) {
-            log.info("提示词删除-拒绝操作官方提示词, id={}, userId={}", id, userId);
-            throw new ServiceException("无权操作");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.9", id, userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         if (!prompt.getUserId().equals(userId)) {
-            log.info("提示词删除-归属校验失败, id={}, ownerId={}, userId={}", id, prompt.getUserId(), userId);
-            throw new ServiceException("提示词不存在");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.10",
+                    id,
+                    prompt.getUserId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.1"));
         }
         LambdaUpdateWrapper<RightHandPromptLib> updateWrapper = Wrappers.lambdaUpdate();
         updateWrapper.eq(RightHandPromptLib::getId, id);
@@ -230,7 +263,11 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         result.setPromptLibList(promptLibItems);
         result.setEnumList(enumItems);
 
-        log.info("查询字典数据成功，分类：{}，提示词数量：{}，枚举数量：{}", category, promptLibItems.size(), enumItems.size());
+        log.info(Messages.get(
+                "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.11",
+                category,
+                promptLibItems.size(),
+                enumItems.size()));
         return result;
     }
 
@@ -349,7 +386,8 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
                     enumItems.addAll(convertToEnumItem(CommonYesNoEnum.values(), "通用是否"));
                     break;
                 default:
-                    log.warn("未知的枚举类型：{}", enumType);
+                    log.warn(Messages.get(
+                            "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.12", enumType));
             }
         } else {
             enumItems.addAll(convertToEnumItem(PromptTypeEnum.values(), "提示词分类"));
@@ -399,7 +437,11 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
                 item.setCategory(category);
                 items.add(item);
             } catch (Exception e) {
-                log.error("转换枚举项失败：{}", enumItem.name(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.13",
+                                enumItem.name()),
+                        e);
             }
         }
         return items;
@@ -416,7 +458,9 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         try {
             cacheDirectory = resolvePromptCacheDirectory();
         } catch (RuntimeException e) {
-            log.error("提示词文件缓存启动清理跳过: errorType={}", e.getClass().getSimpleName());
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.14",
+                    e.getClass().getSimpleName()));
             return;
         }
         if (Files.notExists(cacheDirectory)) {
@@ -441,12 +485,13 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
                     return FileVisitResult.CONTINUE;
                 }
             });
-            log.info("提示词文件缓存启动清理完成: path={}", cacheDirectory);
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.15", cacheDirectory));
         } catch (IOException | RuntimeException e) {
-            log.error(
-                    "提示词文件缓存启动清理失败: path={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.16",
                     cacheDirectory,
-                    e.getClass().getSimpleName());
+                    e.getClass().getSimpleName()));
         }
     }
 
@@ -457,11 +502,13 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         String lang = request.getLang();
 
         if (!ALLOWED_PROMPT_TYPES.contains(promptType)) {
-            throw new RuntimeException("分类不正确");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.2"));
         }
 
         if (StrUtil.isNotBlank(lang) && !"zh".equals(lang) && !"en".equals(lang)) {
-            throw new RuntimeException("不支持的语言");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.3"));
         }
 
         Path cacheDirectory = resolvePromptCacheDirectory();
@@ -477,7 +524,7 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         boolean enExists = Files.isRegularFile(enFile);
 
         if ((!needZh || zhExists) && (!needEn || enExists)) {
-            log.info("提示词文件已存在，直接读取");
+            log.info(Messages.get("log.application_core.prompt.service.impl.prompt_lib_business_service_impl.17"));
             try {
                 if (needZh) {
                     zhContent = FileUtil.readString(zhFile.toFile(), StandardCharsets.UTF_8);
@@ -490,11 +537,14 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
                         .enContent(enContent)
                         .build();
             } catch (RuntimeException e) {
-                log.warn("提示词文件缓存读取失败，回退数据库: errorType={}", e.getClass().getSimpleName());
+                log.warn(Messages.get(
+                        "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.18",
+                        e.getClass().getSimpleName()));
             }
         }
 
-        log.info("提示词文件不存在，从数据库查询并写入文件: promptType={}, remark={}", promptType, remark);
+        log.info(Messages.get(
+                "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.19", promptType, remark));
 
         LambdaQueryWrapper<RightHandPromptLib> wrapper = Wrappers.lambdaQuery();
         wrapper.eq(RightHandPromptLib::getPromptType, promptType);
@@ -504,18 +554,21 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
 
         RightHandPromptLib promptLib = rightHandPromptLibService.getOne(wrapper);
         if (promptLib == null) {
-            throw new RuntimeException("未找到对应的提示词数据");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.5"));
         }
 
         FileUtil.mkdir(cacheDirectory.toFile());
 
         if (StrUtil.isNotBlank(promptLib.getPromptContent())) {
             FileUtil.writeString(promptLib.getPromptContent(), zhFile.toFile(), StandardCharsets.UTF_8);
-            log.info("已写入中文提示词文件: {}", zhFile);
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.20", zhFile));
         }
         if (StrUtil.isNotBlank(promptLib.getPromptContentEn())) {
             FileUtil.writeString(promptLib.getPromptContentEn(), enFile.toFile(), StandardCharsets.UTF_8);
-            log.info("已写入英文提示词文件: {}", enFile);
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.21", enFile));
         }
 
         if (needZh) {
@@ -533,35 +586,47 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
     private Path resolvePromptCacheDirectory() {
         String profile = RightHandAppConfig.getProfile();
         if (StrUtil.isBlank(profile)) {
-            log.error("提示词缓存目录未配置");
-            throw new ServiceException("存储目录未配置");
+            log.error(Messages.get("log.application_core.prompt.service.impl.prompt_lib_business_service_impl.22"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.media_task_archive_service.2"));
         }
         Path profileDirectory = Path.of(profile).toAbsolutePath().normalize();
         Path cacheDirectory = profileDirectory.resolve(PROMPT_LIB_DIR).normalize();
         if (!cacheDirectory.startsWith(profileDirectory) || cacheDirectory.equals(profileDirectory)) {
-            log.error("提示词缓存目录越界: profile={}, cache={}", profileDirectory, cacheDirectory);
-            throw new ServiceException("存储目录错误");
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.23",
+                    profileDirectory,
+                    cacheDirectory));
+            throw new ServiceException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.4"));
         }
         if (Files.isSymbolicLink(cacheDirectory)) {
-            log.error("提示词缓存目录是符号链接，拒绝访问: path={}", cacheDirectory);
-            throw new ServiceException("存储目录错误");
+            log.error(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.24", cacheDirectory));
+            throw new ServiceException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.4"));
         }
         return cacheDirectory;
     }
 
     private Path resolvePromptCacheFile(Path cacheDirectory, String remark, String language) {
         if (StrUtil.isBlank(remark) || remark.indexOf('\0') >= 0) {
-            log.info("提示词缓存文件名为空或含非法字符");
-            throw new ServiceException("文件名错误");
+            log.info(Messages.get("log.application_core.prompt.service.impl.prompt_lib_business_service_impl.25"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.5"));
         }
         Path file = cacheDirectory.resolve(remark + "_" + language + ".txt").normalize();
         if (!Objects.equals(cacheDirectory, file.getParent())) {
-            log.info("提示词缓存文件路径越界: remark={}", remark);
-            throw new ServiceException("文件名错误");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.26", remark));
+            throw new ServiceException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.5"));
         }
         if (Files.isSymbolicLink(file)) {
-            log.info("提示词缓存文件是符号链接，拒绝访问: remark={}", remark);
-            throw new ServiceException("文件名错误");
+            log.info(Messages.get(
+                    "log.application_core.prompt.service.impl.prompt_lib_business_service_impl.27", remark));
+            throw new ServiceException(
+                    Messages.get("error.application_core.prompt.service.impl.prompt_lib_business_service_impl.5"));
         }
         return file;
     }

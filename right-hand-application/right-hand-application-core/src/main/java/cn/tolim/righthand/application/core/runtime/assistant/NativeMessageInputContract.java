@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -47,7 +48,8 @@ final class NativeMessageInputContract {
     static JSONObject canonicalArguments(JSONObject arguments) {
         Object raw = arguments == null ? null : arguments.get("message");
         if (!(raw instanceof String text) || StrUtil.isBlank(text) || text.length() > 100000)
-            throw new ServiceException("原生回答正文必须是非空文本，且不能超过100000字符");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_message_input_contract.1"));
         JSONObject result = new JSONObject(arguments);
         result.put("message", JSONObject.of("format", "MARKDOWN", "content", text));
         return result;

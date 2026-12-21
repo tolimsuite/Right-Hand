@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkill;
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
@@ -80,12 +81,12 @@ public class SkillPackageDiskMirror {
             long expectedBytes = utf8PayloadBytes(files);
             if (expectedBytes > maxBytes) {
                 safeDelete(skillRoot);
-                log.info(
-                        "Skill磁盘镜像超过单包上限，跳过落盘, skillId={}, versionId={}, bytes={}, maxBytes={}",
+                log.info(Messages.get(
+                        "log.application_core.skill.service.skill_package_disk_mirror.1",
                         skill.getId(),
                         version.getId(),
                         expectedBytes,
-                        maxBytes);
+                        maxBytes));
                 return Optional.empty();
             }
             if (secureDirectory(target)) {
@@ -96,11 +97,11 @@ public class SkillPackageDiskMirror {
                         return enforceQuota(target) ? Optional.of(target) : Optional.empty();
                     }
                 } catch (IOException corrupt) {
-                    log.warn(
-                            "Skill磁盘镜像树无效，重新物化, skillId={}, versionId={}, errorType={}",
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.skill_package_disk_mirror.2",
                             skill.getId(),
                             version.getId(),
-                            corrupt.getClass().getSimpleName());
+                            corrupt.getClass().getSimpleName()));
                 }
             }
             safeDelete(skillRoot);
@@ -124,12 +125,12 @@ public class SkillPackageDiskMirror {
                         || staged.sizeBytes() != expectedBytes
                         || staged.sizeBytes() > maxBytes) {
                     safeDelete(staging);
-                    log.warn(
-                            "Skill磁盘镜像写入大小不一致，跳过落盘, skillId={}, versionId={}, expectedBytes={}, actualBytes={}",
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.skill_package_disk_mirror.3",
                             skill.getId(),
                             version.getId(),
                             expectedBytes,
-                            staged.sizeBytes());
+                            staged.sizeBytes()));
                     return Optional.empty();
                 }
                 ensureSecureDirectory(target.getParent());
@@ -145,19 +146,19 @@ public class SkillPackageDiskMirror {
                 return enforceQuota(target) && secureDirectory(target) ? Optional.of(target) : Optional.empty();
             } catch (IOException error) {
                 safeDelete(staging);
-                log.warn(
-                        "Skill磁盘镜像创建失败, skillId={}, versionId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.skill_package_disk_mirror.4",
                         skill.getId(),
                         version.getId(),
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
                 return Optional.empty();
             }
         } catch (IOException | RuntimeException error) {
-            log.warn(
-                    "Skill磁盘镜像不可用, skillId={}, versionId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.5",
                     skill.getId(),
                     version.getId(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             return Optional.empty();
         } finally {
             lock.unlock();
@@ -177,12 +178,12 @@ public class SkillPackageDiskMirror {
                     || hasSymbolicLinkBetween(root, file)) return Optional.empty();
             return Optional.of(Files.readString(file, StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException error) {
-            log.warn(
-                    "Skill磁盘镜像读取失败, skillId={}, versionId={}, path={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.6",
                     skill.getId(),
                     version.getId(),
                     relativePath,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             return Optional.empty();
         } finally {
             maintenanceLock.unlock();
@@ -198,10 +199,10 @@ public class SkillPackageDiskMirror {
             ensureOwnedRoot();
             safeDelete(skillRoot(skill));
         } catch (IOException | RuntimeException error) {
-            log.warn(
-                    "Skill磁盘镜像清理不可用, skillId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.7",
                     skill.getId(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         } finally {
             lock.unlock();
             maintenanceLock.unlock();
@@ -218,7 +219,9 @@ public class SkillPackageDiskMirror {
                 }
             }
         } catch (IOException | RuntimeException error) {
-            log.warn("Skill磁盘镜像启动清理失败, errorType={}", error.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.8",
+                    error.getClass().getSimpleName()));
         } finally {
             maintenanceLock.unlock();
         }
@@ -257,10 +260,10 @@ public class SkillPackageDiskMirror {
                 }
             }
         } catch (IOException error) {
-            log.warn(
-                    "Skill磁盘镜像历史清理失败, target={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.9",
                     skillRoot,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -284,12 +287,12 @@ public class SkillPackageDiskMirror {
         pruneToQuota(scanTargets(), null);
         QuotaUsage residual = quotaUsage(scanTargets());
         if (residual.packageCount() > maxPackages || residual.sizeBytes() > maxBytes) {
-            log.warn(
-                    "Skill磁盘镜像清理后仍超过上限, packages={}, bytes={}, maxPackages={}, maxBytes={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.10",
                     residual.packageCount(),
                     residual.sizeBytes(),
                     maxPackages,
-                    maxBytes);
+                    maxBytes));
         }
         return false;
     }
@@ -312,10 +315,10 @@ public class SkillPackageDiskMirror {
                                 .toMillis()));
             } catch (IOException corrupt) {
                 safeDelete(path.getParent().getParent());
-                log.warn(
-                        "清理无效Skill磁盘镜像树, target={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.skill_package_disk_mirror.11",
                         path,
-                        corrupt.getClass().getSimpleName());
+                        corrupt.getClass().getSimpleName()));
             }
         }
         return targets;
@@ -357,7 +360,9 @@ public class SkillPackageDiskMirror {
     private long utf8PayloadBytes(Map<String, String> files) {
         long total = 0L;
         for (Map.Entry<String, String> entry : files.entrySet()) {
-            if (entry.getValue() == null) throw new ServiceException("Skill镜像文件内容无效");
+            if (entry.getValue() == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_disk_mirror.1"));
             int bytes = entry.getValue().getBytes(StandardCharsets.UTF_8).length;
             if (Long.MAX_VALUE - total < bytes) return Long.MAX_VALUE;
             total += bytes;
@@ -396,19 +401,25 @@ public class SkillPackageDiskMirror {
         for (String segment : segments) result = result.resolve(safeSegment(segment));
         result = result.toAbsolutePath().normalize();
         Path normalizedBase = base.toAbsolutePath().normalize();
-        if (!result.startsWith(normalizedBase)) throw new ServiceException("Skill镜像路径无效");
+        if (!result.startsWith(normalizedBase))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.2"));
         return result;
     }
 
     private Path resolveRelative(Path base, String relativePath) {
         if (StrUtil.isBlank(relativePath) || relativePath.startsWith("/") || relativePath.contains("\\"))
-            throw new ServiceException("Skill资源路径无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         for (String segment : relativePath.split("/", -1)) {
             if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment))
-                throw new ServiceException("Skill资源路径无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         }
         Path result = base.resolve(relativePath).toAbsolutePath().normalize();
-        if (!result.startsWith(base.toAbsolutePath().normalize())) throw new ServiceException("Skill资源路径无效");
+        if (!result.startsWith(base.toAbsolutePath().normalize()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         return result;
     }
 
@@ -417,19 +428,24 @@ public class SkillPackageDiskMirror {
                 || !SAFE_SEGMENT.matcher(value).matches()
                 || ".".equals(value)
                 || "..".equals(value)) {
-            throw new ServiceException("Skill镜像身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.4"));
         }
         return value;
     }
 
     private void ensureSecureDirectory(Path directory) throws IOException {
         if (!directory.toAbsolutePath().normalize().startsWith(root)) {
-            throw new ServiceException("Skill镜像路径无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.2"));
         }
-        if (hasSymbolicLinkInPath(directory)) throw new ServiceException("Skill镜像路径不安全");
+        if (hasSymbolicLinkInPath(directory))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.5"));
         Files.createDirectories(directory);
         if (hasSymbolicLinkInPath(directory) || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ServiceException("Skill镜像路径不安全");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.5"));
         }
         privatePermissions(directory, DIRECTORY_PERMISSIONS);
     }
@@ -438,7 +454,8 @@ public class SkillPackageDiskMirror {
         Path marker = root.resolve(OWNER_MARKER);
         if (Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
             if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) || hasSymbolicLinkInPath(root)) {
-                throw new ServiceException("Skill镜像根目录不安全");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_disk_mirror.6"));
             }
             if (Files.isRegularFile(marker, LinkOption.NOFOLLOW_LINKS)
                     && !Files.isSymbolicLink(marker)
@@ -449,15 +466,19 @@ public class SkillPackageDiskMirror {
             }
             try (var children = Files.list(root)) {
                 if (children.findAny().isPresent()) {
-                    throw new ServiceException("Skill镜像专用目录缺少归属标记");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_disk_mirror.7"));
                 }
             }
         } else {
-            if (hasSymbolicLinkInPath(root.getParent())) throw new ServiceException("Skill镜像路径不安全");
+            if (hasSymbolicLinkInPath(root.getParent()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.skill_package_disk_mirror.5"));
             Files.createDirectories(root);
         }
         if (hasSymbolicLinkInPath(root) || !Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ServiceException("Skill镜像根目录不安全");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.6"));
         }
         Files.writeString(
                 marker,
@@ -504,16 +525,16 @@ public class SkillPackageDiskMirror {
                 || normalized.equals(root)
                 || hasSymbolicLinkInPath(root)
                 || hasSymbolicLinkBetween(root, normalized)) {
-            log.error("拒绝删除越界Skill镜像, target={}", normalized);
+            log.error(Messages.get("log.application_core.skill.service.skill_package_disk_mirror.12", normalized));
             return;
         }
         try {
             deleteTree(normalized);
         } catch (IOException error) {
-            log.warn(
-                    "Skill磁盘镜像清理失败, target={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.skill_package_disk_mirror.13",
                     normalized,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 

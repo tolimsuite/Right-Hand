@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.compute;
 import cn.tolim.righthand.application.core.compute.domain.RightHandComputeNode;
 import cn.tolim.righthand.application.core.compute.mapper.RightHandComputeNodeMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
@@ -48,7 +49,9 @@ public class ComputeNodeConfigurationService {
             String probeId) {}
 
     public List<RightHandComputeNode> listRows(String keyword) {
-        if (keyword != null && keyword.length() > 100) throw new ServiceException("搜索内容过长");
+        if (keyword != null && keyword.length() > 100)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_configuration_service.1"));
         return nodes.selectList(Wrappers.<RightHandComputeNode>lambdaQuery()
                 .like(keyword != null && !keyword.isBlank(), RightHandComputeNode::getName, keyword)
                 .orderByDesc(RightHandComputeNode::getUpdateTime)
@@ -58,25 +61,31 @@ public class ComputeNodeConfigurationService {
     public View detail(String key) {
         ComputeResourcePolicy.key(key);
         var row = nodes.selectById(key);
-        if (row == null) throw new ServiceException("计算节点不存在");
+        if (row == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_activation_service.1"));
         return view(row);
     }
 
     @Transactional(rollbackFor = Exception.class)
     public View save(Save input, String actor, Long actorId) {
-        if (input == null || input.configuration == null) throw new ServiceException("节点配置不能为空");
+        if (input == null || input.configuration == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_configuration_service.2"));
         var config = JSON.parseObject(JSON.toJSONString(input.configuration), ComputeNodeConfiguration.class);
         ComputeTlsSupport.inspect(config.tlsCaPem());
         RightHandComputeNode row;
         if (input.nodeKey == null) {
             if (input.expectedRevision != null && !"0".equals(input.expectedRevision))
-                throw new ServiceException("新节点版本无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.3"));
             String key;
             try {
                 key = UUID.fromString(input.clientRequestId).toString();
                 if (!key.equals(input.clientRequestId)) throw new IllegalArgumentException();
             } catch (RuntimeException invalid) {
-                throw new ServiceException("请提供有效的新建请求标识");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.4"));
             }
             row = new RightHandComputeNode();
             row.setNodeKey(key);
@@ -87,14 +96,17 @@ public class ComputeNodeConfigurationService {
         } else {
             ComputeResourcePolicy.key(input.nodeKey);
             row = nodes.lock(input.nodeKey);
-            if (row == null) throw new ServiceException("计算节点不存在");
+            if (row == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_activation_service.1"));
             if (!Objects.equals(input.expectedRevision, String.valueOf(row.getRevision()))) {
                 boolean priorRevision = Objects.equals(input.expectedRevision, String.valueOf(row.getRevision() - 1));
                 if (priorRevision
                         && Objects.equals(actor, row.getUpdateBy())
                         && config.equals(view(row).configuration())
                         && sameProbe(input.probeId, row)) return view(row);
-                throw new ServiceException("配置已被其他管理员更新，请重新读取后修改", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.5"), 409);
             }
             if (config.equals(view(row).configuration()) && sameProbe(input.probeId, row)) return view(row);
             row.setRevision(Math.addExact(row.getRevision(), 1));
@@ -104,19 +116,22 @@ public class ComputeNodeConfigurationService {
                     probes.requireProof(input.probeId, actorId, config.endpoint(), row.getNodeKey(), config.tlsCaPem());
             var observed = proof.result().resources();
             if (!proof.result().engines().containsAll(config.engines()))
-                throw new ServiceException("所选引擎不在节点已验证能力中", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.6"), 400);
             if (config.slots().stream()
                     .anyMatch(slot -> !proof.result()
                             .routes()
                             .contains(new ComputeNodeProbeService.Route(slot.engine(), slot.taskKind()))))
-                throw new ServiceException("槽位的引擎与任务组合不在节点已验证能力中", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.7"), 400);
             var capacity = config.limits().capacity();
             if (capacity.cpuMillis() > observed.cpuMillis()
                     || capacity.memoryBytes() > observed.memoryBytes()
                     || config.limits().minimumFreeBytes() > observed.scratchTotalBytes()
                     || capacity.scratchBytes()
                             > observed.scratchTotalBytes() - config.limits().minimumFreeBytes())
-                throw new ServiceException("配置的资源额度超过节点探测到的可用上限", 400);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.8"), 400);
             row.setDraftWorkerId(proof.workerId());
             row.setDraftCredentialCiphertext(proof.encryptedCredential());
             row.setVerificationJson(JSON.toJSONString(proof.result()));
@@ -138,7 +153,9 @@ public class ComputeNodeConfigurationService {
             var stored = nodes.lock(row.getNodeKey());
             if (!Objects.equals(actor, stored.getCreateBy())
                     || !config.equals(view(stored).configuration())
-                    || !sameProbe(input.probeId, stored)) throw new ServiceException("新建请求标识已被使用，不能改变原请求内容", 409);
+                    || !sameProbe(input.probeId, stored))
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_configuration_service.9"), 409);
             nodes.archiveRevision(stored);
             return view(stored);
         } else nodes.updateById(row);

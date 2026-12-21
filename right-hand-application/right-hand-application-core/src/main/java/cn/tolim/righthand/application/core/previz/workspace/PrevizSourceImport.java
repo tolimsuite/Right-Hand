@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.IOException;
 import java.util.*;
 
@@ -19,7 +20,9 @@ public final class PrevizSourceImport {
                 || !workspaceVersion.matches("[a-f0-9]{64}")
                 || paths == null
                 || paths.isEmpty()
-                || paths.size() > 50) throw new IllegalArgumentException("必须指定固定文件版本及1至50项复制映射");
+                || paths.size() > 50)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_source_import.1"));
         Map<String, byte[]> result = new TreeMap<>();
         if (sourceVersion != null) result.putAll(sources.read(actor, project, sourceVersion));
         Set<String> targets = new HashSet<>();
@@ -27,12 +30,17 @@ public final class PrevizSourceImport {
         for (var entry : paths.entrySet()) {
             String target = entry.getValue();
             if (target == null || target.isBlank() || !targets.add(target.toLowerCase(Locale.ROOT)))
-                throw new IllegalArgumentException("复制目标重复或为空");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_import.2"));
             byte[] bytes = files.readBytes(actor, project, workspaceVersion, entry.getKey());
-            if (bytes.length > sources.maximumFileBytes()) throw new IllegalArgumentException("构建源码单文件超过2MiB；原工作区文件保留");
+            if (bytes.length > sources.maximumFileBytes())
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_import.3"));
             byte[] previous = result.get(target);
             total += bytes.length - (previous == null ? 0 : previous.length);
-            if (total > 8L * 1024 * 1024) throw new IllegalArgumentException("构建快照超过8MiB；未写入源码");
+            if (total > 8L * 1024 * 1024)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_source_import.4"));
             result.put(target, bytes);
         }
         return Collections.unmodifiableMap(PrevizSourceStore.validateFiles(result));

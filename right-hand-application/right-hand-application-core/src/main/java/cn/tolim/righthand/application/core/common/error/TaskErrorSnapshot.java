@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.common.error;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.util.UserFacingErrorMessage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,7 +31,8 @@ public final class TaskErrorSnapshot {
                                     0,
                                     MAX_MESSAGE_LENGTH)));
         } catch (Exception ex) {
-            throw new IllegalArgumentException("任务错误快照无效", ex);
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.common.error.task_error_snapshot.1"), ex);
         }
     }
 

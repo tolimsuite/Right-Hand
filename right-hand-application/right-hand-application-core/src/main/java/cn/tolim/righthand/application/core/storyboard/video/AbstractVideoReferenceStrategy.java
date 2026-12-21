@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.storyboard.video;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,8 +30,10 @@ public abstract class AbstractVideoReferenceStrategy implements VideoReferenceSt
             }
         }
         if (max >= 0 && out.size() > max) {
-            log.info("分镜参考图片数量超限: max={}, actual={}", max, out.size());
-            throw new ServiceException("参考图片数量超限");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.abstract_video_reference_strategy.1", max, out.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
         return out;
     }
@@ -144,8 +147,10 @@ public abstract class AbstractVideoReferenceStrategy implements VideoReferenceSt
             }
         }
         if (images.size() > 1) {
-            log.info("单图场景参考图片数量超限: actual={}", images.size());
-            throw new ServiceException("参考图片数量超限");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.abstract_video_reference_strategy.2", images.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
     }
 }

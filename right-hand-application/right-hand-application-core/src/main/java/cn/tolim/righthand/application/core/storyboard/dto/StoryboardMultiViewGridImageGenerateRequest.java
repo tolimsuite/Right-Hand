@@ -8,16 +8,23 @@ import lombok.Data;
 
 @Data
 public class StoryboardMultiViewGridImageGenerateRequest {
-    @NotNull(message = "分镜不存在")
+    @NotNull(message = "{validation.application_core.storyboard.dto.delete_gen_record_request.1}")
     private Long storyboardId;
 
-    @NotBlank(message = "参考图缺失")
+    @NotBlank(message = "{validation.application_core.rps.dto.form_multi_view_image_generate_request.1}")
     private String imageUrl;
 
-    @NotEmpty(message = "机位必须1或9个")
-    private List<@NotBlank(message = "机位不能空") String> angles;
+    @NotEmpty(
+            message =
+                    "{validation.application_core.storyboard.dto.storyboard_multi_view_grid_image_generate_request.1}")
+    private List<
+                    @NotBlank(
+                            message =
+                                    "{validation.application_core.storyboard.dto.storyboard_multi_view_grid_image_generate_request.2}")
+                    String>
+            angles;
 
-    @NotBlank(message = "模型不能空")
+    @NotBlank(message = "{validation.application_core.rps.dto.form_edit_chat_image_generate_request.4}")
     private String modelCode;
 
     private String aspectRatio;

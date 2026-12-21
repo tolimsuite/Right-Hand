@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.script.helper;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,7 +22,9 @@ public final class ScriptEpisodeSplitter {
                     + "[\\p{Zs}\\t]*[集话](?:\\s*$|[\\s:：—–\\-、.。].*$)");
 
     public static int firstMalformedHeadingLine(String text, String episodeKeyword) {
-        String keyword = StrUtil.blankToDefault(episodeKeyword, "第一集").trim();
+        String keyword = StrUtil.blankToDefault(
+                        episodeKeyword, Messages.get("error.application_core.script.helper.script_episode_splitter.1"))
+                .trim();
         if (!SAMPLE_ORDINAL.matcher(keyword).find()) {
             return 0;
         }
@@ -52,7 +55,9 @@ public final class ScriptEpisodeSplitter {
     }
 
     public static List<EpisodeSegment> split(String scriptText, String episodeKeyword) {
-        String keyword = StrUtil.blankToDefault(episodeKeyword, "第一集").trim();
+        String keyword = StrUtil.blankToDefault(
+                        episodeKeyword, Messages.get("error.application_core.script.helper.script_episode_splitter.1"))
+                .trim();
         Pattern linePattern = buildLinePattern(keyword);
 
         List<EpisodeSegment> segments = new ArrayList<>();

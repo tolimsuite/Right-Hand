@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.OpenAiCompatiblePayloadResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -26,17 +27,20 @@ final class DeepSeekToolOutputConstraint {
         for (Object value : tools) {
             if (!(value instanceof JSONObject tool)
                     || !"function".equals(tool.getString("type"))
-                    || !(tool.get("function") instanceof JSONObject function)) throw reject("工具定义无效");
+                    || !(tool.get("function") instanceof JSONObject function))
+                throw reject(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.3"));
             if (function.containsKey("strict") && !Boolean.TRUE.equals(function.get("strict")))
-                throw reject("工具严格模式冲突");
+                throw reject(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_tool_output_constraint.1"));
             function.put("strict", true);
         }
         options.put("tools", tools);
-        LOG.info(
-                "DeepSeek工具参数约束: modelCode={}, strict=true, endpoint={}, tools={}",
+        LOG.info(Messages.get(
+                "log.application_core.media.provider.impl.deep_seek_tool_output_constraint.1",
                 model.getModelCode(),
                 endpointMode(model),
-                tools.size());
+                tools.size()));
     }
 
     static String apiSuffix(AiModelConfigVo model, MediaTextGenerateRequest request, String configured) {
@@ -49,7 +53,7 @@ final class DeepSeekToolOutputConstraint {
         for (String ending : new String[] {"/v1/chat/completions", "/chat/completions"})
             if (suffix.endsWith(ending))
                 return suffix.substring(0, suffix.length() - ending.length()) + "/beta/chat/completions";
-        throw reject("严格工具接口无效");
+        throw reject(Messages.get("error.application_core.media.provider.impl.deep_seek_tool_output_constraint.2"));
     }
 
     private static String endpointMode(AiModelConfigVo model) {
@@ -57,7 +61,7 @@ final class DeepSeekToolOutputConstraint {
         Object value = capability == null ? null : capability.get(ENDPOINT_KEY);
         if (value == null || "configured".equals(value)) return "configured";
         if ("beta".equals(value)) return "beta";
-        throw reject("严格工具配置无效");
+        throw reject(Messages.get("error.application_core.media.provider.impl.deep_seek_tool_output_constraint.3"));
     }
 
     private static boolean hasTools(Map<String, Object> options) {
@@ -65,7 +69,7 @@ final class DeepSeekToolOutputConstraint {
     }
 
     private static ServiceException reject(String message) {
-        LOG.info("DeepSeek工具参数约束拒绝: {}", message);
+        LOG.info(Messages.get("log.application_core.media.provider.impl.deep_seek_tool_output_constraint.2", message));
         return new ServiceException(message);
     }
 }

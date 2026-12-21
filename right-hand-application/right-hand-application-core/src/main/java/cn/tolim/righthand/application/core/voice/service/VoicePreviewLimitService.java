@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.voice.service;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,13 +29,15 @@ public class VoicePreviewLimitService {
             }
             int maxSeconds = Integer.parseInt(value.trim());
             if (maxSeconds <= 0) {
-                log.info("试听秒数配置非法, value={}", value);
+                log.info(Messages.get("log.application_core.voice.service.voice_preview_limit_service.1", value));
                 return fallback();
             }
             int estimatedMaxChars = Math.max(1, (int) Math.floor(maxSeconds * CHARS_PER_SECOND));
             return new Limit(maxSeconds, estimatedMaxChars);
         } catch (Exception e) {
-            log.error("试听限制读取失败，按{}字兜底", DEFAULT_MAX_CHARS, e);
+            log.error(
+                    Messages.get("log.application_core.voice.service.voice_preview_limit_service.2", DEFAULT_MAX_CHARS),
+                    e);
             return fallback();
         }
     }

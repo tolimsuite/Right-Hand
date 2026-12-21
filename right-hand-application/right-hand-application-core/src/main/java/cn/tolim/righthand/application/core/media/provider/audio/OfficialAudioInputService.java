@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.VerifiedMediaMetadataService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -112,7 +113,8 @@ public final class OfficialAudioInputService {
                 List<?> sources = entry.getValue() instanceof List<?> list ? list : List.of(entry.getValue());
                 for (Object url : sources) {
                     if (!(url instanceof String text) || !text.startsWith("http"))
-                        throw new ServiceException("文件输入需要已上传的素材URL");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.audio.official_audio_input_service.1"));
                     if (!verify) continue;
                     if (plan.operation().equals("elevenlabs.post.pronunciation_dictionaries_add_from_file")) {
                         validateLexicon(metadata.readTrustedBytes(text, 10 * 1024 * 1024));
@@ -129,33 +131,42 @@ public final class OfficialAudioInputService {
                     if (plan.operation().equals("mureka.post.files_upload")
                             && purpose.equals("melody")
                             && java.net.URI.create(text).getPath().toLowerCase().matches(".*\\.mid(i)?")) {
-                        if (!urls.isSiteImageUrl(text)) throw new ServiceException("请使用本站旋律素材");
+                        if (!urls.isSiteImageUrl(text))
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.2"));
                         byte[] data = cn.tolim.righthand.application.core.tokendance.security
                                 .TokenDancePublicMediaDownloader.download(text, 10000, 30000, 10 * 1024 * 1024);
                         try {
                             var midi = javax.sound.midi.MidiSystem.getSequence(new java.io.ByteArrayInputStream(data));
                             if (midi.getTracks().length > 128 || midi.getMicrosecondLength() < 5_000_000)
-                                throw new ServiceException("旋律MIDI时长或轨道无效");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.provider.audio.official_audio_input_service.3"));
                         } catch (ServiceException invalid) {
                             throw invalid;
                         } catch (Exception invalid) {
-                            throw new ServiceException("旋律MIDI格式无效");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.4"));
                         }
                         continue;
                     }
                     var actual = metadata.inspect(text, image ? "image" : video ? "video" : "audio");
                     if (soundtrack) {
                         if (actual.sizeBytes() > (video ? 100L : 50L) * 1024 * 1024)
-                            throw new ServiceException("Mureka配乐素材体积超过限制");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.5"));
                         if (!video
                                 && !(purpose.equals("lyrics-video")
                                                 ? Set.of("jpg", "jpeg", "png", "webp", "gif")
                                                 : Set.of("jpg", "jpeg", "png", "webp"))
-                                        .contains(actual.format())) throw new ServiceException("配乐图片格式不支持");
+                                        .contains(actual.format()))
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.6"));
                         continue;
                     }
                     long limit = plan.vendor().equals("sonilo") ? 300L * 1024 * 1024 : 200L * 1024 * 1024;
-                    if (actual.sizeBytes() > limit) throw new ServiceException("音频输入文件过大");
+                    if (actual.sizeBytes() > limit)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.audio.official_audio_input_service.7"));
                     totalBytes = Math.addExact(totalBytes, actual.sizeBytes());
                     if (video) {
                         videos++;
@@ -170,7 +181,8 @@ public final class OfficialAudioInputService {
                                         : 360
                                 : 600;
                         if (actual.durationSeconds().compareTo(BigDecimal.valueOf(maximum)) > 0)
-                            throw new ServiceException("输入视频时长超过限制");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.8"));
                     } else {
                         audioSeconds = audioSeconds.max(actual.durationSeconds());
                         if (plan.operation().equals("mureka.post.files_upload")) validateMurekaUpload(body, actual);
@@ -179,18 +191,21 @@ public final class OfficialAudioInputService {
                                         || !Set.of("mp3", "m4a").contains(actual.format())
                                         || actual.durationSeconds().compareTo(BigDecimal.TEN) < 0
                                         || actual.durationSeconds().compareTo(BigDecimal.valueOf(300)) > 0))
-                            throw new ServiceException("音乐理解素材须为10至300秒、10MB以内的mp3或m4a");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.9"));
                         if (plan.operation().equals("mureka.post.song_transcribe")
                                 && (actual.sizeBytes() > 100L * 1024 * 1024
                                         || !Set.of("mp3", "wav", "m4a").contains(actual.format())
                                         || actual.durationSeconds().compareTo(BigDecimal.TEN) < 0
                                         || actual.durationSeconds().compareTo(BigDecimal.valueOf(600)) > 0))
-                            throw new ServiceException("转谱素材须为10至600秒、100MB以内的mp3/wav/m4a");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.10"));
                         if (plan.operation().equals("mureka.post.song_vocal_clone")
                                 && (actual.sizeBytes() > 10L * 1024 * 1024
                                         || !Set.of("mp3", "m4a").contains(actual.format())
                                         || actual.durationSeconds().compareTo(BigDecimal.valueOf(15)) < 0))
-                            throw new ServiceException("音色克隆需要至少15秒、10MB以内的mp3或m4a素材");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.11"));
                     }
                 }
             }
@@ -198,7 +213,9 @@ public final class OfficialAudioInputService {
         if (plan.operation().equals("elevenlabs.post.music_video_to_music")
                 && (totalBytes > 200L * 1024 * 1024
                         || videoSeconds.compareTo(BigDecimal.valueOf(600)) > 0
-                        || videos > 10)) throw new ServiceException("视频配乐总素材超过官方限制");
+                        || videos > 10))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_input_service.12"));
         if (videoSeconds.signum() > 0) duration = videoSeconds;
         if (plan.operation().equals("sonilo.post.audio_ducking") && audioSeconds.signum() > 0) duration = audioSeconds;
         if (plan.vendor().equals("seed")) {
@@ -210,25 +227,31 @@ public final class OfficialAudioInputService {
                         boolean image = ref.containsKey("image_url");
                         Object url = ref.get(image ? "image_url" : "audio_url");
                         if (verify && (ref.containsKey("audio_data") || ref.containsKey("image_data")))
-                            throw new ServiceException("参考素材尚未转存");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_input_service.13"));
                         if (url instanceof String text && verify) {
                             var actual = metadata.inspect(text, image ? "image" : "audio");
                             if (actual.sizeBytes() > 10L * 1024 * 1024 || image && actual.sizeBytes() < 1024)
-                                throw new ServiceException("参考素材体积不符合要求");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.provider.audio.official_audio_artifacts.8"));
                             if (image && !Set.of("jpg", "jpeg", "png", "webp").contains(actual.format()))
-                                throw new ServiceException("参考图片格式不支持");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.provider.audio.official_audio_input_service.14"));
                             if (!image
                                     && (!Set.of("wav", "mp3", "pcm", "ogg_opus", "ogg", "opus")
                                                     .contains(actual.format())
                                             || actual.durationSeconds().compareTo(BigDecimal.valueOf(30)) > 0))
-                                throw new ServiceException("参考音频格式或时长不符合要求");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.media.provider.audio.official_audio_input_service.15"));
                         }
                     }
         }
         if (duration == null)
             duration = BigDecimal.valueOf(
                     plan.vendor().equals("sonilo") ? 360 : plan.vendor().equals("elevenlabs") ? 600 : 300);
-        if (duration.signum() <= 0) throw new ServiceException("音频计费时长无效");
+        if (duration.signum() <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_input_service.16"));
         if (plan.vendor().equals("sonilo")) duration = duration.max(BigDecimal.TEN);
         input.put(
                 "duration",
@@ -244,11 +267,13 @@ public final class OfficialAudioInputService {
                 BigDecimal start =
                         segments.get(segments.size() - 1).path("start").decimalValue();
                 if (start.add(BigDecimal.valueOf(5)).compareTo(videoSeconds) > 0)
-                    throw new ServiceException("最后配乐段落距离视频结束不足5秒");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_input_service.17"));
             } catch (ServiceException ex) {
                 throw ex;
             } catch (Exception ex) {
-                throw new ServiceException("音乐时间线无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_input_service.18"));
             }
         }
         return input;
@@ -256,8 +281,12 @@ public final class OfficialAudioInputService {
 
     private static void validateMurekaUpload(Map<String, Object> body, VerifiedMediaMetadataService.Metadata data) {
         String purpose = String.valueOf(body.get("purpose"));
-        if (data.sizeBytes() > 10L * 1024 * 1024) throw new ServiceException("参考音频不得超过10MB");
-        if (!Set.of("mp3", "m4a", "mid", "midi").contains(data.format())) throw new ServiceException("Mureka参考音频格式不支持");
+        if (data.sizeBytes() > 10L * 1024 * 1024)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_input_service.19"));
+        if (!Set.of("mp3", "m4a", "mid", "midi").contains(data.format()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_input_service.20"));
         BigDecimal min = BigDecimal.ZERO, max = null;
         switch (purpose) {
             case "reference", "instrumental" -> {
@@ -281,7 +310,9 @@ public final class OfficialAudioInputService {
         if (data.durationSeconds().compareTo(min) < 0
                 || "remix".equals(purpose)
                         && max != null
-                        && data.durationSeconds().compareTo(max) > 0) throw new ServiceException("参考音频时长不符合用途要求");
+                        && data.durationSeconds().compareTo(max) > 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_input_service.21"));
     }
 
     private static int number(Object value, int fallback) {
@@ -302,7 +333,8 @@ public final class OfficialAudioInputService {
                     .getDocumentElement();
             if (!"lexicon".equals(root.getLocalName())) throw new IllegalArgumentException();
         } catch (Exception invalid) {
-            throw new ServiceException("发音字典必须是有效且不含外部实体的PLS文件");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_input_service.22"));
         }
     }
 }

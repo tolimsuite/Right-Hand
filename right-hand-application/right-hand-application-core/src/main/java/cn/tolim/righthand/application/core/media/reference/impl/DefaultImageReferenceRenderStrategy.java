@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.media.reference.ImageReferenceRenderContext;
 import cn.tolim.righthand.application.core.media.reference.ImageReferenceRenderPlan;
 import cn.tolim.righthand.application.core.rps.resolver.StoryboardImageReferenceResolver.ResolvedImageReference;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,10 @@ public class DefaultImageReferenceRenderStrategy extends AbstractImageReferenceR
         }
         prompt = StrUtil.trimToEmpty(stripStrayAtMarkers(prompt));
 
-        log.info("默认参考渲染: refTotal={}, referenceUrls={}", ctx.getReferences().size(), limited.size());
+        log.info(Messages.get(
+                "log.application_core.media.reference.impl.default_image_reference_render_strategy.1",
+                ctx.getReferences().size(),
+                limited.size()));
         return ImageReferenceRenderPlan.of(prompt, limited);
     }
 }

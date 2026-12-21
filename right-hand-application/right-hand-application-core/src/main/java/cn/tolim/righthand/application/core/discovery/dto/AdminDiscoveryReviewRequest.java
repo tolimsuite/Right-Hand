@@ -9,16 +9,18 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
-@Schema(description = "后台发现内容审核操作请求")
+@Schema(description = "Admin discovery content moderation operation request")
 public class AdminDiscoveryReviewRequest {
-    @NotNull(message = "内容ID不能为空")
-    @Positive(message = "内容ID必须大于0")
+    @NotNull(message = "{validation.application_core.discovery.dto.admin_discovery_review_request.1}")
+    @Positive(message = "{validation.application_core.discovery.dto.admin_discovery_review_request.2}")
     private Long id;
 
-    @NotBlank(message = "审核操作不能为空")
-    @Pattern(regexp = "^(APPROVE|REJECT|REVOKE)$", message = "审核操作不正确")
+    @NotBlank(message = "{validation.application_core.discovery.dto.admin_discovery_review_request.3}")
+    @Pattern(
+            regexp = "^(APPROVE|REJECT|REVOKE)$",
+            message = "{validation.application_core.discovery.dto.admin_discovery_review_request.4}")
     private String action;
 
-    @Size(max = 500, message = "审核说明最多500个字符")
+    @Size(max = 500, message = "{validation.application_core.discovery.dto.admin_discovery_review_request.5}")
     private String reason;
 }

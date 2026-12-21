@@ -6,10 +6,13 @@ import lombok.Data;
 
 @Data
 public class StoryboardVideoPromptManualRequest {
-    @NotNull(message = "分镜ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.1}")
     private Long storyboardId;
 
-    @NotNull(message = "提示词不能为空")
-    @Size(min = 1, max = 20_000, message = "提示词不规范")
+    @NotNull(message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.2}")
+    @Size(
+            min = 1,
+            max = 20_000,
+            message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.3}")
     private String videoPrompt;
 }

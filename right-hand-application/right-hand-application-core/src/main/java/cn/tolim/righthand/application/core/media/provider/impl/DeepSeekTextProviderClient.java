@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.media.provider.TextOutputLimitResolve
 import cn.tolim.righthand.application.core.media.provider.TextReasoningOptionsResolver;
 import cn.tolim.righthand.application.core.tokendance.provider.text.TokenDanceToolMessages;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -70,7 +71,8 @@ public class DeepSeekTextProviderClient extends GenericOpenAiCompatibleTextProvi
     }
 
     private void validateInputs(AiModelConfigVo modelConfig, MediaTextGenerateRequest request) {
-        if (request == null) throw reject("请输入对话内容");
+        if (request == null)
+            throw reject(Messages.get("error.application_core.media.provider.impl.deep_seek_text_provider_client.1"));
         TokenDanceToolMessages.validate(modelConfig, request);
         Map<String, Object> options = request.getOptions();
         DeepSeekRequestOptions.validate(options, FIELDS);
@@ -80,24 +82,34 @@ public class DeepSeekTextProviderClient extends GenericOpenAiCompatibleTextProvi
                     && (!(format instanceof Map<?, ?> value)
                             || value.size() != 1
                             || value.get("type") == null
-                            || !Set.of("text", "json_object").contains(value.get("type")))) throw reject("输出格式不支持");
+                            || !Set.of("text", "json_object").contains(value.get("type"))))
+                throw reject(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_text_provider_client.2"));
             Object choice = options.get("tool_choice");
             if (choice != null
                     && !(choice instanceof Map<?, ?>)
-                    && !Set.of("auto", "none", "required").contains(choice)) throw reject("工具选择无效");
+                    && !Set.of("auto", "none", "required").contains(choice))
+                throw reject(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.15"));
             if (choice instanceof Map<?, ?> value
                     && (!"function".equals(value.get("type"))
                             || !(value.get("function") instanceof Map<?, ?> function)
-                            || !(function.get("name") instanceof String))) throw reject("工具选择无效");
+                            || !(function.get("name") instanceof String)))
+                throw reject(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.15"));
             if (!Boolean.FALSE.equals(request.getReasoningEnabled())
-                    && ("required".equals(choice) || choice instanceof Map<?, ?>)) throw reject("思考不支持强制工具");
+                    && ("required".equals(choice) || choice instanceof Map<?, ?>))
+                throw reject(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_text_provider_client.3"));
             if (choice instanceof Map<?, ?> value) {
                 Object name = ((Map<?, ?>) value.get("function")).get("name");
                 if (!(options.get("tools") instanceof java.util.Collection<?> definitions)
                         || definitions.stream()
                                 .noneMatch(item -> item instanceof Map<?, ?> tool
                                         && tool.get("function") instanceof Map<?, ?> function
-                                        && name.equals(function.get("name")))) throw reject("指定工具不存在");
+                                        && name.equals(function.get("name"))))
+                    throw reject(Messages.get(
+                            "error.application_core.media.provider.impl.deep_seek_text_provider_client.4"));
             }
         }
         boolean tools =
@@ -108,19 +120,27 @@ public class DeepSeekTextProviderClient extends GenericOpenAiCompatibleTextProvi
             String role = message.getRole() == null
                     ? "user"
                     : message.getRole().trim().toLowerCase(java.util.Locale.ROOT);
-            if (!Set.of("system", "user", "assistant", "tool").contains(role)) throw reject("消息角色不支持");
+            if (!Set.of("system", "user", "assistant", "tool").contains(role))
+                throw reject(
+                        Messages.get(
+                                "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.2"));
             message.setRole(role);
             if (tools
                     && !Boolean.FALSE.equals(request.getReasoningEnabled())
                     && "assistant".equals(message.getRole())
                     && message.getReasoningContent() == null) {
-                throw reject("工具思考上下文缺失");
+                throw reject(
+                        Messages.get("error.application_core.media.provider.impl.deep_seek_text_provider_client.5"));
             }
             if (message.getParts() == null) continue;
             for (var part : message.getParts()) {
                 if (part == null || !"image".equalsIgnoreCase(part.getType())) continue;
-                if (part.getDetail() != null && !DETAILS.contains(part.getDetail())) throw reject("图片精度不支持");
-                if (part.getUrl() != null && part.getUrl().length() > 8192) throw reject("媒体地址长度超限");
+                if (part.getDetail() != null && !DETAILS.contains(part.getDetail()))
+                    throw reject(Messages.get(
+                            "error.application_core.media.provider.impl.deep_seek_text_provider_client.6"));
+                if (part.getUrl() != null && part.getUrl().length() > 8192)
+                    throw reject(
+                            Messages.get("error.application_core.media.provider.text_model_capability_validator.18"));
             }
         }
     }
@@ -183,12 +203,13 @@ public class DeepSeekTextProviderClient extends GenericOpenAiCompatibleTextProvi
                         source.remove("fps");
                     }
         String body = super.buildBody(model, messages, stream, options, request);
-        if (body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 48 * 1024 * 1024) throw reject("请求内容大小超限");
+        if (body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 48 * 1024 * 1024)
+            throw reject(Messages.get("error.application_core.media.provider.impl.deep_seek_structured_output.10"));
         return body;
     }
 
     private static ServiceException reject(String message) {
-        log.info("DeepSeek 请求校验拒绝: {}", message);
+        log.info(Messages.get("log.application_core.media.provider.impl.deep_seek_text_provider_client.1", message));
         return new ServiceException(message);
     }
 
@@ -207,11 +228,11 @@ public class DeepSeekTextProviderClient extends GenericOpenAiCompatibleTextProvi
         String body = DeepSeekStructuredOutput.body(prepareBody(modelConfig, request, true), request);
         String url = cn.tolim.righthand.application.core.media.provider.OpenAiCompatiblePayloadResolver.buildApiUrl(
                 modelConfig.getBaseUrl(), resolveApiSuffix(modelConfig, request), modelConfig.getExtraQueryJson());
-        log.info(
-                "DeepSeek原生结构化提交: callId={}, modelCode={}, format=json_schema, sha256={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.deep_seek_text_provider_client.2",
                 request.getCallId(),
                 modelConfig.getModelCode(),
-                SecureUtil.sha256(body));
+                SecureUtil.sha256(body)));
         cn.tolim.righthand.application.core.media.provider.OpenAiResponsesStream.post(
                 url,
                 modelConfig.getApiKey(),

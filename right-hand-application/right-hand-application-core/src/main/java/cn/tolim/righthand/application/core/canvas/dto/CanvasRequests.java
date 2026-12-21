@@ -380,7 +380,7 @@ public final class CanvasRequests {
         @Min(1)
         private Long sourceId;
 
-        @Schema(description = "资产中心分类编码，来源为 ASSET_CENTER 时必填")
+        @Schema(description = "Asset center category code; required when the source is ASSET_CENTER")
         @Size(max = 32)
         private String sourceCategoryCode;
     }
@@ -693,7 +693,9 @@ public final class CanvasRequests {
         private Long runId;
 
         @NotBlank
-        @Pattern(regexp = "REPLACE|APPEND|CREATE_NODE", message = "采纳模式无效")
+        @Pattern(
+                regexp = "REPLACE|APPEND|CREATE_NODE",
+                message = "{validation.application_core.canvas.dto.canvas_requests.1}")
         private String mode;
 
         @NotBlank
@@ -809,7 +811,7 @@ public final class CanvasRequests {
         @Pattern(
                 regexp =
                         "ENHANCE|DEPTH_CAPTURE|SUBTITLE_AUTO|SUBTITLE_REGION|PORTRAIT_MASK|PORTRAIT_FOREGROUND|PORTRAIT_COMBINATION|VOICE_ONLY|BACKGROUND_ONLY|VOICE_BACKGROUND|RESHOOT|CONTINUE|SUBJECT_REMOVE|SUBJECT_MODIFY|SUBJECT_REPLACE",
-                message = "不支持的视频工具操作，请按接口文档传入 videoTool.operation 枚举")
+                message = "{validation.application_core.canvas.dto.canvas_requests.2}")
         private String operation;
 
         @NotBlank

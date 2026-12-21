@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandPublishWhi
 import cn.tolim.righthand.application.core.platform.service.IRightHandUserProfileService;
 import cn.tolim.righthand.application.core.publish.service.IPublishPermissionService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,19 +34,24 @@ public class PublishPermissionServiceImpl implements IPublishPermissionService {
     @Override
     public void assertCanPublish(Long userId) {
         if (Objects.isNull(userId)) {
-            log.error("发布权限校验失败，用户ID为空");
-            throw new ServiceException("用户信息异常");
+            log.error(Messages.get("log.application_core.publish.service.impl.publish_permission_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.publish_permission_service_impl.1"));
         }
         if (isUserExplicitlyDisabled(userId)) {
-            log.info("发布被拒绝，用户发布权限已被关闭: userId={}", userId);
-            throw new ServiceException("发布权限已关闭");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.publish_permission_service_impl.2", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.publish_permission_service_impl.2"));
         }
         if (rightHandPublishWhitelistService.existsByUserId(userId)) {
             return;
         }
         if (!isGlobalPublishEnabled()) {
-            log.info("发布被拒绝，发布总开关已关闭: userId={}", userId);
-            throw new ServiceException("发布功能未开放");
+            log.info(Messages.get(
+                    "log.application_core.publish.service.impl.publish_permission_service_impl.3", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.publish.service.impl.publish_permission_service_impl.3"));
         }
     }
 
@@ -62,7 +68,7 @@ public class PublishPermissionServiceImpl implements IPublishPermissionService {
             }
             return Boolean.parseBoolean(value.trim());
         } catch (Exception ex) {
-            log.error("读取发布总开关配置异常，按开启处理", ex);
+            log.error(Messages.get("log.application_core.publish.service.impl.publish_permission_service_impl.4"), ex);
             return true;
         }
     }

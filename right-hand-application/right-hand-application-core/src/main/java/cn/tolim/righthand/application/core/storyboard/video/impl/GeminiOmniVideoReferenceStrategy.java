@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,12 +29,16 @@ public class GeminiOmniVideoReferenceStrategy extends AbstractVideoReferenceStra
         if ("reference_to_video".equals(mode)) return references(context);
         if ("text_to_video".equals(mode)) {
             if (StrUtil.isNotBlank(context.getBaseImageUrl())
-                    || !context.getReferences().isEmpty()) throw new ServiceException("文生视频不接受参考图片，请选择参考素材生视频");
+                    || !context.getReferences().isEmpty())
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.video.impl.gemini_omni_video_reference_strategy.1"));
             return VideoReferencePlan.of(
                     composePrompt(context.getVideoPrompt(), null, context.getUserInputText()), List.of(), null);
         }
         String first = pickSingleFrame(context);
-        if (StrUtil.isBlank(first)) throw new ServiceException("请先选择首帧图片");
+        if (StrUtil.isBlank(first))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.video.impl.gemini_omni_video_reference_strategy.2"));
         ResolvedReference reference = pickSingleReference(context);
         List<ResolvedReference> selected = reference == null ? List.of() : List.of(reference);
         String prompt = composePrompt(
@@ -45,7 +50,8 @@ public class GeminiOmniVideoReferenceStrategy extends AbstractVideoReferenceStra
                     List.of(first, context.getLastFrameImageUrl()),
                     first,
                     Map.of("lastFrameImageUrl", context.getLastFrameImageUrl()));
-        throw new ServiceException("此分镜入口不支持所选视频能力或缺少尾帧");
+        throw new ServiceException(
+                Messages.get("error.application_core.storyboard.video.impl.gemini_omni_video_reference_strategy.3"));
     }
 
     private VideoReferencePlan references(VideoReferenceContext context) {
@@ -59,7 +65,9 @@ public class GeminiOmniVideoReferenceStrategy extends AbstractVideoReferenceStra
                 urls.add(reference.getUrl());
             }
         }
-        if (urls.size() > context.getMaxReferenceImages()) throw new ServiceException("参考图片数量不符合所选能力限制");
+        if (urls.size() > context.getMaxReferenceImages())
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.video.impl.gemini_omni_video_reference_strategy.4"));
         int offset = base ? 1 : 0;
         String legend = buildReferenceLegend(selected, offset);
         if (base)

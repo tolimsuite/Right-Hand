@@ -10,17 +10,17 @@ import lombok.Data;
 @Data
 public class RpsCreateRequest {
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
-    @NotNull(message = "剧集ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_delete_request.1}")
     private Long episodeId;
 
-    @NotBlank(message = "资产名称不能为空")
-    @Size(max = 100, message = "资产名称不能超过100个字符")
+    @NotBlank(message = "{validation.application_core.rps.dto.rps_create_request.1}")
+    @Size(max = 100, message = "{validation.application_core.rps.dto.rps_create_request.2}")
     private String name;
 
-    @NotBlank(message = "资产类型不能为空")
+    @NotBlank(message = "{validation.application_core.rps.dto.rps_create_request.3}")
     private String assetType;
 
     @JsonAlias("aliases")

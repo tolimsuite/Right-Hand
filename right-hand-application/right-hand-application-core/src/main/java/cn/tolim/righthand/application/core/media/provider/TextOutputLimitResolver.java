@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.billing.util.TextTokenEstimator;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
@@ -91,7 +92,8 @@ public final class TextOutputLimitResolver {
         int effective = requested > 0 ? requested : configured > 0 ? configured : implicitOutputTokens;
         int capabilityMax = TextContextBudget.limits(model).output();
         if (requested > ABSOLUTE_OUTPUT_TOKENS || capabilityMax > 0 && requested > capabilityMax) {
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("输出长度超限");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.text_output_limit_resolver.1"));
         }
         if (capabilityMax > 0) {
             effective = Math.min(effective, capabilityMax);

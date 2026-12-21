@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.provider.impl;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -30,7 +31,10 @@ public class TencentMediaTemporaryCleanup {
                     session = mps;
                 }
                 if (!session.region().equals(file.region()) || !session.bucket().equals(file.bucket())) {
-                    log.warn("腾讯云临时对象桶已变更，保留待处理文件, token={}, key={}", file.token(), file.objectKey());
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.tencent_media_temporary_cleanup.1",
+                            file.token(),
+                            file.objectKey()));
                     continue;
                 }
                 if (session.deleteQuietly(file.objectKey())) {
@@ -39,7 +43,9 @@ public class TencentMediaTemporaryCleanup {
                 }
             }
         } catch (RuntimeException ex) {
-            log.warn("腾讯云媒体临时对象补偿清理待重试, errorType={}", ex.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_media_temporary_cleanup.2",
+                    ex.getClass().getSimpleName()));
         } finally {
             if (ci != null) ci.close();
             if (mps != null) mps.close();

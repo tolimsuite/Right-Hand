@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.provider.ModelCodeResolver;
 import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitizer;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -57,9 +58,15 @@ public final class Wan3VideoRequestBuilder {
             return;
         }
         MediaInputs inputs = collect(request);
-        require(inputs.imageCount() <= DashscopeConstants.WAN3_MAX_REFERENCE_IMAGES, "参考图超限");
-        require(inputs.videos().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_VIDEOS, "参考视频超限");
-        require(inputs.audios().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_AUDIOS, "参考音频超限");
+        require(
+                inputs.imageCount() <= DashscopeConstants.WAN3_MAX_REFERENCE_IMAGES,
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.3"));
+        require(
+                inputs.videos().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_VIDEOS,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.3"));
+        require(
+                inputs.audios().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_AUDIOS,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.4"));
         validateAudioMetadata(request, inputs.audios());
     }
 
@@ -73,9 +80,15 @@ public final class Wan3VideoRequestBuilder {
             return;
         }
         MediaInputs inputs = collect(request);
-        require(inputs.imageCount() <= DashscopeConstants.WAN3_MAX_REFERENCE_IMAGES, "参考图超限");
-        require(inputs.videos().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_VIDEOS, "参考视频超限");
-        require(inputs.audios().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_AUDIOS, "参考音频超限");
+        require(
+                inputs.imageCount() <= DashscopeConstants.WAN3_MAX_REFERENCE_IMAGES,
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.3"));
+        require(
+                inputs.videos().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_VIDEOS,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.3"));
+        require(
+                inputs.audios().size() <= DashscopeConstants.WAN3_MAX_REFERENCE_AUDIOS,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.4"));
         validateAudioMetadata(request, inputs.audios());
 
         boolean hasLastFrame = StrUtil.isNotBlank(inputs.lastFrame());
@@ -83,28 +96,40 @@ public final class Wan3VideoRequestBuilder {
                 || !inputs.videos().isEmpty()
                 || !inputs.audios().isEmpty();
         if (hasLastFrame) {
-            require(StrUtil.isNotBlank(request.getImageUrl()), "缺少首帧");
-            require(!hasReferenceMedia, "素材组合错误");
+            require(
+                    StrUtil.isNotBlank(request.getImageUrl()),
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.5"));
+            require(
+                    !hasReferenceMedia,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.7"));
         }
-        require(promptPending || StrUtil.isNotBlank(request.getPrompt()) || inputs.hasAnyMedia(), "缺少生成内容");
+        require(
+                promptPending || StrUtil.isNotBlank(request.getPrompt()) || inputs.hasAnyMedia(),
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.6"));
 
         String resolution = resolution(request);
-        require(RESOLUTIONS.contains(resolution), "分辨率不支持");
+        require(
+                RESOLUTIONS.contains(resolution),
+                Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
         String ratio = ratio(request);
-        require(RATIOS.contains(ratio.toUpperCase(Locale.ROOT)), "比例不支持");
+        require(
+                RATIOS.contains(ratio.toUpperCase(Locale.ROOT)),
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.5"));
 
         int requestedDuration = request.getDurationSeconds() == null ? 5 : request.getDurationSeconds();
         require(
                 requestedDuration == -1
                         || requestedDuration >= DashscopeConstants.WAN3_MIN_OUTPUT_SECONDS
                                 && requestedDuration <= DashscopeConstants.WAN3_MAX_OUTPUT_SECONDS,
-                "时长不支持");
+                Messages.get("error.application_core.media.provider.impl.agnes_video25_request_builder.4"));
 
         int inputVideoSeconds = validateInputVideoDurations(request, inputs.videos());
         long inputVideoMs = validatedInputVideoMs(request, inputs.videos(), inputVideoSeconds);
         long availableOutputMs = DashscopeConstants.WAN3_MAX_OUTPUT_SECONDS * 1000L - inputVideoMs;
         if (!inputs.videos().isEmpty() && requestedDuration > 0) {
-            require(requestedDuration * 1000L <= availableOutputMs, "总时长超限");
+            require(
+                    requestedDuration * 1000L <= availableOutputMs,
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.7"));
         }
         int safeOutputSeconds = requestedDuration == -1
                 ? Math.max(DashscopeConstants.WAN3_MIN_OUTPUT_SECONDS, Math.toIntExact(availableOutputMs / 1000L))
@@ -186,23 +211,29 @@ public final class Wan3VideoRequestBuilder {
         int declaredTotal =
                 positiveInteger(firstOption(options, "inputVideoSeconds", "referenceVideoSeconds", "videoSeconds"));
         if (!durations.isEmpty()) {
-            require(durations.size() == videos.size(), "视频时长不完整");
+            require(
+                    durations.size() == videos.size(),
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.8"));
             int sum = 0;
             for (Integer seconds : durations) {
                 require(
                         seconds != null
                                 && seconds >= DashscopeConstants.WAN3_MIN_MEDIA_SECONDS
                                 && seconds <= DashscopeConstants.WAN3_MAX_INPUT_VIDEO_SECONDS,
-                        "视频时长不符");
+                        Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.2"));
                 sum += seconds;
             }
-            require(declaredTotal <= 0 || declaredTotal == sum, "视频时长不一致");
+            require(
+                    declaredTotal <= 0 || declaredTotal == sum,
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.9"));
             declaredTotal = sum;
         }
-        require(declaredTotal > 0, "缺少视频时长");
+        require(
+                declaredTotal > 0,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.10"));
         require(
                 declaredTotal >= videos.size() && declaredTotal <= DashscopeConstants.WAN3_MAX_INPUT_VIDEO_SECONDS,
-                "输入视频超时");
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.11"));
         return declaredTotal;
     }
 
@@ -225,10 +256,14 @@ public final class Wan3VideoRequestBuilder {
         long totalMs = 0L;
         for (String video : videos) {
             long durationMs = known.get(video);
-            require(durationMs >= DashscopeConstants.WAN3_MIN_MEDIA_SECONDS * 1000L && durationMs <= maxMs, "视频时长不符");
+            require(
+                    durationMs >= DashscopeConstants.WAN3_MIN_MEDIA_SECONDS * 1000L && durationMs <= maxMs,
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.2"));
             totalMs += durationMs;
         }
-        require(totalMs <= maxMs, "输入视频超时");
+        require(
+                totalMs <= maxMs,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.11"));
         return totalMs;
     }
 
@@ -236,20 +271,26 @@ public final class Wan3VideoRequestBuilder {
         if (audios.isEmpty()) {
             return;
         }
-        require(!Boolean.FALSE.equals(request.getAudio()), "请开启视频声音");
+        require(
+                !Boolean.FALSE.equals(request.getAudio()),
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.12"));
         long totalDurationMs = 0L;
         for (ReferenceAudioInput audio : audios) {
             String format = StrUtil.blankToDefault(audio.getFormat(), "").trim().toLowerCase(Locale.ROOT);
-            require(AUDIO_FORMATS.contains(format), "参考音频格式不符");
+            require(
+                    AUDIO_FORMATS.contains(format),
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.13"));
             Integer durationMs = audio.getDurationMs();
             require(
                     durationMs != null
                             && durationMs >= DashscopeConstants.WAN3_MIN_MEDIA_SECONDS * 1000
                             && durationMs <= DashscopeConstants.WAN3_MAX_INPUT_AUDIO_SECONDS * 1000,
-                    "参考音频时长不符");
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.14"));
             totalDurationMs += durationMs;
         }
-        require(totalDurationMs <= DashscopeConstants.WAN3_MAX_INPUT_AUDIO_SECONDS * 1000L, "参考音频时长不符");
+        require(
+                totalDurationMs <= DashscopeConstants.WAN3_MAX_INPUT_AUDIO_SECONDS * 1000L,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.14"));
     }
 
     private static MediaInputs collect(MediaVideoGenerateRequest request) {
@@ -292,14 +333,22 @@ public final class Wan3VideoRequestBuilder {
     private static void validateVideoFormats(Map<String, Object> options, List<String> videos) {
         List<String> declared = stringList(firstOption(options, "referenceVideoFormats", "videoFormats"));
         if (!declared.isEmpty()) {
-            require(declared.size() == videos.size(), "视频格式不完整");
-            declared.forEach(format -> require(VIDEO_FORMATS.contains(format.toLowerCase(Locale.ROOT)), "视频格式不支持"));
+            require(
+                    declared.size() == videos.size(),
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.15"));
+            declared.forEach(format -> require(
+                    VIDEO_FORMATS.contains(format.toLowerCase(Locale.ROOT)),
+                    Messages.get(
+                            "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.6")));
             return;
         }
         for (String url : videos) {
             String extension = extension(url);
             if (StrUtil.isNotBlank(extension)) {
-                require(VIDEO_FORMATS.contains(extension), "视频格式不支持");
+                require(
+                        VIDEO_FORMATS.contains(extension),
+                        Messages.get(
+                                "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.6"));
             }
         }
     }
@@ -353,7 +402,8 @@ public final class Wan3VideoRequestBuilder {
             try {
                 target.put(key, Integer.parseInt(String.valueOf(value)));
             } catch (NumberFormatException ignored) {
-                throw new ServiceException("随机种子无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.1"));
             }
         }
     }
@@ -393,7 +443,8 @@ public final class Wan3VideoRequestBuilder {
             try {
                 result.add(Integer.parseInt(String.valueOf(item)));
             } catch (Exception ignored) {
-                throw new ServiceException("视频时长不符");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.2"));
             }
         }
         return result;
@@ -416,7 +467,8 @@ public final class Wan3VideoRequestBuilder {
             int parsed = Integer.parseInt(String.valueOf(value));
             return parsed > 0 ? parsed : 0;
         } catch (NumberFormatException ignored) {
-            throw new ServiceException("视频时长不符");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.2"));
         }
     }
 

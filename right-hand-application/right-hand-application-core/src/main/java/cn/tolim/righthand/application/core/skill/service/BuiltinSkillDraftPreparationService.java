@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillVersionMap
 import cn.tolim.righthand.application.core.skill.vo.BuiltinSkillPackageViews;
 import cn.tolim.righthand.application.core.skill.vo.SkillPackageAdminVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -46,10 +47,14 @@ public class BuiltinSkillDraftPreparationService {
 
     @Transactional(rollbackFor = Exception.class)
     public BuiltinSkillPackageViews.Status prepare(Long actorId, String actor) {
-        if (actorId == null) throw new ServiceException("管理员身份无效");
+        if (actorId == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.9"));
         String modelCode = modelCode(true);
         BuiltinSkillPackageViews.Status before = inspect(actorId, modelCode);
-        if (before.getConflicts() > 0) throw new ServiceException("内置Skill存在冲突，请先处理");
+        if (before.getConflicts() > 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.builtin_skill_draft_preparation_service.1"));
         Map<String, BuiltinSkillPackageViews.Dependency> states = before.getItems().stream()
                 .collect(Collectors.toMap(BuiltinSkillPackageViews.Dependency::getSkillCode, Function.identity()));
         for (BuiltinSkillPackageCatalog.Definition definition : catalog.definitions()) {
@@ -63,7 +68,8 @@ public class BuiltinSkillDraftPreparationService {
             if (!Boolean.TRUE.equals(validation.getValid()))
                 throw new ServiceException(
                         validation.getErrors().isEmpty()
-                                ? "内置Skill草稿校验失败"
+                                ? Messages.get(
+                                        "error.application_core.skill.service.builtin_skill_draft_preparation_service.6")
                                 : validation.getErrors().get(0).getMessage());
             packages.saveDraft(request, actorId, actor);
         }
@@ -151,7 +157,12 @@ public class BuiltinSkillDraftPreparationService {
         item.setSourceDigest(definition.sourceDigest());
         if (skill == null) {
             item.setState(modelCode == null ? "MODEL_REQUIRED" : "MISSING");
-            item.setMessage(modelCode == null ? "请先配置可用文本模型" : "待准备身份与草稿");
+            item.setMessage(
+                    modelCode == null
+                            ? Messages.get(
+                                    "error.application_core.skill.service.builtin_skill_draft_preparation_service.7")
+                            : Messages.get(
+                                    "error.application_core.skill.service.builtin_skill_draft_preparation_service.8"));
             return item;
         }
         item.setSkillId(skill.getId());
@@ -183,7 +194,12 @@ public class BuiltinSkillDraftPreparationService {
         RightHandSkillDraft draft = byDraftSkill.get(skill.getId());
         if (draft == null) {
             item.setState(modelCode == null ? "MODEL_REQUIRED" : "MISSING_DRAFT");
-            item.setMessage(modelCode == null ? "请先配置可用文本模型" : "待准备草稿");
+            item.setMessage(
+                    modelCode == null
+                            ? Messages.get(
+                                    "error.application_core.skill.service.builtin_skill_draft_preparation_service.7")
+                            : Messages.get(
+                                    "error.application_core.skill.service.builtin_skill_draft_preparation_service.9"));
             return item;
         }
         item.setDraftId(draft.getId());
@@ -191,7 +207,7 @@ public class BuiltinSkillDraftPreparationService {
         if (!sourceMatches(draftDefinition(draft), definition.sourceDigest()))
             return conflict(item, "DRAFT_CONFLICT", "现有管理员草稿不是当前内置包");
         item.setState("DRAFT_READY");
-        item.setMessage("草稿待管理员校验、发布和启用");
+        item.setMessage(Messages.get("error.application_core.skill.service.builtin_skill_draft_preparation_service.5"));
         return item;
     }
 
@@ -228,16 +244,21 @@ public class BuiltinSkillDraftPreparationService {
         created.setUpdateBy(created.getCreateBy());
         created.setUpdateTime(created.getCreateTime());
         try {
-            if (skills.insert(created) != 1) throw new ServiceException("内置Skill身份创建失败");
+            if (skills.insert(created) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.builtin_skill_draft_preparation_service.2"));
         } catch (DuplicateKeyException conflict) {
-            throw new ServiceException("内置Skill身份并发冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.builtin_skill_draft_preparation_service.3"));
         }
         return created;
     }
 
     private String modelCode(boolean required) {
         String code = models.firstAvailableTextModelCode();
-        if (required && code == null) throw new ServiceException("没有可用文本模型");
+        if (required && code == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.builtin_skill_draft_preparation_service.4"));
         return code;
     }
 

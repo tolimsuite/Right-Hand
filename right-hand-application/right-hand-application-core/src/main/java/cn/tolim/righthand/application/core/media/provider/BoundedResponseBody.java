@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,14 +36,14 @@ public final class BoundedResponseBody {
         if (body instanceof Utf8Read read) {
             return read;
         }
-        throw new IllegalStateException("HTTP错误响应类型无效");
+        throw new IllegalStateException(Messages.get("error.application_core.media.provider.bounded_response_body.1"));
     }
 
     public static InputStream requireInputStream(Object body) {
         if (body instanceof InputStream input) {
             return input;
         }
-        throw new IllegalStateException("HTTP流式响应类型无效");
+        throw new IllegalStateException(Messages.get("error.application_core.media.provider.bounded_response_body.2"));
     }
 
     private static boolean isSuccess(int status) {
@@ -51,7 +52,8 @@ public final class BoundedResponseBody {
 
     private static void requirePositive(int maxBytes) {
         if (maxBytes <= 0) {
-            throw new IllegalArgumentException("响应上限必须大于0");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.bounded_response_body.3"));
         }
     }
 
@@ -69,7 +71,8 @@ public final class BoundedResponseBody {
 
         public Utf8LineReader(InputStream input, long maxTotalChars, int maxLineChars) {
             if (input == null || maxTotalChars <= 0 || maxLineChars <= 0) {
-                throw new IllegalArgumentException("流式响应及上限不能为空");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.bounded_response_body.4"));
             }
             this.reader = new PushbackReader(new InputStreamReader(input, StandardCharsets.UTF_8), 1);
             this.maxTotalChars = maxTotalChars;
@@ -94,10 +97,12 @@ public final class BoundedResponseBody {
                     break;
                 }
                 if (line.length() >= maxLineChars) {
-                    throw new LimitExceededException("文本事件超限");
+                    throw new LimitExceededException(
+                            Messages.get("error.application_core.media.provider.bounded_response_body.5"));
                 }
                 if (totalChars + line.length() + 1L > maxTotalChars) {
-                    throw new LimitExceededException("文本响应超限");
+                    throw new LimitExceededException(
+                            Messages.get("error.application_core.media.provider.bounded_response_body.6"));
                 }
                 line.append((char) value);
             }
@@ -106,7 +111,8 @@ public final class BoundedResponseBody {
             }
             long consumed = line.length() + (terminated ? 1L : 0L);
             if (totalChars + consumed > maxTotalChars) {
-                throw new LimitExceededException("文本响应超限");
+                throw new LimitExceededException(
+                        Messages.get("error.application_core.media.provider.bounded_response_body.6"));
             }
             totalChars += consumed;
             return line.toString();

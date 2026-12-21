@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.storyboard.service.IStoryboardAudioBa
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardLipSyncService;
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardWorkbenchService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,7 +51,9 @@ public class StoryboardAudioBillingQuoteAdapter implements BusinessBillingQuoteA
             case "STORYBOARD_LIP_SYNC_BATCH" ->
                 storyboardLipSyncService.quoteBatchLipSync(
                         convertAndValidate(payload, StoryboardLipSyncBatchRequest.class), userId);
-            default -> throw new ServiceException("报价类型不支持");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.5"));
         };
     }
 
@@ -67,7 +70,8 @@ public class StoryboardAudioBillingQuoteAdapter implements BusinessBillingQuoteA
             }
             return value;
         } catch (JsonProcessingException e) {
-            throw new ServiceException("报价参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
         }
     }
 }

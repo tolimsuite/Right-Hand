@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelAlias
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -233,16 +234,18 @@ public class ModelDefinitionService {
     public int save(RightHandAiModel model, boolean create) {
         RightHandAiModel current = create ? null : models.getById(model.getId());
         if (!create && (current == null || !"0".equals(current.getDelFlag()))) {
-            fail("模型不存在，请重新打开统一模型配置");
+            fail(Messages.get("error.application_core.model.definition.model_definition_service.1"));
         }
         validateInvocationMode(model, current);
         List<ModelCapabilityDefinition> heartDefinitions = heartModelRoutes.definitionsFresh(model.getHeartRouteKey());
-        if (heartDefinitions.isEmpty()) fail("Heart 模型注册表未配置此路由的能力定义");
+        if (heartDefinitions.isEmpty())
+            fail(Messages.get("error.application_core.model.definition.model_definition_service.2"));
         assertCapabilitiesUnchanged(model, heartDefinitions, create);
         if (!create
                 && (model.getProviderId() != null && !Objects.equals(model.getProviderId(), current.getProviderId())
                         || model.getModelCode() != null
-                                && !Objects.equals(model.getModelCode(), current.getModelCode()))) fail("模型稳定标识不可修改");
+                                && !Objects.equals(model.getModelCode(), current.getModelCode())))
+            fail(Messages.get("error.application_core.model.definition.model_definition_service.3"));
         Long providerId = model.getProviderId() != null
                 ? model.getProviderId()
                 : current == null ? null : current.getProviderId();
@@ -250,7 +253,8 @@ public class ModelDefinitionService {
                 ? model.getRealModelCode().trim()
                 : current == null ? null : current.getRealModelCode();
         if (model.getRealModelCode() != null) model.setRealModelCode(identity);
-        if ((create || model.getRealModelCode() != null) && (identity == null || identity.isBlank())) fail("请填写真实模型标识");
+        if ((create || model.getRealModelCode() != null) && (identity == null || identity.isBlank()))
+            fail(Messages.get("error.application_core.model.definition.model_definition_service.4"));
         if (create
                 || current != null
                         && (!Objects.equals(current.getProviderId(), providerId)
@@ -258,13 +262,14 @@ public class ModelDefinitionService {
             if (providers.getOne(Wrappers.<RightHandAiProvider>lambdaQuery()
                             .eq(RightHandAiProvider::getId, providerId)
                             .last("FOR UPDATE"))
-                    == null) fail("供应商不存在");
+                    == null)
+                fail(Messages.get("error.application_core.providerbalance.service.provider_balance_service.1"));
             if (models.count(Wrappers.<RightHandAiModel>lambdaQuery()
                             .eq(RightHandAiModel::getProviderId, providerId)
                             .eq(RightHandAiModel::getRealModelCode, identity)
                             .eq(RightHandAiModel::getDelFlag, "0")
                             .ne(model.getId() != null, RightHandAiModel::getId, model.getId()))
-                    > 0) fail("真实模型已存在，请为其配置独立的 Heart 路由");
+                    > 0) fail(Messages.get("error.application_core.model.definition.model_definition_service.5"));
         }
         int changed = create ? models.insertRightHandAiModel(model) : models.updateRightHandAiModel(model);
         if (changed > 0 && model.getBusinessBindings() != null)
@@ -279,16 +284,19 @@ public class ModelDefinitionService {
         JsonNode submitted = objectMapper.valueToTree(model.getCapabilities());
         JsonNode existing = objectMapper.valueToTree(heartDefinitions);
         if (submitted.equals(existing)) return;
-        log.info("模型能力写入被拒绝: modelCode={}, create={}", model.getModelCode(), create);
-        fail("模型能力、参数映射和协议绑定由 Heart 模型注册表维护");
+        log.info(Messages.get(
+                "log.application_core.model.definition.model_definition_service.1", model.getModelCode(), create));
+        fail(Messages.get("error.application_core.model.definition.model_definition_service.6"));
     }
 
     private void validateInvocationMode(RightHandAiModel model, RightHandAiModel current) {
         String routeKey = model.getHeartRouteKey() != null
                 ? model.getHeartRouteKey().trim()
                 : current == null ? null : current.getHeartRouteKey();
-        if (routeKey == null || routeKey.isBlank()) fail("请配置 Heart 模型路由键");
-        if (!routeKey.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")) fail("Heart 模型路由键格式无效");
+        if (routeKey == null || routeKey.isBlank())
+            fail(Messages.get("error.application_core.model.definition.model_definition_service.7"));
+        if (!routeKey.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}"))
+            fail(Messages.get("error.application_core.model.definition.model_definition_service.8"));
         model.setHeartRouteKey(routeKey);
         model.setInvocationMode(ModelInvocationModes.HEART);
     }
@@ -298,7 +306,7 @@ public class ModelDefinitionService {
     }
 
     private static void fail(String message) {
-        log.info("模型能力配置无效: {}", message);
+        log.info(Messages.get("log.application_core.model.definition.model_definition_service.2", message));
         throw new ServiceException(message);
     }
 }

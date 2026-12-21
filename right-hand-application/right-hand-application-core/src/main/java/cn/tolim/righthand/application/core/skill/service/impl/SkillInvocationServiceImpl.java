@@ -68,6 +68,7 @@ import cn.tolim.righthand.application.core.skill.service.SkillRuntimeEntrypointR
 import cn.tolim.righthand.application.core.skill.service.SkillRuntimeEventHub;
 import cn.tolim.righthand.application.core.skill.vo.SkillInvocationVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -974,7 +975,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         } catch (DuplicateKeyException duplicate) {
             RightHandSkillRun winner = findRun(scopeHash, generation);
             if (winner == null) {
-                throw new ServiceException("调用处理中");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.1"));
             }
             requireSameClientRequest(winner, clientDigest);
             if (winner.getRootRunId() == null) {
@@ -1006,11 +1008,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             executeIntentStep(run, skill, rootVersion, identityContext, 0, null, operator);
         } catch (RuntimeException error) {
             log.error(
-                    "Skill首次编排失败, runId={}, errorType={}",
-                    run.getId(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.1",
+                            run.getId(),
+                            error.getClass().getSimpleName()),
                     error);
-            failRun(run.getId(), "Skill编排失败", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.56"),
+                    operator);
         }
         return buildRunView(requireOwnedRun(run.getId(), userId));
     }
@@ -1025,7 +1031,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         .eq(RightHandSkillInputRequest::getRunId, run.getId())
                         .eq(RightHandSkillInputRequest::getDelFlag, NORMAL));
         if (inputRequest == null) {
-            throw new ServiceException("澄清请求已失效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.2"));
         }
         String responseDigest = SecureUtil.sha256(compactJson(request));
         RightHandSkillInputResponse existing =
@@ -1035,29 +1042,39 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (existing != null) {
             if (!Objects.equals(existing.getResponseKey(), request.getResponseKey())
                     || !Objects.equals(existing.getResponseDigest(), responseDigest)) {
-                throw new ServiceException("澄清请求已回答");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.3"));
             }
             resumeUnstartedRun(run, operator);
             return buildRunView(requireOwnedRun(run.getId(), userId));
         }
         if (!NEEDS_INPUT.equals(run.getStatus()) || !"PENDING".equals(inputRequest.getStatus())) {
-            throw new ServiceException("澄清请求已失效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.2"));
         }
         if (inputRequest.getExpiresAt() != null && inputRequest.getExpiresAt().before(new Date())) {
             expireInputRequest(inputRequest, operator);
-            failRun(run.getId(), "澄清请求已过期，请重新发起", operator);
-            throw new ServiceException("澄清请求已过期");
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.57"),
+                    operator);
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.4"));
         }
         if (!Objects.equals(request.getContextVersion(), inputRequest.getContextVersion())
                 || !Objects.equals(request.getSchemaDigest(), inputRequest.getSchemaDigest())) {
-            throw new ServiceException("澄清请求版本不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.5"));
         }
 
         ContextSnapshot currentContext =
                 resolveContext(run.getProjectId(), run.getEpisodeId(), userId, run.getActionMode());
         if (!Objects.equals(inputRequest.getContextVersion(), currentContext.contextVersion)) {
             expireInputRequest(inputRequest, operator);
-            failRun(run.getId(), "上下文已变化，请重新发起", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.58"),
+                    operator);
             return buildRunView(requireOwnedRun(run.getId(), userId));
         }
 
@@ -1078,7 +1095,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                                 .set(RightHandSkillInputRequest::getUpdateBy, operator)
                                 .set(RightHandSkillInputRequest::getUpdateTime, now));
                 if (claimed != 1) {
-                    throw new ServiceException("澄清请求已回答");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.3"));
                 }
                 RightHandSkillInputResponse saved = new RightHandSkillInputResponse();
                 saved.setInputRequestId(inputRequest.getId());
@@ -1109,7 +1127,9 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                                 .set(RightHandSkillRun::getUpdateBy, operator)
                                 .set(RightHandSkillRun::getUpdateTime, now));
                 if (resumed != 1) {
-                    throw new ServiceException("运行状态已变化");
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.1"));
                 }
                 run.setInputJson(JSON.toJSONString(input));
                 run.setEpisodeId(input.episodeId);
@@ -1125,7 +1145,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             if (winner == null
                     || !Objects.equals(winner.getResponseKey(), request.getResponseKey())
                     || !Objects.equals(winner.getResponseDigest(), responseDigest)) {
-                throw new ServiceException("澄清请求已回答");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.3"));
             }
             return buildRunView(requireOwnedRun(run.getId(), userId));
         } catch (ServiceException claimedByOther) {
@@ -1148,11 +1169,15 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             }
         } catch (RuntimeException error) {
             log.error(
-                    "Skill回答后编排失败, runId={}, errorType={}",
-                    run.getId(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.2",
+                            run.getId(),
+                            error.getClass().getSimpleName()),
                     error);
-            failRun(run.getId(), "Skill编排失败", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.56"),
+                    operator);
         }
         return buildRunView(requireOwnedRun(run.getId(), userId));
     }
@@ -1226,10 +1251,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 try {
                     markRunTerminalLocked(runId);
                 } catch (RuntimeException error) {
-                    log.warn(
-                            "Skill终态Redis标记恢复失败, runId={}, errorType={}",
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.3",
                             runId,
-                            error.getClass().getSimpleName());
+                            error.getClass().getSimpleName()));
                 }
                 return CANCELED.equals(current.getStatus());
             }
@@ -1283,11 +1308,11 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     mediaGenerationService.cancelTextTask(task.getId(), userId);
                 } catch (RuntimeException error) {
                     allTerminal = false;
-                    log.warn(
-                            "Skill取消关联任务失败，等待补偿, runId={}, mediaTaskId={}, errorType={}",
+                    log.warn(Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.4",
                             runId,
                             task.getId(),
-                            error.getClass().getSimpleName());
+                            error.getClass().getSimpleName()));
                 }
             }
             RightHandMediaTask settled = task == null ? null : mediaTaskMapper.selectById(task.getId());
@@ -1385,7 +1410,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             handleStepDone(run, step, task.getId(), StrUtil.blankToDefault(task.getResultText(), ""), "system");
         } else if (MediaTaskStatus.FAILED.name().equals(task.getStatus())) {
             if (recoverAssistantMethod(run, step, task.getId(), null, "system")) return;
-            failRun(run.getId(), "生成失败", "system");
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"),
+                    "system");
         } else if (MediaTaskStatus.CANCELLED.name().equals(task.getStatus())) {
             markCanceledFromTask(run, "system");
         }
@@ -1454,7 +1482,11 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     if (pendingInput.getExpiresAt() != null
                             && pendingInput.getExpiresAt().before(now)) {
                         expireInputRequest(pendingInput, "system");
-                        failRun(run.getId(), "澄清请求已过期，请重新发起", "system");
+                        failRun(
+                                run.getId(),
+                                Messages.get(
+                                        "error.application_core.skill.service.impl.skill_invocation_service_impl.57"),
+                                "system");
                     } else if (!NEEDS_INPUT.equals(run.getStatus()) || !"WAITING_USER".equals(run.getStage())) {
                         runMapper.update(
                                 null,
@@ -1491,7 +1523,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         RightHandSkillVersion rootVersion =
                                 rootSkill == null ? null : authorizedRunVersion(run, rootSkill);
                         if (rootSkill == null || rootVersion == null) {
-                            throw new ServiceException("Skill版本不可用");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.skill.service.skill_package_resource_loader.7"));
                         }
                         executeIntentStep(run, rootSkill, rootVersion, context, 0, null, "system");
                     } else {
@@ -1503,9 +1536,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 recoverStep(run, step, link, task, context, "system");
             } catch (RuntimeException error) {
                 log.error(
-                        "Skill Runtime补偿失败, runId={}, errorType={}",
-                        run.getId(),
-                        error.getClass().getSimpleName(),
+                        Messages.get(
+                                "log.application_core.skill.service.impl.skill_invocation_service_impl.5",
+                                run.getId(),
+                                error.getClass().getSimpleName()),
                         error);
             }
         }
@@ -1524,10 +1558,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 cancelLinkedTasks(canceled.getId(), canceled.getUserId());
             } catch (RuntimeException error) {
                 touchCancellationRetry(canceled.getId());
-                log.warn(
-                        "Skill取消补偿失败, runId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_invocation_service_impl.6",
                         canceled.getId(),
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
             }
         }
     }
@@ -2071,7 +2105,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             String correction,
             String operator) {
         if (attempt >= MAX_INTENT_ATTEMPTS) {
-            failRun(run.getId(), "请求处理失败", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.tokendance.service.impl.token_dance_account_service_impl.9"),
+                    operator);
             return;
         }
         InvocationInput input = JSON.parseObject(run.getInputJson(), InvocationInput.class);
@@ -2206,7 +2243,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
 
                 @Override
                 public void onFailed(String message) {
-                    failRun(run.getId(), skillFailureMessage(message, "理解请求失败"), operator);
+                    failRun(
+                            run.getId(),
+                            skillFailureMessage(
+                                    message,
+                                    Messages.get(
+                                            "error.application_core.skill.service.impl.skill_invocation_service_impl.59")),
+                            operator);
                 }
             };
             withRunLifecycleLock(run.getId(), () -> {
@@ -2219,12 +2262,18 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             });
         } catch (RuntimeException error) {
             log.error(
-                    "Skill意图步骤启动失败, runId={}, stepId={}, errorType={}",
-                    run.getId(),
-                    executionStep.getId(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.7",
+                            run.getId(),
+                            executionStep.getId(),
+                            error.getClass().getSimpleName()),
                     error);
-            failRun(run.getId(), skillFailureMessage(error, "理解请求失败"), operator);
+            failRun(
+                    run.getId(),
+                    skillFailureMessage(
+                            error,
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.59")),
+                    operator);
         }
     }
 
@@ -2286,7 +2335,9 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (reference == null) throw new ServiceException("CONTEXT_PREPARATION_BATCH_UNAVAILABLE");
         RightHandSkill rootSkill = skillMapper.selectById(run.getSkillId());
         RightHandSkillVersion rootVersion = packageResourceLoader.loadVersion(run.getSkillVersionId());
-        if (rootSkill == null || rootVersion == null) throw new ServiceException("Skill版本不可用");
+        if (rootSkill == null || rootVersion == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.7"));
         RightHandSkillRun parent = requireConversationParent(
                 run.getParentRunId(), run.getUserId(), run.getSkillId(), run.getProjectId(), run.getEpisodeId());
         ContextSnapshot context = requireUnchangedContext(run);
@@ -2540,7 +2591,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                                 operator,
                                 "RAW_FALLBACK");
                     } else {
-                        failRun(run.getId(), skillFailureMessage(message, "生成失败"), operator);
+                        failRun(
+                                run.getId(),
+                                skillFailureMessage(
+                                        message,
+                                        Messages.get(
+                                                "error.application_core.rps.service.impl.rps_form_image_business_service_impl.3")),
+                                operator);
                     }
                 }
             };
@@ -2560,10 +2617,11 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             reasoningBuffer.finish(streamStatus);
             outputBuffer.finish(streamStatus);
             log.error(
-                    "Skill步骤启动失败, runId={}, stepId={}, errorType={}",
-                    run.getId(),
-                    executionStep.getId(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.8",
+                            run.getId(),
+                            executionStep.getId(),
+                            error.getClass().getSimpleName()),
                     error);
             if ("format-repair".equals(executionStep.getStepKey())) {
                 completeRun(
@@ -2573,7 +2631,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         operator,
                         "RAW_FALLBACK");
             } else {
-                failRun(run.getId(), skillFailureMessage(error, "步骤启动失败"), operator);
+                failRun(
+                        run.getId(),
+                        skillFailureMessage(
+                                error,
+                                Messages.get(
+                                        "error.application_core.skill.service.impl.skill_invocation_service_impl.60")),
+                        operator);
             }
         }
     }
@@ -2587,7 +2651,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         SkillPackageResourceLoader.AuthorizedPackage authorized =
                 authorizedAdmittedPackage(run, childCode, version.getId());
         if (!Objects.equals(authorized.version().getPackageDigest(), version.getPackageDigest())) {
-            throw new ServiceException("Skill运行资源版本不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.6"));
         }
         String master = packageResourceLoader.readAuthorizedResource(
                 childCode, version.getId(), "SKILL.md", run.getUserId(), true);
@@ -2669,7 +2734,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                             .eq(RightHandSkillRunTaskLink::getLogicalCallKey, logicalCallKey)
                             .last("limit 1"));
             if (winner == null || !Objects.equals(winner.getMediaTaskId(), mediaTaskId)) {
-                throw new ServiceException("步骤任务关联冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.7"));
             }
         }
         stepMapper.update(
@@ -2730,12 +2796,16 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             advanceAfterReady(current, step, mediaTaskId, fullText, operator);
         } catch (RuntimeException error) {
             log.error(
-                    "Skill制品收口失败, runId={}, stepId={}, errorType={}",
-                    run.getId(),
-                    step.getId(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.9",
+                            run.getId(),
+                            step.getId(),
+                            error.getClass().getSimpleName()),
                     error);
-            failRun(run.getId(), "生成结果收口失败", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.61"),
+                    operator);
         }
     }
 
@@ -2949,7 +3019,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     || rootVersion == null
                     || !Objects.equals(step.getSkillId(), rootSkill.getId())
                     || !Objects.equals(step.getSkillVersionId(), rootVersion.getId())) {
-                failRun(run.getId(), "步骤版本不匹配", operator);
+                failRun(
+                        run.getId(),
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.62"),
+                        operator);
                 return;
             }
             JSONObject checkpoint = JSON.parseObject(step.getCheckpointJson());
@@ -2961,7 +3034,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     + SecureUtil.sha256(intentPrompt.prompt()));
             if (!checkpointMatches(checkpoint, root, intentPrompt)
                     || !Objects.equals(step.getStepExecutionId(), expectedExecutionId)) {
-                failRun(run.getId(), "上下文已变化，请重新发起", operator);
+                failRun(
+                        run.getId(),
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.58"),
+                        operator);
                 return;
             }
             executeIntentStep(run, rootSkill, rootVersion, context, step.getWorkflowAttempt(), correction, operator);
@@ -2989,7 +3065,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         ResolvedChild child = requireChild(run, childCode);
         if (!Objects.equals(step.getSkillId(), child.skill.getId())
                 || !Objects.equals(step.getSkillVersionId(), child.version.getId())) {
-            failRun(run.getId(), "步骤版本不匹配", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.62"),
+                    operator);
             return;
         }
         assembly = resolveStepPrompt(childCode, child.version, step.getActionMode(), run, assembly);
@@ -2998,7 +3077,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 + "|" + step.getWorkflowAttempt() + "|" + SecureUtil.sha256(assembly.prompt()));
         if (!checkpointMatches(checkpoint, child, assembly)
                 || !Objects.equals(step.getStepExecutionId(), expectedExecutionId)) {
-            failRun(run.getId(), "上下文已变化，请重新发起", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.58"),
+                    operator);
             return;
         }
         executeStep(
@@ -3067,7 +3149,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         boolean localizedEdit = isLocalizedEdit(input);
         String rawScreenplay = rawTaskOutput(screenplayTaskId);
         if (screenplayTaskId != null && StrUtil.isBlank(rawScreenplay)) {
-            failRun(run.getId(), "生成内容为空，请重试", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.63"),
+                    operator);
             return;
         }
         String screenplay = localizedEdit || screenplayTaskId == null || "RAW_FALLBACK".equals(forcedFormatStatus)
@@ -3242,17 +3327,20 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             }
             hydrateReferenceAssets(input.references, context);
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill模型路由结果不可执行, runId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_invocation_service_impl.10",
                     run.getId(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             retryIntentStep(run, step, "上一次执行决定与当前项目事实不一致，请改为自然回复并询问缺失信息。", fullText, operator);
             return;
         }
 
         RightHandSkillVersion rootVersion = authorizedRunVersion(run, requireRunSkill(run));
         if (rootVersion == null) {
-            failRun(run.getId(), "Skill版本不可用", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.7"),
+                    operator);
             return;
         }
         String executionDigest =
@@ -3303,14 +3391,21 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             if (StrUtil.isNotBlank(fallback)) {
                 completeConversationRun(run, null, fallback, operator);
             } else {
-                failRun(run.getId(), "请求处理失败", operator);
+                failRun(
+                        run.getId(),
+                        Messages.get(
+                                "error.application_core.tokendance.service.impl.token_dance_account_service_impl.9"),
+                        operator);
             }
             return;
         }
         RightHandSkill rootSkill = skillMapper.selectById(run.getSkillId());
         RightHandSkillVersion rootVersion = rootSkill == null ? null : authorizedRunVersion(run, rootSkill);
         if (rootSkill == null || rootVersion == null) {
-            failRun(run.getId(), "Skill版本不可用", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.7"),
+                    operator);
             return;
         }
         ContextSnapshot context = resolveContext(
@@ -3447,19 +3542,19 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             markRunTerminalLocked(runId);
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill终态Redis标记失败, runId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_invocation_service_impl.11",
                     runId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
         try {
             eventHub.publish(runId, terminal);
             assistantRealtimeBridge.publish(runId, terminal);
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill终态实时通知失败, runId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_invocation_service_impl.12",
                     runId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -3471,11 +3566,11 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             eventHub.publish(runId, event);
             assistantRealtimeBridge.publish(runId, event);
         } catch (RuntimeException error) {
-            log.warn(
-                    "Skill实时通知失败, runId={}, eventType={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_invocation_service_impl.13",
                     runId,
                     event.getEventType(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -3813,7 +3908,9 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             return JSON.parseObject(outputJson);
         } catch (RuntimeException error) {
-            log.warn("Skill Run 输出快照格式无效, errorType={}", error.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_invocation_service_impl.14",
+                    error.getClass().getSimpleName()));
             return null;
         }
     }
@@ -3882,7 +3979,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .eq(RightHandComicProject::getUserId, userId)
                 .eq(RightHandComicProject::getDelFlag, NORMAL));
         if (project == null) {
-            throw new ServiceException("项目不存在或无权访问");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.2"));
         }
         ContextSnapshot result = new ContextSnapshot();
         result.projectId = projectId;
@@ -3898,7 +3996,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         .eq(RightHandComicEpisode::getId, result.episodeId)
                         .last("limit 1"));
                 if (currentEpisode == null) {
-                    throw new ServiceException("剧集不存在或无权访问");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.8"));
                 }
                 List<RightHandComicEpisode> previous = episodeService.list(episodeContextQuery(projectId, userId)
                         .lt(RightHandComicEpisode::getEpisodeNo, currentEpisode.getEpisodeNo())
@@ -4161,7 +4260,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         int start = text.indexOf('{');
         int end = text.lastIndexOf('}');
         if (start < 0 || end <= start) {
-            throw new IllegalArgumentException("路由结果缺少JSON对象");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.9"));
         }
         JSONObject value = JSON.parseObject(text.substring(start, end + 1));
         String decision =
@@ -4170,22 +4270,26 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             String assistantMessage = StrUtil.blankToDefault(value.getString("assistantMessage"), "")
                     .trim();
             if (StrUtil.isBlank(assistantMessage)) {
-                throw new IllegalArgumentException("CHAT结果缺少回复");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.10"));
             }
             return PlannerDecision.chat(assistantMessage);
         }
         if (!"EXECUTE".equals(decision)) {
-            throw new IllegalArgumentException("路由决定无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.11"));
         }
         String operation = normalizeRunOperation(value.getString("operation"));
         if (!EXECUTION_OPERATIONS.contains(operation)) {
-            throw new IllegalArgumentException("执行动作无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.12"));
         }
         String qualityMode = normalizeRunQualityMode(value.getString("qualityMode"));
         String resolvedPrompt =
                 StrUtil.blankToDefault(value.getString("resolvedPrompt"), "").trim();
         if (StrUtil.isBlank(resolvedPrompt)) {
-            throw new IllegalArgumentException("执行结果缺少目标");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.13"));
         }
         Integer targetDurationSeconds = value.getInteger("targetDurationSeconds");
         if (targetDurationSeconds != null && (targetDurationSeconds < 1 || targetDurationSeconds > 21600)) {
@@ -4350,7 +4454,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         StrUtil.blankToDefault(context.currentScript, input.conversationDraft))
                 : StrUtil.blankToDefault(screenplay, context.currentScript);
         if (StrUtil.isBlank(reviewTarget)) {
-            throw new ServiceException("缺少待审核文本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.14"));
         }
         StringBuilder prompt = new StringBuilder("项目类型：" + context.projectType + "\n用户目标：" + input.prompt
                 + "\n【连续性依据】\n" + context.continuityContext
@@ -4406,7 +4511,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         || reference.charEnd != null
                         || reference.lineNumber != null
                         || StrUtil.isNotBlank(reference.documentVersion)) {
-                    throw new ServiceException("批注选段无法唯一定位");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.15"));
                 }
                 continue;
             }
@@ -4442,10 +4548,12 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             InvocationReference reference, String currentScript, String conversationDraft, String acceptedRevision) {
         boolean versionPinned = StrUtil.isNotBlank(reference.documentVersion);
         if (versionPinned && !Objects.equals(reference.documentVersion, acceptedRevision)) {
-            throw new ServiceException("批注文档版本已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.16"));
         }
         if ((reference.charStart == null) != (reference.charEnd == null)) {
-            throw new ServiceException("批注字符位置无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.17"));
         }
         List<ReferenceResolution> matches = new ArrayList<>();
         addReferenceMatches(matches, reference, currentScript, true);
@@ -4530,7 +4638,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             } else if ("PROJECT_ASSET".equals(reference.referenceType) && reference.resourceId != null) {
                 RightHandRolePropScene asset = context.referenceAssets.get(reference.resourceId);
                 if (asset == null) {
-                    throw new ServiceException("参考资源不可用");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.18"));
                 }
                 prompt.append(asset.getAssetType())
                         .append(' ')
@@ -4590,7 +4699,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .eq(RightHandRolePropScene::getUserId, context.userId)
                 .eq(RightHandRolePropScene::getDelFlag, NORMAL));
         if (assets.size() != assetIds.size()) {
-            throw new ServiceException("参考资源不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.18"));
         }
         context.referenceAssets =
                 assets.stream().collect(Collectors.toMap(RightHandRolePropScene::getId, Function.identity()));
@@ -4604,11 +4714,13 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         for (SkillInvocationRequests.ReferenceItem reference : references) {
             if ("TEXT".equals(reference.getReferenceType())) {
                 if (StrUtil.isBlank(reference.getText()) || reference.getResourceId() != null) {
-                    throw new ServiceException("文本参考参数错误");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.19"));
                 }
                 if ((reference.getCharStart() == null) != (reference.getCharEnd() == null)
                         || reference.getCharStart() != null && reference.getCharStart() >= reference.getCharEnd()) {
-                    throw new ServiceException("批注字符位置无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.17"));
                 }
                 totalTextLength += reference.getText().length();
             } else if ("PROJECT_ASSET".equals(reference.getReferenceType())) {
@@ -4620,12 +4732,14 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         || reference.getCharEnd() != null
                         || reference.getLineNumber() != null
                         || StrUtil.isNotBlank(reference.getDocumentVersion())) {
-                    throw new ServiceException("资源参考参数错误");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.20"));
                 }
             }
         }
         if (totalTextLength > REFERENCE_TEXT_LIMIT) {
-            throw new ServiceException("参考文本总量过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.21"));
         }
     }
 
@@ -4654,22 +4768,26 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         Set<String> questionIds = new java.util.HashSet<>();
         for (SkillInvocationRequests.AnswerItem answer : answers) {
             if (answer.getValue() == null || compactJson(answer.getValue()).length() > 20000) {
-                throw new ServiceException("答案为空或过长");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.22"));
             }
             if (byField.putIfAbsent(answer.getField(), answer) != null || !questionIds.add(answer.getQuestionId())) {
-                throw new ServiceException("回答包含重复题目");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.23"));
             }
         }
         for (Map.Entry<String, SkillInvocationRequests.AnswerItem> entry : byField.entrySet()) {
             SkillInvocationVO.QuestionItem question = questionsByField.get(entry.getKey());
             if (question == null
                     || !Objects.equals(question.getId(), entry.getValue().getQuestionId())) {
-                throw new ServiceException("回答字段无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.24"));
             }
             String answerValue = scalarAnswer(entry.getValue(), "multi_select".equals(question.getInputType()));
             if (AI_DECIDE_VALUE.equals(answerValue)) {
                 if (!Boolean.TRUE.equals(question.getAllowAiDecide())) {
-                    throw new ServiceException("该问题不可交给AI");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.25"));
                 }
                 String decided = StrUtil.blankToDefault(question.getRecommendedValue(), question.getDefaultValue());
                 entry.getValue().setValue(decided);
@@ -4681,7 +4799,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     && !Boolean.TRUE.equals(question.getAllowCustom())
                     && question.getOptions().stream()
                             .noneMatch(option -> Objects.equals(option.getValue(), validatedAnswerValue))) {
-                throw new ServiceException("选项答案无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.26"));
             }
             if ("multi_select".equals(question.getInputType())) {
                 validateMultiSelectAnswer(question, entry.getValue().getValue());
@@ -4691,17 +4810,20 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     int number = Integer.parseInt(answerValue);
                     if ((question.getMin() != null && number < question.getMin())
                             || (question.getMax() != null && number > question.getMax())) {
-                        throw new ServiceException("数字答案超出范围");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.skill.service.impl.skill_invocation_service_impl.27"));
                     }
                 } catch (NumberFormatException error) {
-                    throw new ServiceException("数字答案无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.28"));
                 }
             }
         }
         for (SkillInvocationVO.QuestionItem question : bundle.getQuestions()) {
             SkillInvocationRequests.AnswerItem answer = byField.get(question.getField());
             if (Boolean.TRUE.equals(question.getRequired()) && (answer == null || isBlankAnswer(answer.getValue()))) {
-                throw new ServiceException("必要问题尚未回答");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.29"));
             }
         }
         if (byField.containsKey("prompt")) input.prompt = scalarAnswer(byField.get("prompt"), false);
@@ -4710,20 +4832,23 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             try {
                 input.episodeId = Long.valueOf(scalarAnswer(byField.get("episodeId"), false));
             } catch (NumberFormatException error) {
-                throw new ServiceException("剧集答案无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.30"));
             }
         }
         if (byField.containsKey("episodeNo")) {
             try {
                 input.episodeNo = Integer.valueOf(scalarAnswer(byField.get("episodeNo"), false));
             } catch (NumberFormatException error) {
-                throw new ServiceException("集序号答案无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.31"));
             }
         }
         if (byField.containsKey("aestheticDecision")) {
             String decision = scalarAnswer(byField.get("aestheticDecision"), false);
             if (!Set.of("KEEP", "OBJECTIVE_ONLY").contains(decision)) {
-                throw new ServiceException("审美选择无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.32"));
             }
             input.aestheticDecision = decision;
         }
@@ -4737,7 +4862,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (allowCollection && value instanceof List<?>) {
             return "";
         }
-        throw new ServiceException("答案类型无效");
+        throw new ServiceException(
+                Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.33"));
     }
 
     private boolean isBlankAnswer(Object value) {
@@ -4749,7 +4875,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
 
     private void validateMultiSelectAnswer(SkillInvocationVO.QuestionItem question, Object value) {
         if (!(value instanceof List<?> selected) || selected.isEmpty() || selected.size() > 20) {
-            throw new ServiceException("多选答案无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.34"));
         }
         Set<String> allowed = question.getOptions().stream()
                 .map(SkillInvocationVO.OptionItem::getValue)
@@ -4760,7 +4887,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             if (StrUtil.isBlank(selectedValue)
                     || !unique.add(selectedValue)
                     || (!Boolean.TRUE.equals(question.getAllowCustom()) && !allowed.contains(selectedValue))) {
-                throw new ServiceException("多选答案无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.34"));
             }
         }
     }
@@ -4777,7 +4905,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .eq(RightHandComicEpisode::getDelFlag, NORMAL)
                 .last("limit 1"));
         if (episode == null) {
-            throw new ServiceException("集序号不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.35"));
         }
         input.episodeId = episode.getId();
     }
@@ -4872,9 +5001,9 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     }
                 }
             } catch (RuntimeException error) {
-                log.warn(
-                        "Skill多选段替换结构解析失败, runInputDigest={}",
-                        SecureUtil.sha256(StrUtil.blankToDefault(normalizedOutput, "")));
+                log.warn(Messages.get(
+                        "log.application_core.skill.service.impl.skill_invocation_service_impl.15",
+                        SecureUtil.sha256(StrUtil.blankToDefault(normalizedOutput, ""))));
             }
         }
         List<SkillInvocationVO.ReplacementView> result = new ArrayList<>();
@@ -4992,7 +5121,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         RightHandSkillRun admitted = requirePersistedAdmittedRun(run);
         RightHandSkill skill = skillMapper.selectById(admitted.getSkillId());
         if (skill == null || !Objects.equals(skill.getId(), admitted.getSkillId())) {
-            throw new ServiceException("Skill运行身份不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.36"));
         }
         return skill;
     }
@@ -5000,7 +5130,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     private RightHandSkillVersion authorizedRunVersion(RightHandSkillRun run, RightHandSkill skill) {
         RightHandSkillRun admitted = requirePersistedAdmittedRun(run);
         if (skill == null || !Objects.equals(skill.getId(), admitted.getSkillId())) {
-            throw new ServiceException("Skill运行身份不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.37"));
         }
         SkillPackageResourceLoader.AuthorizedPackage authorized =
                 authorizedAdmittedPackage(admitted, skill.getSkillCode(), admitted.getSkillVersionId());
@@ -5008,7 +5139,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (!Objects.equals(authorized.skill().getId(), skill.getId())
                 || !Objects.equals(version.getId(), admitted.getSkillVersionId())
                 || !Objects.equals(version.getPackageDigest(), admitted.getSkillConfigHash())) {
-            throw new ServiceException("Skill运行固定版本不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.38"));
         }
         return version;
     }
@@ -5027,7 +5159,9 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                     .eq(RightHandSkillRelation::getRequiredFlag, true)
                     .eq(RightHandSkillRelation::getDelFlag, NORMAL)
                     .last("limit 1"));
-            if (relation == null) throw new ServiceException("Skill运行子版本证明无效");
+            if (relation == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.39"));
             expectedSkillId = relation.getChildSkillId();
         }
         SkillPackageResourceLoader.AuthorizedPackage authorized =
@@ -5035,7 +5169,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         if (!Objects.equals(authorized.skill().getId(), expectedSkillId)
                 || !Objects.equals(authorized.version().getId(), versionId)
                 || !Objects.equals(authorized.version().getSkillId(), expectedSkillId)) {
-            throw new ServiceException("Skill运行固定包证明不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.40"));
         }
         return authorized;
     }
@@ -5055,7 +5190,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 || observed.getSkillId() == null
                 || observed.getSkillVersionId() == null
                 || StrUtil.isBlank(observed.getSkillConfigHash())) {
-            throw new ServiceException("Skill运行固定版本证明无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.41"));
         }
         RightHandSkillRun persisted = runMapper.selectById(observed.getId());
         if (persisted == null
@@ -5064,7 +5200,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 || !Objects.equals(persisted.getSkillId(), observed.getSkillId())
                 || !Objects.equals(persisted.getSkillVersionId(), observed.getSkillVersionId())
                 || !Objects.equals(persisted.getSkillConfigHash(), observed.getSkillConfigHash())) {
-            throw new ServiceException("Skill运行固定版本证明已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.42"));
         }
         return persisted;
     }
@@ -5079,7 +5216,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .eq(RightHandSkillRelation::getDelFlag, NORMAL)
                 .last("limit 1"));
         if (relation == null) {
-            throw new ServiceException("子Skill版本未安装");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.43"));
         }
         RightHandSkill child = skillMapper.selectById(relation.getChildSkillId());
         SkillPackageResourceLoader.AuthorizedPackage authorized =
@@ -5094,7 +5232,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 || !"PROMPT".equals(version.getExecutorType())
                 || version.getPackageDigest() == null
                 || !version.getPackageDigest().matches("[0-9a-f]{64}")) {
-            throw new ServiceException("子Skill不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.44"));
         }
         return new ResolvedChild(child, version);
     }
@@ -5125,7 +5264,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         int safetyTokens = Objects.requireNonNullElse(version.getSafetyMarginTokens(), 4096);
         int inputBudget = Math.max(0, contextWindow - outputTokens - safetyTokens);
         if (estimatedInput > inputBudget) {
-            throw new ServiceException("上下文过长，请精简要求");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.45"));
         }
     }
 
@@ -5143,7 +5283,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .eq(RightHandSkill::getSkillCode, skillCode)
                 .last("limit 1"));
         if (skill == null) {
-            throw new ServiceException("Skill不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.skill_package_resource_loader.1"));
         }
         return skill;
     }
@@ -5155,7 +5296,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 .isNotNull(RightHandSkillRun::getSkillVersionId)
                 .eq(RightHandSkillRun::getDelFlag, NORMAL));
         if (run == null) {
-            throw new ServiceException("Run不存在或无权访问");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.46"));
         }
         return run;
     }
@@ -5332,7 +5474,9 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         try {
             return JSON.parseObject(inputJson, InvocationInput.class);
         } catch (RuntimeException error) {
-            log.warn("Skill Run输入快照格式无效, errorType={}", error.getClass().getSimpleName());
+            log.warn(Messages.get(
+                    "log.application_core.skill.service.impl.skill_invocation_service_impl.16",
+                    error.getClass().getSimpleName()));
             return null;
         }
     }
@@ -5355,10 +5499,12 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 && !Objects.equals(
                         Objects.requireNonNullElse(parent == null ? null : parent.getEpisodeId(), 0L), episodeId);
         if (parent == null || explicitEpisodeMismatch) {
-            throw new ServiceException("上一轮对话不存在、无权访问或不属于当前项目范围");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.47"));
         }
         if (!TERMINAL.contains(parent.getStatus())) {
-            throw new ServiceException("上一轮对话尚未结束，不能开始新的追问");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.48"));
         }
         return parent;
     }
@@ -5395,7 +5541,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                 RightHandSkill rootSkill = skillMapper.selectById(run.getSkillId());
                 RightHandSkillVersion rootVersion = rootSkill == null ? null : authorizedRunVersion(run, rootSkill);
                 if (rootSkill == null || rootVersion == null) {
-                    throw new ServiceException("Skill版本不可用");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_package_resource_loader.7"));
                 }
                 ContextSnapshot context = resolveContext(
                         run.getProjectId(),
@@ -5409,17 +5556,22 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             planAndStart(run, context, 1, operator, false);
         } catch (RuntimeException error) {
             log.error(
-                    "Skill幂等恢复失败, runId={}, errorType={}",
-                    run.getId(),
-                    error.getClass().getSimpleName(),
+                    Messages.get(
+                            "log.application_core.skill.service.impl.skill_invocation_service_impl.17",
+                            run.getId(),
+                            error.getClass().getSimpleName()),
                     error);
-            failRun(run.getId(), "Skill编排失败", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.56"),
+                    operator);
         }
     }
 
     private void requireSameClientRequest(RightHandSkillRun run, String clientDigest) {
         if (!Objects.equals(run.getClientRequestDigest(), clientDigest)) {
-            throw new ServiceException("请求标识已用于不同参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.49"));
         }
     }
 
@@ -5523,7 +5675,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
                         run.getExecutionSnapshotDigest(),
                         executionSnapshotDigest(
                                 rootVersion, context, run.getResolvedConfigDigest(), run.getUserId()))) {
-            throw new ServiceException("项目内容已变化，请重新发起");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.50"));
         }
         return context;
     }
@@ -5657,13 +5810,17 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
 
     private String normalizeRequestedOperation(String value) {
         String normalized = StrUtil.blankToDefault(value, "AUTO").trim().toUpperCase(Locale.ROOT);
-        if (!REQUEST_OPERATIONS.contains(normalized)) throw new ServiceException("动作模式错误");
+        if (!REQUEST_OPERATIONS.contains(normalized))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.51"));
         return normalized;
     }
 
     private String normalizeRequestedQualityMode(String value) {
         String normalized = StrUtil.blankToDefault(value, "AUTO").trim().toUpperCase(Locale.ROOT);
-        if (!REQUEST_QUALITY_MODES.contains(normalized)) throw new ServiceException("质量模式错误");
+        if (!REQUEST_QUALITY_MODES.contains(normalized))
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.52"));
         return normalized;
     }
 
@@ -5671,7 +5828,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         String normalized = StrUtil.blankToDefault(value, "CLARIFY").trim().toUpperCase(Locale.ROOT);
         if (!EXECUTION_OPERATIONS.contains(normalized)
                 && !Set.of("HELP", "FOLLOW_UP", "CLARIFY").contains(normalized)) {
-            throw new ServiceException("运行意图错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.53"));
         }
         return normalized;
     }
@@ -5679,7 +5837,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     private String normalizeRunQualityMode(String value) {
         String normalized = StrUtil.blankToDefault(value, "NORMAL").trim().toUpperCase(Locale.ROOT);
         if (!Set.of("NORMAL", "HIGH", "REVIEW_ONLY").contains(normalized)) {
-            throw new ServiceException("运行质量模式错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.54"));
         }
         return normalized;
     }
@@ -5700,7 +5859,10 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
         String safeObservation = StrUtil.blankToDefault(observation, "").trim();
         if (safeObservation.isEmpty()) {
             if (recoverAssistantMethodResult(run, mediaTaskId, "MODEL_OUTPUT_EMPTY", operator)) return;
-            failRun(run.getId(), "模型未返回正文", operator);
+            failRun(
+                    run.getId(),
+                    Messages.get("error.application_core.common.error.task_success_validator.1"),
+                    operator);
             return;
         }
         InvocationInput input = JSON.parseObject(run.getInputJson(), InvocationInput.class);
@@ -5711,7 +5873,8 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
             RightHandSkillVersion version = packageResourceLoader.loadVersion(run.getSkillVersionId());
             try {
                 if (safeObservation.length() > METHOD_OUTPUT_LIMIT)
-                    throw new IllegalArgumentException("Skill 输出超过可保存长度，未截断或标记成功");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.skill.service.impl.skill_invocation_service_impl.55"));
                 businessResult =
                         cn.tolim.righthand.application.core.skill.service.SkillMethodOutputContract.validatedResult(
                                 version.getDefinitionJson(),
@@ -5835,11 +5998,19 @@ public class SkillInvocationServiceImpl implements ISkillInvocationService {
     }
 
     private void requireUser(Long userId) {
-        if (userId == null || userId <= 0) throw new ServiceException("请先登录");
+        if (userId == null || userId <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
     }
 
     private String safeMessage(String message) {
-        return limit(StrUtil.blankToDefault(message, "执行失败").trim(), 500);
+        return limit(
+                StrUtil.blankToDefault(
+                                message,
+                                Messages.get(
+                                        "error.application_core.skill.service.impl.skill_invocation_service_impl.64"))
+                        .trim(),
+                500);
     }
 
     private String safeRunError(String message) {

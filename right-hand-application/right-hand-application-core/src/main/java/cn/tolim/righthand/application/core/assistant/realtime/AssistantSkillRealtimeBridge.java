@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunSte
 import cn.tolim.righthand.application.core.skill.domain.RightHandSkillRun;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillRunMapper;
 import cn.tolim.righthand.application.core.skill.vo.SkillInvocationVO;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.LinkedHashMap;
@@ -138,10 +139,10 @@ public class AssistantSkillRealtimeBridge {
                 return resolved;
             }
         } catch (RuntimeException error) {
-            log.warn(
-                    "助手Skill实时绑定失败, skillRunId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_skill_realtime_bridge.1",
                     skillRunId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
             return null;
         }
     }

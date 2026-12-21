@@ -7,13 +7,13 @@ import lombok.Data;
 @Data
 public class UserScriptSaveRequest {
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
-    @NotNull(message = "集数ID不能为空")
+    @NotNull(message = "{validation.application_core.script.dto.user_script_auto_save_request.1}")
     private Long episodeId;
 
-    @NotBlank(message = "剧本内容不能为空")
+    @NotBlank(message = "{validation.application_core.script.dto.script_split_preview_request.1}")
     private String originalText;
 
     private Long baseScriptId;

@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandRolePropScene;
 import cn.tolim.righthand.application.core.rps.helper.StoryboardScriptCoveragePlanner.CoverageBatch;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.text.Normalizer;
@@ -31,11 +32,12 @@ public class StoryboardSceneEnvelopeParser {
             boolean writerOutput,
             boolean allowEmptyScenes) {
         if (StrUtil.isBlank(llmOutput) || CollectionUtil.isEmpty(sceneAssets)) {
-            log.error(
-                    "分镜场次解析输入为空: outputBlank={}, sceneCount={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_scene_envelope_parser.1",
                     StrUtil.isBlank(llmOutput),
-                    CollectionUtil.isEmpty(sceneAssets) ? 0 : sceneAssets.size());
-            throw new ServiceException("分镜数据异常");
+                    CollectionUtil.isEmpty(sceneAssets) ? 0 : sceneAssets.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.1"));
         }
 
         Map<String, RightHandRolePropScene> sceneIndex = buildSceneIndex(sceneAssets);
@@ -44,8 +46,10 @@ public class StoryboardSceneEnvelopeParser {
                 || !root.has("scenes")
                 || !root.get("scenes").isArray()
                 || (!allowEmptyScenes && root.get("scenes").isEmpty())) {
-            log.error("分镜场次根结构异常: fields={}", root.fieldNames());
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_scene_envelope_parser.2", root.fieldNames()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
 
         List<SceneEnvelope> result = new ArrayList<>();
@@ -54,27 +58,35 @@ public class StoryboardSceneEnvelopeParser {
                     || sceneNode.size() != 2
                     || !sceneNode.has("sceneName")
                     || !sceneNode.has("shots")) {
-                log.error("分镜场次字段异常: fields={}", sceneNode.fieldNames());
-                throw new ServiceException("模型格式异常");
+                log.error(Messages.get(
+                        "log.application_core.rps.helper.storyboard_scene_envelope_parser.3", sceneNode.fieldNames()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
             }
             String sceneName = StrUtil.trim(sceneNode.path("sceneName").asText(""));
             RightHandRolePropScene scene = sceneIndex.get(normalizeSceneName(sceneName));
             if (Objects.isNull(scene)) {
-                log.error("分镜场景名称未匹配: sceneName={}", sceneName);
-                throw new ServiceException("场景名称未匹配");
+                log.error(
+                        Messages.get("log.application_core.rps.helper.storyboard_scene_envelope_parser.4", sceneName));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.3"));
             }
             JsonNode shotsNode = sceneNode.get("shots");
             if (Objects.isNull(shotsNode) || !shotsNode.isArray() || shotsNode.isEmpty()) {
-                log.error("分镜场次缺少镜头: sceneName={}", sceneName);
-                throw new ServiceException("模型格式异常");
+                log.error(
+                        Messages.get("log.application_core.rps.helper.storyboard_scene_envelope_parser.5", sceneName));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
             }
 
             List<JsonNode> shots = new ArrayList<>();
             List<String> plotParts = new ArrayList<>();
             for (JsonNode shotNode : shotsNode) {
                 if (!shotNode.isObject()) {
-                    log.error("分镜镜头节点不是对象: sceneName={}", sceneName);
-                    throw new ServiceException("模型格式异常");
+                    log.error(Messages.get(
+                            "log.application_core.rps.helper.storyboard_scene_envelope_parser.6", sceneName));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
                 }
                 Map<String, String> writerFields = Map.of();
                 if (writerOutput) {
@@ -84,8 +96,12 @@ public class StoryboardSceneEnvelopeParser {
                             || writerFields.size()
                                     != StoryboardWriterContentParser.requiredFields()
                                             .size()) {
-                        log.error("专业版分镜字段异常: sceneName={}, fields={}", sceneName, shotNode.fieldNames());
-                        throw new ServiceException("模型格式异常");
+                        log.error(Messages.get(
+                                "log.application_core.rps.helper.storyboard_scene_envelope_parser.7",
+                                sceneName,
+                                shotNode.fieldNames()));
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
                     }
                 }
                 shots.add(shotNode);
@@ -97,8 +113,10 @@ public class StoryboardSceneEnvelopeParser {
                 }
             }
             if (plotParts.isEmpty()) {
-                log.error("分镜场次缺少剧本内容: sceneName={}", sceneName);
-                throw new ServiceException("剧本内容缺失");
+                log.error(
+                        Messages.get("log.application_core.rps.helper.storyboard_scene_envelope_parser.8", sceneName));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.4"));
             }
             String plotContent = String.join("\n", plotParts);
             if (!allowEmptyScenes
@@ -158,9 +176,13 @@ public class StoryboardSceneEnvelopeParser {
             String key = normalizeSceneName(scene.getName());
             RightHandRolePropScene previous = result.putIfAbsent(key, scene);
             if (Objects.nonNull(previous) && !Objects.equals(previous.getId(), scene.getId())) {
-                log.error(
-                        "场景规范名冲突: firstId={}, secondId={}, name={}", previous.getId(), scene.getId(), scene.getName());
-                throw new ServiceException("场景名称冲突");
+                log.error(Messages.get(
+                        "log.application_core.rps.helper.storyboard_scene_envelope_parser.9",
+                        previous.getId(),
+                        scene.getId(),
+                        scene.getName()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.5"));
             }
         }
         return result;
@@ -171,21 +193,24 @@ public class StoryboardSceneEnvelopeParser {
         int start = text.indexOf('{');
         int end = text.lastIndexOf('}');
         if (start < 0 || end < start) {
-            log.error("分镜场次输出缺少对象根");
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get("log.application_core.rps.helper.storyboard_scene_envelope_parser.10"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         try {
             String rootText = text.substring(start, end + 1);
             JsonNode root = OBJECT_MAPPER.readTree(rootText);
             if (!root.isObject()) {
-                throw new ServiceException("模型格式异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
             }
             return root;
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("分镜场次JSON解析失败", e);
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get("log.application_core.rps.helper.storyboard_scene_envelope_parser.11"), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
     }
 

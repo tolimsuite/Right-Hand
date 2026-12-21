@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.compose.config;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Getter;
@@ -43,12 +44,12 @@ public class TencentAsrConfigManager {
     }
 
     public synchronized void refresh() {
-        log.info("刷新腾讯云语音识别配置");
+        log.info(Messages.get("log.application_core.compose.config.tencent_asr_config_manager.1"));
         Map<String, String> allConfig = null;
         try {
             allConfig = configService.getConfigValues(CATEGORY);
         } catch (Exception ex) {
-            log.warn("腾讯云语音识别配置不存在, category={}", CATEGORY);
+            log.warn(Messages.get("log.application_core.compose.config.tencent_asr_config_manager.2", CATEGORY));
         }
         configCache.clear();
         if (CollectionUtil.isNotEmpty(allConfig)) {
@@ -56,10 +57,10 @@ public class TencentAsrConfigManager {
         }
         currentProperties = buildProperties();
         initialized = true;
-        log.info(
-                "腾讯云语音识别配置刷新完成, enabled={}, configured={}",
+        log.info(Messages.get(
+                "log.application_core.compose.config.tencent_asr_config_manager.3",
                 currentProperties.getEnabled(),
-                isConfiguredInternal(currentProperties));
+                isConfiguredInternal(currentProperties)));
     }
 
     public TencentAsrProperties getProperties() {
@@ -116,7 +117,7 @@ public class TencentAsrConfigManager {
         try {
             return Integer.parseInt(value.trim());
         } catch (NumberFormatException ex) {
-            log.warn("腾讯云语音识别配置非法, key={}, value={}", key, value);
+            log.warn(Messages.get("log.application_core.compose.config.tencent_asr_config_manager.4", key, value));
             return defaultValue;
         }
     }

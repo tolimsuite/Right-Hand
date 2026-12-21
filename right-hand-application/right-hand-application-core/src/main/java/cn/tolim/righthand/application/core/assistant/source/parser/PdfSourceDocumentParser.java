@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.assistant.source.parser;
 
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.assistant.source.service.SourceDocumentParser;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
 import java.io.Writer;
@@ -61,21 +62,31 @@ public final class PdfSourceDocumentParser implements SourceDocumentParser {
     @Override
     public List<ParsedPart> parse(byte[] bytes, Set<Integer> indexes) {
         if (bytes == null || bytes.length == 0 || bytes.length > MAX_UPLOAD_BYTES) {
-            throw SourceParserSupport.invalid("SOURCE_UPLOAD_LIMIT_EXCEEDED", "文件大小超限");
+            throw SourceParserSupport.invalid(
+                    "SOURCE_UPLOAD_LIMIT_EXCEEDED",
+                    Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.1"));
         }
         if (!supports("pdf", null, bytes)) {
-            throw SourceParserSupport.invalid("SOURCE_PDF_MAGIC_INVALID", "PDF格式无效");
+            throw SourceParserSupport.invalid(
+                    "SOURCE_PDF_MAGIC_INVALID",
+                    Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.2"));
         }
         try (PDDocument document = Loader.loadPDF(bytes)) {
             if (document.isEncrypted() || !document.getCurrentAccessPermission().canExtractContent()) {
-                throw SourceParserSupport.invalid("SOURCE_PDF_ENCRYPTED", "PDF禁止读取");
+                throw SourceParserSupport.invalid(
+                        "SOURCE_PDF_ENCRYPTED",
+                        Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.3"));
             }
             int pages = document.getNumberOfPages();
             if (pages < 1 || pages > maxPages) {
-                throw SourceParserSupport.invalid("SOURCE_PDF_PAGE_LIMIT_EXCEEDED", "PDF页数超限");
+                throw SourceParserSupport.invalid(
+                        "SOURCE_PDF_PAGE_LIMIT_EXCEEDED",
+                        Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.4"));
             }
             if (indexes != null && indexes.stream().anyMatch(i -> i == null || i < 0 || i >= pages)) {
-                throw SourceParserSupport.invalid("SOURCE_PART_INDEX_INVALID", "分片范围无效");
+                throw SourceParserSupport.invalid(
+                        "SOURCE_PART_INDEX_INVALID",
+                        Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.5"));
             }
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setSortByPosition(true);
@@ -94,7 +105,10 @@ public final class PdfSourceDocumentParser implements SourceDocumentParser {
                 readable |= !text.isBlank();
                 total = Math.addExact(total, text.length());
                 if (total > SourceParserSupport.MAX_EXTRACTED_CHARS) {
-                    throw SourceParserSupport.invalid("SOURCE_TEXT_LIMIT_EXCEEDED", "提取文字超限");
+                    throw SourceParserSupport.invalid(
+                            "SOURCE_TEXT_LIMIT_EXCEEDED",
+                            Messages.get(
+                                    "error.application_core.assistant.source.parser.pdf_source_document_parser.6"));
                 }
                 JSONObject locator = new JSONObject();
                 locator.put("format", "PDF");
@@ -109,15 +123,21 @@ public final class PdfSourceDocumentParser implements SourceDocumentParser {
                         SourceParserSupport.words(text)));
             }
             if ((indexes == null || indexes.isEmpty()) && !readable) {
-                throw SourceParserSupport.invalid("SOURCE_PDF_OCR_REQUIRED", "扫描件需先识别");
+                throw SourceParserSupport.invalid(
+                        "SOURCE_PDF_OCR_REQUIRED",
+                        Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.7"));
             }
             return List.copyOf(result);
         } catch (AssistantServiceException known) {
             throw known;
         } catch (org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException protectedFile) {
-            throw SourceParserSupport.invalid("SOURCE_PDF_ENCRYPTED", "PDF已加密");
+            throw SourceParserSupport.invalid(
+                    "SOURCE_PDF_ENCRYPTED",
+                    Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.8"));
         } catch (Exception malformed) {
-            throw SourceParserSupport.invalid("SOURCE_PDF_MALFORMED", "PDF解析失败");
+            throw SourceParserSupport.invalid(
+                    "SOURCE_PDF_MALFORMED",
+                    Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.9"));
         }
     }
 
@@ -132,7 +152,9 @@ public final class PdfSourceDocumentParser implements SourceDocumentParser {
         @Override
         public void write(char[] chars, int offset, int length) throws IOException {
             if (length > limit - value.length())
-                throw SourceParserSupport.invalid("SOURCE_PDF_PAGE_TEXT_LIMIT_EXCEEDED", "单页文字超限");
+                throw SourceParserSupport.invalid(
+                        "SOURCE_PDF_PAGE_TEXT_LIMIT_EXCEEDED",
+                        Messages.get("error.application_core.assistant.source.parser.pdf_source_document_parser.10"));
             value.append(chars, offset, length);
         }
 

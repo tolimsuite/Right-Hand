@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.nio.charset.StandardCharsets;
@@ -48,7 +49,8 @@ public final class PrevizPreviewService {
         this.root = Path.of(root).resolve("previews");
         Files.createDirectories(this.root);
         if (!this.root.isAbsolute() || Files.isSymbolicLink(this.root) || !Files.isRegularFile(this.entry))
-            throw new IllegalArgumentException("预览节点配置无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_preview_service.1"));
     }
 
     public JSONObject preview(Long actor, String project, Long buildStep, JSONObject options)
@@ -76,7 +78,9 @@ public final class PrevizPreviewService {
         if (!Files.exists(folder)) folder = root.resolve(key(project, step, options, "preview-v1"));
         Path receipt = folder.resolve("receipt.json"), log = folder.resolve("process.log");
         if (Files.exists(receipt)) {
-            if (Files.isSymbolicLink(receipt) || Files.size(receipt) > 65536) throw new ServiceException("预览回执无效");
+            if (Files.isSymbolicLink(receipt) || Files.size(receipt) > 65536)
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_preview_service.2"));
             JSONObject result = JSON.parseObject(Files.readString(receipt));
             if (!"FAILED".equals(result.getString("state"))) images.read(actor, project, result.getString("imageId"));
             dispatch.reconcileExisting("preview-" + key(project, step, options, operation));
@@ -119,7 +123,9 @@ public final class PrevizPreviewService {
                 JSONObject config = JSON.parseObject(Files.readString(route.profile()));
                 if ("REMOTE_COMPUTE".equals(config.getString("mode")) && config.getBooleanValue("enabled")) {
                     Path recoveryLog = folder.resolve("lookup.log");
-                    if (Files.isSymbolicLink(recoveryLog)) throw new ServiceException("预览核对日志位置无效");
+                    if (Files.isSymbolicLink(recoveryLog))
+                        throw new ServiceException(
+                                Messages.get("error.application_core.previz.service.previz_preview_service.3"));
                     ProcessBuilder builder = new ProcessBuilder(
                             node.toString(),
                             entry.resolveSibling("remote-preview-cli.mjs").toString(),
@@ -145,9 +151,13 @@ public final class PrevizPreviewService {
                         process.descendants().forEach(ProcessHandle::destroyForcibly);
                         process.destroyForcibly();
                         Thread.currentThread().interrupt();
-                        throw new java.io.IOException("预览核对中断", interrupted);
+                        throw new java.io.IOException(
+                                Messages.get("error.application_core.previz.service.previz_preview_service.4"),
+                                interrupted);
                     }
-                    if (Files.size(recoveryLog) > 65536) throw new ServiceException("预览核对回执超限");
+                    if (Files.size(recoveryLog) > 65536)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.previz.service.previz_preview_service.5"));
                     JSONObject event = JSON.parseObject(Files.readString(recoveryLog, StandardCharsets.UTF_8)
                             .strip());
                     dispatch.reconcile(route);
@@ -173,17 +183,23 @@ public final class PrevizPreviewService {
         projects.requireWrite(actor, project);
         if (options == null
                 || !Set.of("width", "height", "time", "animationIndex", "view", "cameraId", "inspectIds", "exposureEV")
-                        .containsAll(options.keySet())) throw new ServiceException("预览参数字段无效");
+                        .containsAll(options.keySet()))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_preview_service.6"));
         JSONObject manifest = artifacts.manifest(actor, project, buildStep);
-        if (operation == null || operation.length() > 500) throw new ServiceException("缺少预览操作标识");
+        if (operation == null || operation.length() > 500)
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_preview_service.7"));
         String key = key(project, buildStep, options, operation);
         synchronized (LOCKS[Math.floorMod(key.hashCode(), LOCKS.length)]) {
             Path folder = root.resolve(key);
             Files.createDirectories(folder);
-            if (Files.isSymbolicLink(folder)) throw new ServiceException("预览目录无效");
+            if (Files.isSymbolicLink(folder))
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_preview_service.8"));
             Path receipt = folder.resolve("receipt.json");
             if (Files.exists(receipt)) {
-                if (Files.isSymbolicLink(receipt) || Files.size(receipt) > 65536) throw new ServiceException("预览回执无效");
+                if (Files.isSymbolicLink(receipt) || Files.size(receipt) > 65536)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_preview_service.2"));
                 JSONObject result = JSON.parseObject(Files.readString(receipt));
                 if (!"FAILED".equals(result.getString("state")))
                     images.read(actor, project, result.getString("imageId"));
@@ -201,7 +217,9 @@ public final class PrevizPreviewService {
                 JSONObject config = JSON.parseObject(Files.readString(route.profile()));
                 boolean remote = "REMOTE_COMPUTE".equals(config.getString("mode"));
                 if ((!remote && !"LOCAL_DEVELOPMENT_PROCESS".equals(config.getString("mode")))
-                        || !config.getBooleanValue("enabled")) throw new ServiceException("预览计算节点未启用");
+                        || !config.getBooleanValue("enabled"))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_preview_service.9"));
                 Path glb = folder.resolve("scene.glb");
                 if (!remote) writeOnce(glb, java.util.Base64.getDecoder().decode(artifact.getString("contentBase64")));
                 Path request = folder.resolve("request.json"), log = folder.resolve("process.log");
@@ -252,7 +270,9 @@ public final class PrevizPreviewService {
                     requestBody = JSONObject.of("job", job);
                 }
                 writeOnce(request, requestBody.toJSONString().getBytes(StandardCharsets.UTF_8));
-                if (Files.isSymbolicLink(log)) throw new ServiceException("预览日志位置无效");
+                if (Files.isSymbolicLink(log))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_preview_service.10"));
                 ProcessBuilder builder = remote
                         ? new ProcessBuilder(
                                 node.toString(),
@@ -281,7 +301,9 @@ public final class PrevizPreviewService {
                     process.destroyForcibly();
                     throw interrupted;
                 }
-                if (Files.size(log) > 65536) throw new ServiceException("预览回执超限");
+                if (Files.size(log) > 65536)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_preview_service.11"));
                 JSONObject event = JSON.parseObject(
                         Files.readString(log, StandardCharsets.UTF_8).strip());
                 dispatch.reconcile(route);
@@ -316,7 +338,9 @@ public final class PrevizPreviewService {
     }
 
     public void cancelQueued(Long actor, String project, Long buildStep, JSONObject options, String operation) {
-        if (actor == null || actor <= 0) throw new ServiceException("缺少排队释放身份", 409);
+        if (actor == null || actor <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_local_build_service.30"), 409);
         dispatch.cancelUnsubmitted("preview-" + key(project, buildStep, options, operation), project);
     }
 
@@ -327,10 +351,11 @@ public final class PrevizPreviewService {
         if (Files.isSymbolicLink(image)
                 || !image.toRealPath().startsWith(folder.toRealPath())
                 || Files.size(image) > PrevizReferenceImageStore.MAX_PREVIEW_BYTES)
-            throw new ServiceException("预览图位置或大小无效");
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_preview_service.12"));
         byte[] bytes = Files.readAllBytes(image);
         if (!cn.hutool.crypto.SecureUtil.sha256(new java.io.ByteArrayInputStream(bytes))
-                .equals(result.getString("sha256"))) throw new ServiceException("预览图指纹不一致");
+                .equals(result.getString("sha256")))
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_preview_service.13"));
         var stored = images.saveGeneratedPreview(actor, project, bytes);
         result.remove("outputDirectory");
         result.remove("imagePath");
@@ -350,7 +375,9 @@ public final class PrevizPreviewService {
         } catch (FileAlreadyExistsException existing) {
             if (Files.isSymbolicLink(file)
                     || Files.size(file) != data.length
-                    || !java.util.Arrays.equals(Files.readAllBytes(file), data)) throw new ServiceException("预览输入已变化");
+                    || !java.util.Arrays.equals(Files.readAllBytes(file), data))
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_preview_service.14"));
         }
     }
 }

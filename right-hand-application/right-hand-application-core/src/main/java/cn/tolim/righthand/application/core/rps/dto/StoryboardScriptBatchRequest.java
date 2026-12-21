@@ -7,13 +7,13 @@ import lombok.Data;
 
 @Data
 public class StoryboardScriptBatchRequest {
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
-    @NotNull(message = "剧集ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_delete_request.1}")
     private Long episodeId;
 
-    @Size(max = 100, message = "批量过多")
+    @Size(max = 100, message = "{validation.application_core.rps.dto.storyboard_image_prompt_batch_request.2}")
     private List<Long> sceneIds;
 
     private String agentCode;

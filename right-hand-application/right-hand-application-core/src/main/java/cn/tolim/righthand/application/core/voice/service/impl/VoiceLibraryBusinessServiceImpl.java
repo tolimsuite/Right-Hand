@@ -25,6 +25,7 @@ import cn.tolim.righthand.application.core.voice.vo.VoiceTagBundleVO;
 import cn.tolim.righthand.application.core.voice.vo.VoiceTagItemVO;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -97,13 +98,15 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
     @Override
     public VoiceLibraryVO getDetail(Long id) {
         if (Objects.isNull(id) || id <= 0) {
-            log.info("getDetail id 无效, id={}", id);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.1", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAiVoiceLibrary entity = rightHandAiVoiceLibraryService.selectRightHandAiVoiceLibraryById(id);
         if (Objects.isNull(entity)) {
-            log.info("getDetail 未命中, id={}", id);
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.2", id));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         VoiceLibraryVO vo = toVO(entity, false);
         enrichProviderModelName(java.util.Collections.singletonList(vo));
@@ -132,8 +135,9 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
 
         int rows = rightHandAiVoiceLibraryService.insertRightHandAiVoiceLibrary(entity);
         if (rows <= 0) {
-            log.warn("createVoice 数据库保存失败");
-            throw new ServiceException("保存失败，请重试");
+            log.warn(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.3"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
         return entity.getId();
     }
@@ -142,14 +146,17 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
     @Transactional(rollbackFor = Exception.class)
     public void updateVoice(VoiceLibraryUpsertRequest request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.info("updateVoice 缺少 id");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.4"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAiVoiceLibrary existing =
                 rightHandAiVoiceLibraryService.selectRightHandAiVoiceLibraryById(request.getId());
         if (Objects.isNull(existing) || Objects.equals(DEL_FLAG_DELETED, existing.getDelFlag())) {
-            log.info("updateVoice 未命中或已删除, id={}", request.getId());
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.5", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         validateUpsertFields(request);
         RightHandAiModel model = selectModelForValidation(request.getModelId());
@@ -167,8 +174,10 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
         update.setUpdateTime(new Date());
         int rows = rightHandAiVoiceLibraryService.updateRightHandAiVoiceLibrary(update);
         if (rows <= 0) {
-            log.warn("updateVoice 数据库保存失败, id={}", request.getId());
-            throw new ServiceException("保存失败，请重试");
+            log.warn(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.6", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
         }
     }
 
@@ -176,19 +185,25 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
     @Transactional(rollbackFor = Exception.class)
     public void updateVoiceStatus(VoiceLibraryStatusRequest request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.info("updateVoiceStatus 缺少 id");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.7"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (!Objects.equals(STATUS_ENABLED, request.getStatus())
                 && !Objects.equals(STATUS_DISABLED, request.getStatus())) {
-            log.info("updateVoiceStatus status 非法, status={}", request.getStatus());
-            throw new ServiceException("状态不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.8",
+                    request.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
         RightHandAiVoiceLibrary existing =
                 rightHandAiVoiceLibraryService.selectRightHandAiVoiceLibraryById(request.getId());
         if (Objects.isNull(existing) || Objects.equals(DEL_FLAG_DELETED, existing.getDelFlag())) {
-            log.info("updateVoiceStatus 未命中或已删除, id={}", request.getId());
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.9", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         RightHandAiVoiceLibrary update = new RightHandAiVoiceLibrary();
         update.setId(request.getId());
@@ -202,17 +217,22 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
     @Transactional(rollbackFor = Exception.class)
     public void deleteVoices(Long[] ids) {
         if (ids == null || ids.length == 0) {
-            log.info("deleteVoices ids 为空");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.10"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (ids.length > VoiceLibraryConstants.DELETE_BATCH_MAX) {
-            log.info("deleteVoices 超过批量上限, count={}", ids.length);
-            throw new ServiceException("数量超出限制");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.11", ids.length));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.1"));
         }
         for (Long id : ids) {
             if (Objects.isNull(id) || id <= 0) {
-                log.info("deleteVoices 非法 id={}", id);
-                throw new ServiceException("参数错误");
+                log.info(Messages.get(
+                        "log.application_core.voice.service.impl.voice_library_business_service_impl.12", id));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
             }
         }
         String operator = SecurityUtils.getUsername();
@@ -375,81 +395,108 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
 
     private void validateUpsertFields(VoiceLibraryUpsertRequest request) {
         if (Objects.isNull(request)) {
-            log.info("validateUpsertFields request 为空");
-            throw new ServiceException("参数错误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.13"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (StrUtil.isBlank(request.getVoiceName())
                 || request.getVoiceName().trim().length() > VoiceLibraryConstants.VOICE_NAME_MAX_LEN) {
-            log.info("validateUpsertFields voiceName 非法");
-            throw new ServiceException("名称格式有误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.14"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.2"));
         }
         if (StrUtil.isBlank(request.getVoiceCode())
                 || request.getVoiceCode().length() > VoiceLibraryConstants.VOICE_CODE_MAX_LEN) {
-            log.info("validateUpsertFields voiceCode 非法");
-            throw new ServiceException("编码格式有误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.15"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.3"));
         }
         if (!VoiceLibraryConstants.LANGUAGES.contains(request.getLanguage())) {
-            log.info("validateUpsertFields language 非法, language={}", request.getLanguage());
-            throw new ServiceException("语言不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.16",
+                    request.getLanguage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.4"));
         }
         if (!VoiceLibraryConstants.GENDERS.contains(request.getGender())) {
-            log.info("validateUpsertFields gender 非法, gender={}", request.getGender());
-            throw new ServiceException("性别不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.17",
+                    request.getGender()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.5"));
         }
         if (!VoiceLibraryConstants.AGE_RANGES.contains(request.getAgeRange())) {
-            log.info("validateUpsertFields ageRange 非法, ageRange={}", request.getAgeRange());
-            throw new ServiceException("年龄段不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.18",
+                    request.getAgeRange()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.6"));
         }
         if (StrUtil.isNotBlank(request.getAvatarUrl())
                 && !(request.getAvatarUrl().startsWith(URL_PREFIX_HTTP)
                         || request.getAvatarUrl().startsWith(URL_PREFIX_HTTPS))) {
-            log.info("validateUpsertFields avatarUrl 协议非法");
-            throw new ServiceException("头像地址无效");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.19"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.7"));
         }
         if (StrUtil.isNotBlank(request.getAvatarUrl())
                 && request.getAvatarUrl().length() > VoiceLibraryConstants.URL_MAX_LEN) {
-            log.info("validateUpsertFields avatarUrl 过长");
-            throw new ServiceException("头像地址过长");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.20"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.8"));
         }
         if (StrUtil.isNotBlank(request.getSampleUrl())
                 && !(request.getSampleUrl().startsWith(URL_PREFIX_HTTP)
                         || request.getSampleUrl().startsWith(URL_PREFIX_HTTPS))) {
-            log.info("validateUpsertFields sampleUrl 协议非法");
-            throw new ServiceException("试听地址无效");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.21"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.9"));
         }
         if (StrUtil.isNotBlank(request.getSampleUrl())
                 && request.getSampleUrl().length() > VoiceLibraryConstants.URL_MAX_LEN) {
-            log.info("validateUpsertFields sampleUrl 过长");
-            throw new ServiceException("试听地址过长");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.22"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.10"));
         }
         if (StrUtil.isNotBlank(request.getSampleText())
                 && request.getSampleText().length() > VoiceLibraryConstants.URL_MAX_LEN) {
-            log.info("validateUpsertFields sampleText 过长");
-            throw new ServiceException("示例文案过长");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.23"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.11"));
         }
         if (Objects.nonNull(request.getDefaultSpeed())) {
             BigDecimal v = request.getDefaultSpeed();
             if (v.compareTo(VoiceLibraryConstants.SPEED_MIN) < 0 || v.compareTo(VoiceLibraryConstants.SPEED_MAX) > 0) {
-                log.info("validateUpsertFields defaultSpeed 越界, value={}", v);
-                throw new ServiceException("语速超出范围");
+                log.info(Messages.get(
+                        "log.application_core.voice.service.impl.voice_library_business_service_impl.24", v));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.voice.service.impl.voice_library_business_service_impl.12"));
             }
         }
         if (Objects.nonNull(request.getDefaultPitch())) {
             BigDecimal v = request.getDefaultPitch();
             if (v.compareTo(VoiceLibraryConstants.PITCH_MIN) < 0 || v.compareTo(VoiceLibraryConstants.PITCH_MAX) > 0) {
-                log.info("validateUpsertFields defaultPitch 越界, value={}", v);
-                throw new ServiceException("音调超出范围");
+                log.info(Messages.get(
+                        "log.application_core.voice.service.impl.voice_library_business_service_impl.25", v));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.voice.service.impl.voice_library_business_service_impl.13"));
             }
         }
         if (Objects.nonNull(request.getSampleRate())
                 && !VoiceLibraryConstants.SAMPLE_RATES.contains(request.getSampleRate())) {
-            log.info("validateUpsertFields sampleRate 非法, value={}", request.getSampleRate());
-            throw new ServiceException("采样率不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.26",
+                    request.getSampleRate()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.6"));
         }
         if (StrUtil.isNotBlank(request.getAudioFormat())
                 && !VoiceLibraryConstants.AUDIO_FORMATS.contains(request.getAudioFormat())) {
-            log.info("validateUpsertFields audioFormat 非法, value={}", request.getAudioFormat());
-            throw new ServiceException("格式不支持");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.27",
+                    request.getAudioFormat()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.4"));
         }
         checkTagArrayShape(request.getCharacterTypes(), "角色类型");
         checkTagArrayShape(request.getVoiceStyles(), "使用场景");
@@ -462,21 +509,28 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
             return;
         }
         if (tags.size() > VoiceLibraryConstants.TAG_ARRAY_MAX_SIZE) {
-            log.info("checkTagArrayShape {} 超过数量上限, size={}", label, tags.size());
-            throw new ServiceException("标签数量超限");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.28",
+                    label,
+                    tags.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.14"));
         }
         for (String t : tags) {
             if (StrUtil.isBlank(t) || t.length() > VoiceLibraryConstants.TAG_ELEMENT_MAX_LEN) {
-                log.info("checkTagArrayShape {} 非法元素 value={}", label, t);
-                throw new ServiceException("标签格式有误");
+                log.info(Messages.get(
+                        "log.application_core.voice.service.impl.voice_library_business_service_impl.29", label, t));
+                throw new ServiceException(
+                        Messages.get("error.application_core.script.service.impl.script_split_service_impl.11"));
             }
         }
     }
 
     private RightHandAiModel selectModelForValidation(Long modelId) {
         if (Objects.isNull(modelId) || modelId <= 0) {
-            log.info("selectModelForValidation modelId 非法");
-            throw new ServiceException("模型参数有误");
+            log.info(Messages.get("log.application_core.voice.service.impl.voice_library_business_service_impl.30"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.voice.service.impl.voice_library_business_service_impl.15"));
         }
         LambdaQueryWrapper<RightHandAiModel> wrapper = Wrappers.lambdaQuery();
         wrapper.select(
@@ -488,21 +542,32 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
         wrapper.last("LIMIT 1");
         RightHandAiModel model = rightHandAiModelService.getOne(wrapper, false);
         if (Objects.isNull(model)) {
-            log.info("selectModelForValidation 模型不存在, modelId={}", modelId);
-            throw new ServiceException("模型不存在");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.31", modelId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         modelCapabilities.hydrate(model);
         if (!Objects.equals(STATUS_ENABLED, model.getStatus())) {
-            log.info("selectModelForValidation 模型未启用, modelId={}, status={}", modelId, model.getStatus());
-            throw new ServiceException("模型已停用");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.32",
+                    modelId,
+                    model.getStatus()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.12"));
         }
         if (Objects.equals("1", model.getDelFlag()) || Objects.equals("2", model.getDelFlag())) {
-            log.info("selectModelForValidation 模型已删除, modelId={}, delFlag={}", modelId, model.getDelFlag());
-            throw new ServiceException("模型不存在");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.33",
+                    modelId,
+                    model.getDelFlag()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         if (Objects.isNull(model.getProviderId())) {
-            log.error("selectModelForValidation 模型 provider_id 为空, modelId={}", modelId);
-            throw new ServiceException("模型不可用");
+            log.error(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.34", modelId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
         return model;
     }
@@ -520,12 +585,13 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
         wrapper.last("LIMIT 1");
         RightHandAiVoiceLibrary conflict = rightHandAiVoiceLibraryService.getOne(wrapper, false);
         if (Objects.nonNull(conflict) && !Objects.equals(conflict.getId(), selfId)) {
-            log.info(
-                    "ensureUniqueVoiceCode 冲突, modelId={}, voiceCode={}, conflictId={}",
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.35",
                     modelId,
                     voiceCode,
-                    conflict.getId());
-            throw new ServiceException("编码已存在");
+                    conflict.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_model_service_impl.1"));
         }
     }
 
@@ -533,36 +599,46 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
         List<String> missing = voiceTagBusinessService.findMissingTagCodes(
                 VoiceLibraryConstants.TAG_TYPE_CHARACTER, request.getCharacterTypes());
         if (CollectionUtil.isNotEmpty(missing)) {
-            log.info("validateTagArrays 角色类型未命中, missing={}", missing);
-            throw new ServiceException("标签格式有误");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.36", missing));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.11"));
         }
         missing = voiceTagBusinessService.findMissingTagCodes(
                 VoiceLibraryConstants.TAG_TYPE_VOICE_STYLE, request.getVoiceStyles());
         if (CollectionUtil.isNotEmpty(missing)) {
-            log.info("validateTagArrays 使用场景未命中, missing={}", missing);
-            throw new ServiceException("标签格式有误");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.37", missing));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.11"));
         }
         missing =
                 voiceTagBusinessService.findMissingTagCodes(VoiceLibraryConstants.TAG_TYPE_TONE, request.getToneTags());
         if (CollectionUtil.isNotEmpty(missing)) {
-            log.info("validateTagArrays 音调未命中, missing={}", missing);
-            throw new ServiceException("标签格式有误");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.38", missing));
+            throw new ServiceException(
+                    Messages.get("error.application_core.script.service.impl.script_split_service_impl.11"));
         }
         if (CollectionUtil.isNotEmpty(request.getEmotionTags())) {
             List<String> supported =
                     VoiceEmotionCapability.parseModelEmotions(Objects.isNull(model) ? null : model.getCapabilityJson());
             if (CollectionUtil.isEmpty(supported)) {
-                log.info("validateTagArrays 模型未声明情感能力, modelId={}", Objects.isNull(model) ? null : model.getId());
-                throw new ServiceException("模型不支持情感");
+                log.info(Messages.get(
+                        "log.application_core.voice.service.impl.voice_library_business_service_impl.39",
+                        Objects.isNull(model) ? null : model.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.voice.service.impl.voice_library_business_service_impl.16"));
             }
             for (String code : request.getEmotionTags()) {
                 if (!supported.contains(code)) {
-                    log.info(
-                            "validateTagArrays 情感不在模型白名单, code={}, modelId={}, supported={}",
+                    log.info(Messages.get(
+                            "log.application_core.voice.service.impl.voice_library_business_service_impl.40",
                             code,
                             model.getId(),
-                            supported);
-                    throw new ServiceException("情感不支持");
+                            supported));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.5"));
                 }
             }
         }
@@ -752,7 +828,10 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
                 }
             }
         } catch (Exception e) {
-            log.error("parseJsonArray 解析失败, jsonLen={}, err={}", json == null ? 0 : json.length(), e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.41",
+                    json == null ? 0 : json.length(),
+                    e.getMessage()));
         }
         return list;
     }
@@ -782,7 +861,10 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
             }
             return cn.hutool.core.date.DateUtil.parse(value, OFFLINE_TIME_PATTERN);
         } catch (Exception e) {
-            log.info("parseOfflineTime 解析失败, value={}, fallbackNever={}", value, OFFLINE_TIME_NEVER_STR);
+            log.info(Messages.get(
+                    "log.application_core.voice.service.impl.voice_library_business_service_impl.42",
+                    value,
+                    OFFLINE_TIME_NEVER_STR));
             return OFFLINE_TIME_NEVER;
         }
     }
@@ -791,7 +873,8 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
         if (Objects.equals(STATUS_ENABLED, status) || Objects.equals(STATUS_DISABLED, status)) {
             return status;
         }
-        log.info("normalizeStatus 非法状态, value={}, fallback={}", status, fallback);
+        log.info(Messages.get(
+                "log.application_core.voice.service.impl.voice_library_business_service_impl.43", status, fallback));
         return fallback;
     }
 

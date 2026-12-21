@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.platform.service.support;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -34,8 +35,10 @@ public final class ModelConfigurationMerge {
             if (!(root instanceof ObjectNode object)) throw new IllegalArgumentException("object required");
             return object;
         } catch (Exception ex) {
-            log.info("模型配置JSON无效: length={}", json.length());
-            throw new ServiceException("模型配置格式无效");
+            log.info(Messages.get(
+                    "log.application_core.platform.service.support.model_configuration_merge.1", json.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_configuration_merge.1"));
         }
     }
 
@@ -65,8 +68,9 @@ public final class ModelConfigurationMerge {
         for (JsonNode item : update) {
             String code = item.path("skuCode").asText("").trim();
             if (!item.isObject() || code.isBlank() || !codes.add(code)) {
-                log.info("SKU身份缺失或重复");
-                throw new ServiceException("SKU编码无效");
+                log.info(Messages.get("log.application_core.platform.service.support.model_configuration_merge.2"));
+                throw new ServiceException(
+                        Messages.get("error.application_core.platform.service.support.model_configuration_merge.2"));
             }
             ObjectNode baseline = MAPPER.createObjectNode();
             if (previous != null && previous.isArray()) {

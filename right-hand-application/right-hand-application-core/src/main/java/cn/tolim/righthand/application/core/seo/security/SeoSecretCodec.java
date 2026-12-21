@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.seo.security;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -27,7 +28,7 @@ public class SeoSecretCodec {
         try {
             this.key = MessageDigest.getInstance("SHA-256").digest(secret.trim().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ex) {
-            throw new IllegalStateException("SEO 密钥初始化失败", ex);
+            throw new IllegalStateException(Messages.get("error.application_core.seo.security.seo_secret_codec.1"), ex);
         }
     }
 
@@ -46,7 +47,7 @@ public class SeoSecretCodec {
             System.arraycopy(encrypted, 0, payload, iv.length, encrypted.length);
             return PREFIX + Base64.getEncoder().encodeToString(payload);
         } catch (Exception ex) {
-            throw new IllegalStateException("搜索引擎准入密钥加密失败", ex);
+            throw new IllegalStateException(Messages.get("error.application_core.seo.security.seo_secret_codec.2"), ex);
         }
     }
 
@@ -55,13 +56,14 @@ public class SeoSecretCodec {
             return null;
         }
         if (!cipherText.startsWith(PREFIX)) {
-            throw new IllegalStateException("检测到未加密的搜索引擎准入密钥，请在后台重新保存");
+            throw new IllegalStateException(Messages.get("error.application_core.seo.security.seo_secret_codec.3"));
         }
         requireKey();
         try {
             byte[] payload = Base64.getDecoder().decode(cipherText.substring(PREFIX.length()));
             if (payload.length <= IV_BYTES) {
-                throw new IllegalArgumentException("密文长度非法");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.seo.security.seo_secret_codec.4"));
             }
             byte[] iv = Arrays.copyOfRange(payload, 0, IV_BYTES);
             byte[] encrypted = Arrays.copyOfRange(payload, IV_BYTES, payload.length);
@@ -69,13 +71,13 @@ public class SeoSecretCodec {
             cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(TAG_BITS, iv));
             return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
         } catch (Exception ex) {
-            throw new IllegalStateException("搜索引擎准入密钥解密失败，请在后台重新保存", ex);
+            throw new IllegalStateException(Messages.get("error.application_core.seo.security.seo_secret_codec.5"), ex);
         }
     }
 
     private void requireKey() {
         if (key == null) {
-            throw new IllegalStateException("SEO 密钥加密要求配置至少 16 位的 RIGHT_HAND_SEO_SECRET_KEY 或 TOKEN_SECRET");
+            throw new IllegalStateException(Messages.get("error.application_core.seo.security.seo_secret_codec.6"));
         }
     }
 }

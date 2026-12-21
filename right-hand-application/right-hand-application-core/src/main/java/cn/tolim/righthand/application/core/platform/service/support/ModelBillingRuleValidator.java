@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.platform.service.support;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -24,7 +25,8 @@ public final class ModelBillingRuleValidator {
 
     public static void requireCny(String currency) {
         if (StrUtil.isNotBlank(currency) && !"CNY".equalsIgnoreCase(currency.trim())) {
-            throw new ServiceException("模型单价必须使用人民币（元）");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.support.model_billing_rule_validator.1"));
         }
     }
 
@@ -34,7 +36,10 @@ public final class ModelBillingRuleValidator {
         }
         if (StrUtil.isBlank(model.getBillingRuleJson())) {
             if ("0".equals(model.getStatus())) {
-                reject(model, null, "规则缺失");
+                reject(
+                        model,
+                        null,
+                        Messages.get("error.application_core.platform.service.support.model_billing_rule_validator.2"));
             }
             return;
         }
@@ -43,11 +48,17 @@ public final class ModelBillingRuleValidator {
             requireCny(root.path("priceCurrency").asText(null));
             String fallbackMeterType = normalizeMeterType(root.path("meterType").asText(null));
             if (fallbackMeterType == null) {
-                reject(model, null, "顶层meterType非法");
+                reject(
+                        model,
+                        null,
+                        Messages.get("error.application_core.platform.service.support.model_billing_rule_validator.3"));
             }
             JsonNode skus = root.path("skus");
             if (!skus.isArray()) {
-                reject(model, null, "skus不是数组");
+                reject(
+                        model,
+                        null,
+                        Messages.get("error.application_core.platform.service.support.model_billing_rule_validator.4"));
             }
             int enabledCount = 0;
             BigDecimal minimumEnabledImagePrice = null;
@@ -61,26 +72,54 @@ public final class ModelBillingRuleValidator {
                 boolean explicitMeterType = StrUtil.isNotBlank(configuredMeterType);
                 String meterType = explicitMeterType ? normalizeMeterType(configuredMeterType) : fallbackMeterType;
                 if (meterType == null) {
-                    reject(model, skuCode, "SKU meterType非法");
+                    reject(
+                            model,
+                            skuCode,
+                            Messages.get(
+                                    "error.application_core.platform.service.support.model_billing_rule_validator.5"));
                 }
                 if (!hasValidMainPrice(sku, meterType, explicitMeterType)) {
-                    reject(model, skuCode, meterType + "主价格缺失");
+                    reject(
+                            model,
+                            skuCode,
+                            Messages.get(
+                                    "error.application_core.platform.service.support.model_billing_rule_validator.6",
+                                    meterType));
                 }
                 JsonNode composite = sku.get("compositeVideoTokens");
                 if (composite != null && !composite.isNull()) {
-                    if (!"PER_SECOND".equals(meterType) || !composite.isObject()) reject(model, skuCode, "复合视频计费口径无效");
+                    if (!"PER_SECOND".equals(meterType) || !composite.isObject())
+                        reject(
+                                model,
+                                skuCode,
+                                Messages.get(
+                                        "error.application_core.platform.service.support.model_billing_rule_validator.7"));
                     for (String field : java.util.List.of(
                             "inputPricePerMillion",
                             "textOutputPricePerMillion",
                             "reasoningPricePerMillion",
                             "videoOutputPricePerMillion")) {
-                        if (!nonNegative(composite.get(field))) reject(model, skuCode, "复合视频价格缺失");
+                        if (!nonNegative(composite.get(field)))
+                            reject(
+                                    model,
+                                    skuCode,
+                                    Messages.get(
+                                            "error.application_core.platform.service.support.model_billing_rule_validator.8"));
                     }
-                    if (!positive(composite.get("videoTokensPerSecond"))) reject(model, skuCode, "视频每秒Token系数缺失");
+                    if (!positive(composite.get("videoTokensPerSecond")))
+                        reject(
+                                model,
+                                skuCode,
+                                Messages.get(
+                                        "error.application_core.platform.service.support.model_billing_rule_validator.9"));
                     for (String field : java.util.List.of("estimatedTextOutputTokens", "estimatedReasoningTokens")) {
                         JsonNode tokens = composite.path(field);
                         if (!tokens.isIntegralNumber() || !tokens.canConvertToInt() || tokens.intValue() < 0)
-                            reject(model, skuCode, "复合视频预估用量无效");
+                            reject(
+                                    model,
+                                    skuCode,
+                                    Messages.get(
+                                            "error.application_core.platform.service.support.model_billing_rule_validator.10"));
                     }
                 }
                 if ("PER_IMAGE".equals(meterType)) {
@@ -94,12 +133,20 @@ public final class ModelBillingRuleValidator {
                                 || !positive(sku.get("outputPixelsPerUnit"))
                                 || !sku.get("outputPixelsPerUnit").isIntegralNumber()
                                 || !sku.get("outputPixelsPerUnit").canConvertToLong())) {
-                    reject(model, skuCode, "输出像素计费单位无效");
+                    reject(
+                            model,
+                            skuCode,
+                            Messages.get(
+                                    "error.application_core.platform.service.support.model_billing_rule_validator.11"));
                 }
                 if (sku.hasNonNull("fixedSurcharge")
                         && (!nonNegative(sku.get("fixedSurcharge"))
                                 || !("PER_CHAR".equals(meterType) || "SKU_PACKAGE".equals(meterType)))) {
-                    reject(model, skuCode, "固定附加费口径无效");
+                    reject(
+                            model,
+                            skuCode,
+                            Messages.get(
+                                    "error.application_core.platform.service.support.model_billing_rule_validator.12"));
                 }
                 for (String price : Set.of(
                         "inputPricePerMillion",
@@ -108,11 +155,20 @@ public final class ModelBillingRuleValidator {
                         "cachedInputPricePerMillion",
                         "cacheWritePricePerMillion",
                         "reasoningPricePerMillion")) {
-                    if (sku.hasNonNull(price) && !nonNegative(sku.get(price))) reject(model, skuCode, "Token价格无效");
+                    if (sku.hasNonNull(price) && !nonNegative(sku.get(price)))
+                        reject(
+                                model,
+                                skuCode,
+                                Messages.get(
+                                        "error.application_core.platform.service.support.model_billing_rule_validator.13"));
                 }
             }
             if (enabledCount == 0 && "0".equals(model.getStatus())) {
-                reject(model, null, "无启用SKU");
+                reject(
+                        model,
+                        null,
+                        Messages.get(
+                                "error.application_core.platform.service.support.model_billing_rule_validator.14"));
             }
             JsonNode tiers = root.path("settleRule").path("imageOutputPixelTiers");
             if (!tiers.isMissingNode() && !tiers.isNull()) {
@@ -120,7 +176,11 @@ public final class ModelBillingRuleValidator {
                         || !tiers.isArray()
                         || tiers.isEmpty()
                         || minimumEnabledImagePrice == null) {
-                    reject(model, null, "输出像素档位口径无效");
+                    reject(
+                            model,
+                            null,
+                            Messages.get(
+                                    "error.application_core.platform.service.support.model_billing_rule_validator.15"));
                 }
                 boolean pixelMatchedQuote = pixelQuotePricesCoverSettlement(skus, tiers, fallbackMeterType);
                 long previousLimit = 0;
@@ -137,7 +197,11 @@ public final class ModelBillingRuleValidator {
                                     : !limit.isIntegralNumber()
                                             || !limit.canConvertToLong()
                                             || limit.longValue() <= previousLimit)) {
-                        reject(model, null, "输出像素档位需递增，末档无上限且价格不高于预冻结价");
+                        reject(
+                                model,
+                                null,
+                                Messages.get(
+                                        "error.application_core.platform.service.support.model_billing_rule_validator.16"));
                     }
                     if (!last) previousLimit = limit.longValue();
                 }
@@ -145,7 +209,12 @@ public final class ModelBillingRuleValidator {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            reject(model, null, "JSON解析失败: " + ex.getMessage());
+            reject(
+                    model,
+                    null,
+                    Messages.get(
+                            "error.application_core.platform.service.support.model_billing_rule_validator.17",
+                            ex.getMessage()));
         }
     }
 
@@ -232,11 +301,11 @@ public final class ModelBillingRuleValidator {
     }
 
     private static void reject(RightHandAiModel model, String skuCode, String reason) {
-        log.warn(
-                "模型SKU计费规则拒绝: modelCode={}, skuCode={}, reason={}",
+        log.warn(Messages.get(
+                "log.application_core.platform.service.support.model_billing_rule_validator.1",
                 model == null ? null : model.getModelCode(),
                 skuCode,
-                reason);
+                reason));
         throw new ServiceException(CLIENT_MESSAGE);
     }
 }

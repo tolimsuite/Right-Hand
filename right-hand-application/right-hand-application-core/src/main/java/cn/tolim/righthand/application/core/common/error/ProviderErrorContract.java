@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.common.error;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -89,7 +90,7 @@ final class ProviderErrorContract {
     private static TaskErrorResult classifyVideoTaskType(String raw, String code) {
         TaskErrorResult result = TaskErrorResult.of(TaskErrorCode.MODEL_PARAMETER_INCOMPATIBLE, raw);
         if (VIDEO_TASK_MISMATCH.equals(code)) {
-            result.setUserMessage("提示词与所选视频模式不一致，请确认是参考生视频、视频编辑还是视频延长。");
+            result.setUserMessage(Messages.get("error.application_core.common.error.provider_error_contract.1"));
             return result;
         }
         String detail = errorText(raw).toLowerCase(Locale.ROOT);

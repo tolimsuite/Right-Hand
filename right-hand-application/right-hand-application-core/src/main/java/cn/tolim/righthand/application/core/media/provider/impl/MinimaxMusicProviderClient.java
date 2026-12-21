@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.tokendance.security.TokenDancePublicM
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.net.URI;
@@ -69,7 +70,8 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                 config)) return officialAudio.submit("minimax", config, request);
         Map<String, Object> body = buildBody(config, request);
         if (StrUtil.isBlank(config.getApiKey())) {
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("MiniMax密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.11"));
         }
         final String url;
         try {
@@ -78,7 +80,8 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                     : config.getBaseUrl();
             url = ProviderEndpointUtils.buildSubmitUrl(baseUrl, config.getApiSuffix());
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("MiniMax地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.4"));
         }
         String raw;
         int status;
@@ -97,7 +100,8 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                     "MiniMax Music submit outcome unknown, modelCode={}, error={}",
                     config.getModelCode(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游提交状态未知");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.1"));
         }
         if (status < 200 || status >= 300) {
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.httpResponse(
@@ -115,20 +119,30 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
         }
         if (base == null || base.path("status_code").asInt(-1) != 0) {
             return ProviderSubmitResult.builder()
-                    .rawResponse(ProviderErrorSanitizer.safeMessage(raw, "上游音乐生成失败"))
+                    .rawResponse(ProviderErrorSanitizer.safeMessage(
+                            raw,
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.minimax_music_provider_client.14")))
                     .build();
         }
         JsonNode data = root.path("data");
         if (data.path("status").asInt(-1) != 2) {
-            return ProviderSubmitResult.builder().rawResponse("上游音乐未返回完成状态").build();
+            return ProviderSubmitResult.builder()
+                    .rawResponse(
+                            Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.15"))
+                    .build();
         }
         String resultUrl = data.path("audio").asText(null);
         if (!isHttpUrl(resultUrl)) {
-            return ProviderSubmitResult.builder().rawResponse("上游音乐产物地址无效").build();
+            return ProviderSubmitResult.builder()
+                    .rawResponse(
+                            Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.16"))
+                    .build();
         }
         byte[] bytes = TokenDancePublicMediaDownloader.download(resultUrl, 10_000, 180_000);
         if (bytes.length == 0 || bytes.length > MAX_AUDIO_BYTES) {
-            throw new ServiceException("音乐产物体积无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.2"));
         }
         String format = request.getAudioFormat() == null ? "mp3" : request.getAudioFormat();
         String contentType = "mp3".equals(format) ? "audio/mpeg" : "audio/" + format;
@@ -138,10 +152,12 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                     .uploadSuffix(bytes, "." + format, contentType)
                     .getUrl();
         } catch (IOException ex) {
-            throw new ServiceException("音乐产物保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.3"));
         }
         if (StrUtil.isBlank(ossUrl)) {
-            throw new ServiceException("音乐产物保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.3"));
         }
         long durationMs = root.path("extra_info").path("music_duration").asLong(0);
         return ProviderSubmitResult.builder()
@@ -157,17 +173,20 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                 .status("PROCESSING")
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
-                .errorMessage("音乐接口为同步生成")
+                .errorMessage(
+                        Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.17"))
                 .build();
     }
 
     public static Map<String, Object> buildBody(AiModelConfigVo config, MediaAudioGenerateRequest request) {
         if (config == null || request == null || request.isPreviewMode()) {
-            throw new ServiceException("音乐请求无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.4"));
         }
         String model = StrUtil.trim(config.getRealModelCode());
         if (!MODELS.contains(model)) {
-            throw new ServiceException("音乐模型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.5"));
         }
         Map<String, Object> options = request.getOptions() == null ? Map.of() : request.getOptions();
         String prompt = stringOption(options, "prompt");
@@ -181,7 +200,8 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
         String audioUrl = stringOption(options, "audioUrl");
         String featureId = stringOption(options, "coverFeatureId");
         if (options.containsKey("audioBase64")) {
-            throw new ServiceException("请先上传参考音频");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.6"));
         }
         if (cover) {
             if (prompt.length() < 10
@@ -191,10 +211,12 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                     || (StrUtil.isNotBlank(audioUrl) == StrUtil.isNotBlank(featureId))
                     || (StrUtil.isNotBlank(featureId) && (lyrics.length() < 10 || lyrics.length() > 1000))
                     || (StrUtil.isNotBlank(lyrics) && (lyrics.length() < 10 || lyrics.length() > 1000))) {
-                throw new ServiceException("翻唱参数无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.7"));
             }
             if (StrUtil.isNotBlank(audioUrl) && !isHttpUrl(audioUrl)) {
-                throw new ServiceException("参考音频地址无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.8"));
             }
         } else if (prompt.length() > 2000
                 || (instrumental && prompt.isBlank())
@@ -202,19 +224,23 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
                 || (!instrumental && lyrics.isBlank() && (!optimizer || prompt.isBlank()))
                 || StrUtil.isNotBlank(audioUrl)
                 || StrUtil.isNotBlank(featureId)) {
-            throw new ServiceException("音乐参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.9"));
         }
         String format = StrUtil.blankToDefault(request.getAudioFormat(), "mp3");
         if (!Set.of("mp3", "wav", "pcm").contains(format)) {
-            throw new ServiceException("音乐格式不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.10"));
         }
         int sampleRate = request.getSampleRate() == null ? 44100 : request.getSampleRate();
         if (!Set.of(16000, 24000, 32000, 44100).contains(sampleRate)) {
-            throw new ServiceException("音乐采样率不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.11"));
         }
         int bitrate = intOption(options, "bitrate", 256000);
         if (!Set.of(32000, 64000, 128000, 256000).contains(bitrate)) {
-            throw new ServiceException("音乐比特率不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.12"));
         }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
@@ -239,14 +265,18 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
     private static String stringOption(Map<String, Object> options, String key) {
         Object value = options.get(key);
         if (value == null) return "";
-        if (!(value instanceof String text)) throw new ServiceException("音乐参数格式无效");
+        if (!(value instanceof String text))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.13"));
         return text.trim();
     }
 
     private static boolean booleanOption(Map<String, Object> options, String key, boolean fallback) {
         Object value = options.get(key);
         if (value == null) return fallback;
-        if (!(value instanceof Boolean result)) throw new ServiceException("音乐参数格式无效");
+        if (!(value instanceof Boolean result))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.13"));
         return result;
     }
 
@@ -254,7 +284,8 @@ public class MinimaxMusicProviderClient implements AudioProviderClient {
         Object value = options.get(key);
         if (value == null) return fallback;
         if (!(value instanceof Number number) || number.doubleValue() != number.intValue()) {
-            throw new ServiceException("音乐参数格式无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.13"));
         }
         return number.intValue();
     }

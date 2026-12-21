@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.application.core.voice.service.VoiceReferenceSampleService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +57,9 @@ public class TokenDanceAudioProviderClient implements AudioProviderClient {
     @Override
     public ProviderSubmitResult submit(AiModelConfigVo config, MediaAudioGenerateRequest request) {
         TokenDanceAudioPayloads.validate(config, request);
-        if (request.isPreviewMode()) throw new ServiceException("请创建试听任务");
+        if (request.isPreviewMode())
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.1"));
         try {
             if ("tokendance:ark:tts_ws".equals(config.getProtocol())) {
                 return TokenDanceWebSocketAudioSupport.submit(config, request, recoveryStore);
@@ -75,11 +78,13 @@ public class TokenDanceAudioProviderClient implements AudioProviderClient {
             }
             if (ARK.equals(config.getProtocol()))
                 return recoveryStore.recoverOrGenerate(config, request, null, () -> ark(config, request));
-            throw new ServiceException("配音协议未接通");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.1"));
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("配音结果待确认");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.2"));
         }
     }
 
@@ -99,17 +104,22 @@ public class TokenDanceAudioProviderClient implements AudioProviderClient {
                         "*"),
                 (stream, status, contentType, recovery) -> {
                     byte[] bytes = stream.readNBytes(MAX_SSE_BYTES + 1);
-                    if (bytes.length > MAX_SSE_BYTES) throw new ServiceException("音频响应过大");
+                    if (bytes.length > MAX_SSE_BYTES)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.media.provider.audio.official_audio_transport.4"));
                     decoded.set(TokenDanceAudioPayloads.decodeArkSse(new String(bytes, StandardCharsets.UTF_8)));
                 });
         if (!response.isSuccessful()) {
             if (TokenDanceAudioRecoveryStore.isDefinitiveHttpRejection(response)) {
                 return TokenDanceAudioRecoveryStore.GenerationResult.failure(failure(response));
             }
-            throw new ServiceException("配音结果待确认，已阻止自动重发");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.3"));
         }
         TokenDanceAudioPayloads.DecodedAudio audio = decoded.get();
-        if (audio == null) throw new ServiceException("音频响应未完成");
+        if (audio == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.10"));
         String format = StrUtil.blankToDefault(request.getAudioFormat(), "mp3");
         Integer durationMs = AudioDurationProber.probeDurationMs(audio.bytes());
         Map<String, Object> usage = new java.util.LinkedHashMap<>();
@@ -136,7 +146,8 @@ public class TokenDanceAudioProviderClient implements AudioProviderClient {
                 .status("PROCESSING")
                 .querySuccessful(false)
                 .terminalConfirmed(false)
-                .errorMessage("同步音频无需查询")
+                .errorMessage(Messages.get(
+                        "error.application_core.tokendance.provider.audio.token_dance_audio_provider_client.4"))
                 .build();
     }
 }

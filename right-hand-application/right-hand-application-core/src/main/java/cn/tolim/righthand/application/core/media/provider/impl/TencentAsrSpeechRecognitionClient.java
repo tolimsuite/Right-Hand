@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.dto.SpeechRecognitionResult;
 import cn.tolim.righthand.application.core.media.provider.SpeechRecognitionClient;
 import cn.tolim.righthand.communal.moderation.tencent.TencentCloudTc3Signer;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -79,18 +80,22 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
     private SpeechRecognitionResult recognizeInternal(
             String mediaUrl, Runnable heartbeatCallback, boolean requireEnabled) {
         if (StrUtil.isBlank(mediaUrl)) {
-            log.error("腾讯云语音识别媒体地址为空");
-            throw new ServiceException("视频地址为空");
+            log.error(Messages.get("log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.1"));
         }
         TencentAsrProperties properties = configManager.getProperties();
         if (requireEnabled && !configManager.isConfigured()) {
-            log.error("腾讯云语音识别已开启但凭证未配置");
-            throw new ServiceException("字幕服务未配置");
+            log.error(Messages.get("log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.2"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.2"));
         }
         if (!requireEnabled
                 && (StrUtil.isBlank(properties.getSecretId()) || StrUtil.isBlank(properties.getSecretKey()))) {
-            log.error("腾讯云语音识别测试凭证未配置");
-            throw new ServiceException("识别凭证未配置");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.4"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.4"));
         }
         RuntimeException lastFailure = null;
         for (int attempt = 1; attempt <= properties.getMaxAttempts(); attempt++) {
@@ -100,17 +105,20 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
                 return waitForResult(taskId, properties, heartbeatCallback);
             } catch (RuntimeException ex) {
                 lastFailure = ex;
-                log.error(
-                        "腾讯云语音识别失败, attempt={}, maxAttempts={}, error={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.3",
                         attempt,
                         properties.getMaxAttempts(),
-                        ex.getMessage());
+                        ex.getMessage()));
                 if (attempt < properties.getMaxAttempts()) {
                     sleep(RETRY_INTERVAL_MS);
                 }
             }
         }
-        throw Objects.nonNull(lastFailure) ? lastFailure : new ServiceException("字幕生成失败");
+        throw Objects.nonNull(lastFailure)
+                ? lastFailure
+                : new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.3"));
     }
 
     private String createTask(String mediaUrl, TencentAsrProperties properties) {
@@ -134,8 +142,9 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
         JSONObject response = responseData(doRequest(ACTION_CREATE_TASK, payload.toJSONString(), properties));
         String taskId = response.getString("TaskId");
         if (StrUtil.isBlank(taskId)) {
-            log.error("腾讯云语音识别未返回任务ID");
-            throw new ServiceException("字幕提交失败");
+            log.error(Messages.get("log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.4"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.4"));
         }
         return taskId;
     }
@@ -158,18 +167,33 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
                 return normalizeResult(data);
             }
             if (Objects.equals(status, STATUS_FAILED)) {
-                String error = StrUtil.blankToDefault(data.getString("ErrorMsg"), "上游识别失败");
-                log.error("腾讯云语音识别任务失败, taskId={}, error={}", taskId, error);
-                throw new ServiceException("字幕生成失败");
+                String error = StrUtil.blankToDefault(
+                        data.getString("ErrorMsg"),
+                        Messages.get(
+                                "error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.11"));
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.5",
+                        taskId,
+                        error));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.3"));
             }
             if (!Objects.equals(status, STATUS_WAITING) && !Objects.equals(status, STATUS_PROCESSING)) {
-                log.error("腾讯云语音识别任务状态异常, taskId={}, status={}", taskId, status);
-                throw new ServiceException("字幕状态异常");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.6",
+                        taskId,
+                        status));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.5"));
             }
             sleep(POLL_INTERVAL_MS);
         }
-        log.error("腾讯云语音识别等待超时, taskId={}, timeoutSeconds={}", taskId, properties.getTimeoutSeconds());
-        throw new ServiceException("字幕生成超时");
+        log.error(Messages.get(
+                "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.7",
+                taskId,
+                properties.getTimeoutSeconds()));
+        throw new ServiceException(
+                Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.6"));
     }
 
     SpeechRecognitionResult normalizeResult(JSONObject data) {
@@ -181,11 +205,11 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
             cues = normalizePlainResult(data.getString("Result"));
         }
         if (CollectionUtil.isEmpty(cues)) {
-            log.warn(
-                    "腾讯云语音识别成功但未识别到人声, taskId={}, audioDuration={}, resultLength={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.8",
                     data.getString("TaskId"),
                     data.getDouble("AudioDuration"),
-                    StrUtil.length(data.getString("Result")));
+                    StrUtil.length(data.getString("Result"))));
         }
         result.setCues(cues);
         return result;
@@ -255,23 +279,36 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
         try {
             root = JSON.parseObject(raw);
         } catch (Exception ex) {
-            log.error("腾讯云语音识别响应解析失败, responseLen={}", StrUtil.length(raw));
-            throw new ServiceException("字幕响应异常");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.9",
+                    StrUtil.length(raw)));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.7"));
         }
         JSONObject response = root.getJSONObject("Response");
         if (Objects.isNull(response)) {
-            log.error("腾讯云语音识别响应结构异常, responseLen={}", StrUtil.length(raw));
-            throw new ServiceException("字幕响应异常");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.10",
+                    StrUtil.length(raw)));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.7"));
         }
         JSONObject error = response.getJSONObject("Error");
         if (Objects.nonNull(error)) {
-            log.error("腾讯云语音识别接口失败, code={}, message={}", error.getString("Code"), error.getString("Message"));
-            throw new ServiceException("字幕服务异常");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.11",
+                    error.getString("Code"),
+                    error.getString("Message")));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.8"));
         }
         JSONObject data = response.getJSONObject("Data");
         if (Objects.isNull(data)) {
-            log.error("腾讯云语音识别缺少Data, responseLen={}", StrUtil.length(raw));
-            throw new ServiceException("字幕响应异常");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.12",
+                    StrUtil.length(raw)));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.7"));
         }
         return data;
     }
@@ -295,8 +332,12 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
                 .execute()) {
             return response.body();
         } catch (Exception ex) {
-            log.error("腾讯云语音识别请求失败, action={}, error={}", action, ex.getMessage());
-            throw new ServiceException("字幕请求失败");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.13",
+                    action,
+                    ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.9"));
         }
     }
 
@@ -305,8 +346,10 @@ public class TencentAsrSpeechRecognitionClient implements SpeechRecognitionClien
             Thread.sleep(millis);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            log.error("腾讯云语音识别等待被中断");
-            throw new ServiceException("字幕生成中断");
+            log.error(
+                    Messages.get("log.application_core.media.provider.impl.tencent_asr_speech_recognition_client.14"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.tencent_asr_speech_recognition_client.10"));
         }
     }
 

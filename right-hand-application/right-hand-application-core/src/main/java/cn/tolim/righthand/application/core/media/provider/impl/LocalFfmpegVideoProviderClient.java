@@ -20,6 +20,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMap
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -83,7 +84,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             MpsProperties config = configManager.getMpsProperties();
             ComposeJobPlan plan = readPlan(request);
             if (StrUtil.hasBlank(config.getFfmpegPath(), config.getFfprobePath())) {
-                throw new IllegalStateException("FFmpeg未配置");
+                throw new IllegalStateException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.1"));
             }
             validateStorageOwnership(plan);
             heartbeat = heartbeatExecutor.scheduleAtFixedRate(
@@ -95,11 +97,11 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             List<String> command = buildCommand(config, plan, output);
             ProcessResult process = run(command, Math.max(60, config.getFfmpegTimeoutSeconds()));
             if (process.exitCode() != 0) {
-                log.error(
-                        "FFmpeg合成失败, taskId={}, exitCode={}, output={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.1",
                         plan.getTaskId(),
                         process.exitCode(),
-                        abbreviate(process.output()));
+                        abbreviate(process.output())));
                 return ProviderSubmitResult.builder()
                         .confirmedFailureCode("LOCAL_FFMPEG_PROCESS_FAILED")
                         .rawResponse(process.output())
@@ -107,10 +109,14 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             }
             long durationSeconds = probeDuration(config, output);
             if (durationSeconds <= 0 || !Files.isRegularFile(output) || Files.size(output) <= 0) {
-                log.error("FFmpeg输出校验失败, taskId={}, duration={}", plan.getTaskId(), durationSeconds);
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.2",
+                        plan.getTaskId(),
+                        durationSeconds));
                 return ProviderSubmitResult.builder()
                         .confirmedFailureCode("LOCAL_FFMPEG_OUTPUT_INVALID")
-                        .rawResponse("输出校验失败")
+                        .rawResponse(Messages.get(
+                                "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.24"))
                         .build();
             }
             validateStorageOwnership(plan);
@@ -124,7 +130,7 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                     .rawResponse("{\"status\":\"Success\"}")
                     .build();
         } catch (Exception e) {
-            log.error("本地FFmpeg合成异常", e);
+            log.error(Messages.get("log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.3"), e);
             return ProviderSubmitResult.builder()
                     .rawResponse(e.getMessage())
                     .confirmedFailureCode(uploadStarted ? null : "LOCAL_FFMPEG_PREUPLOAD_FAILED")
@@ -137,7 +143,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 try {
                     Files.deleteIfExists(output);
                 } catch (Exception e) {
-                    log.warn("FFmpeg临时文件清理失败, path={}", output);
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.4", output));
                 }
             }
         }
@@ -163,7 +170,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 ? null
                 : request.getOptions().get(OPTION_COMPOSE_PLAN);
         if (raw == null) {
-            throw new IllegalArgumentException("计划缺失");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.2"));
         }
         return JSON.parseObject(JSON.toJSONString(raw), ComposeJobPlan.class);
     }
@@ -174,7 +182,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 || plan.getTracks().getFileInfos() == null
                 || plan.getTracks().getVideoItems() == null
                 || plan.getTracks().getVideoItems().isEmpty()) {
-            throw new IllegalArgumentException("合成计划无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.2"));
         }
         return plan.getTracks();
     }
@@ -217,12 +226,14 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
     private List<ComposeTrackItem> resolveVideoDurations(
             MpsProperties config, List<ComposeTrackItem> items, Map<String, String> readableInputs) throws Exception {
         if (items == null || items.isEmpty()) {
-            throw new IllegalArgumentException("视频轨为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.3"));
         }
         Map<String, Double> sourceDurations = new LinkedHashMap<>();
         for (ComposeTrackItem item : items) {
             if (item == null || item.getType() != ComposeTrackItemType.VIDEO || StrUtil.isBlank(item.getFileId())) {
-                throw new IllegalArgumentException("视频轨素材无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.4"));
             }
             validateTrackTimes(item);
             if (itemDuration(item) > 0D) {
@@ -230,7 +241,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             }
             String input = readableInputs.get(item.getFileId());
             if (StrUtil.isBlank(input)) {
-                throw new IllegalArgumentException("视频轨素材缺失");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.5"));
             }
             Double sourceDuration = sourceDurations.get(item.getFileId());
             if (sourceDuration == null) {
@@ -241,7 +253,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             double end = item.getSourceEndSeconds() == null ? sourceDuration : item.getSourceEndSeconds();
             double resolved = Math.min(sourceDuration, end) - start;
             if (!Double.isFinite(resolved) || resolved <= 0D) {
-                throw new IllegalArgumentException("视频轨时长无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.6"));
             }
             item.setDuration(resolved);
         }
@@ -253,12 +266,14 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
         for (ComposeTrackItem item : items) {
             double duration = itemDuration(item);
             if (duration <= 0D) {
-                throw new IllegalArgumentException("视频轨时长无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.6"));
             }
             total += duration;
         }
         if (!Double.isFinite(total) || total <= 0D) {
-            throw new IllegalArgumentException("视频轨时长无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.6"));
         }
         return total;
     }
@@ -280,10 +295,12 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
         int index = 0;
         for (ComposeFileInfo file : tracks.getFileInfos()) {
             if (file == null || StrUtil.hasBlank(file.getFileId(), file.getUrl())) {
-                throw new IllegalArgumentException("合成素材信息缺失");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.7"));
             }
             if (inputIndex.containsKey(file.getFileId())) {
-                throw new IllegalArgumentException("合成素材编号重复");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.8"));
             }
             String readableInput = toReadableInput(file.getUrl());
             if (loopingBgmFileIds.contains(file.getFileId())) {
@@ -352,23 +369,27 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             Map<String, Deque<String>> streamInputs,
             VideoSize outputSize) {
         if (items == null || items.isEmpty()) {
-            throw new IllegalArgumentException("视频轨为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.3"));
         }
         List<String> labels = new ArrayList<>();
         int number = 0;
         for (ComposeTrackItem item : items) {
             if (item == null || item.getType() != ComposeTrackItemType.VIDEO || StrUtil.isBlank(item.getFileId())) {
-                throw new IllegalArgumentException("视频轨素材无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.4"));
             }
             String input = takeStreamInput(streamInputs, item.getFileId());
             if (input == null) {
-                throw new IllegalArgumentException("视频轨素材缺失");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.5"));
             }
             String label = "v" + number++;
             StringBuilder filter = new StringBuilder(input);
             double duration = itemDuration(item);
             if (duration <= 0D) {
-                throw new IllegalArgumentException("视频轨时长无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.6"));
             }
             if (item.getSourceStartSeconds() != null || item.getSourceEndSeconds() != null) {
                 filter.append("trim=");
@@ -408,7 +429,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             labels.add("[" + label + "]");
         }
         if (labels.isEmpty()) {
-            throw new IllegalArgumentException("视频轨为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.3"));
         }
         filters.add(String.join("", labels) + "concat=n=" + labels.size() + ":v=1:a=0[vbase]");
         return "vbase";
@@ -438,7 +460,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
         int number = 0;
         for (ComposeTrackItem item : items) {
             if (item == null) {
-                throw new IllegalArgumentException("音频轨素材无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.9"));
             }
             validateTrackTimes(item);
             double duration = itemDuration(item);
@@ -447,7 +470,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 continue;
             }
             if (!empty && item.getType() != ComposeTrackItemType.AUDIO) {
-                throw new IllegalArgumentException("音频轨素材无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.9"));
             }
             String label = prefix + number++;
             if (empty) {
@@ -456,11 +480,13 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                         + label + "]");
             } else {
                 if (StrUtil.isBlank(item.getFileId())) {
-                    throw new IllegalArgumentException("音频轨素材无效");
+                    throw new IllegalArgumentException(Messages.get(
+                            "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.9"));
                 }
                 String input = takeStreamInput(streamInputs, item.getFileId());
                 if (input == null) {
-                    throw new IllegalArgumentException("音频轨素材缺失");
+                    throw new IllegalArgumentException(Messages.get(
+                            "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.10"));
                 }
                 StringBuilder filter = new StringBuilder(input);
                 if (item.getSourceStartSeconds() != null || duration > 0D) {
@@ -482,7 +508,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                         .append("aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo");
                 if (item.getVolume() != null) {
                     if (!Double.isFinite(item.getVolume()) || item.getVolume() < 0D || item.getVolume() > 1D) {
-                        throw new IllegalArgumentException("音频音量无效");
+                        throw new IllegalArgumentException(Messages.get(
+                                "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.11"));
                     }
                     filter.append(",volume=").append(decimal(item.getVolume()));
                 }
@@ -628,7 +655,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             if (item == null
                     || item.getType() != ComposeTrackItemType.SUBTITLE
                     || StrUtil.isBlank(item.getSubtitleText())) {
-                throw new IllegalArgumentException("字幕轨素材无效");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.12"));
             }
             validateTrackTimes(item);
             String next = "vsub" + index++;
@@ -686,13 +714,17 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                         path.startsWith("/profile/") ? path.substring("/profile/".length()) : path.substring(1);
                 Path localInput = profileRoot.resolve(relative).normalize();
                 if (!localInput.startsWith(profileRoot)) {
-                    log.error("FFmpeg本地素材路径越界, url={}", url);
-                    throw new IllegalArgumentException("素材路径错误");
+                    log.error(Messages.get(
+                            "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.5", url));
+                    throw new IllegalArgumentException(Messages.get(
+                            "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.13"));
                 }
                 return localInput.toString();
             }
-            log.error("FFmpeg本地素材相对路径非法, url={}", url);
-            throw new IllegalArgumentException("素材路径错误");
+            log.error(
+                    Messages.get("log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.6", url));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.13"));
         }
         return managed ? ossTemplate.getSignedUrl(url, 6 * 3600) : url;
     }
@@ -714,7 +746,10 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             process = new ProcessBuilder(command).redirectErrorStream(true).start();
         } catch (IOException e) {
             String executable = command.isEmpty() ? "" : command.get(0);
-            log.error("FFmpeg进程启动失败, executable={}, error={}", executable, e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.7",
+                    executable,
+                    e.getMessage()));
             String errorMessage = executable.toLowerCase().contains("ffprobe") ? "FFprobe不可用" : "FFmpeg不可用";
             throw new IllegalStateException(errorMessage, e);
         }
@@ -722,14 +757,17 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
         try {
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 terminateProcess(process);
-                throw new IllegalStateException("合成超时");
+                throw new IllegalStateException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.14"));
             }
             return new ProcessResult(
                     process.exitValue(), new String(output.get(10, TimeUnit.SECONDS), StandardCharsets.UTF_8));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             terminateProcess(process);
-            throw new IllegalStateException("合成已中断", e);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.15"),
+                    e);
         } finally {
             if (process.isAlive()) {
                 terminateProcess(process);
@@ -815,8 +853,11 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 input);
         ProcessResult result = run(command, 60);
         if (result.exitCode() != 0) {
-            log.error("FFmpeg视频时长读取失败, output={}", abbreviate(result.output()));
-            throw new IllegalArgumentException("视频时长读取失败");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.8",
+                    abbreviate(result.output())));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.16"));
         }
         try {
             double duration = new BigDecimal(result.output().trim()).doubleValue();
@@ -825,7 +866,9 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             }
             return duration;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("视频时长读取失败", e);
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.16"),
+                    e);
         }
     }
 
@@ -843,7 +886,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             }
         }
         if (StrUtil.isBlank(input)) {
-            throw new IllegalArgumentException("视频轨为空");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.3"));
         }
         List<String> command = List.of(
                 config.getFfprobePath(),
@@ -857,7 +901,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 input);
         ProcessResult result = run(command, 60);
         if (result.exitCode() != 0) {
-            throw new IllegalArgumentException("视频尺寸读取失败");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.17"));
         }
         int width;
         int height;
@@ -886,10 +931,13 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                 }
             }
         } catch (Exception e) {
-            throw new IllegalArgumentException("视频尺寸读取失败", e);
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.17"),
+                    e);
         }
         if (width < 2 || height < 2 || width > 8192 || height > 8192) {
-            throw new IllegalArgumentException("视频尺寸不支持");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.18"));
         }
         int normalizedRotation = Math.floorMod(rotation, 360);
         if (normalizedRotation == 90 || normalizedRotation == 270) {
@@ -962,7 +1010,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             }
         } catch (NumberFormatException ignored) {
         }
-        log.warn("FFmpeg字幕字号配置无效, value={}, fallback=5%", configured);
+        log.warn(Messages.get(
+                "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.9", configured));
         return "h*0.05";
     }
 
@@ -982,7 +1031,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             }
             String input = readableInputs.get(item.getFileId());
             if (StrUtil.isBlank(input)) {
-                throw new IllegalArgumentException("视频素材缺失");
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.19"));
             }
             List<String> command = List.of(
                     config.getFfprobePath(),
@@ -997,8 +1047,12 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                     input);
             ProcessResult probe = run(command, 60);
             if (probe.exitCode() != 0) {
-                log.error("FFmpeg视频原声音轨读取失败, fileId={}, output={}", item.getFileId(), abbreviate(probe.output()));
-                throw new IllegalArgumentException("视频音轨读取失败");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.10",
+                        item.getFileId(),
+                        abbreviate(probe.output())));
+                throw new IllegalArgumentException(Messages.get(
+                        "error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.20"));
             }
             result.put(item.getFileId(), StrUtil.isNotBlank(probe.output()));
         }
@@ -1058,17 +1112,21 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
         Double start = item.getSourceStartSeconds();
         Double end = item.getSourceEndSeconds();
         if (start != null && (!Double.isFinite(start) || start < 0D)) {
-            throw new IllegalArgumentException("素材裁剪时间无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.21"));
         }
         if (end != null && (!Double.isFinite(end) || end <= 0D)) {
-            throw new IllegalArgumentException("素材裁剪时间无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.21"));
         }
         if (start != null && end != null && end <= start) {
-            throw new IllegalArgumentException("素材裁剪时间无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.21"));
         }
         Double timelineStart = item.getStart();
         if (timelineStart != null && (!Double.isFinite(timelineStart) || timelineStart < 0D)) {
-            throw new IllegalArgumentException("轨道起点无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.22"));
         }
     }
 
@@ -1080,7 +1138,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
 
     private String decimal(double value) {
         if (!Double.isFinite(value)) {
-            throw new IllegalArgumentException("数值无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.local_ffmpeg_video_provider_client.23"));
         }
         return BigDecimal.valueOf(value)
                 .setScale(4, RoundingMode.HALF_UP)
@@ -1131,7 +1190,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
                             .eq(RightHandMediaTask::getStatus, MediaTaskStatus.PENDING.name())
                             .set(RightHandMediaTask::getUpdateTime, new java.util.Date()));
         } catch (Exception e) {
-            log.warn("FFmpeg任务心跳失败, taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.local_ffmpeg_video_provider_client.11", taskId));
         }
     }
 
@@ -1141,7 +1201,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
         if (snapshot == null
                 || current == null
                 || !StrUtil.equalsIgnoreCase(snapshot.getMode(), current.getUploadMode())) {
-            throw new IllegalStateException("存储已变更");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.4"));
         }
         boolean matched = switch (snapshot.getMode().toLowerCase()) {
             case "oss" ->
@@ -1156,7 +1217,8 @@ public class LocalFfmpegVideoProviderClient implements VideoProviderClient {
             default -> false;
         };
         if (!matched) {
-            throw new IllegalStateException("存储已变更");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.impl.aliyun_ims_video_provider_client.4"));
         }
     }
 

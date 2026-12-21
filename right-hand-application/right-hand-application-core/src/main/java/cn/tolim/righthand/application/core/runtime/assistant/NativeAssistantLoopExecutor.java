@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.SkillRuntimeToolProvider;
 import cn.tolim.righthand.application.core.skill.service.SkillAuthoringStorageService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -119,7 +120,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || !Objects.equals(String.valueOf(context.getRunId()), run.getString("runId"))
                 || !Objects.equals(context.getStateRevision(), run.getLong("stateRevision"))
                 || !Objects.equals(context.getPlanRevision(), run.getLong("planRevision"))
-                || !Objects.equals(context.getIteration(), turn.getInteger("iteration"))) fail("原生循环版本冲突");
+                || !Objects.equals(context.getIteration(), turn.getInteger("iteration")))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.2"));
 
         NativeCatalog catalog = nativeCatalog(request, context);
         Set<cn.tolim.righthand.application.core.context.ExecutionCatalogDemand.Binding> executable =
@@ -159,7 +161,7 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                     || !Objects.equals(context.getRunId(), owner.getId())
                     || !Objects.equals(context.getBinding().getAgentVersionId(), owner.getVersionId())
                     || !Objects.equals(context.getBinding().getPackageDigest(), owner.getVersionDigest()))
-                fail("上下文运行身份失配");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.3"));
             Set<String> completedContractReads =
                     cn.tolim.righthand.application.core.context.ContextContractReadCoverage.completedReferences(
                             request.getJSONArray("priorResults"), String.valueOf(context.getRunId()));
@@ -237,11 +239,14 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || result.getRunId() == null
                 || result.getObservedRunRevision() == null
                 || result.getObservedPlanRevision() == null
-                || !"SUCCEEDED".equals(result.getStatus())) fail("原生模型结果无效");
+                || !"SUCCEEDED".equals(result.getStatus()))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.4"));
         String visible = StrUtil.nullToEmpty(result.getResultJson());
-        if (visible.length() > MAX_RESULT_CHARS) fail("助手正文过长");
+        if (visible.length() > MAX_RESULT_CHARS)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.5"));
         if (StrUtil.isNotBlank(result.getResultDigest())
-                && !Objects.equals(result.getResultDigest(), SecureUtil.sha256(visible))) fail("原生结果摘要冲突");
+                && !Objects.equals(result.getResultDigest(), SecureUtil.sha256(visible)))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.6"));
         JSONObject archivedBindings = StrUtil.isNotBlank(result.getNativeToolBindingsJson())
                         || NativeAssistantBindingPolicy.strictInputs(
                                 NativeAssistantBindingPolicy.schemaVersion(binding))
@@ -313,10 +318,12 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
         }
         visible = presentation.visible();
         if (!"assistant".equals(toolMessage.getRole())
-                || toolMessage.getToolCalls().size() > NativeAssistantToolBatch.MAX_CALLS) fail("原生工具调用数量无效");
+                || toolMessage.getToolCalls().size() > NativeAssistantToolBatch.MAX_CALLS)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.7"));
         if (toolMessage.getToolCalls().size() > 1) return parseSafeReadBatch(result, toolMessage, visible, binding);
         MediaTextGenerateRequest.TextToolCall call = toolMessage.getToolCalls().get(0);
-        if (!validCall(call)) fail("原生工具调用无效");
+        if (!validCall(call))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.8"));
         NativeAssistantBindingPolicy.requireArchivedCompatible(binding, result.getNativeToolBindingsJson());
         TrustedNativeBindings trustedBindings = requireNativeBindings(result.getNativeToolBindingsJson(), result);
         if (!trustedBindings.values().containsKey(call.getName())) {
@@ -472,14 +479,15 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             payload = executionToolPayload(template);
             payload.put("arguments", arguments);
         } else if ("SKILL".equals(action)) {
-            if (template == null) fail("原生Skill绑定无效");
+            if (template == null)
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.9"));
             payload = new JSONObject();
             for (String field : List.of(
                     "invocationId", "stableStepId", "attemptNo", "skillCode", "skillVersionId", "packageDigest"))
                 payload.put(field, template.get(field));
             payload.put("input", arguments);
         } else {
-            fail("原生工具动作无效");
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.10"));
             return null;
         }
         if (visibleAsk) visible = NativeAskVisibleContextContract.message(arguments);
@@ -651,16 +659,19 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
         List<VerifiedNativeCall> verifiedCalls = new ArrayList<>(calls.size());
         Set<String> callIds = new HashSet<>();
         for (MediaTextGenerateRequest.TextToolCall call : calls) {
-            if (!validCall(call) || !callIds.add(call.getId())) fail("原生工具批次调用无效");
+            if (!validCall(call) || !callIds.add(call.getId()))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.11"));
             VerifiedNativeCall verified = requireNativeCall(trustedBindings, call);
-            if (!"TOOL".equals(verified.action())) fail("原生工具批次仅支持只读工具");
+            if (!"TOOL".equals(verified.action()))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.12"));
             JSONObject payload = verified.binding().getJSONObject("payloadTemplate");
             RuntimeToolRegistry.Descriptor descriptor = verified.descriptor();
             if (payload == null
                     || descriptor == null
                     || !"READ".equals(descriptor.sideEffectLevel())
                     || descriptor.billable()
-                    || !"REPLAY_SAFE".equals(descriptor.recoveryPolicy())) fail("原生工具批次仅支持可恢复只读工具");
+                    || !"REPLAY_SAFE".equals(descriptor.recoveryPolicy()))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.13"));
             verifiedCalls.add(verified);
         }
 
@@ -688,7 +699,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             int baseAttempt = payload.getIntValue("attemptNo");
             int offset = attemptsByStep.getOrDefault(stableStepId, 0);
             int attempt = baseAttempt + offset;
-            if (StrUtil.isBlank(stableStepId) || attempt < 1 || attempt > MAX_SAFE_READ_INVOCATIONS) fail("原生工具批次身份无效");
+            if (StrUtil.isBlank(stableStepId) || attempt < 1 || attempt > MAX_SAFE_READ_INVOCATIONS)
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.14"));
             attemptsByStep.put(stableStepId, offset + 1);
             payload.put("attemptNo", attempt);
             payload.put(
@@ -771,7 +783,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
     }
 
     private static JSONObject executionToolPayload(JSONObject template) {
-        if (template == null) fail("原生工具绑定无效");
+        if (template == null)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
         JSONObject payload = new JSONObject(template);
         payload.remove(NativeEmptyReadArguments.FIELD);
         payload.remove(CAPABILITY_SCHEMA);
@@ -921,7 +934,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                     context,
                     NativeExecutableNames.VERSION.equals(bindingsEnvelope.getString("functionNameVersion")));
         }
-        if (bindings.size() > MAX_BINDINGS) fail("原生工具数量超限");
+        if (bindings.size() > MAX_BINDINGS)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.16"));
         boolean preparingContext = cn.tolim.righthand.application.core.context.ContextPreparationExecutionGate.restrict(
                 request, definitions, bindings);
         if (preparingContext)
@@ -1074,7 +1088,9 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || StrUtil.isBlank(versionId)
                 || !versionId.matches("^[1-9][0-9]{0,18}$")
                 || StrUtil.isBlank(packageDigest)
-                || !packageDigest.matches("^[0-9a-f]{64}$")) throw new ServiceException("所选Skill固定版本无效");
+                || !packageDigest.matches("^[0-9a-f]{64}$"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.1"));
         return observation != null
                 && Objects.equals(code, observation.getString("skillCode"))
                 && Objects.equals(versionId, observation.getString("skillVersionId"))
@@ -1093,7 +1109,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             AssistantLoopExecutionContext context,
             boolean descriptiveNames) {
         JSONArray planSteps = plan.getJSONArray("steps");
-        if (planSteps == null || planSteps.isEmpty()) fail("批准计划无效");
+        if (planSteps == null || planSteps.isEmpty())
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.17"));
         Map<String, JSONObject> prior =
                 indexedPriorResults(request.getJSONArray("priorResults"), context.getPlanRevision());
         Map<String, JSONObject> toolCatalog = indexed(request.getJSONArray("toolCatalog"), "toolCode");
@@ -1101,7 +1118,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
         JSONArray expectedRevisions = request.getJSONObject("executionContext") == null
                 ? null
                 : request.getJSONObject("executionContext").getJSONArray("expectedContextRevisions");
-        if (expectedRevisions == null) fail("原生上下文版本缺失");
+        if (expectedRevisions == null)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.18"));
         Set<String> names = new HashSet<>();
         boolean discovery =
                 NativeAssistantDiscoveryPlanService.DEFINITION_KIND.equals(plan.getString("serverPlanKind"));
@@ -1117,9 +1135,11 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
         for (int index = 0; index < planSteps.size(); index++) {
             JSONObject step = planSteps.getJSONObject(index);
             String action = step == null ? null : step.getString("executorKind");
-            if (step == null || !("TOOL".equals(action) || "SKILL".equals(action))) fail("原生计划执行器无效");
+            if (step == null || !("TOOL".equals(action) || "SKILL".equals(action)))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_control_contract_v1.5"));
             String stableStepId = step.getString("stableStepId");
-            if (StrUtil.isBlank(stableStepId) || stableStepId.length() > 64) fail("原生计划步骤标识无效");
+            if (StrUtil.isBlank(stableStepId) || stableStepId.length() > 64)
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.19"));
             if (cn.tolim.righthand.application.core.runtime.tool.ContextPreparationRuntimeToolProvider.CODE.equals(
                             step.getString("bindingCode"))
                     && !cn.tolim.righthand.application.core.context.ContextPreparationExecutionGate.pending(request))
@@ -1157,9 +1177,11 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 descriptor = toolCatalog.get(code);
                 if (descriptor == null
                         || !Objects.equals(version, descriptor.getString("contractVersion"))
-                        || !descriptor.getBooleanValue("availableNow")) fail("原生工具目录已变化");
+                        || !descriptor.getBooleanValue("availableNow"))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.20"));
                 schema = NativeAssistantContextProjection.resolveObject(request, descriptor, "inputSchema");
-                if (schema == null) fail("原生工具Schema无效");
+                if (schema == null)
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.21"));
                 if (NativeAssistantBindingPolicy.methodResults(
                         NativeAssistantBindingPolicy.schemaVersion(context.getBinding()))) {
                     var mediaType = NativeAssistantBindingPolicy.hostInputs(
@@ -1269,10 +1291,12 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                         || skillVersionId == null
                         || !Objects.equals(version, descriptor.getString("skillVersionId"))
                         || packageDigest == null
-                        || !packageDigest.matches("^[0-9a-f]{64}$")) fail("原生Skill目录已变化");
+                        || !packageDigest.matches("^[0-9a-f]{64}$"))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.22"));
                 Object declaredSchema =
                         NativeAssistantContextProjection.resolveValue(request, descriptor.get("inputSchema"));
-                if (declaredSchema != null && !(declaredSchema instanceof JSONObject)) fail("原生Skill输入Schema无效");
+                if (declaredSchema != null && !(declaredSchema instanceof JSONObject))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.23"));
                 schema = declaredSchema == null ? new JSONObject() : (JSONObject) declaredSchema;
                 String inputSchemaDigest = inputSchemaDigest(schema);
                 alias = "skill_"
@@ -1298,7 +1322,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                                     schema);
             }
             alias = NativeExecutableNames.name(action, code, stableStepId, alias, descriptiveNames);
-            if (!names.add(alias)) fail("原生工具别名冲突");
+            if (!names.add(alias))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.24"));
             String description =
                     StrUtil.blankToDefault(descriptor.getString("description"), descriptor.getString("name"));
             String stepIdentity = "bindingCode=" + JSON.toJSONString(code)
@@ -1323,7 +1348,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
 
     static String executableDescription(String guidance, String description) {
         int remaining = NativeTextToolRequestAdapter.MAX_DESCRIPTION_CHARACTERS - guidance.length();
-        if (remaining < 0) fail("原生工具必要说明超出长度限制");
+        if (remaining < 0)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.25"));
         return guidance + (description == null ? "" : truncate(description, remaining));
     }
 
@@ -1352,11 +1378,13 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
     }
 
     private String inputSchemaDigest(JSONObject schema) {
-        if (schema == null) fail("原生Skill输入Schema无效");
+        if (schema == null)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.23"));
         try {
-            if (JSONSchema.of(schema) == null) fail("原生Skill输入Schema无效");
+            if (JSONSchema.of(schema) == null)
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.23"));
         } catch (RuntimeException invalid) {
-            fail("原生Skill输入Schema无效");
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.23"));
         }
         return SecureUtil.sha256(
                 JSON.toJSONString(schema, JSONWriter.Feature.MapSortField, JSONWriter.Feature.WriteMapNullValue));
@@ -1373,36 +1401,38 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
         Set<String> envelopeFields = new HashSet<>(BINDING_ENVELOPE_FIELDS);
         if (envelope.containsKey(NativeSubmittedAnswerReceipt.BINDING_FIELD)) {
             if (!NativeSubmittedAnswerReceipt.VERSION.equals(envelope.get(NativeSubmittedAnswerReceipt.BINDING_FIELD)))
-                fail("原生已提交回答回执协议无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.26"));
             envelopeFields.add(NativeSubmittedAnswerReceipt.BINDING_FIELD);
         }
         if (envelope.containsKey(FlowScreenplayDecisionContract.DESIGN_DELIVERY)) {
             if (!Boolean.TRUE.equals(envelope.get(FlowScreenplayDecisionContract.DESIGN_DELIVERY)))
-                fail("流程剧本设计交付协议无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.27"));
             envelopeFields.add(FlowScreenplayDecisionContract.DESIGN_DELIVERY);
         }
         if (envelope.containsKey(NativeAssistantTurnState.BINDING_FIELD)) {
             if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion)
                     || !NativeAssistantTurnState.VERSION.equals(envelope.get(NativeAssistantTurnState.BINDING_FIELD)))
-                fail("原生当前轮次状态协议无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.28"));
             envelopeFields.add(NativeAssistantTurnState.BINDING_FIELD);
         }
         if (envelope.containsKey(NativeToolContractReceiptProjection.FIELD)) {
             if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion)
                     || !NativeToolContractReceiptProjection.VERSION.equals(
-                            envelope.get(NativeToolContractReceiptProjection.FIELD))) fail("原生目录回执投影协议无效");
+                            envelope.get(NativeToolContractReceiptProjection.FIELD)))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.29"));
             envelopeFields.add(NativeToolContractReceiptProjection.FIELD);
         }
         if (envelope.containsKey("functionNameVersion")) {
             if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion)
-                    || !NativeExecutableNames.VERSION.equals(envelope.get("functionNameVersion"))) fail("原生工具名称协议无效");
+                    || !NativeExecutableNames.VERSION.equals(envelope.get("functionNameVersion")))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.30"));
             envelopeFields.add("functionNameVersion");
         }
         for (String field :
                 List.of(NativeHostSkillPrerequisites.REQUIRED_READ, NativeHostSkillPrerequisites.REQUIRED_WRITE)) {
             if (envelope.containsKey(field)) {
                 if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion) || !boundedText(envelope.get(field), 64))
-                    fail("Skill编制步骤绑定无效");
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.31"));
                 envelopeFields.add(field);
             }
         }
@@ -1411,7 +1441,7 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion)
                     || !boundedText(envelope.get(field), 64)
                     || !Objects.equals(envelope.get(field), envelope.get(NativeHostSkillPrerequisites.REQUIRED_WRITE)))
-                fail("Skill原草稿回执绑定无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.32"));
             envelopeFields.add(field);
         }
         if (envelope.size() != envelopeFields.size()
@@ -1423,27 +1453,33 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || !(envelope.get("runId") instanceof String)
                 || !Objects.equals(String.valueOf(result.getRunId()), envelope.getString("runId"))
                 || !Objects.equals(result.getObservedRunRevision(), observedRunRevision)
-                || !Objects.equals(result.getObservedPlanRevision(), observedPlanRevision)) fail("原生工具绑定已变化");
+                || !Objects.equals(result.getObservedPlanRevision(), observedPlanRevision))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.33"));
         Object rawValues = envelope.get("tools");
-        if (!(rawValues instanceof JSONArray)) fail("原生工具绑定无效");
+        if (!(rawValues instanceof JSONArray))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
         JSONArray values = (JSONArray) rawValues;
-        if (values.isEmpty() || values.size() > MAX_BINDINGS) fail("原生工具绑定无效");
+        if (values.isEmpty() || values.size() > MAX_BINDINGS)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
         Map<String, JSONObject> bindings = new LinkedHashMap<>();
         for (int index = 0; index < values.size(); index++) {
             Object rawValue = values.get(index);
-            if (!(rawValue instanceof JSONObject)) fail("原生工具绑定无效");
+            if (!(rawValue instanceof JSONObject))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             JSONObject value = (JSONObject) rawValue;
             String candidate = value.getString("name");
             String action = value.getString("action");
             Object rawTemplate = value.get("payloadTemplate");
-            if (rawTemplate != null && !(rawTemplate instanceof JSONObject)) fail("原生工具绑定无效");
+            if (rawTemplate != null && !(rawTemplate instanceof JSONObject))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             Set<String> entryFields = bindingStrictInputs && "ASK".equals(action)
                     ? Set.of("name", "action", "payloadTemplate", "controlInputSchemaDigest")
                     : BINDING_FIELDS;
             if (bindingStrictInputs
                     && "ASK".equals(action)
                     && !NativeAssistantBindingPolicy.askInputSchemaDigest(schemaVersion)
-                            .equals(value.get("controlInputSchemaDigest"))) fail("原生问题输入契约已变化");
+                            .equals(value.get("controlInputSchemaDigest")))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.34"));
             if (value.size() != entryFields.size()
                     || !entryFields.containsAll(value.keySet())
                     || !(value.get("name") instanceof String)
@@ -1453,7 +1489,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                     || bindings.putIfAbsent(candidate, value) != null
                     || !("TOOL".equals(action)
                             || (bindingV3 || bindingStrictInputs) && "SKILL".equals(action)
-                            || CONTROL_ACTIONS.containsValue(action))) fail("原生工具绑定无效");
+                            || CONTROL_ACTIONS.containsValue(action)))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             requireBindingTemplate(candidate, action, (JSONObject) rawTemplate, result, schemaVersion);
         }
         return new TrustedNativeBindings(envelope, Map.copyOf(bindings), SecureUtil.sha256(json));
@@ -1462,7 +1499,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
     private void requireBindingTemplate(
             String name, String action, JSONObject template, AssistantLoopModelResult result, String schemaVersion) {
         if (CONTROL_ACTIONS.containsValue(action)) {
-            if (!Objects.equals(CONTROL_ACTIONS.get(name), action)) fail("原生工具绑定无效");
+            if (!Objects.equals(CONTROL_ACTIONS.get(name), action))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             if ("CHAT".equals(action) && FlowScreenplayDecisionContract.bound(template)) return;
             if ("PLAN".equals(action)) {
                 Long parentRevision = template == null ? null : exactLong(template.get("parentRevision"));
@@ -1472,7 +1510,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                         || parentRevision == null
                         || hostPlan && !(template.get(NativeHostPlanInputContract.FIELD) instanceof JSONObject)
                         || parentRevision < 0
-                        || !Objects.equals(parentRevision, result.getObservedPlanRevision())) fail("原生工具绑定无效");
+                        || !Objects.equals(parentRevision, result.getObservedPlanRevision()))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
                 if (hostPlan)
                     NativeHostPlanInputContract.requireStepIdentityScope(
                             template.getJSONObject(NativeHostPlanInputContract.FIELD), parentRevision);
@@ -1488,17 +1527,20 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                         || StrUtil.isBlank(requestKey)
                         || !requestKey.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}")
                         || contextDigest == null
-                        || !contextDigest.matches("[0-9a-f]{64}")) fail("原生工具绑定无效");
+                        || !contextDigest.matches("[0-9a-f]{64}"))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
                 return;
             }
             if ("COMPLETE".equals(action) && NativeAssistantBindingPolicy.V11.equals(schemaVersion)) {
                 if (template == null
                         || template.size() != 1
                         || !NativeHostCompletionInputContract.validBindings(
-                                template.getJSONObject(NativeHostCompletionInputContract.FIELD))) fail("完成条件绑定无效");
+                                template.getJSONObject(NativeHostCompletionInputContract.FIELD)))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.35"));
                 return;
             }
-            if (template != null) fail("原生工具绑定无效");
+            if (template != null)
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             return;
         }
         Set<String> expectedFields;
@@ -1507,7 +1549,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             if (template != null && template.containsKey(CAPABILITY_SCHEMA)) {
                 if (!NativeAssistantBindingPolicy.methodResults(schemaVersion)
                         || !(template.get(CAPABILITY_SCHEMA) instanceof JSONObject)
-                        || template.containsKey(NativeEmptyReadArguments.FIELD)) fail("原生能力契约绑定无效");
+                        || template.containsKey(NativeEmptyReadArguments.FIELD))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.36"));
                 inputSchemaDigest(template.getJSONObject(CAPABILITY_SCHEMA));
                 Set<String> capabilityFields = new HashSet<>(TOOL_PAYLOAD_FIELDS);
                 capabilityFields.add(CAPABILITY_SCHEMA);
@@ -1517,7 +1560,7 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 if (!NativeAssistantBindingPolicy.methodResults(schemaVersion)
                         || !NativeEmptyReadArguments.supported(template.get(NativeEmptyReadArguments.FIELD))
                         || !NativeEmptyReadArguments.eligible(toolRegistry.require(template.getString("toolCode"))))
-                    fail("原生参数传输契约无效");
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.37"));
                 Set<String> encodedFields = new HashSet<>(TOOL_PAYLOAD_FIELDS);
                 encodedFields.add(NativeEmptyReadArguments.FIELD);
                 expectedFields = Set.copyOf(encodedFields);
@@ -1527,13 +1570,15 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                         || !(template.get(NativeHostNodeInput.FIELD) instanceof JSONObject nodeSources)
                         || nodeSources.isEmpty()
                         || nodeSources.size() > 100
-                        || template.containsKey(NativeEmptyReadArguments.FIELD)) fail("节点复用绑定无效");
+                        || template.containsKey(NativeEmptyReadArguments.FIELD))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.38"));
                 Set<String> nodeFields = new HashSet<>(expectedFields);
                 nodeFields.add(NativeHostNodeInput.FIELD);
                 if (template.containsKey(NativeHostNodeInput.DEFAULTS)) {
                     if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion)
                             || !NativeHostNodeInput.DEFAULTS_VERSION.equals(template.get(NativeHostNodeInput.DEFAULTS)))
-                        fail("节点默认输入绑定无效");
+                        fail(Messages.get(
+                                "error.application_core.runtime.assistant.native_assistant_loop_executor.39"));
                     nodeFields.add(NativeHostNodeInput.DEFAULTS);
                 }
                 expectedFields = Set.copyOf(nodeFields);
@@ -1542,7 +1587,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 if (!NativeAssistantBindingPolicy.V11.equals(schemaVersion)
                         || !(template.get(NativeHostTargetInput.FIELD) instanceof JSONObject targets)
                         || !NativeHostTargetInput.valid(targets)
-                        || template.containsKey(NativeEmptyReadArguments.FIELD)) fail("目标观察绑定无效");
+                        || template.containsKey(NativeEmptyReadArguments.FIELD))
+                    fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.40"));
                 Set<String> targetFields = new HashSet<>(expectedFields);
                 targetFields.add(NativeHostTargetInput.FIELD);
                 expectedFields = Set.copyOf(targetFields);
@@ -1552,24 +1598,27 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                         || NativeAssistantBindingPolicy.strictInputs(schemaVersion)))
             expectedFields = SKILL_PAYLOAD_FIELDS;
         else {
-            fail("原生工具绑定无效");
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             return;
         }
         if (template == null
                 || template.size() != expectedFields.size()
-                || !expectedFields.containsAll(template.keySet())) fail("原生工具绑定无效");
+                || !expectedFields.containsAll(template.keySet()))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
         Object attempt = template.get("attemptNo");
         if (!boundedText(template.get("invocationId"), 100)
                 || !boundedText(template.get("stableStepId"), 64)
                 || !(attempt instanceof Integer attemptNo)
                 || attemptNo < 1
-                || attemptNo > 100) fail("原生工具绑定无效");
+                || attemptNo > 100)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
         if ("TOOL".equals(action)) {
             if (!boundedText(template.get("toolCode"), 100)
                     || !boundedText(template.get("contractVersion"), 100)
                     || !boundedText(template.get("operationKind"), 64)
                     || !(template.get("inputArtifactRefs") instanceof JSONArray)
-                    || !(template.get("expectedContextRevisions") instanceof JSONArray)) fail("原生工具绑定无效");
+                    || !(template.get("expectedContextRevisions") instanceof JSONArray))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.15"));
             return;
         }
         if (!boundedText(template.get("skillCode"), 64)
@@ -1578,13 +1627,15 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || !(template.get("packageDigest") instanceof String packageDigest)
                 || !packageDigest.matches("^[0-9a-f]{64}$")
                 || !(template.get("inputSchemaDigest") instanceof String inputSchemaDigest)
-                || !inputSchemaDigest.matches("^[0-9a-f]{64}$")) fail("原生Skill绑定无效");
+                || !inputSchemaDigest.matches("^[0-9a-f]{64}$"))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.9"));
     }
 
     private VerifiedNativeCall requireNativeCall(
             TrustedNativeBindings bindings, MediaTextGenerateRequest.TextToolCall call) {
         JSONObject binding = bindings.values().get(call.getName());
-        if (binding == null) fail("原生工具未获授权");
+        if (binding == null)
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.41"));
         String action = binding.getString("action");
         RuntimeToolRegistry.Descriptor descriptor = null;
         String trustedContractDigest;
@@ -1593,7 +1644,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             String toolCode = template == null ? null : template.getString("toolCode");
             String contractVersion = template == null ? null : template.getString("contractVersion");
             descriptor = toolRegistry.require(toolCode);
-            if (!Objects.equals(contractVersion, descriptor.contractVersion())) fail("原生工具绑定已变化");
+            if (!Objects.equals(contractVersion, descriptor.contractVersion()))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.33"));
             String expectedAlias = "tool_"
                     + SecureUtil.sha256(toolCode + "\n" + contractVersion
                                     + "\n" + descriptor.schemaDigest() + "\n"
@@ -1624,7 +1676,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                     template.getString("stableStepId"),
                     expectedAlias,
                     NativeExecutableNames.VERSION.equals(bindings.envelope().getString("functionNameVersion")));
-            if (!Objects.equals(call.getName(), expectedAlias)) fail("原生工具绑定已变化");
+            if (!Objects.equals(call.getName(), expectedAlias))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.33"));
             trustedContractDigest = template.containsKey(CAPABILITY_SCHEMA)
                     ? inputSchemaDigest(template.getJSONObject(CAPABILITY_SCHEMA))
                     : descriptor.schemaDigest();
@@ -1645,7 +1698,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                     stableStepId,
                     expectedAlias,
                     NativeExecutableNames.VERSION.equals(bindings.envelope().getString("functionNameVersion")));
-            if (!Objects.equals(call.getName(), expectedAlias)) fail("原生Skill绑定已变化");
+            if (!Objects.equals(call.getName(), expectedAlias))
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.42"));
             trustedContractDigest = inputSchemaDigest;
         } else {
             JSONObject template = binding.getJSONObject("payloadTemplate");
@@ -1740,14 +1794,19 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
             parsed = JSON.parse(value);
         } catch (RuntimeException invalid) {
             if ("SKILL".equals(action) || "FAIL".equals(action)) {
-                fail("SKILL".equals(action) ? "原生Skill参数无效" : "原生工具参数无效");
+                fail(
+                        "SKILL".equals(action)
+                                ? Messages.get(
+                                        "error.application_core.runtime.assistant.native_assistant_loop_executor.43")
+                                : Messages.get(
+                                        "error.application_core.runtime.assistant.native_assistant_loop_executor.50"));
                 return null;
             }
             throw NativeDecisionValidationAdapter.argumentsJsonInvalid(action, trustedContractDigest, sourceIdentity);
         }
         if (parsed instanceof JSONObject object) return object;
         if ("SKILL".equals(action)) {
-            fail("原生Skill参数无效");
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.43"));
             return null;
         }
         throw NativeDecisionValidationAdapter.argumentsObjectRequired(
@@ -1862,7 +1921,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
         for (int index = 0; index < values.size(); index++) {
             JSONObject value = values.getJSONObject(index);
             String key = value == null ? null : value.getString(field);
-            if (StrUtil.isBlank(key) || result.putIfAbsent(key, value) != null) fail("原生目录身份无效");
+            if (StrUtil.isBlank(key) || result.putIfAbsent(key, value) != null)
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.44"));
         }
         return result;
     }
@@ -1888,13 +1948,13 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                     || stepId == null
                     || !stepIds.add(stepId)
                     || previous != null && (attemptNo <= previous || stepId <= stepIdsByStable.get(stableStepId)))
-                fail("原生历史步骤身份无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.45"));
             JSONObject previousValue = result.get(stableStepId);
             if (previousValue != null
                     && (!repeatableRead(previousValue)
                             || !repeatableRead(value)
                             || !Objects.equals(previousValue.getString("toolCode"), value.getString("toolCode"))))
-                fail("原生历史步骤重复无效");
+                fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.46"));
             attempts.put(stableStepId, attemptNo);
             stepIdsByStable.put(stableStepId, stepId);
             result.put(stableStepId, value);
@@ -1931,7 +1991,8 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || context.getIteration() == null
                 || context.getIteration() < 1
                 || !PROTOCOL_VERSION.equals(context.getProtocolVersion())
-                || StrUtil.isBlank(context.getRequestJson())) fail("原生循环输入无效");
+                || StrUtil.isBlank(context.getRequestJson()))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.47"));
         requireBinding(context.getBinding());
     }
 
@@ -1943,12 +2004,14 @@ public class NativeAssistantLoopExecutor implements AssistantLoopExecutor {
                 || StrUtil.isBlank(binding.getVersionCode())
                 || StrUtil.isBlank(binding.getPackageDigest())
                 || StrUtil.isBlank(binding.getInstruction())
-                || StrUtil.isBlank(binding.getDefinitionJson())) fail("原生Agent绑定无效");
+                || StrUtil.isBlank(binding.getDefinitionJson()))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.48"));
         JSONObject definition = object(binding.getDefinitionJson(), "原生Agent定义无效");
         JSONObject policy = definition.getJSONObject("responsePolicy");
         if (policy == null
                 || !RESPONSE_MODE.equals(policy.getString("mode"))
-                || !Objects.equals(0, policy.getInteger("maxRepairAttempts"))) fail("原生响应策略无效");
+                || !Objects.equals(0, policy.getInteger("maxRepairAttempts")))
+            fail(Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.49"));
         NativeAssistantBindingPolicy.schemaVersion(binding);
     }
 

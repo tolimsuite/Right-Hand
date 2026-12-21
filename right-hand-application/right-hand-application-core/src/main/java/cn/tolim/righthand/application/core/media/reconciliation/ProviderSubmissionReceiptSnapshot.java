@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.media.reconciliation;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.application.core.media.provider.ImageOutputItem;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +56,9 @@ public class ProviderSubmissionReceiptSnapshot {
         value.submissionErrorMessage = source.getSubmissionErrorMessage() == null
                 ? null
                 : cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
-                        source.getSubmissionErrorMessage(), "上游提交失败");
+                        source.getSubmissionErrorMessage(),
+                        Messages.get(
+                                "error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
         value.errorDetailJson =
                 cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy.sanitizedFailureSnapshot(
                         source.getErrorDetailJson());

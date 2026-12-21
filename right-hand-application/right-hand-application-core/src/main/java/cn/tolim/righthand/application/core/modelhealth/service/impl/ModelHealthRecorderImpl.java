@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandModelHealthS
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandModelHealthStatService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Date;
@@ -75,7 +76,11 @@ public class ModelHealthRecorderImpl implements ModelHealthRecorder {
                 incrementBucket(bucketTime, modelCode, success, latencyMs, errorMessage);
             }
         } catch (Exception e) {
-            log.warn("模型健康采集失败(不影响业务): modelCode={}, success={}, err={}", modelCode, success, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.modelhealth.service.impl.model_health_recorder_impl.1",
+                    modelCode,
+                    success,
+                    e.getMessage()));
         }
     }
 
@@ -133,7 +138,10 @@ public class ModelHealthRecorderImpl implements ModelHealthRecorder {
                 }
             }
         } catch (Exception e) {
-            log.warn("模型健康采集解析服务商失败: modelCode={}, err={}", modelCode, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.modelhealth.service.impl.model_health_recorder_impl.2",
+                    modelCode,
+                    e.getMessage()));
         }
         providerCache.put(modelCode, new ProviderCacheEntry(providerCode, now + PROVIDER_CACHE_TTL_MILLIS));
         return providerCode;

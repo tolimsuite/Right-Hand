@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.billing.dto.BillingInput;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
 import cn.tolim.righthand.application.core.media.util.MediaTaskPayloadSanitizer;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -41,9 +42,11 @@ public final class AssistantMediaQuoteDigest {
             return requestDigestFromJson(MediaTaskPayloadSanitizer.serializeRequest(serializable));
         } catch (cn.tolim.righthand.support.exception.ServiceException invalid) {
             if (MediaPreparationErrorCode.read(invalid.getDetailMessage()) != null) throw invalid;
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("报价请求无效");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(Messages.get(
+                    "error.application_core.billing.service.impl.assistant_media_billing_quote_service_impl.1"));
         } catch (RuntimeException invalid) {
-            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject("报价请求无效");
+            throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(Messages.get(
+                    "error.application_core.billing.service.impl.assistant_media_billing_quote_service_impl.1"));
         }
     }
 
@@ -56,7 +59,8 @@ public final class AssistantMediaQuoteDigest {
             }
             return DigestUtil.sha256Hex(MAPPER.writeValueAsString(canonical(payload)));
         } catch (Exception error) {
-            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject("请求摘要生成失败");
+            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject(
+                    Messages.get("error.application_core.billing.util.assistant_media_quote_digest.1"));
         }
     }
 
@@ -101,7 +105,8 @@ public final class AssistantMediaQuoteDigest {
             JsonNode tree = MAPPER.valueToTree(envelope);
             return DigestUtil.sha256Hex(MAPPER.writeValueAsString(canonical(tree)));
         } catch (Exception error) {
-            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject("报价摘要生成失败");
+            throw MediaPreparationErrorCode.QUOTE_SNAPSHOT_INVALID.reject(
+                    Messages.get("error.application_core.billing.util.assistant_media_quote_digest.2"));
         }
     }
 

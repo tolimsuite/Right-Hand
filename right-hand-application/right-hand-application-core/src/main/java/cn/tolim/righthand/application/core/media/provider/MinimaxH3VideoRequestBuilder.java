@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,20 +51,28 @@ public final class MinimaxH3VideoRequestBuilder {
     private static Map<String, Object> buildSubmissionBody(
             AiModelConfigVo config, MediaVideoGenerateRequest request, String submissionPrompt, boolean promptPending) {
         if (config == null || request == null) {
-            throw rejected("missing model config or video request", "视频参数不能为空");
+            throw rejected(
+                    "missing model config or video request",
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.38"));
         }
         if (request.getBgm() != null
                 || StrUtil.isNotBlank(request.getAudioType())
                 || StrUtil.isNotBlank(request.getVoiceId())) {
-            throw rejected("external BGM and voice controls are not supported", "该模型不支持指定背景音乐或音色");
+            throw rejected(
+                    "external BGM and voice controls are not supported",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.1"));
         }
         Scene scene = requireScene(config);
         String prompt = StrUtil.trim(submissionPrompt);
         if (!promptPending && StrUtil.isBlank(prompt)) {
-            throw rejected("blank prompt", "视频提示词不能为空");
+            throw rejected(
+                    "blank prompt",
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.4"));
         }
         if (StrUtil.length(prompt) > 7000) {
-            throw rejected("prompt exceeds 7000 characters, length=" + prompt.length(), "视频提示词过长");
+            throw rejected(
+                    "prompt exceeds 7000 characters, length=" + prompt.length(),
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.5"));
         }
 
         List<Map<String, Object>> content = new ArrayList<>();
@@ -94,7 +103,9 @@ public final class MinimaxH3VideoRequestBuilder {
                 && capability.path("supportsAudio").isBoolean()
                 && !capability.path("supportsAudio").asBoolean()) {
             if (Boolean.TRUE.equals(audio)) {
-                throw rejected("audio disabled by the configured route", "当前调用协议未开放视频声音");
+                throw rejected(
+                        "audio disabled by the configured route",
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.2"));
             }
         } else if (audio != null) {
             body.put("generate_audio", audio);
@@ -106,14 +117,18 @@ public final class MinimaxH3VideoRequestBuilder {
         Object watermark = option(request, "aigc_watermark", "aigcWatermark");
         if (watermark != null) {
             if (!(watermark instanceof Boolean value)) {
-                throw rejected("watermark must be boolean", "水印参数无效");
+                throw rejected(
+                        "watermark must be boolean",
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.3"));
             }
             body.put("aigc_watermark", value);
         }
         Object responseFormat = option(request, "response_format");
         if (responseFormat != null) {
             if (!List.of("task", "flat").contains(responseFormat))
-                throw rejected("unsupported response format", "视频响应格式无效");
+                throw rejected(
+                        "unsupported response format",
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.4"));
             body.put("response_format", responseFormat);
         }
         Object expansion = option(request, "promptExpansionMode", "prompt_expansion_mode");
@@ -121,7 +136,9 @@ public final class MinimaxH3VideoRequestBuilder {
             if (!MinimaxH3Constants.REAL_MODEL_CODE_MAX.equals(realModel)
                     || !(expansion instanceof String mode)
                     || !List.of("disabled", "balanced", "quality").contains(mode)) {
-                throw rejected("unsupported prompt expansion mode", "扩写模式不支持");
+                throw rejected(
+                        "unsupported prompt expansion mode",
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.5"));
             }
             body.put("extra", Map.of("prompt_expansion_mode", expansion));
         }
@@ -134,7 +151,9 @@ public final class MinimaxH3VideoRequestBuilder {
             Object option = option(request, key);
             if (option == null) continue;
             if (!(option instanceof Boolean value) || (audio != null && !audio.equals(value))) {
-                throw rejected("invalid or conflicting generate_audio option", "视频声音参数无效或冲突");
+                throw rejected(
+                        "invalid or conflicting generate_audio option",
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.6"));
             }
             audio = value;
         }
@@ -150,7 +169,9 @@ public final class MinimaxH3VideoRequestBuilder {
         }
         if (!MinimaxH3Constants.REAL_MODEL_CODE.equals(value)
                 && !MinimaxH3Constants.REAL_MODEL_CODE_MAX.equals(value)) {
-            throw rejected("unsupported upstream model", "上游模型不支持");
+            throw rejected(
+                    "unsupported upstream model",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.7"));
         }
         return value;
     }
@@ -172,7 +193,9 @@ public final class MinimaxH3VideoRequestBuilder {
         if (StrUtil.isNotBlank(request.getImageUrl())
                 || hasReferenceInputs(request)
                 || StrUtil.isNotBlank(optionText(request, LAST_FRAME_KEYS))) {
-            throw rejected("text scene contains media input", "文生视频不支持素材");
+            throw rejected(
+                    "text scene contains media input",
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.9"));
         }
     }
 
@@ -181,10 +204,14 @@ public final class MinimaxH3VideoRequestBuilder {
         rejectReferences(request);
         String first = StrUtil.trim(request.getImageUrl());
         if (StrUtil.isBlank(first)) {
-            throw rejected("first-frame scene is missing first image", "请提供首帧图片");
+            throw rejected(
+                    "first-frame scene is missing first image",
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.5"));
         }
         if (StrUtil.isNotBlank(optionText(request, LAST_FRAME_KEYS))) {
-            throw rejected("first-frame scene contains last-frame image", "首帧场景不支持尾帧");
+            throw rejected(
+                    "first-frame scene contains last-frame image",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.8"));
         }
         ensureImagesAllowed(config, 1);
         content.add(mediaItem("image_url", first, "first_frame"));
@@ -197,13 +224,17 @@ public final class MinimaxH3VideoRequestBuilder {
         if (StrUtil.isNotBlank(last)
                 && StrUtil.isNotBlank(request.getImageUrl())
                 && !last.equals(request.getImageUrl().trim())) {
-            throw rejected("last-frame scene contains two distinct images", "尾帧场景仅限一图");
+            throw rejected(
+                    "last-frame scene contains two distinct images",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.9"));
         }
         if (StrUtil.isBlank(last)) {
             last = StrUtil.trim(request.getImageUrl());
         }
         if (StrUtil.isBlank(last)) {
-            throw rejected("last-frame scene is missing last image", "请提供尾帧图片");
+            throw rejected(
+                    "last-frame scene is missing last image",
+                    Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.3"));
         }
         ensureImagesAllowed(config, 1);
         content.add(mediaItem("image_url", last, "last_frame"));
@@ -215,10 +246,14 @@ public final class MinimaxH3VideoRequestBuilder {
         String first = StrUtil.trim(request.getImageUrl());
         String last = optionText(request, LAST_FRAME_KEYS);
         if (StrUtil.isBlank(first) || StrUtil.isBlank(last)) {
-            throw rejected("first-last-frame scene is missing first or last image", "请提供首尾帧图片");
+            throw rejected(
+                    "first-last-frame scene is missing first or last image",
+                    Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.4"));
         }
         if (first.equals(last)) {
-            throw rejected("first and last images are identical", "首尾帧图片不能相同");
+            throw rejected(
+                    "first and last images are identical",
+                    Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.5"));
         }
         ensureImagesAllowed(config, 2);
         content.add(mediaItem("image_url", first, "first_frame"));
@@ -228,13 +263,17 @@ public final class MinimaxH3VideoRequestBuilder {
     private static void addReferences(
             AiModelConfigVo config, MediaVideoGenerateRequest request, List<Map<String, Object>> content) {
         if (StrUtil.isNotBlank(optionText(request, LAST_FRAME_KEYS))) {
-            throw rejected("reference scene contains frame input", "参考场景不支持首尾帧");
+            throw rejected(
+                    "reference scene contains frame input",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.10"));
         }
         List<String> images = referenceImages(config, request);
         List<String> videos = referenceVideos(request);
         List<ReferenceAudioInput> audios = referenceAudios(config, request);
         if (images.isEmpty() && videos.isEmpty() && audios.isEmpty()) {
-            throw rejected("reference scene contains no usable media", "请提供参考素材");
+            throw rejected(
+                    "reference scene contains no usable media",
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.14"));
         }
         for (String url : images) {
             content.add(mediaItem("image_url", url, "reference_image"));
@@ -251,7 +290,9 @@ public final class MinimaxH3VideoRequestBuilder {
 
     private static void rejectReferences(MediaVideoGenerateRequest request) {
         if (hasReferenceInputs(request)) {
-            throw rejected("frame scene contains reference media", "帧场景不支持参考素材");
+            throw rejected(
+                    "frame scene contains reference media",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.11"));
         }
     }
 
@@ -273,7 +314,10 @@ public final class MinimaxH3VideoRequestBuilder {
         images = deduplicate(images);
         int maximum = Math.min(9, ReferenceImageLimiter.resolveMax(config, 9));
         if (images.size() > maximum) {
-            throw rejected("reference image count exceeds " + maximum, "参考图片数量超限");
+            throw rejected(
+                    "reference image count exceeds " + maximum,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
         }
         return images;
     }
@@ -292,7 +336,9 @@ public final class MinimaxH3VideoRequestBuilder {
         }
         videos = deduplicate(videos);
         if (videos.size() > 3) {
-            throw rejected("reference video count exceeds 3, count=" + videos.size(), "参考视频最多三个");
+            throw rejected(
+                    "reference video count exceeds 3, count=" + videos.size(),
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.12"));
         }
         return videos;
     }
@@ -306,11 +352,15 @@ public final class MinimaxH3VideoRequestBuilder {
         List<ReferenceAudioInput> valid = new ArrayList<>();
         for (ReferenceAudioInput audio : audios) {
             if (audio == null) {
-                throw rejected("reference audio is null", "参考音频无效");
+                throw rejected(
+                        "reference audio is null",
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.16"));
             }
             if (StrUtil.isBlank(audio.getSampleUrl())) {
                 if (audio.isExplicit()) {
-                    throw rejected("explicit reference audio has no URL", "参考音频地址不能为空");
+                    throw rejected(
+                            "explicit reference audio has no URL",
+                            Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.13"));
                 }
                 continue;
             }
@@ -322,7 +372,9 @@ public final class MinimaxH3VideoRequestBuilder {
             }
         }
         if (valid.size() > maximum) {
-            throw rejected("reference audio count exceeds " + maximum, "参考音频数量超限");
+            throw rejected(
+                    "reference audio count exceeds " + maximum,
+                    Messages.get("error.application_core.media.provider.reference_audio_limiter.1"));
         }
         return valid;
     }
@@ -342,7 +394,7 @@ public final class MinimaxH3VideoRequestBuilder {
             throw rejected(
                     "reference image capability is below scene requirement, required=" + required + ", configuredMax="
                             + max,
-                    "参考图配置不匹配");
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.14"));
         }
     }
 
@@ -353,7 +405,9 @@ public final class MinimaxH3VideoRequestBuilder {
                 ? List.of("480P", "768P").contains(value)
                 : MinimaxH3Constants.RESOLUTIONS.contains(value);
         if (!supported) {
-            throw rejected("unsupported resolution=" + value, "分辨率不支持");
+            throw rejected(
+                    "unsupported resolution=" + value,
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
         }
         return value;
     }
@@ -366,14 +420,18 @@ public final class MinimaxH3VideoRequestBuilder {
                 try {
                     configured = Integer.valueOf(String.valueOf(raw));
                 } catch (NumberFormatException ex) {
-                    throw rejected("duration is not an integer", "视频时长须为整数");
+                    throw rejected(
+                            "duration is not an integer",
+                            Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.15"));
                 }
             }
         }
         int value = configured == null ? 5 : configured;
         int minimum = MinimaxH3Constants.REAL_MODEL_CODE_MAX.equals(realModel) ? 5 : 4;
         if (value < minimum || value > 15) {
-            throw rejected("duration is outside integer range [4,15], value=" + value, "视频时长范围错误");
+            throw rejected(
+                    "duration is outside integer range [4,15], value=" + value,
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.6"));
         }
         return value;
     }
@@ -382,7 +440,9 @@ public final class MinimaxH3VideoRequestBuilder {
         String value = StrUtil.trim(request.getAspectRatio());
         if (scene == Scene.FIRST_FRAME || scene == Scene.LAST_FRAME || scene == Scene.FIRST_LAST_FRAME) {
             if (StrUtil.isNotBlank(value) && !"adaptive".equals(value)) {
-                throw rejected("frame scene ignores explicit ratio=" + value, "首尾帧场景仅支持自适应比例");
+                throw rejected(
+                        "frame scene ignores explicit ratio=" + value,
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.16"));
             }
             return "adaptive";
         }
@@ -390,7 +450,9 @@ public final class MinimaxH3VideoRequestBuilder {
             value = scene == Scene.TEXT ? "16:9" : "adaptive";
         }
         if (!MinimaxH3Constants.RATIOS.contains(value) || (scene == Scene.TEXT && "adaptive".equals(value))) {
-            throw rejected("unsupported ratio=" + value + ", scene=" + scene, "视频比例不支持");
+            throw rejected(
+                    "unsupported ratio=" + value + ", scene=" + scene,
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.17"));
         }
         return value;
     }
@@ -431,13 +493,17 @@ public final class MinimaxH3VideoRequestBuilder {
     private static void addMediaUrl(List<String> result, Object value) {
         if (value instanceof String text) {
             if (StrUtil.isBlank(text)) {
-                throw rejected("blank reference media URL", "参考素材地址不能为空");
+                throw rejected(
+                        "blank reference media URL",
+                        Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.17"));
             }
             result.add(text.trim());
             return;
         }
         if (!(value instanceof Map<?, ?> map)) {
-            throw rejected("invalid reference media item", "参考素材格式无效");
+            throw rejected(
+                    "invalid reference media item",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.18"));
         }
         Object url = map.get("url");
         if (url == null) {
@@ -450,7 +516,9 @@ public final class MinimaxH3VideoRequestBuilder {
             }
         }
         if (!(url instanceof String text) || StrUtil.isBlank(text)) {
-            throw rejected("reference media item has no URL", "参考素材地址不能为空");
+            throw rejected(
+                    "reference media item has no URL",
+                    Messages.get("error.application_core.media.provider.minimax_h3_video_request_builder.17"));
         }
         result.add(text.trim());
     }
@@ -494,7 +562,11 @@ public final class MinimaxH3VideoRequestBuilder {
                 case "last_frame", "last_frame_to_video" -> Scene.LAST_FRAME;
                 case "first_last_frame", "start_end_to_video" -> Scene.FIRST_LAST_FRAME;
                 case "multimodal_reference", "reference_to_video", "reference" -> Scene.REFERENCE;
-                default -> throw rejected("unknown configured videoScenario=" + configured, "模型场景配置无效");
+                default ->
+                    throw rejected(
+                            "unknown configured videoScenario=" + configured,
+                            Messages.get(
+                                    "error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
             };
         }
         String code = config == null ? null : StrUtil.trim(config.getModelCode());
@@ -504,7 +576,10 @@ public final class MinimaxH3VideoRequestBuilder {
             case MinimaxH3Constants.MODEL_I2V_LAST -> Scene.LAST_FRAME;
             case MinimaxH3Constants.MODEL_I2V_FIRST_LAST -> Scene.FIRST_LAST_FRAME;
             case MinimaxH3Constants.MODEL_REFERENCE -> Scene.REFERENCE;
-            default -> throw rejected("unknown platform model code=" + code, "模型场景配置无效");
+            default ->
+                throw rejected(
+                        "unknown platform model code=" + code,
+                        Messages.get("error.application_core.storyboard.video.impl.agnes_video_reference_strategy.1"));
         };
     }
 

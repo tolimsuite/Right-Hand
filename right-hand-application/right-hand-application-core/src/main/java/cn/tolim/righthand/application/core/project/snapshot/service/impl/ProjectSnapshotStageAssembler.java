@@ -34,6 +34,7 @@ import cn.tolim.righthand.application.core.storyboard.vo.StoryboardSpeakerVoiceV
 import cn.tolim.righthand.application.core.storyboard.vo.StoryboardVO;
 import cn.tolim.righthand.application.core.voice.util.DialogueSubtitleFormatter;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -503,7 +504,9 @@ class ProjectSnapshotStageAssembler {
                 resolveTimelineUrls(timeline);
                 sanitizePublicTimeline(timeline);
             } catch (Exception e) {
-                log.warn("发布快照时间线解析失败，降级为空工程: editorId={}", editor.getId());
+                log.warn(Messages.get(
+                        "log.application_core.project.snapshot.service.impl.project_snapshot_stage_assembler.1",
+                        editor.getId()));
             }
         }
         Map<String, Object> data = new LinkedHashMap<>();
@@ -647,7 +650,9 @@ class ProjectSnapshotStageAssembler {
             }
             return result.isEmpty() ? null : result;
         } catch (Exception e) {
-            log.warn("发布快照分镜参考图解析失败，降级为空: recordId={}", record.getId());
+            log.warn(Messages.get(
+                    "log.application_core.project.snapshot.service.impl.project_snapshot_stage_assembler.2",
+                    record.getId()));
             return null;
         }
     }

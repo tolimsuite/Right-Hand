@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.compute.*;
 import cn.tolim.righthand.application.core.compute.domain.RightHandComputeReservation;
 import cn.tolim.righthand.application.core.compute.mapper.RightHandComputeNodeMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -46,9 +47,13 @@ public final class PrevizComputeDispatchService {
         this.settings = settings;
         baseProfile = Path.of(profile);
         controls = Path.of(root).resolve("dispatch");
-        if (!baseProfile.isAbsolute() || !controls.isAbsolute()) throw new IllegalArgumentException("计算路由目录必须为绝对路径");
+        if (!baseProfile.isAbsolute() || !controls.isAbsolute())
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.1"));
         Files.createDirectories(controls);
-        if (Files.isSymbolicLink(controls)) throw new IllegalArgumentException("计算路由目录不能是链接");
+        if (Files.isSymbolicLink(controls))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.2"));
         privatePermissions(controls, true);
     }
 
@@ -100,7 +105,10 @@ public final class PrevizComputeDispatchService {
                 else {
                     if (!project.equals(original.getProjectKey())
                             || original.getNodeKey() == null
-                            || !"BUILT".equals(original.getState())) throw new ServiceException("原构建资源回执尚未核实", 409);
+                            || !"BUILT".equals(original.getState()))
+                        throw new ServiceException(
+                                Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.3"),
+                                409);
                     preferred = original.getNodeKey();
                     JSONObject originalRoute = read(controls.resolve(buildJob + ".json"), 4096);
                     pool = originalRoute.getString("pool");
@@ -130,10 +138,14 @@ public final class PrevizComputeDispatchService {
         JSONObject identity = read(marker, 4096);
         if (!project.equals(identity.getString("projectId"))
                 || !engine.equals(identity.getString("engine"))
-                || !kind.equals(identity.getString("kind"))) throw new ServiceException("计算路由与原任务不一致", 409);
+                || !kind.equals(identity.getString("kind")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.4"), 409);
         if ("LEGACY".equals(identity.getString("mode")))
             return new Route(baseProfile, false, false, job, List.of(), null);
-        if (!"MANAGED".equals(identity.getString("mode"))) throw new ServiceException("计算路由记录无效", 409);
+        if (!"MANAGED".equals(identity.getString("mode")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.5"), 409);
         var request = new ComputeReservationService.Request(
                 job, job, project, identity.getString("pool"), engine, kind, identity.getString("nodeKey"));
         var row = create
@@ -148,11 +160,15 @@ public final class PrevizComputeDispatchService {
         if (row == null || "PENDING".equals(row.getState()))
             return new Route(null, true, true, job, List.of(), row == null ? null : row.getQueuePosition());
         if ("CANCELED".equals(row.getState()) && row.getWorkerJobId() == null)
-            throw new ServiceException("构建任务已停止", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.6"), 409);
         if (!project.equals(row.getProjectKey()) || !engine.equals(row.getEngine()) || !kind.equals(row.getTaskKind()))
-            throw new ServiceException("计算预留身份不一致", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.7"), 409);
         var version = nodes.readRevision(row.getNodeKey(), row.getConfigRevision());
-        if (version == null) throw new ServiceException("原计算配置版本不可用", 409);
+        if (version == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.8"), 409);
         var config = JSON.parseObject(version.getDraftConfigJson(), ComputeNodeConfiguration.class);
         JSONObject profile = read(baseProfile, 16384);
         Path secret = null, generated = null;
@@ -204,9 +220,12 @@ public final class PrevizComputeDispatchService {
 
     private static JSONObject read(Path file, long maximum) throws IOException {
         if (Files.isSymbolicLink(file) || !Files.isRegularFile(file) || Files.size(file) > maximum)
-            throw new ServiceException("计算路由文件无效", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.9"), 409);
         var value = JSON.parseObject(Files.readString(file));
-        if (value == null) throw new ServiceException("计算路由文件无效", 409);
+        if (value == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_compute_dispatch_service.9"), 409);
         return value;
     }
 

@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunSte
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -31,14 +32,17 @@ public final class PrevizPreviewMediaAdapter implements AssistantExecutionMediaA
         Long runId = runInfo.getLong("runId");
         var run = runId == null ? null : runs.selectById(runId);
         if (run == null || !Objects.equals(actor, run.getUserId()) || !"0".equals(run.getDelFlag()))
-            throw new ServiceException("预览运行身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_preview_media_adapter.1"));
         var refs = context.getJSONObject("executionContext")
                 .getJSONObject("manifest")
                 .getJSONArray("refs");
         String project = null;
         for (Object raw : refs)
             if (raw instanceof JSONObject ref && "PREVIZ_PROJECT".equals(ref.getString("kind"))) {
-                if (project != null) throw new ServiceException("预览项目不唯一");
+                if (project != null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_preview_media_adapter.2"));
                 project = ref.getJSONObject("canonicalRef").getString("previzProjectId");
             }
         projects.requireWrite(actor, project);
@@ -58,7 +62,8 @@ public final class PrevizPreviewMediaAdapter implements AssistantExecutionMediaA
         for (var step : successful) {
             JSONObject receipt = JSON.parseObject(step.getOutputJson());
             if (receipt == null || !project.equals(receipt.getString("projectId")))
-                throw new ServiceException("预览回执项目不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_preview_media_adapter.3"));
             String image = receipt.getString("imageId");
             JSONObject reference = JSONObject.of("previzProjectId", project, "objectId", image, "contentHash", image);
             parts.addAll(images.adapt(actor, reference, modalities));

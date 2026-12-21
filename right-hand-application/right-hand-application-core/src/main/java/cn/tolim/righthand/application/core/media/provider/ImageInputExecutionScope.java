@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
 import cn.tolim.righthand.application.core.common.error.TaskErrorPresentation;
 import cn.tolim.righthand.application.core.media.dto.AuthorizedImageAssetSnapshot;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -63,7 +64,8 @@ public final class ImageInputExecutionScope implements AutoCloseable {
             request.getDeliveryAuthorizedReferenceImages().forEach((url, snapshot) -> {
                 if (!allowed.contains(url) || snapshot == null)
                     throw new IllegalArgumentException("IMAGE_DELIVERY_AUTHORIZATION_INVALID");
-                snapshot.requireValid(url, "参考图");
+                snapshot.requireValid(
+                        url, Messages.get("error.application_core.billing.util.frozen_video_quote_images.1"));
                 var original = snapshots.putIfAbsent(url, snapshot);
                 if (original != null && !original.equals(snapshot))
                     throw new IllegalArgumentException("IMAGE_AUTHORIZATION_CHANGED");
@@ -79,8 +81,13 @@ public final class ImageInputExecutionScope implements AutoCloseable {
             }
         for (var entry : snapshots.entrySet()) {
             AuthorizedImageAssetSnapshot snapshot = entry.getValue();
-            if (snapshot == null) throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "图片授权记录无效");
-            snapshot.requireValid(entry.getKey(), "图片素材");
+            if (snapshot == null)
+                throw TaskErrorPresentation.fromCode(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.provider.image_input_execution_scope.1"));
+            snapshot.requireValid(
+                    entry.getKey(),
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.31"));
             Supplier<ImageEditAssetSupport.BinaryImage> loader = authorizedLoaders.getOrDefault(
                     entry.getKey(), () -> ImageEditAssetSupport.readAuthorizedUncached(snapshot, "图片素材"));
             Source source = new Source(entry.getKey(), snapshot, loader);
@@ -187,7 +194,9 @@ public final class ImageInputExecutionScope implements AutoCloseable {
                     image.image().getHeight());
             return image;
         } catch (java.io.IOException failure) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.PERSIST_FAILED, "图片执行素材准备失败");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.PERSIST_FAILED,
+                    Messages.get("error.application_core.media.provider.image_input_execution_scope.2"));
         }
     }
 
@@ -197,7 +206,9 @@ public final class ImageInputExecutionScope implements AutoCloseable {
         if (!Long.valueOf(image.bytes().length).equals(snapshot.getFileSize())
                 || !Integer.valueOf(image.image().getWidth()).equals(snapshot.getWidth())
                 || !Integer.valueOf(image.image().getHeight()).equals(snapshot.getHeight()))
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, label + "内容已变化");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.4", label));
     }
 
     public void recordDelivery(String source, String representation, String digest, int width, int height) {

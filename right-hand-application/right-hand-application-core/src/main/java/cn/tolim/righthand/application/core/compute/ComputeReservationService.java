@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.compute;
 import cn.tolim.righthand.application.core.compute.domain.*;
 import cn.tolim.righthand.application.core.compute.mapper.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.*;
@@ -48,13 +49,19 @@ public class ComputeReservationService {
         ComputeResourcePolicy.key(key);
         ComputeResourcePolicy.key(jobId);
         var row = reservations.lock(key);
-        if (row == null || row.getNodeKey() == null) throw new ServiceException("任务尚未取得计算资源", 409);
+        if (row == null || row.getNodeKey() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_service.1"), 409);
         nodes.lock(row.getNodeKey());
         if (row.getWorkerJobId() != null) {
-            if (!jobId.equals(row.getWorkerJobId())) throw new ServiceException("任务已绑定其他执行标识", 409);
+            if (!jobId.equals(row.getWorkerJobId()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_reservation_service.2"), 409);
             return row;
         }
-        if (!"RESERVED".equals(row.getState())) throw new ServiceException("当前预留状态不允许提交", 409);
+        if (!"RESERVED".equals(row.getState()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_service.3"), 409);
         row.setWorkerJobId(jobId);
         row.setState("SUBMITTED");
         row.setUpdateTime(new Date());
@@ -96,7 +103,9 @@ public class ComputeReservationService {
         if (assign) reservations.insertPending(pending);
         var row = reservations.lock(request.requestKey());
         if (row == null) return null;
-        if (!digest.equals(row.getRequestDigest())) throw new ServiceException("预留请求标识已被不同任务参数使用", 409);
+        if (!digest.equals(row.getRequestDigest()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_service.4"), 409);
         if (!"PENDING".equals(row.getState())) return row;
         String queue = ComputeWorkerClient.digest(List.of(
                 request.poolCode(),
@@ -113,7 +122,9 @@ public class ComputeReservationService {
             if (node != null) lockedCandidates.add(node);
         }
         reservations.insertQueue(request.requestKey(), queue);
-        if (!queue.equals(reservations.queueKey(request.requestKey()))) throw new ServiceException("计算排队身份不匹配", 409);
+        if (!queue.equals(reservations.queueKey(request.requestKey())))
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_service.5"), 409);
         int available = 0;
         for (var node : lockedCandidates) {
             if (!"ACTIVE".equals(node.getState())
@@ -161,7 +172,9 @@ public class ComputeReservationService {
                             == 0) continue;
             available++;
             long position = reservations.queuePosition(request.requestKey(), queue);
-            if (position < 1) throw new ServiceException("计算排队记录不可核验", 409);
+            if (position < 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_reservation_service.6"), 409);
             row.setQueuePosition(position);
             var decision = ComputeResourcePolicy.assess(
                     config.limits(),
@@ -196,10 +209,13 @@ public class ComputeReservationService {
         ComputeResourcePolicy.key(key);
         var row = reservations.lock(key);
         if (row == null) return;
-        if (!Objects.equals(project, row.getProjectKey())) throw new ServiceException("计算任务与项目不匹配", 409);
+        if (!Objects.equals(project, row.getProjectKey()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_service.7"), 409);
         if (Set.of("CANCELED", "FAILED").contains(row.getState()) && row.getWorkerJobId() == null) return;
         if (row.getWorkerJobId() != null || !Set.of("PENDING", "RESERVED").contains(row.getState()))
-            throw new ServiceException("计算任务已提交，须核对原任务", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_reservation_service.8"), 409);
         if (row.getNodeKey() != null) nodes.lock(row.getNodeKey());
         row.setState("CANCELED");
         row.setUpdateTime(new Date());

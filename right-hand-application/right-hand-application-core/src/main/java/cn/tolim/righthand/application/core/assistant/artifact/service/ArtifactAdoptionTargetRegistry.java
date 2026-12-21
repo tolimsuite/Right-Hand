@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.assistant.artifact.service;
 
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,7 +24,11 @@ public class ArtifactAdoptionTargetRegistry {
         ArtifactAdoptionTarget target = targetKind == null ? null : targets.get(targetKind.toUpperCase(Locale.ROOT));
         if (target == null) {
             throw new AssistantServiceException(
-                    HttpStatus.UNPROCESSABLE_ENTITY.value(), "ARTIFACT_ADOPTION_UNAVAILABLE", "当前目标暂不支持采用", targetKind);
+                    HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                    "ARTIFACT_ADOPTION_UNAVAILABLE",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.artifact_adoption_target_registry.1"),
+                    targetKind);
         }
         return target;
     }

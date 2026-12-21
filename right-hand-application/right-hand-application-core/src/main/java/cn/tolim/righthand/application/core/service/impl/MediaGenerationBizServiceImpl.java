@@ -34,6 +34,7 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -89,11 +90,11 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         record.setDelFlag("0");
         rightHandGenRecordService.insertRightHandGenRecord(record);
 
-        log.info(
-                "分镜文本生成记录已创建, recordId={}, storyboardId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.service.impl.media_generation_biz_service_impl.1",
                 record.getId(),
                 dto.getStoryboardId(),
-                dto.getUserId());
+                dto.getUserId()));
 
         MediaTextGenerateRequest textRequest = new MediaTextGenerateRequest();
         textRequest.setStream(Boolean.FALSE);
@@ -112,18 +113,21 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         try {
             taskResponse = mediaGenerationService.generateText(textRequest);
         } catch (Exception ex) {
-            log.error("分镜文本生成提交失败, recordId={}", record.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.service.impl.media_generation_biz_service_impl.2", record.getId()),
+                    ex);
             record.setStatus(2);
             record.setUpdateTime(DateUtils.getNowDate());
             rightHandGenRecordService.updateById(record);
             throw ex;
         }
 
-        log.info(
-                "大模型文本生成任务已提交, recordId={}, taskId={}, status={}",
+        log.info(Messages.get(
+                "log.application_core.service.impl.media_generation_biz_service_impl.3",
                 record.getId(),
                 taskResponse.getTaskId(),
-                taskResponse.getStatus());
+                taskResponse.getStatus()));
 
         if (taskResponse.getTaskId() != null) {
             record.setTaskId(taskResponse.getTaskId().toString());
@@ -151,14 +155,15 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
 
         RightHandComicProject project = rightHandComicProjectService.getById(storyboard.getProjectId());
         if (project == null) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         boolean isEconomyMode = GEN_MODE_ECONOMY.equals(project.getDefaultGenMode());
         validateGenParams(dto.getGenParams(), isEconomyMode, true);
 
         if (dto.getGenParams() == null || StringUtils.isEmpty(dto.getGenParams().getImagePrompt())) {
-            throw new ServiceException("画面描述不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.1"));
         }
 
         String finalPrompt = buildImageFinalPrompt(dto.getGenParams());
@@ -201,11 +206,11 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         record.setDelFlag("0");
         rightHandGenRecordService.insertRightHandGenRecord(record);
 
-        log.info(
-                "分镜图片生成记录已创建, recordId={}, storyboardId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.service.impl.media_generation_biz_service_impl.4",
                 record.getId(),
                 dto.getStoryboardId(),
-                dto.getUserId());
+                dto.getUserId()));
 
         MediaImageGenerateRequest imageRequest = new MediaImageGenerateRequest();
         imageRequest.setPrompt(finalPrompt);
@@ -222,18 +227,21 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         try {
             taskResponse = mediaGenerationService.generateImage(imageRequest);
         } catch (Exception ex) {
-            log.error("分镜生图提交失败, recordId={}", record.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.service.impl.media_generation_biz_service_impl.5", record.getId()),
+                    ex);
             record.setStatus(2);
             record.setUpdateTime(DateUtils.getNowDate());
             rightHandGenRecordService.updateById(record);
             throw ex;
         }
 
-        log.info(
-                "大模型生图任务已提交, recordId={}, taskId={}, status={}",
+        log.info(Messages.get(
+                "log.application_core.service.impl.media_generation_biz_service_impl.6",
                 record.getId(),
                 taskResponse.getTaskId(),
-                taskResponse.getStatus());
+                taskResponse.getStatus()));
 
         if (taskResponse.getTaskId() != null) {
             record.setTaskId(taskResponse.getTaskId().toString());
@@ -261,7 +269,7 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
 
         RightHandComicProject project = rightHandComicProjectService.getById(storyboard.getProjectId());
         if (project == null) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         boolean isEconomyMode = GEN_MODE_ECONOMY.equals(project.getDefaultGenMode());
@@ -270,15 +278,18 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         RightHandGenRecord baseImageRecord =
                 rightHandGenRecordService.selectRightHandGenRecordById(dto.getBaseImageRecordId());
         if (baseImageRecord == null) {
-            throw new ServiceException("底图生成记录不存在, baseImageRecordId=" + dto.getBaseImageRecordId());
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.2"));
         }
         if (StringUtils.isEmpty(baseImageRecord.getFileUrl())) {
-            throw new ServiceException("请等待底图生成完成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.3"));
         }
         String baseImageUrl = baseImageRecord.getFileUrl();
 
         if (dto.getGenParams() == null || StringUtils.isEmpty(dto.getGenParams().getVideoPrompt())) {
-            throw new ServiceException("动作描述不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.4"));
         }
 
         String finalPrompt = buildVideoFinalPrompt(dto.getGenParams());
@@ -320,12 +331,12 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         record.setDelFlag("0");
         rightHandGenRecordService.insertRightHandGenRecord(record);
 
-        log.info(
-                "分镜视频生成记录已创建, recordId={}, storyboardId={}, baseImageRecordId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.service.impl.media_generation_biz_service_impl.7",
                 record.getId(),
                 dto.getStoryboardId(),
                 dto.getBaseImageRecordId(),
-                dto.getUserId());
+                dto.getUserId()));
 
         MediaVideoGenerateRequest videoRequest = new MediaVideoGenerateRequest();
         videoRequest.setPrompt(finalPrompt);
@@ -348,18 +359,21 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         try {
             taskResponse = mediaGenerationService.generateVideo(videoRequest);
         } catch (Exception ex) {
-            log.error("分镜生视频提交失败, recordId={}", record.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.service.impl.media_generation_biz_service_impl.8", record.getId()),
+                    ex);
             record.setStatus(2);
             record.setUpdateTime(DateUtils.getNowDate());
             rightHandGenRecordService.updateById(record);
             throw ex;
         }
 
-        log.info(
-                "大模型生视频任务已提交, recordId={}, taskId={}, status={}",
+        log.info(Messages.get(
+                "log.application_core.service.impl.media_generation_biz_service_impl.9",
                 record.getId(),
                 taskResponse.getTaskId(),
-                taskResponse.getStatus());
+                taskResponse.getStatus()));
 
         if (taskResponse.getTaskId() != null) {
             record.setTaskId(taskResponse.getTaskId().toString());
@@ -457,7 +471,8 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
                 try {
                     target.add(Long.parseLong(trimmed));
                 } catch (NumberFormatException e) {
-                    log.warn("资产ID解析失败，跳过: {}", trimmed);
+                    log.warn(Messages.get(
+                            "log.application_core.service.impl.media_generation_biz_service_impl.10", trimmed));
                 }
             }
         }
@@ -465,47 +480,59 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
 
     private void validateImageReq(ImageGenReqDTO dto) {
         if (dto == null) {
-            throw new ServiceException("请求参数不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.5"));
         }
         if (dto.getStoryboardId() == null) {
-            throw new ServiceException("分镜不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         if (dto.getUserId() == null) {
-            throw new ServiceException("参数不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         validateUserExists(dto.getUserId());
     }
 
     private void validateVideoReq(VideoGenReqDTO dto) {
         if (dto == null) {
-            throw new ServiceException("请求参数不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.5"));
         }
         if (dto.getStoryboardId() == null) {
-            throw new ServiceException("分镜不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         if (dto.getUserId() == null) {
-            throw new ServiceException("参数不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         if (dto.getBaseImageRecordId() == null) {
-            throw new ServiceException("请先生成分镜图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.6"));
         }
         validateUserExists(dto.getUserId());
     }
 
     private void validateTextReq(TextGenReqDTO dto) {
         if (dto == null) {
-            throw new ServiceException("请求参数不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.5"));
         }
         if (dto.getStoryboardId() == null) {
-            throw new ServiceException("分镜不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         if (dto.getUserId() == null) {
-            throw new ServiceException("参数不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.tencent_asr_admin_config_service_impl.9"));
         }
         if (StringUtils.isEmpty(dto.getPrompt())
                 && (dto.getMessages() == null
                         || dto.getMessages().stream().allMatch(m -> StringUtils.isEmpty(m.getContent())))) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_EMPTY, "请填写提示词");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_EMPTY,
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
         validateUserExists(dto.getUserId());
     }
@@ -516,17 +543,19 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         }
 
         if (isEconomyMode) {
-            log.info("经济模式：跳过资产和摄影参数校验");
+            log.info(Messages.get("log.application_core.service.impl.media_generation_biz_service_impl.11"));
             return;
         }
 
-        log.info("性能模式：开始校验所有生成参数");
+        log.info(Messages.get("log.application_core.service.impl.media_generation_biz_service_impl.12"));
 
         if (isImageGen && StringUtils.isEmpty(genParams.getImagePrompt())) {
-            throw new ServiceException("性能模式下，画面描述不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.7"));
         }
         if (!isImageGen && StringUtils.isEmpty(genParams.getVideoPrompt())) {
-            throw new ServiceException("性能模式下，动作描述不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.8"));
         }
 
         validateAssetIdsExist(genParams);
@@ -558,7 +587,8 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
         Set<Long> missingIds = new LinkedHashSet<>(allAssetIds);
         missingIds.removeAll(existIds);
         if (!missingIds.isEmpty()) {
-            throw new ServiceException("以下资产ID不存在或已被删除: " + missingIds);
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.9"));
         }
     }
 
@@ -609,26 +639,31 @@ public class MediaGenerationBizServiceImpl implements IMediaGenerationBizService
             }
         }
         if (!invalidItems.isEmpty()) {
-            throw new ServiceException("以下摄影参数在提示词库中不存在: " + String.join(", ", invalidItems));
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.10"));
         }
     }
 
     private void validateUserExists(Long userId) {
         if (sysUserService.selectUserById(userId) == null) {
-            throw new ServiceException("用户不存在, userId=" + userId);
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.gen_result_callback_service_impl.7"));
         }
     }
 
     private RightHandStoryboard validateAndGetStoryboard(Long storyboardId, Long userId) {
         RightHandStoryboard storyboard = rightHandStoryboardService.selectRightHandStoryboardById(storyboardId);
         if (storyboard == null) {
-            throw new ServiceException("分镜记录不存在, storyboardId=" + storyboardId);
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.11"));
         }
         if (!"0".equals(storyboard.getDelFlag())) {
-            throw new ServiceException("分镜记录已被删除, storyboardId=" + storyboardId);
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.12"));
         }
         if (!userId.equals(storyboard.getUserId())) {
-            throw new ServiceException("无权操作该分镜");
+            throw new ServiceException(
+                    Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.13"));
         }
         return storyboard;
     }

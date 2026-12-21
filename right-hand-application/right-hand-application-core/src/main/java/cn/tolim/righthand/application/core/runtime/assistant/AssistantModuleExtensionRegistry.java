@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,9 @@ public final class AssistantModuleExtensionRegistry {
                         || !code.matches("[A-Z][A-Z0-9_]{1,63}")
                         || agent == null
                         || !agent.matches("[a-z][a-z0-9_-]{1,99}")
-                        || values.putIfAbsent(code, agent) != null) throw new IllegalStateException("助手模块扩展注册冲突或无效");
+                        || values.putIfAbsent(code, agent) != null)
+                    throw new IllegalStateException(Messages.get(
+                            "error.application_core.runtime.assistant.assistant_module_extension_registry.1"));
                 custom.put(code, extension);
             }
         modules = java.util.Collections.unmodifiableMap(values);
@@ -87,7 +90,9 @@ public final class AssistantModuleExtensionRegistry {
     public String realtimeWebSocketPath(String moduleCode, String transport) {
         if (!supportsStreaming(moduleCode, transport)) return null;
         String path = extensions.get(moduleCode).realtimeWebSocketPath(transport);
-        if (path != null && !path.matches("/ws/[a-zA-Z0-9/_-]{1,120}")) throw new IllegalStateException("助手实时路径无效");
+        if (path != null && !path.matches("/ws/[a-zA-Z0-9/_-]{1,120}"))
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.runtime.assistant.assistant_module_extension_registry.2"));
         return path;
     }
 }

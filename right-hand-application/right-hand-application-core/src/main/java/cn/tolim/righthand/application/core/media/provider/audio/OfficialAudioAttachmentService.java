@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.model.definition.ModelInvocationResol
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -36,7 +37,8 @@ public class OfficialAudioAttachmentService {
             String trustedUrl,
             Long userId) {
         var config = configs.selectByModelCodeForUser(modelCode, userId, capabilityCode);
-        if (config == null) throw new ServiceException("模型不可用");
+        if (config == null)
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         String selected = bindings.capability(config.getId(), businessCode, capabilityCode);
         config = invocations.select(config, selected);
         var model = new RightHandAiModel();
@@ -46,7 +48,8 @@ public class OfficialAudioAttachmentService {
         var display = clientContracts.describe(model);
         Object raw = display == null ? null : ((Map<?, ?>) display.get("files")).get(field);
         if (!(raw instanceof Map<?, ?> file) || !Boolean.TRUE.equals(file.get("prepareUpload")))
-            throw new ServiceException("附件用途不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_attachment_service.1"));
         String purpose = String.valueOf(file.get("purpose"));
         String key = "right-hand:official-audio:upload:"
                 + cn.hutool.crypto.SecureUtil.sha256(
@@ -55,7 +58,9 @@ public class OfficialAudioAttachmentService {
         boolean locked = false;
         try {
             locked = lock.tryLock(10, TimeUnit.SECONDS);
-            if (!locked) throw new ServiceException("附件正在处理");
+            if (!locked)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.audio.official_audio_attachment_service.2"));
             var cached = redis.<String>getBucket(key);
             String existing = cached.get();
             if (existing != null) return existing;
@@ -77,20 +82,29 @@ public class OfficialAudioAttachmentService {
             var result = codec.submit(transport.submit(config, plan, contract), plan);
             if (result.getConfirmedFailureCode() != null)
                 throw new ServiceException(
-                        result.getSubmissionErrorMessage() == null ? "附件登记失败" : result.getSubmissionErrorMessage());
-            if (result.getDirectText() == null) throw new ServiceException("附件登记结果未知，请稍后重新查询");
+                        result.getSubmissionErrorMessage() == null
+                                ? Messages.get(
+                                        "error.application_core.media.provider.audio.official_audio_attachment_service.6")
+                                : result.getSubmissionErrorMessage());
+            if (result.getDirectText() == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.audio.official_audio_attachment_service.3"));
             String id = JSON.readTree(result.getDirectText()).path("id").asText("");
-            if (id.isBlank()) throw new ServiceException("附件回执缺失");
+            if (id.isBlank())
+                throw new ServiceException(Messages.get(
+                        "error.application_core.media.provider.audio.official_audio_attachment_service.4"));
             resources.record(config, request, plan, result);
             cached.set(id, 10, TimeUnit.MINUTES);
             return id;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("附件处理已中断");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_attachment_service.5"));
         } catch (ServiceException rejected) {
             throw rejected;
         } catch (Exception invalid) {
-            throw new ServiceException("附件登记失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_attachment_service.6"));
         } finally {
             if (locked && lock.isHeldByCurrentThread()) lock.unlock();
         }

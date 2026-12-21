@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.rps.queue;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PreDestroy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -51,7 +52,7 @@ public class LocalTaskDispatchExecutor implements TaskDispatchExecutor {
                             return t;
                         },
                         new ThreadPoolExecutor.AbortPolicy());
-                log.info("本地派发线程池初始化: core={}, max={}, queueCap={}", core, max, cap);
+                log.info(Messages.get("log.application_core.rps.queue.local_task_dispatch_executor.1", core, max, cap));
             }
             return executor;
         }
@@ -85,19 +86,20 @@ public class LocalTaskDispatchExecutor implements TaskDispatchExecutor {
         Long taskId = ctx.getTaskId();
         Runnable job = localJobRegistry.take(taskId, ctx.getDispatchToken());
         if (job == null) {
-            log.warn("排队放行-本地job缺失(可能重启丢失内存态), 派发失败: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.local_task_dispatch_executor.2", taskId));
             return false;
         }
         try {
             getExecutor().execute(job);
-            log.info("排队放行-本地任务已提交线程池: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.queue.local_task_dispatch_executor.3", taskId));
             return true;
         } catch (java.util.concurrent.RejectedExecutionException rex) {
-            log.warn("排队放行-本地线程池已满, 任务重新入队等待下一拍(请检查 全局并发上限 是否超过本地池容量): taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.queue.local_task_dispatch_executor.4", taskId));
             localJobRegistry.register(taskId, ctx.getDispatchToken(), job);
-            throw new TaskDispatchRetryableException("本地线程池已满");
+            throw new TaskDispatchRetryableException(
+                    Messages.get("error.application_core.rps.queue.local_task_dispatch_executor.1"));
         } catch (Exception e) {
-            log.error("排队放行-本地任务提交失败: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.local_task_dispatch_executor.5", taskId), e);
             return false;
         }
     }

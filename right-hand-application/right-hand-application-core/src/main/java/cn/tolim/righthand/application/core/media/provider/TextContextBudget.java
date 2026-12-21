@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorPresentation;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.provider.impl.MinimaxH3ContextIrClient;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 
@@ -24,13 +25,15 @@ public final class TextContextBudget {
                     ? new JSONObject()
                     : JSON.parseObject(model.getCapabilityJson());
         } catch (RuntimeException invalid) {
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("模型上下文能力配置无效");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.text_context_budget.1"));
         }
         if (cap == null) cap = new JSONObject();
         int percent = number(cap, "contextUtilizationPercent");
         if (percent == 0) percent = 90;
         if (percent < 1 || percent > 90)
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("上下文使用比例须在1至90之间");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.text_context_budget.2"));
         boolean requiresTokenWindow = model == null || !MinimaxH3ContextIrClient.PROTOCOL.equals(model.getProtocol());
         return new Limits(
                 smaller(number(cap, "contextWindowTokens"), number(cap, "channelContextWindowTokens")),
@@ -42,13 +45,16 @@ public final class TextContextBudget {
 
     public static void validate(int input, int conservativeBytes, int output, Limits limits) {
         if (limits.context() == 0 && limits.requiresTokenWindow())
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("文本模型未配置上下文上限，请先完善模型能力配置");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.text_context_budget.3"));
         boolean tooLarge = input > TextOutputLimitResolver.ABSOLUTE_INPUT_TOKENS
                 || conservativeBytes > 16 * 1024 * 1024
                 || limits.input() > 0 && input > limits.input()
                 || limits.context() > 0 && (long) input + output > limits.usableContext();
         if (!tooLarge) return;
-        throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "上下文超过当前模型预算，请分段处理或选择更大上下文的模型")
+        throw TaskErrorPresentation.fromCode(
+                        TaskErrorCode.USER_INPUT_TOO_LONG,
+                        Messages.get("error.application_core.media.provider.text_context_budget.4"))
                 .setDetailMessage(JSONObject.of(
                                 "reason",
                                 "TEXT_CONTEXT_BUDGET_EXCEEDED",
@@ -75,7 +81,8 @@ public final class TextContextBudget {
                 || number.longValue() < 1
                 || number.longValue() > Integer.MAX_VALUE
                 || number.doubleValue() != number.longValue())
-            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("模型上下文能力配置无效");
+            throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                    Messages.get("error.application_core.media.provider.text_context_budget.1"));
         return number.intValue();
     }
 

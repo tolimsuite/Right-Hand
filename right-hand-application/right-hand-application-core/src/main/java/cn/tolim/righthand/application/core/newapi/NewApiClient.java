@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.GatewayUrlUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
@@ -62,17 +63,17 @@ public class NewApiClient {
                 || !path.startsWith("/")
                 || path.startsWith("//")
                 || path.contains("#")) {
-            log.info("New API 站点请求地址无效, providerId={}", provider.getId());
-            throw new ServiceException("站点地址无效");
+            log.info(Messages.get("log.application_core.newapi.new_api_client.1", provider.getId()));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.1"));
         }
         if (account && !Boolean.TRUE.equals(provider.getNewApiSystemTokenEnabled())) {
-            log.info("New API 账户授权未开启, providerId={}", provider.getId());
-            throw new ServiceException("账户授权未开启");
+            log.info(Messages.get("log.application_core.newapi.new_api_client.2", provider.getId()));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.2"));
         }
         String key = account ? provider.getNewApiAccessToken() : provider.getApiKey();
         if (StrUtil.isBlank(key)) {
-            log.info("New API 凭证未配置, providerId={}, account={}", provider.getId(), account);
-            throw new ServiceException("站点凭证未配置");
+            log.info(Messages.get("log.application_core.newapi.new_api_client.3", provider.getId(), account));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.3"));
         }
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder(
@@ -100,13 +101,15 @@ public class NewApiClient {
                     return null;
                 }
                 if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                    log.info(
-                            "New API 请求失败, providerId={}, status={}, account={}",
+                    log.info(Messages.get(
+                            "log.application_core.newapi.new_api_client.4",
                             provider.getId(),
                             response.statusCode(),
-                            account);
+                            account));
                     throw new ServiceException(
-                            response.statusCode() == 401 || response.statusCode() == 403 ? "上游授权被拒绝" : "上游接口不可用");
+                            response.statusCode() == 401 || response.statusCode() == 403
+                                    ? Messages.get("error.application_core.newapi.new_api_client.7")
+                                    : Messages.get("error.application_core.newapi.new_api_client.8"));
                 }
                 byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
                 if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("response too large");
@@ -115,8 +118,8 @@ public class NewApiClient {
                         || !root.isObject()
                         || (root.has("success") && !root.path("success").asBoolean())
                         || root.has("error")) {
-                    log.info("New API 返回业务失败, providerId={}, account={}", provider.getId(), account);
-                    throw new ServiceException("上游请求未成功");
+                    log.info(Messages.get("log.application_core.newapi.new_api_client.5", provider.getId(), account));
+                    throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.4"));
                 }
                 return root;
             }
@@ -124,14 +127,14 @@ public class NewApiClient {
             throw ex;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            log.info("New API 请求中断, providerId={}", provider.getId());
-            throw new ServiceException("上游请求已中断");
+            log.info(Messages.get("log.application_core.newapi.new_api_client.6", provider.getId()));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.5"));
         } catch (Exception ex) {
-            log.warn(
-                    "New API 请求异常, providerId={}, type={}",
+            log.warn(Messages.get(
+                    "log.application_core.newapi.new_api_client.7",
                     provider.getId(),
-                    ex.getClass().getSimpleName());
-            throw new ServiceException("上游连接失败");
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.newapi.new_api_client.6"));
         }
     }
 }

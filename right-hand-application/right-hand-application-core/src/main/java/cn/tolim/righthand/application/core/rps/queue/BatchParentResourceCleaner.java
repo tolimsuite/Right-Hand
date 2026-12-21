@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.rps.queue;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandExtractTask;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -40,11 +41,11 @@ public class BatchParentResourceCleaner {
             try {
                 stringRedisTemplate.execute(RELEASE_SCRIPT, List.of(LIP_SYNC_RUNNING_PREFIX + storyboardId), holder);
             } catch (Exception ex) {
-                log.warn(
-                        "取消后清理对口型标记异常: taskId={}, storyboardId={}, err={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.queue.batch_parent_resource_cleaner.1",
                         task.getId(),
                         storyboardId,
-                        ex.getMessage());
+                        ex.getMessage()));
             }
         }
     }
@@ -73,7 +74,8 @@ public class BatchParentResourceCleaner {
                 }
             }
         } catch (Exception ex) {
-            log.warn("取消任务资源快照解析失败: field={}, err={}", arrayName, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.batch_parent_resource_cleaner.2", arrayName, ex.getMessage()));
         }
     }
 }

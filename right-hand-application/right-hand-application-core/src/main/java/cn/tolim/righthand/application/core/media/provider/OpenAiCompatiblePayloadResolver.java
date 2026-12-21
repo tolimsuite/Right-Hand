@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.provider;
 
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
@@ -43,7 +44,8 @@ public final class OpenAiCompatiblePayloadResolver {
             Map<String, String> result = MAPPER.readValue(extraHeadersJson, STRING_MAP_TYPE);
             return (result == null || result.isEmpty()) ? null : result;
         } catch (Exception e) {
-            log.warn("解析 extra_headers 失败，将忽略：{}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.open_ai_compatible_payload_resolver.1", e.getMessage()));
             return null;
         }
     }
@@ -87,7 +89,10 @@ public final class OpenAiCompatiblePayloadResolver {
             Map<String, Object> map = MAPPER.readValue(json, MAP_TYPE);
             return (map == null || map.isEmpty()) ? null : new HashMap<>(map);
         } catch (Exception e) {
-            log.warn("解析 {} 失败，将忽略: {}", label, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.open_ai_compatible_payload_resolver.2",
+                    label,
+                    e.getMessage()));
             return null;
         }
     }

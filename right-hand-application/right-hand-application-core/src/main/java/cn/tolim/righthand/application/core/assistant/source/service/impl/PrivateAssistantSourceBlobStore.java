@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.assistant.source.service.impl;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.assistant.source.service.AssistantSourceBlobStore;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -179,6 +180,11 @@ public final class PrivateAssistantSourceBlobStore implements AssistantSourceBlo
         log.info("source private storage rejected, code={}", code);
         int status =
                 code.equals("SOURCE_STORAGE_BUSY") ? 503 : code.equals("SOURCE_STORAGE_CAPACITY_EXCEEDED") ? 507 : 422;
-        return new AssistantServiceException(status, code, "文档存储不可用", null);
+        return new AssistantServiceException(
+                status,
+                code,
+                Messages.get(
+                        "error.application_core.assistant.source.service.impl.private_assistant_source_blob_store.1"),
+                null);
     }
 }

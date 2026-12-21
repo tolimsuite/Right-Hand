@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 public class RoleVoiceBindRequest {
-    @NotNull(message = "角色不能空")
+    @NotNull(message = "{validation.application_core.rps.voice.dto.role_voice_bind_request.1}")
     private Long assetId;
 
     private Long voiceLibraryId;

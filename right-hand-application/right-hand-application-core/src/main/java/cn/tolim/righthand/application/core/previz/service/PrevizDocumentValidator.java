@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.application.core.previz.workspace.PrevizProjectBlobStore;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -425,6 +426,7 @@ public final class PrevizDocumentValidator {
     }
 
     private static void invalid() {
-        throw new IllegalArgumentException("三维工程文档结构、引用或参数无效");
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.previz.service.previz_document_validator.1"));
     }
 }

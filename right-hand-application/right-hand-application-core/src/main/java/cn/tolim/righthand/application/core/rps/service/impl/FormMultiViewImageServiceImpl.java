@@ -38,6 +38,7 @@ import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -157,12 +158,12 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
 
     @PreDestroy
     public void shutdown() {
-        log.info("关闭多机位形态生图线程池...");
+        log.info(Messages.get("log.application_core.rps.service.impl.form_multi_view_image_service_impl.1"));
         multiViewExecutor.shutdown();
         try {
             if (!multiViewExecutor.awaitTermination(30, TimeUnit.SECONDS)) {
                 multiViewExecutor.shutdownNow();
-                log.warn("多机位线程池强制关闭");
+                log.warn(Messages.get("log.application_core.rps.service.impl.form_multi_view_image_service_impl.2"));
             }
         } catch (InterruptedException e) {
             multiViewExecutor.shutdownNow();
@@ -180,21 +181,29 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(model.getModelCode(), FUNC_CODE_IMAGE_MULTI_VIEW, null);
         if (Objects.isNull(modelConfig)) {
-            log.error("多机位生图模型配置缺失: modelCode={}", model.getModelCode());
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.3",
+                    model.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
 
         String aspectRatio = ModelCapabilityResolver.resolveAspectRatio(modelConfig, request.getAspectRatio());
         String finalPrompt = buildMultiViewPrompt(request.getAnglePrompt(), aspectRatio);
         if (StrUtil.isBlank(finalPrompt)) {
-            log.error("多机位生图模板为空: formId={}, modelCode={}", request.getFormId(), request.getModelCode());
-            throw new RuntimeException("模板异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.4",
+                    request.getFormId(),
+                    request.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
         }
 
         String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_FORM_MULTI_VIEW + ":" + request.getFormId();
         Boolean locked = redisCache.redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 180, TimeUnit.SECONDS);
         if (locked == null || !locked) {
-            throw new RuntimeException("任务处理中");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
 
         try {
@@ -213,7 +222,8 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(model.getModelCode(), FUNC_CODE_IMAGE_MULTI_VIEW, null);
         if (modelConfig == null) {
-            throw new RuntimeException("模型无效");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         String aspectRatio = ModelCapabilityResolver.resolveAspectRatio(modelConfig, request.getAspectRatio());
         String finalPrompt = buildMultiViewPrompt(request.getAnglePrompt(), aspectRatio);
@@ -238,38 +248,53 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
     private void validateBasicRequest(
             FormMultiViewImageGenerateRequest request, Long userId, boolean validateRemoteImage) {
         if (Objects.isNull(request)) {
-            log.info("多机位生图失败，请求为空");
-            throw new RuntimeException("参数异常");
+            log.info(Messages.get("log.application_core.rps.service.impl.form_multi_view_image_service_impl.5"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.2"));
         }
         if (Objects.isNull(request.getFormId())) {
-            log.info("多机位生图失败，formId为空");
-            throw new RuntimeException("形态不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.form_multi_view_image_service_impl.6"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         if (StrUtil.isBlank(request.getImageUrl())) {
-            log.info("多机位生图失败，参考图URL为空: formId={}", request.getFormId());
-            throw new RuntimeException("参考图缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.7", request.getFormId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_multi_view_image_service_impl.1"));
         }
         String url = request.getImageUrl().trim();
         if (!mediaUrlResolver.isSiteImageUrl(url)) {
-            log.info("多机位生图失败，参考图非本站资源: formId={}, url={}", request.getFormId(), url);
-            throw new RuntimeException("图片无效");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.8",
+                    request.getFormId(),
+                    url));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         String fullUrl = mediaUrlResolver.toFullUrl(url);
         if (validateRemoteImage && !ImageUrlValidator.isValidRemoteImageUrl(fullUrl)) {
-            log.info(
-                    "多机位参考图校验失败: scene=form_multi_view, formId={}, userId={}, imageUrl={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.9",
                     request.getFormId(),
                     userId,
-                    fullUrl);
-            throw new RuntimeException("图片无效");
+                    fullUrl));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.4"));
         }
         if (StrUtil.isBlank(request.getAnglePrompt())) {
-            log.info("多机位生图失败，机位提示词为空: formId={}", request.getFormId());
-            throw new RuntimeException("机位缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.10",
+                    request.getFormId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_multi_view_image_service_impl.2"));
         }
         if (StrUtil.isBlank(request.getModelCode())) {
-            log.info("多机位生图失败，modelCode为空: formId={}", request.getFormId());
-            throw new RuntimeException("模型不能空");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.11",
+                    request.getFormId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.6"));
         }
     }
 
@@ -287,24 +312,32 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         formQuery.eq(RightHandRolePropSceneForm::getId, formId);
         RightHandRolePropSceneForm form = rpsFormService.getOne(formQuery, false);
         if (Objects.isNull(form) || !Objects.equals(DEL_FLAG_NORMAL, form.getDelFlag())) {
-            log.info("多机位生图失败，形态不存在: formId={}", formId);
-            throw new RuntimeException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.12", formId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         if (!Objects.equals(userId, form.getUserId())) {
-            log.info("多机位生图失败，形态不属于当前用户: formId={}, userId={}", formId, userId);
-            throw new RuntimeException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.13", formId, userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
 
         RightHandRolePropScene asset = rpsService.getById(form.getAssetId());
         if (Objects.isNull(asset)) {
-            log.info("多机位生图失败，主资产不存在: assetId={}", form.getAssetId());
-            throw new RuntimeException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.14", form.getAssetId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
 
         RightHandComicProject project = projectService.selectRightHandComicProjectById(asset.getProjectId());
         if (Objects.isNull(project)) {
-            log.info("多机位生图失败，项目不存在: projectId={}", asset.getProjectId());
-            throw new RuntimeException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.15",
+                    asset.getProjectId()));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         MultiViewContext ctx = new MultiViewContext();
@@ -322,7 +355,9 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         rightHandAgentService.getByAgentCodeAndAssertBizCategory(AGENT_CODE_MULTI_CAMERA, FUNC_CODE_IMAGE_MULTI_VIEW);
         String template = helper.loadPromptByName(AGENT_CODE_MULTI_CAMERA);
         if (StrUtil.isBlank(template)) {
-            log.error("多机位智能体 prompt_content 为空: agentCode={}", AGENT_CODE_MULTI_CAMERA);
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.16",
+                    AGENT_CODE_MULTI_CAMERA));
             return null;
         }
         Map<String, String> vars = new HashMap<>();
@@ -389,23 +424,36 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
             String dispatchToken = taskQueueService.currentLocalDispatchToken(taskId);
             try {
                 if (assetExtractService.isTaskCancelled(taskId)) {
-                    log.info("多机位任务启动前检测到取消, 跳过执行: taskId={}, formId={}", taskId, form.getId());
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.17",
+                            taskId,
+                            form.getId()));
                     if (updateTaskCancelled(taskId)) {
-                        sseManager.sendCancelled(taskId, "用户取消");
+                        sseManager.sendCancelled(
+                                taskId,
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                     }
                     return;
                 }
 
                 if (!updateTaskStatus(taskId, TASK_STATUS_PROCESSING, null, TASK_STATUS_PENDING)) {
-                    log.warn("多机位任务已被其他线程处理, 跳过: taskId={}", taskId);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.18", taskId));
                     return;
                 }
                 assetExtractService.markTaskProcessing(taskId);
 
                 if (assetExtractService.isTaskCancelled(taskId)) {
-                    log.info("多机位任务进入PROCESSING后检测到取消, 跳过生成: taskId={}, formId={}", taskId, form.getId());
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.19",
+                            taskId,
+                            form.getId()));
                     if (updateTaskCancelled(taskId)) {
-                        sseManager.sendCancelled(taskId, "用户取消");
+                        sseManager.sendCancelled(
+                                taskId,
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                     }
                     return;
                 }
@@ -421,8 +469,12 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
                         aspectRatio,
                         request.getAnglePrompt());
                 if (StrUtil.isBlank(imageUrl)) {
-                    log.error("多机位生图失败，图片URL为空: taskId={}, formId={}", taskId, form.getId());
-                    throw new RuntimeException("图片生成失败");
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.20",
+                            taskId,
+                            form.getId()));
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
                 }
 
                 Long imageId = persistMultiViewFormImage(
@@ -438,37 +490,57 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
 
                 if (assetExtractService.isTaskCancelled(taskId)) {
                     if (updateTaskCancelledWithResult(taskId, resultJson)) {
-                        sseManager.sendCancelled(taskId, "用户取消");
-                        log.info(
-                                "多机位生成完成但检测到取消(resultData已保留): taskId={}, formId={}, imageId={}, imageUrl={}",
+                        sseManager.sendCancelled(
+                                taskId,
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.form_multi_view_image_service_impl.21",
                                 taskId,
                                 form.getId(),
                                 imageId,
-                                imageUrl);
+                                imageUrl));
                     } else {
-                        log.info("多机位任务已取消分支 CAS 未命中, 放弃发送 cancelled: taskId={}, formId={}", taskId, form.getId());
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.form_multi_view_image_service_impl.22",
+                                taskId,
+                                form.getId()));
                     }
                     return;
                 }
 
                 if (updateTaskSuccess(taskId, 1, resultJson)) {
                     sseManager.sendComplete(taskId, resultMap);
-                    log.info(
-                            "多机位生图完成: taskId={}, formId={}, imageId={}, imageUrl={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.23",
                             taskId,
                             form.getId(),
                             imageId,
-                            imageUrl);
+                            imageUrl));
                 } else {
-                    log.info("多机位任务成功分支 CAS 未命中, 放弃发送 complete: taskId={}, formId={}", taskId, form.getId());
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.24",
+                            taskId,
+                            form.getId()));
                 }
             } catch (TaskCancelledException e) {
-                log.info("多机位任务执行中被取消: taskId={}, formId={}", taskId, form.getId());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.form_multi_view_image_service_impl.25",
+                        taskId,
+                        form.getId()));
                 if (updateTaskCancelled(taskId)) {
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 }
             } catch (Exception e) {
-                log.error("多机位生图任务失败: taskId={}, formId={}", taskId, form.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.form_multi_view_image_service_impl.26",
+                                taskId,
+                                form.getId()),
+                        e);
                 cn.tolim.righthand.application.core.common.error.TaskErrorResult errorResult =
                         cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
                 if (updateTaskFailed(taskId, errorResult)) {
@@ -495,10 +567,16 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
                 TASK_TYPE_FORM_MULTI_VIEW,
                 multiViewJob);
         if (!enqueued) {
-            log.error("多机位任务入队失败: taskId={}, formId={}", taskId, form.getId());
-            updateTaskFailed(taskId, "提交失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.27",
+                    taskId,
+                    form.getId()));
+            updateTaskFailed(
+                    taskId,
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
             redisCache.deleteObject(lockKey);
-            throw new RuntimeException("提交失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
         }
 
         return AssetExtractTaskVO.builder()
@@ -555,8 +633,10 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         AiModelConfigVo defaultModelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, FUNC_CODE_IMAGE_MULTI_VIEW, null);
         if (Objects.isNull(defaultModelConfig)) {
-            log.error("多机位生图模型配置缺失: modelCode={}", modelCode);
-            throw new RuntimeException("模型无效");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.3", modelCode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.1"));
         }
         ModelCapabilityResolver.ImageSizeSpec sizeSpec =
                 ModelCapabilityResolver.resolveImageSpec(defaultModelConfig, null, aspectRatio);
@@ -575,34 +655,40 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
 
     private String resolveImageUrl(Long taskId, MediaTaskResponse imageResponse) {
         if (Objects.isNull(imageResponse)) {
-            throw new RuntimeException("图片生成失败");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         if (Objects.equals(TASK_STATUS_SUCCEEDED, imageResponse.getStatus())) {
             if (StrUtil.isBlank(imageResponse.getOssUrl())) {
-                log.error(
-                        "多机位生图同步成功但 ossUrl 为空: mediaTaskId={}, originUrl={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.form_multi_view_image_service_impl.28",
                         imageResponse.getTaskId(),
-                        imageResponse.getOriginUrl());
-                throw new RuntimeException("存储失败");
+                        imageResponse.getOriginUrl()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.13"));
             }
             return imageResponse.getOssUrl();
         }
 
         if (!IMAGE_IN_PROGRESS_STATUSES.contains(imageResponse.getStatus())) {
             String errorMsg = imageResponse.getErrorMessage();
-            log.error(
-                    "多机位生图失败: mediaTaskId={}, status={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.29",
                     imageResponse.getTaskId(),
                     imageResponse.getStatus(),
-                    errorMsg);
-            throw new RuntimeException(StrUtil.isNotBlank(errorMsg) ? errorMsg : "图片生成失败");
+                    errorMsg));
+            throw new RuntimeException(
+                    StrUtil.isNotBlank(errorMsg)
+                            ? errorMsg
+                            : Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         Long mediaTaskId = imageResponse.getTaskId();
         if (Objects.isNull(mediaTaskId)) {
-            log.error("多机位异步任务缺少 taskId");
-            throw new RuntimeException("图片生成失败");
+            log.error(Messages.get("log.application_core.rps.service.impl.form_multi_view_image_service_impl.30"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         long deadline = System.currentTimeMillis() + IMAGE_POLL_TIMEOUT_SECONDS * 1000L;
@@ -611,35 +697,54 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
                 Thread.sleep(IMAGE_POLL_INTERVAL_SECONDS * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new RuntimeException("图片生成被中断");
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.64"));
             }
 
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("多机位轮询期间检测到取消, 停止等待: taskId={}, mediaTaskId={}", taskId, mediaTaskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.form_multi_view_image_service_impl.31",
+                        taskId,
+                        mediaTaskId));
                 throw new TaskCancelledException();
             }
 
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
             if (Objects.isNull(polled)) {
-                log.error("多机位轮询返回空: mediaTaskId={}", mediaTaskId);
-                throw new RuntimeException("图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.form_multi_view_image_service_impl.32", mediaTaskId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
             if (Objects.equals(TASK_STATUS_SUCCEEDED, polled.getStatus())) {
                 if (StrUtil.isBlank(polled.getOssUrl())) {
-                    log.warn("多机位成功但 ossUrl 暂空，等待下一轮持久化: mediaTaskId={}", mediaTaskId);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.form_multi_view_image_service_impl.33",
+                            mediaTaskId));
                     continue;
                 }
                 return polled.getOssUrl();
             }
             if (TASK_STATUS_FAILED.equals(polled.getStatus())) {
                 String errorMsg = polled.getErrorMessage();
-                log.error("多机位异步生成失败: mediaTaskId={}, error={}", mediaTaskId, errorMsg);
-                throw new RuntimeException(StrUtil.isNotBlank(errorMsg) ? errorMsg : "图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.form_multi_view_image_service_impl.34",
+                        mediaTaskId,
+                        errorMsg));
+                throw new RuntimeException(
+                        StrUtil.isNotBlank(errorMsg)
+                                ? errorMsg
+                                : Messages.get(
+                                        "error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
         }
 
-        log.error("多机位异步生成超时: mediaTaskId={}, timeout={}s", mediaTaskId, IMAGE_POLL_TIMEOUT_SECONDS);
-        throw new RuntimeException("图片生成超时");
+        log.error(Messages.get(
+                "log.application_core.rps.service.impl.form_multi_view_image_service_impl.35",
+                mediaTaskId,
+                IMAGE_POLL_TIMEOUT_SECONDS));
+        throw new RuntimeException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.65"));
     }
 
     private Long persistMultiViewFormImage(
@@ -662,7 +767,11 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
             try {
                 referenceImagesJson = OBJECT_MAPPER.writeValueAsString(List.of(referenceImageUrl));
             } catch (Exception e) {
-                log.warn("多机位参考图序列化失败: formId={}, taskId={}, err={}", form.getId(), taskId, e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.form_multi_view_image_service_impl.36",
+                        form.getId(),
+                        taskId,
+                        e.getMessage()));
             }
         }
 
@@ -715,7 +824,8 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("多机位任务成功CAS未命中, 终态已被其他分支接管, 不再发送complete事件: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.37", taskId));
             return false;
         }
         return true;
@@ -739,7 +849,8 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("多机位任务失败CAS未命中, 终态已被其他分支接管, 不再发送error事件: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.38", taskId));
             return false;
         }
         return true;
@@ -751,11 +862,16 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("多机位任务取消CAS未命中, 终态已被其他分支接管, 不再发送cancelled事件: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.39", taskId));
             return false;
         }
         return true;
@@ -767,14 +883,19 @@ public class FormMultiViewImageServiceImpl implements IFormMultiViewImageService
         update.in(RightHandExtractTask::getStatus, TASK_STATUS_PENDING, TASK_STATUS_PROCESSING);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         if (StrUtil.isNotBlank(resultJson)) {
             update.set(RightHandExtractTask::getResultData, resultJson);
         }
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("多机位任务取消(保留结果)CAS未命中, 终态已被其他分支接管, 不再发送cancelled事件: taskId={}", taskId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.form_multi_view_image_service_impl.40", taskId));
             return false;
         }
         return true;

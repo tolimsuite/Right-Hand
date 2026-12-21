@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class ComposeStatusRequest {
 
-    @NotBlank(message = "批次号不能为空")
+    @NotBlank(message = "{validation.application_core.compose.dto.compose_status_request.1}")
     private String composeBatchId;
 }

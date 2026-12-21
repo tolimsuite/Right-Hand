@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelFun
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -81,8 +82,10 @@ public class ModelBusinessBindingService {
                     .eq(RightHandAiModelFuncConfig::getId, function.getId())
                     .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
                     .last("FOR UPDATE"));
-            if (current == null) fail("业务功能不存在");
-            if (!Objects.equals(current.getFuncCode(), function.getFuncCode())) fail("业务功能编码不可修改");
+            if (current == null)
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.1"));
+            if (!Objects.equals(current.getFuncCode(), function.getFuncCode()))
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.2"));
         }
         orchestration.prepareFunctionUpdate(function, actor);
         reconciler.reconcile(function, actor);
@@ -167,15 +170,17 @@ public class ModelBusinessBindingService {
                 .eq(RightHandAiModelFuncConfig::getStatus, "0"));
         if (function == null
                 || function.getModelIds() == null
-                || !JSON.parseArray(function.getModelIds(), Long.class).contains(modelId)) fail("模型不在业务池中");
+                || !JSON.parseArray(function.getModelIds(), Long.class).contains(modelId))
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.3"));
         List<RightHandAiBusinessModelBinding> permitted = forFunction(funcCode).stream()
                 .filter(b -> Objects.equals(b.getModelId(), modelId))
                 .toList();
         if (permitted.isEmpty()) {
             RightHandAiModel model = models.getById(modelId);
-            if (model == null) fail("模型不存在");
+            if (model == null) fail(Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             List<ModelCapabilityDefinition> definitions = definitions(model);
-            if (!definitions.isEmpty()) fail("请先为业务绑定模型能力");
+            if (!definitions.isEmpty())
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.4"));
             if (requested != null && !requested.isBlank()) return requested;
             String fallback = function.getGenerateMode() == null
                     ? null
@@ -186,13 +191,15 @@ public class ModelBusinessBindingService {
             return fallback != null ? fallback : model.getGenerateMode();
         }
         if (requested != null && !requested.isBlank()) {
-            if (permitted.stream().noneMatch(b -> requested.equals(b.getCapabilityCode()))) fail("业务未绑定此能力");
+            if (permitted.stream().noneMatch(b -> requested.equals(b.getCapabilityCode())))
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.5"));
             return requireCompatibleCapability(modelId, funcCode, requested);
         }
         List<RightHandAiBusinessModelBinding> defaults = permitted.stream()
                 .filter(b -> Boolean.TRUE.equals(b.getDefaultCapability()))
                 .toList();
-        if (defaults.size() != 1) fail("请明确调用能力");
+        if (defaults.size() != 1)
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.6"));
         return requireCompatibleCapability(modelId, funcCode, defaults.get(0).getCapabilityCode());
     }
 
@@ -203,9 +210,10 @@ public class ModelBusinessBindingService {
                 .filter(item -> Objects.equals(item.getCode(), capabilityCode))
                 .findFirst()
                 .orElse(null);
-        if (definition == null) fail("模型能力不可用");
+        if (definition == null)
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.7"));
         if (StoryboardVideoPoolCapabilityPolicy.rejects(funcCode, definition.getGenerateMode())) {
-            fail("多参模型池绑定了首尾帧能力，请重新绑定正确的视频能力");
+            fail(Messages.get("error.application_core.model.definition.model_business_binding_service.8"));
         }
         return capabilityCode;
     }
@@ -227,14 +235,14 @@ public class ModelBusinessBindingService {
         }
         for (RightHandAiBusinessModelBinding binding : requested) {
             if (binding == null || binding.getFuncCode() == null || !allowed.contains(binding.getCapabilityCode()))
-                fail("业务能力绑定无效");
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.9"));
             ModelCapabilityDefinition chosen = definitions.stream()
                     .filter(item -> Objects.equals(item.getCode(), binding.getCapabilityCode()))
                     .findFirst()
                     .orElse(null);
             if (chosen != null
                     && StoryboardVideoPoolCapabilityPolicy.rejects(binding.getFuncCode(), chosen.getGenerateMode())) {
-                fail("多参模型池不能绑定首尾帧能力，请使用首尾帧模型池");
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.10"));
             }
             String route = protocolBinding(binding.getDefaultsJson());
             if (route != null
@@ -242,12 +250,15 @@ public class ModelBusinessBindingService {
                             || chosen.getBindings() == null
                             || chosen.getBindings().stream()
                                     .noneMatch(item -> Boolean.TRUE.equals(item.getEnabled())
-                                            && Objects.equals(item.getCode(), route)))) fail("业务对应的调用协议不存在");
-            if (!unique.add(binding.getFuncCode() + "/" + binding.getCapabilityCode())) fail("业务能力绑定重复");
+                                            && Objects.equals(item.getCode(), route))))
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.11"));
+            if (!unique.add(binding.getFuncCode() + "/" + binding.getCapabilityCode()))
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.12"));
             functionCodes.add(binding.getFuncCode());
             String defaults = parameterDefaults(binding.getDefaultsJson());
             if (defaults != null && !defaults.isBlank()) {
-                if (chosen == null) fail("模型能力不可用");
+                if (chosen == null)
+                    fail(Messages.get("error.application_core.model.definition.model_business_binding_service.7"));
                 ModelParameterValidator.validateBusinessDefaults(chosen, JSON.parseObject(defaults));
             }
         }
@@ -256,7 +267,8 @@ public class ModelBusinessBindingService {
                     .eq(RightHandAiModelFuncConfig::getFuncCode, code)
                     .eq(RightHandAiModelFuncConfig::getDelFlag, "0")
                     .last("FOR UPDATE"));
-            if (function == null || !Objects.equals(function.getModelType(), model.getModelType())) fail("业务模型类型不符");
+            if (function == null || !Objects.equals(function.getModelType(), model.getModelType()))
+                fail(Messages.get("error.application_core.model.definition.business_model_resolver.1"));
             List<Long> ids = function.getModelIds() == null
                     ? new ArrayList<>()
                     : new ArrayList<>(JSON.parseArray(function.getModelIds(), Long.class));
@@ -266,11 +278,13 @@ public class ModelBusinessBindingService {
                                     .filter(b -> code.equals(b.getFuncCode())
                                             && Boolean.TRUE.equals(b.getDefaultCapability()))
                                     .count()
-                            != 1) fail("请选择业务默认能力");
+                            != 1)
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.13"));
             boolean membershipChanged = selected ? !ids.contains(modelId) : ids.contains(modelId);
             if (selected && membershipChanged) ids.add(modelId);
             if (!selected && membershipChanged) ids.remove(modelId);
-            if ("0".equals(function.getStatus()) && ids.isEmpty()) fail("业务至少绑定一模型");
+            if ("0".equals(function.getStatus()) && ids.isEmpty())
+                fail(Messages.get("error.application_core.model.definition.model_business_binding_service.14"));
             if (!membershipChanged) continue;
             function.setModelIds(JSON.toJSONString(ids));
             orchestration.prepareFunctionUpdate(function, actor);
@@ -355,7 +369,7 @@ public class ModelBusinessBindingService {
     }
 
     private static void fail(String message) {
-        log.info("业务模型绑定失败: {}", message);
+        log.info(Messages.get("log.application_core.model.definition.model_business_binding_service.1", message));
         throw new ServiceException(message);
     }
 }

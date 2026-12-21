@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -138,7 +139,8 @@ public class RightHandConfigServiceImpl extends ServiceImpl<RightHandConfigMappe
         LambdaQueryWrapper<RightHandConfig> lqw = buildQueryWrapper(bo);
         List<RightHandConfig> list = this.list(lqw);
         if (CollectionUtil.isEmpty(list)) {
-            throw new RuntimeException(category + "||不存在");
+            throw new RuntimeException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_config_service_impl.1"));
         }
         Map<String, String> configMap = list.stream()
                 .collect(Collectors.toMap(
@@ -203,7 +205,8 @@ public class RightHandConfigServiceImpl extends ServiceImpl<RightHandConfigMappe
                 int value = Integer.parseInt(configValue.trim());
                 if (value < 1 || value > 1_000_000) throw new NumberFormatException();
             } catch (RuntimeException invalid) {
-                throw new ServiceException("剧本字数上限须为1至1000000的整数");
+                throw new ServiceException(
+                        Messages.get("error.application_core.platform.service.impl.right_hand_config_service_impl.2"));
             }
         }
         validateModelPriceMultiplier(category, configName, configValue);
@@ -219,8 +222,12 @@ public class RightHandConfigServiceImpl extends ServiceImpl<RightHandConfigMappe
                 throw new NumberFormatException("out of range");
             }
         } catch (Exception e) {
-            log.error("模型基础倍率配置错误, value={}", configValue, e);
-            throw new ServiceException("倍率配置错误");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_config_service_impl.1", configValue),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_config_service_impl.3"));
         }
     }
 
@@ -238,12 +245,17 @@ public class RightHandConfigServiceImpl extends ServiceImpl<RightHandConfigMappe
 
     private void rejectDiagnosticConfig(RightHandConfig config) {
         if (config != null && "local_storage".equals(config.getCategory()))
-            throw new ServiceException("请通过统一本地存储目录入口维护");
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_config_service_impl.4"));
 
         if (config != null
                 && ("error_diagnostics".equals(config.getCategory()) || "storage_sync".equals(config.getCategory()))) {
             throw new ServiceException(
-                    "storage_sync".equals(config.getCategory()) ? "文件存储同步状态由系统维护，请使用同步配置按钮" : "请在错误处理页面管理诊断配置");
+                    "storage_sync".equals(config.getCategory())
+                            ? Messages.get(
+                                    "error.application_core.platform.service.impl.right_hand_config_service_impl.5")
+                            : Messages.get(
+                                    "error.application_core.platform.service.impl.right_hand_config_service_impl.6"));
         }
     }
 }

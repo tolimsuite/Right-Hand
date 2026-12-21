@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.billing.util;
 import cn.tolim.righthand.application.core.billing.model.BillingSnapshot;
 import cn.tolim.righthand.application.core.billing.model.CompositeVideoTokenPricing;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.Map;
 
@@ -25,7 +26,9 @@ public final class CompositeVideoUsageCalculator {
                 || pricing.getEstimatedReasoningTokens() == null
                 || pricing.getEstimatedReasoningTokens() < 0
                 || pricing.getVideoTokensPerSecond() == null
-                || pricing.getVideoTokensPerSecond().signum() <= 0) throw new ServiceException("复合视频计费配置不完整");
+                || pricing.getVideoTokensPerSecond().signum() <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.util.composite_video_usage_calculator.1"));
         snapshot.setCompositeVideoTokens(pricing);
         BigDecimal input = cost(number(params, "inputChars", BigDecimal.ZERO), pricing.getInputPricePerMillion());
         BigDecimal output = cost(
@@ -128,7 +131,8 @@ public final class CompositeVideoUsageCalculator {
             if (number.signum() < 0 || number.stripTrailingZeros().scale() > 0) throw new NumberFormatException();
             return number;
         } catch (NumberFormatException invalid) {
-            throw new ServiceException("上游 Token 用量无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.util.composite_video_usage_calculator.2"));
         }
     }
 }

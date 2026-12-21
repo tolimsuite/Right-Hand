@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class StoryboardDetailRequest {
 
-    @NotNull(message = "分镜ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.1}")
     private Long id;
 }

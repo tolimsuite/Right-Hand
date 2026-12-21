@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.faq.vo.FaqListItemVO;
 import cn.tolim.righthand.application.core.platform.domain.RightHandFaq;
 import cn.tolim.righthand.application.core.platform.service.IRightHandFaqService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -80,8 +81,9 @@ public class FaqServiceImpl implements IFaqService {
     @Override
     public FaqDetailVO getFaqDetail(FaqDetailRequest request) {
         if (Objects.isNull(request) || Objects.isNull(request.getId())) {
-            log.error("常见问题详情查询入参非法");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get("log.application_core.faq.service.impl.faq_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
 
         LambdaQueryWrapper<RightHandFaq> wrapper = Wrappers.lambdaQuery();
@@ -99,8 +101,8 @@ public class FaqServiceImpl implements IFaqService {
 
         RightHandFaq entity = rightHandFaqService.getOne(wrapper);
         if (Objects.isNull(entity)) {
-            log.error("常见问题不存在或未显示, id={}", request.getId());
-            throw new ServiceException("问题不存在");
+            log.error(Messages.get("log.application_core.faq.service.impl.faq_service_impl.2", request.getId()));
+            throw new ServiceException(Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"));
         }
 
         try {
@@ -109,7 +111,7 @@ public class FaqServiceImpl implements IFaqService {
             updateWrapper.eq("id", entity.getId());
             rightHandFaqService.update(null, updateWrapper);
         } catch (Exception e) {
-            log.error("常见问题浏览次数自增失败, id={}", entity.getId(), e);
+            log.error(Messages.get("log.application_core.faq.service.impl.faq_service_impl.3", entity.getId()), e);
         }
 
         long viewCount = (entity.getViewCount() == null ? 0L : entity.getViewCount()) + 1;

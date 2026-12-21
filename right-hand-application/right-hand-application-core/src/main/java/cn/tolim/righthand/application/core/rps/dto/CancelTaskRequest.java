@@ -5,7 +5,7 @@ import lombok.Data;
 
 @Data
 public class CancelTaskRequest {
-    @NotNull(message = "任务ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.cancel_task_request.1}")
     private Long taskId;
 
     private String taskSource;

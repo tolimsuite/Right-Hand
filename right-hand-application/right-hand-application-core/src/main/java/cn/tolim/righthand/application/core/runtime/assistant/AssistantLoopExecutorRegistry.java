@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,8 +27,12 @@ public class AssistantLoopExecutorRegistry {
     public AssistantLoopExecutor require(String protocolVersion) {
         List<AssistantLoopExecutor> matching = matching(protocolVersion);
         if (matching.size() != 1) {
-            log.info("助手执行器数量异常, protocolVersion={}, count={}", protocolVersion, matching.size());
-            throw new ServiceException("执行器不可用");
+            log.info(Messages.get(
+                    "log.application_core.runtime.assistant.assistant_loop_executor_registry.1",
+                    protocolVersion,
+                    matching.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.assistant_loop_executor_registry.1"));
         }
         return matching.get(0);
     }

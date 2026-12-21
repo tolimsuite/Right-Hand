@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandEpisodeEdito
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskLogicalType;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskSlotReservation;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskSlotService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +46,8 @@ public class ComposeBatchSlotCoordinator {
             batchTaskSlotService.release(reservation);
             composeBatchStore.clearVoiceoverSlot(batchId, reservation);
         } catch (Exception ex) {
-            log.warn("一键配音逻辑槽释放失败: batchId={}, err={}", batchId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.compose_batch_slot_coordinator.1", batchId, ex.getMessage()));
         }
     }
 
@@ -75,7 +77,10 @@ public class ComposeBatchSlotCoordinator {
             batchTaskSlotService.release(reservation);
             composeBatchStore.clearExportSlot(episodeEditorId, reservation);
         } catch (Exception ex) {
-            log.warn("成片导出逻辑槽释放失败: episodeEditorId={}, err={}", episodeEditorId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.compose_batch_slot_coordinator.2",
+                    episodeEditorId,
+                    ex.getMessage()));
         }
     }
 

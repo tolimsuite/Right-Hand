@@ -52,6 +52,7 @@ import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.integration.rocketmq.core.MqTemplateFactory;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -250,7 +251,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             if (reconnect != null) {
                 return reconnect;
             }
-            throw new ServiceException("分镜图脚本已生成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.1"));
         }
         agentCode = plan.agentCode();
         String resolvedModelCode = plan.modelCode();
@@ -263,8 +265,13 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         ProjectGenerateLockGuard.AcquireResult lockResult = projectLockGuard.tryAcquireWithStaleClean(
                 lockKey, lockTtlSeconds, TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH, projectId, episodeId);
         if (!lockResult.isAcquired()) {
-            log.info("分镜图脚本任务并发拦截: projectId={}, episodeId={}, lockKey={}", projectId, episodeId, lockKey);
-            throw new ServiceException("任务执行中，请先停止");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.1",
+                    projectId,
+                    episodeId,
+                    lockKey));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
         }
         BatchTaskSlotReservation slotReservation;
         try {
@@ -310,8 +317,14 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             try {
                 task.setInputSnapshot(OBJECT_MAPPER.writeValueAsString(inputMap));
             } catch (Exception e) {
-                log.error("分镜图脚本 inputSnapshot 序列化失败: projectId={}, episodeId={}", projectId, episodeId, e);
-                throw new ServiceException("提交失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.2",
+                                projectId,
+                                episodeId),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
             task.setDelFlag(DEL_FLAG_NORMAL);
             task.setCreateTime(DateUtils.getNowDate());
@@ -345,7 +358,11 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             } catch (Exception ignore) {
             }
             extractBillingService.prepareBilling(task.getId(), userId, totalFrozen, billingSnapshotJson);
-            log.info("分镜图脚本批量预冻结: taskId={}, shotCount={}, frozen={}", task.getId(), targetList.size(), totalFrozen);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.3",
+                    task.getId(),
+                    targetList.size(),
+                    totalFrozen));
 
             sendMqMessage(task.getId(), projectId, episodeId, userId, resolvedModelCode);
 
@@ -374,11 +391,17 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                     upd.set(RightHandExtractTask::getErrorMessage, "提交失败: " + StrUtil.sub(origMsg, 0, 80))
                             .set(
                                     RightHandExtractTask::getErrorDetailJson,
-                                    TaskErrorSnapshot.fromMessage("提交失败: " + StrUtil.sub(origMsg, 0, 80)));
+                                    TaskErrorSnapshot.fromMessage(Messages.get(
+                                            "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.14",
+                                            StrUtil.sub(origMsg, 0, 80))));
                     upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                     extractTaskService.update(upd);
                 } catch (Exception cleanupEx) {
-                    log.warn("分镜图脚本任务清理半态记录异常: taskId={}", task.getId(), cleanupEx);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.4",
+                                    task.getId()),
+                            cleanupEx);
                 }
             }
             if (task != null && task.getId() != null) {
@@ -386,11 +409,15 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             } else {
                 batchTaskSlotService.release(slotReservation);
             }
-            log.error("分镜图脚本批量任务创建失败: userId={}", userId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.5", userId),
+                    e);
             if (e instanceof ServiceException) {
                 throw e;
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -443,13 +470,15 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
 
     private BillingQuoteVO assembleImagePromptQuote(ImagePromptBillingPlan plan, String quoteType) {
         if (plan.noTargets()) {
-            throw new ServiceException("分镜图脚本已生成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.1"));
         }
         List<BillingQuoteVO> items = new ArrayList<>(plan.items().size());
         for (ImagePromptBillingItem item : plan.items()) {
             BillingCalcResult result = item.billingResult();
             if (result == null || !result.isMatched()) {
-                throw new ServiceException("计费规则缺失");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4"));
             }
             items.add(billingQuoteAssembler.single(quoteType, plan.modelConfig(), result, 1));
         }
@@ -465,25 +494,29 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             String requestedModelCode,
             Boolean overwrite) {
         if (Objects.isNull(projectId) || Objects.isNull(episodeId) || Objects.isNull(userId)) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (CollectionUtil.isEmpty(storyboardIds)) {
-            throw new ServiceException("分镜不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         if (storyboardIds.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         List<Long> uniqueStoryboardIds =
                 storyboardIds.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
         if (CollectionUtil.isEmpty(uniqueStoryboardIds)) {
-            throw new ServiceException("分镜不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         boolean overwriteFlag = Boolean.TRUE.equals(overwrite);
         RightHandComicProject project = projectService.selectRightHandComicProjectById(projectId);
         if (Objects.isNull(project)
                 || !Objects.equals(userId, project.getUserId())
                 || !DEL_FLAG_NORMAL.equals(project.getDelFlag())) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         cn.tolim.righthand.application.core.projectgenconfig.service.ResolvedSceneConfig resolved =
                 projectGenConfigResolver.resolve(
@@ -500,12 +533,14 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         String modelCode = resolved.getModelCode();
         RightHandAgent agent = rightHandAgentService.getByAgentCode(agentCode);
         if (Objects.isNull(agent) || StrUtil.isBlank(agent.getPromptContent())) {
-            throw new ServiceException("智能体配置异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.2"));
         }
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, helper.businessFunctionForAgent(agentCode), null);
         if (Objects.isNull(modelConfig)) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
 
         long visualFormCount = rpsFormService.count(Wrappers.<RightHandRolePropSceneForm>lambdaQuery()
@@ -515,12 +550,14 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 .isNotNull(RightHandRolePropSceneForm::getPromptText)
                 .ne(RightHandRolePropSceneForm::getPromptText, ""));
         if (visualFormCount <= 0) {
-            throw new ServiceException("视觉资产库为空，请先生成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.3"));
         }
         List<RightHandStoryboard> storyboardList =
                 loadTargetStoryboards(projectId, episodeId, userId, uniqueStoryboardIds);
         if (CollectionUtil.isEmpty(storyboardList)) {
-            throw new ServiceException("镜头列表为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.4"));
         }
         List<RightHandStoryboard> targetList = overwriteFlag
                 ? storyboardList
@@ -625,7 +662,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         try {
             input = OBJECT_MAPPER.readValue(task.getInputSnapshot(), Map.class);
         } catch (Exception e) {
-            throw new ServiceException("解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.49"));
         }
         Object rawStoryboardIds = input.get("storyboardIds");
         List<Long> originalIds = rawStoryboardIds instanceof List<?> rawIds
@@ -636,7 +674,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                         .toList()
                 : List.of();
         if (originalIds.isEmpty()) {
-            throw new ServiceException("分镜不能为空");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         String agentCode = StrUtil.blankToDefault(
                 String.valueOf(input.getOrDefault("agentCode", DEFAULT_AGENT_CODE)), DEFAULT_AGENT_CODE);
@@ -645,7 +684,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         ImagePromptBillingPlan billingPlan = prepareImagePromptBillingPlan(
                 task.getProjectId(), task.getEpisodeId(), userId, originalIds, agentCode, modelCode, Boolean.FALSE);
         if (billingPlan.noTargets()) {
-            throw new ServiceException("无可续生镜头");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.5"));
         }
         long watermark = extractBillingService.findLatestBillingMediaTaskId(taskId);
         List<Map<String, Object>> itemSnapshots =
@@ -669,33 +709,40 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             return new ImagePromptResumePlan(
                     task, new LinkedHashMap<>(input), billingPlan, OBJECT_MAPPER.writeValueAsString(billingSnapshot));
         } catch (Exception e) {
-            throw new ServiceException("计费快照异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.6"));
         }
     }
 
     private RightHandExtractTask requireImagePromptResumeTask(Long taskId, Long userId) {
         if (taskId == null) {
-            throw new ServiceException("任务不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.17"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null || !DEL_FLAG_NORMAL.equals(task.getDelFlag()) || !Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH.equals(task.getTaskType())) {
-            throw new ServiceException("任务类型不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.18"));
         }
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            throw new ServiceException("任务状态不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.19"));
         }
         boolean refundedTerminal = BILLING_STATUS_REFUNDED.equals(task.getBillingStatus());
         if (!BILLING_STATUS_SUCCESS.equals(task.getBillingStatus()) && !refundedTerminal) {
-            throw new ServiceException("结算未完成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.1"));
         }
         if (task.getCreateTime() != null
                 && System.currentTimeMillis() - task.getCreateTime().getTime() > RESUME_WINDOW_HOURS * 3600_000L) {
-            throw new ServiceException("任务已过期，请重新发起");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.20"));
         }
         return task;
     }
@@ -722,7 +769,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         }
         String status = latest.getStatus();
         if (ACTIVE_TASK_STATUS.contains(status)) {
-            throw new ServiceException("任务执行中，请先停止");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
         }
         if (!RECONNECTABLE_STATUS.contains(status)) {
             return null;
@@ -738,12 +786,12 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 return chainRetry;
             }
         }
-        log.info(
-                "分镜图提示词全部已生成，回传最近任务供前端断线重连: projectId={}, episodeId={}, taskId={}, status={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.6",
                 projectId,
                 episodeId,
                 latest.getId(),
-                status);
+                status));
         return AssetExtractTaskVO.builder()
                 .taskId(latest.getId())
                 .status(status)
@@ -755,7 +803,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
     public String doStoryboardImagePromptBatch(Long taskId, Long userId, String dispatchToken) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task) || StrUtil.isBlank(task.getInputSnapshot())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         String executionTraceId = task.getBillingTraceId();
         if (StrUtil.isBlank(dispatchToken)
@@ -767,8 +816,12 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         try {
             input = OBJECT_MAPPER.readValue(task.getInputSnapshot(), Map.class);
         } catch (Exception e) {
-            log.error("分镜图脚本 inputSnapshot 解析失败: taskId={}", taskId, e);
-            throw new ServiceException("解析失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.7", taskId),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.49"));
         }
 
         Long projectId = Convert.toLong(input.get("projectId"));
@@ -793,8 +846,10 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                         .distinct()
                         .collect(Collectors.toList());
         if (CollectionUtil.isEmpty(storyboardIds)) {
-            log.error("分镜图脚本任务异常: inputSnapshot.storyboardIds 为空, taskId={}", taskId);
-            throw new ServiceException("分镜不能为空");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.8", taskId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
 
         String systemPrompt = helper.loadPromptByName(agentCode);
@@ -820,7 +875,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                 .orderByAsc(RightHandStoryboard::getSortOrder));
         if (CollectionUtil.isEmpty(storyboardList)) {
-            throw new ServiceException("镜头列表为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.4"));
         }
 
         int total = storyboardList.size();
@@ -833,7 +889,14 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         List<Map<String, Object>> failedItems = new ArrayList<>();
         String firstFailureMessage = null;
 
-        sseManager.sendStepProgress(taskId, "loading_storyboards", 10, "load_storyboards", "加载分镜列表", 1, 1);
+        sseManager.sendStepProgress(
+                taskId,
+                "loading_storyboards",
+                10,
+                "load_storyboards",
+                Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.15"),
+                1,
+                1);
 
         List<String> referenceAssetNames = input.containsKey("referenceAssetNames")
                 ? toStringList(input.get("referenceAssetNames"))
@@ -844,7 +907,11 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 throw new TextTaskExecutionRejectedException();
             }
             if (assetExtractService.isTaskCancelled(taskId)) {
-                log.info("分镜图脚本任务被取消: taskId={}, processed={}/{}", taskId, i, total);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.9",
+                        taskId,
+                        i,
+                        total));
                 break;
             }
 
@@ -861,7 +928,15 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 successItems.add(skip);
                 int progress = 10 + (i + 1) * 88 / total;
                 sseManager.sendStepProgress(
-                        taskId, "generating", progress, "skip", "镜头 " + (i + 1) + " 已生成，跳过", i + 1, total);
+                        taskId,
+                        "generating",
+                        progress,
+                        "skip",
+                        Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.16",
+                                i + 1),
+                        i + 1,
+                        total);
                 continue;
             }
 
@@ -890,13 +965,15 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                                 helper.businessFunctionForAgent(agentCode)),
                         TextTaskExecutionRejectedException::new);
                 if (StrUtil.isBlank(llmRaw)) {
-                    throw new ServiceException("模型返回为空");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.7"));
                 }
                 totalOutputChars += StrUtil.length(llmRaw);
 
                 String prompt = parseLlmOutput(llmRaw);
                 if (StrUtil.isBlank(prompt)) {
-                    throw new ServiceException("模型返回异常");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.8"));
                 }
                 prompt = sanitizeOutputImageReferences(prompt, referenceAssetNames, taskId, sb.getId());
                 String gridType = parseGridType(llmRaw);
@@ -922,8 +999,13 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                     return storyboardService.update(upd);
                 }));
                 if (!updated) {
-                    log.error("分镜图脚本落库失败: taskId={}, storyboardId={}, userId={}", taskId, sb.getId(), userId);
-                    throw new ServiceException("写入失败");
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.10",
+                            taskId,
+                            sb.getId(),
+                            userId));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.9"));
                 }
 
                 successCount++;
@@ -936,7 +1018,15 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
 
                 int progress = 10 + (i + 1) * 88 / total;
                 sseManager.sendStepProgress(
-                        taskId, "generating", progress, "success", "镜头 " + (i + 1) + " 生成完成", i + 1, total);
+                        taskId,
+                        "generating",
+                        progress,
+                        "success",
+                        Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.17",
+                                i + 1),
+                        i + 1,
+                        total);
             } catch (TextTaskExecutionRejectedException e) {
                 throw e;
             } catch (Exception e) {
@@ -945,15 +1035,35 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 if (StrUtil.isBlank(firstFailureMessage)) {
                     firstFailureMessage = errMsg;
                 }
-                log.error("分镜图脚本单镜失败: taskId={}, storyboardId={}, err={}", taskId, sb.getId(), errMsg, e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11",
+                                taskId,
+                                sb.getId(),
+                                errMsg),
+                        e);
                 Map<String, Object> bad = new LinkedHashMap<>();
                 bad.put("storyboardId", sb.getId());
-                bad.put("errorMessage", TaskErrorPresentation.toUserMessage(modelCode, errMsg, "分镜图脚本生成失败"));
+                bad.put(
+                        "errorMessage",
+                        TaskErrorPresentation.toUserMessage(
+                                modelCode,
+                                errMsg,
+                                Messages.get(
+                                        "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.18")));
                 failedItems.add(bad);
 
                 int progress = 10 + (i + 1) * 88 / total;
                 sseManager.sendStepProgress(
-                        taskId, "generating", progress, "failed", "镜头 " + (i + 1) + " 失败", i + 1, total);
+                        taskId,
+                        "generating",
+                        progress,
+                        "failed",
+                        Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.19",
+                                i + 1),
+                        i + 1,
+                        total);
                 if (BillingBalanceErrors.isPreholdNotEnough(e)) {
                     break;
                 }
@@ -963,23 +1073,28 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         try {
             Map<String, Object> usageData = extractBillingService.aggregateTokenUsage(taskId);
             if (!Objects.equals(Boolean.TRUE, usageData.get("aggregation_complete"))) {
-                log.warn("分镜图脚本用量尚未收敛，交补偿任务结算: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.12", taskId));
             } else if (hasBillableUsage(usageData)) {
                 extractBillingService.settleBilling(taskId, userId, usageData, executionTraceId);
-                log.info(
-                        "分镜图脚本批量结算: taskId={}, success={}, skip={}, fail={}, totalInputChars={}, totalOutputChars={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.13",
                         taskId,
                         successCount,
                         skipCount,
                         failCount,
                         totalInputChars,
-                        totalOutputChars);
+                        totalOutputChars));
             } else {
                 extractBillingService.refundBilling(taskId, userId, executionTraceId);
-                log.info("分镜图脚本本轮无模型调用，已退款: taskId={}", taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.14", taskId));
             }
         } catch (Exception e) {
-            log.error("分镜图脚本计费结算异常（不阻断任务终态）: taskId={}", taskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.15", taskId),
+                    e);
         }
 
         try {
@@ -988,8 +1103,13 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         }
 
         if (failCount == total && total > 0) {
-            log.error("分镜图脚本全部生成失败: taskId={}, error={}", taskId, firstFailureMessage);
-            throw TaskErrorPresentation.toServiceException(firstFailureMessage, "分镜图脚本失败");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.16",
+                    taskId,
+                    firstFailureMessage));
+            throw TaskErrorPresentation.toServiceException(
+                    firstFailureMessage,
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.20"));
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -1036,32 +1156,45 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         ImagePromptResumePlan preparedResume = prepareImagePromptResumePlan(taskId, userId);
         RightHandExtractTask task = preparedResume.task();
         if (Objects.isNull(task) || !DEL_FLAG_NORMAL.equals(task.getDelFlag())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            log.warn("分镜图脚本续生：任务不属于当前用户: taskId={}, owner={}, userId={}", taskId, task.getUserId(), userId);
-            throw new ServiceException("任务不存在");
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.17",
+                    taskId,
+                    task.getUserId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH.equals(task.getTaskType())) {
-            throw new ServiceException("任务类型不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.18"));
         }
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            throw new ServiceException("任务状态不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.19"));
         }
         boolean refundedTerminal = (TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                         || TASK_STATUS_CANCELLED.equals(task.getStatus())
                         || TASK_STATUS_FAILED.equals(task.getStatus()))
                 && BILLING_STATUS_REFUNDED.equals(task.getBillingStatus());
         if (!BILLING_STATUS_SUCCESS.equals(task.getBillingStatus()) && !refundedTerminal) {
-            log.info("分镜图提示词续生拒绝：旧计费周期未完成, taskId={}, billingStatus={}", taskId, task.getBillingStatus());
-            throw new ServiceException("结算未完成");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.18",
+                    taskId,
+                    task.getBillingStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.extract_billing_service_impl.1"));
         }
         if (Objects.nonNull(task.getCreateTime())) {
             long ageHours = (System.currentTimeMillis() - task.getCreateTime().getTime()) / 3600_000L;
             if (ageHours > RESUME_WINDOW_HOURS) {
-                throw new ServiceException("任务已过期，请重新发起");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.20"));
             }
         }
 
@@ -1073,7 +1206,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 .setIfAbsent(resumeLockKey, resumeLockToken, 30L * 60L, TimeUnit.SECONDS);
         String originalStatus = task.getStatus();
         if (resumeLocked == null || !resumeLocked) {
-            throw new ServiceException("任务处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
         }
 
         try {
@@ -1085,7 +1219,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                     task.getProjectId(),
                     task.getEpisodeId());
             if (!resumeProjectLockResult.isAcquired()) {
-                throw new ServiceException("项目处理中");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.10"));
             }
 
             Map<String, Object> input;
@@ -1093,7 +1228,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 input = OBJECT_MAPPER.readValue(task.getInputSnapshot(), Map.class);
             } catch (Exception e) {
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeProjectLockResult.getToken());
-                throw new ServiceException("解析失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.49"));
             }
             String modelCode = StrUtil.blankToDefault(
                     String.valueOf(input.getOrDefault("modelCode", task.getModelCode())), task.getModelCode());
@@ -1115,7 +1251,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                             .collect(Collectors.toList());
             if (CollectionUtil.isEmpty(originalIds)) {
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeProjectLockResult.getToken());
-                throw new ServiceException("分镜不能为空");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
             }
             List<RightHandStoryboard> remaining = storyboardService
                     .list(Wrappers.<RightHandStoryboard>lambdaQuery()
@@ -1138,7 +1275,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                     if (Objects.nonNull(chainRetry)) {
                         return chainRetry;
                     }
-                    throw new ServiceException("无可续生镜头");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.5"));
                 } finally {
                     projectLockGuard.releaseIfMatch(projectLockKey, resumeProjectLockResult.getToken());
                 }
@@ -1148,7 +1286,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                     modelCode, helper.businessFunctionForAgent(resumeAgentCode), null);
             if (Objects.isNull(modelConfig)) {
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeProjectLockResult.getToken());
-                throw new ServiceException("模型不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             long usageStartMediaTaskId = extractBillingService.findLatestBillingMediaTaskId(taskId);
             BigDecimal totalRetryFrozen = BigDecimal.ZERO;
@@ -1201,7 +1340,11 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 billingSnap.put("items", itemSnapshots);
                 billingSnapshotJson = OBJECT_MAPPER.writeValueAsString(billingSnap);
             } catch (Exception e) {
-                log.warn("分镜图提示词续生计费快照序列化失败，降级按冻结额结算: taskId={}", taskId, e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.19",
+                                taskId),
+                        e);
             }
 
             input.put(
@@ -1215,8 +1358,13 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 resumedSnapshotJson = OBJECT_MAPPER.writeValueAsString(input);
             } catch (Exception e) {
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeProjectLockResult.getToken());
-                log.error("分镜图脚本续生 inputSnapshot 序列化失败: taskId={}", taskId, e);
-                throw new ServiceException("提交失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.20",
+                                taskId),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
             BigDecimal retryFrozenAmount = preparedResume.billingPlan().preHoldAmount();
             String retryBillingSnapshotJson = preparedResume.billingSnapshotJson();
@@ -1257,26 +1405,39 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 });
             } catch (RuntimeException submitEx) {
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeProjectLockResult.getToken());
-                log.error("分镜图脚本续生提交失败: taskId={}", taskId, submitEx);
-                throw (submitEx instanceof ServiceException) ? submitEx : new ServiceException("续生失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.21",
+                                taskId),
+                        submitEx);
+                throw (submitEx instanceof ServiceException)
+                        ? submitEx
+                        : new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11"));
             }
 
-            log.info(
-                    "分镜图脚本续生提交: taskId={}, retryShotCount={}, totalRetryFrozen={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.22",
                     taskId,
                     remaining.size(),
-                    totalRetryFrozen);
+                    totalRetryFrozen));
             return AssetExtractTaskVO.builder()
                     .taskId(taskId)
                     .status(TASK_STATUS_PENDING)
                     .totalShots(remaining.size())
                     .build();
         } catch (RuntimeException e) {
-            log.error("分镜图脚本续生失败: taskId={}, userId={}", taskId, userId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.23",
+                            taskId,
+                            userId),
+                    e);
             if (e instanceof ServiceException) {
                 throw e;
             }
-            throw new ServiceException("续生失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11"));
         } finally {
             projectLockGuard.releaseIfMatch(resumeLockKey, resumeLockToken);
         }
@@ -1290,7 +1451,10 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         ChainTriggerResult chain = storyboardStepChainService.onPromptBatchTerminal(
                 task.getId(), TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH, TASK_STATUS_SUCCEEDED);
         if (Objects.isNull(chain) || chain.isChainFailed() || CollectionUtil.isEmpty(chain.getChildTaskIds())) {
-            ChainTriggerResult failed = Objects.isNull(chain) ? ChainTriggerResult.failed("提交失败") : chain;
+            ChainTriggerResult failed = Objects.isNull(chain)
+                    ? ChainTriggerResult.failed(Messages.get(
+                            "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"))
+                    : chain;
             String resultJson = appendChainFailure(task.getResultData(), failed);
             List<Long> chainChildTaskIds = chainChildTaskIdsFromResult(resultJson);
             updatePromptChainTerminal(
@@ -1298,14 +1462,22 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                     task.getBillingTraceId(),
                     TASK_STATUS_PARTIAL_FAILED,
                     resultJson,
-                    chainMessage(failed, "提交失败"));
+                    chainMessage(
+                            failed,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")));
             sendPartialFailedSafely(
                     task.getId(),
                     resultJson,
-                    chainMessage(failed, "提交失败"),
+                    chainMessage(
+                            failed,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")),
                     chainChildTaskIds,
                     failed.getChildTaskType());
-            throw new ServiceException(chainMessage(failed, "提交失败"));
+            throw new ServiceException(chainMessage(
+                    failed,
+                    Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")));
         }
 
         String resultJson = appendChainSuccess(task.getResultData(), chain);
@@ -1316,13 +1488,17 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             sendCompleteSafely(task.getId(), resultJson, chainChildTaskIds, chain.getChildTaskType());
         } else {
             sendPartialFailedSafely(
-                    task.getId(), resultJson, "部分镜头生成失败，可续生", chainChildTaskIds, chain.getChildTaskType());
+                    task.getId(),
+                    resultJson,
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.21"),
+                    chainChildTaskIds,
+                    chain.getChildTaskType());
         }
-        log.info(
-                "分镜图提示词续生重试链式出图成功: taskId={}, childTaskId={}, childTaskType={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.24",
                 task.getId(),
                 chain.getChildTaskId(),
-                chain.getChildTaskType());
+                chain.getChildTaskType()));
         return AssetExtractTaskVO.builder()
                 .taskId(task.getId())
                 .status(nextStatus)
@@ -1342,7 +1518,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             JsonNode chainNode = OBJECT_MAPPER.readTree(inputSnapshot).path("chainNext");
             return !chainNode.isMissingNode() && !chainNode.isNull() && !chainNode.isEmpty();
         } catch (Exception e) {
-            log.warn("分镜图提示词续生解析chainNext失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.25", e.getMessage()));
             return false;
         }
     }
@@ -1389,7 +1566,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         try {
             return OBJECT_MAPPER.readValue(resultData, Map.class);
         } catch (Exception e) {
-            log.warn("分镜图提示词续生解析resultData失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.26", e.getMessage()));
             return new LinkedHashMap<>();
         }
     }
@@ -1418,7 +1596,11 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
     private String appendChainFailure(String resultData, ChainTriggerResult chain) {
         Map<String, Object> result = parseResultMap(resultData);
         result.put("chainFailed", true);
-        result.put("chainMessage", chainMessage(chain, "提交失败"));
+        result.put(
+                "chainMessage",
+                chainMessage(
+                        chain,
+                        Messages.get("error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12")));
         if (StrUtil.isNotBlank(chain.getChildTaskType())) {
             result.put("chainChildTaskType", chain.getChildTaskType());
         }
@@ -1525,14 +1707,18 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
 
     private void rollbackImagePromptResumeSubmission(Long taskId, Long userId, ResumeBillingContext billingContext) {
         if (!extractBillingService.requestResumeBillingRollback(taskId, userId, billingContext)) {
-            log.error("分镜图脚本续生未能抢回任务，跳过退款: taskId={}", taskId);
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.27", taskId));
             return;
         }
         taskQueueService.releaseSlots(taskId, billingContext.resumeTraceId());
         try {
             extractBillingService.rollbackResumeBilling(taskId, userId, billingContext);
         } catch (Exception rollbackEx) {
-            log.error("分镜图脚本续生计费回滚失败: taskId={}", taskId, rollbackEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.28", taskId),
+                    rollbackEx);
         }
         taskQueueService.clearCancelRequested(taskId, billingContext.resumeTraceId());
         assetExtractService.clearCancelFlag(taskId, billingContext.resumeTraceId());
@@ -1566,23 +1752,25 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                 .orderByAsc(RightHandStoryboard::getSortOrder));
         if (matched.size() != uniqueStoryboardIds.size()) {
-            log.warn(
-                    "分镜图脚本 storyboardIds 归属校验失败: requested={}, matched={}, projectId={}, episodeId={}, userId={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.29",
                     uniqueStoryboardIds.size(),
                     matched.size(),
                     projectId,
                     episodeId,
-                    userId);
-            throw new ServiceException("镜头存在不可用项");
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.12"));
         }
         boolean hasEmptyScript = matched.stream().anyMatch(s -> StrUtil.isBlank(s.getScriptParams()));
         if (hasEmptyScript) {
-            log.warn(
-                    "分镜图脚本拒绝：存在 script_params 为空的镜头, projectId={}, episodeId={}, userId={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.30",
                     projectId,
                     episodeId,
-                    userId);
-            throw new ServiceException("镜头脚本未生成");
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.13"));
         }
         return matched;
     }
@@ -1685,7 +1873,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         }
 
         List<String> labelList = new ArrayList<>(invalidShotLabels);
-        log.warn("分镜图脚本存在字典外/失效引用（装配时将自动清洗，不阻断出图）: invalidShots={}", labelList);
+        log.warn(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.31", labelList));
     }
 
     private void sanitizeReferenceInfoInPlace(Map<String, Object> shot, List<String> referenceAssetNames) {
@@ -1705,7 +1894,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         if (!result.hasRemoval()) {
             return;
         }
-        log.warn("分镜画师输入清洗：剔除引用信息中的字典外引用 removed={}", result.getRemoved());
+        log.warn(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.32", result.getRemoved()));
         if (StrUtil.isNotBlank(result.getText())) {
             shot.put("引用信息", result.getText());
         } else {
@@ -1828,12 +2018,12 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         }
         m.appendTail(buf);
         if (!rewritten.isEmpty() || !unwrapped.isEmpty()) {
-            log.warn(
-                    "分镜图脚本输出引用消毒: taskId={}, storyboardId={}, 改写={}, 剥壳={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.33",
                     taskId,
                     storyboardId,
                     rewritten,
-                    unwrapped);
+                    unwrapped));
         }
         return buf.toString();
     }
@@ -1996,7 +2186,8 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         try {
             return OBJECT_MAPPER.readValue(scriptParams, Map.class);
         } catch (Exception e) {
-            log.warn("分镜图脚本 script_params 解析失败（按空处理）: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.34", e.getMessage()));
             return new LinkedHashMap<>();
         }
     }
@@ -2015,7 +2206,9 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
         if (promptNode != null) {
             return beautifyPromptKeyLineBreaks(promptNode.asText(""));
         }
-        log.error("分镜图脚本 LLM 输出缺少 prompt 字段: outputLen={}", StrUtil.length(llmRaw));
+        log.error(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.35",
+                StrUtil.length(llmRaw)));
         return "";
     }
 
@@ -2049,10 +2242,10 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
             }
         }
         if (logParseError) {
-            log.error(
-                    "分镜图脚本 LLM 输出 JSON 解析失败: head={}, err={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.36",
                     StrUtil.sub(text, 0, 200),
-                    Objects.nonNull(lastError) ? lastError.getMessage() : null);
+                    Objects.nonNull(lastError) ? lastError.getMessage() : null));
         }
         return null;
     }
@@ -2179,8 +2372,10 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                                 TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH,
                                 taskQueueService.currentLocalDispatchToken(taskId))));
         if (!enqueued) {
-            log.error("分镜图脚本批量入队失败: taskId={}", taskId);
-            throw new ServiceException("提交失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.37", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -2212,8 +2407,10 @@ public class StoryboardImagePromptServiceImpl implements IStoryboardImagePromptS
                 dispatchMode,
                 dispatchToken);
         if (!enqueued) {
-            log.error("分镜图脚本续生立即入队失败: taskId={}", taskId);
-            throw new ServiceException("提交失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_image_prompt_service_impl.38", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 }

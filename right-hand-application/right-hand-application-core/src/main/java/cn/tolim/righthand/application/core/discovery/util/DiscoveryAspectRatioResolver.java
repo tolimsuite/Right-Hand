@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.discovery.util;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -11,8 +12,10 @@ public final class DiscoveryAspectRatioResolver {
 
     public static String resolve(Integer width, Integer height) {
         if (width == null || height == null || width <= 0 || height <= 0) {
-            log.warn("发现内容媒体尺寸无效: width={}, height={}", width, height);
-            throw new ServiceException("媒体宽高必须为正数");
+            log.warn(Messages.get(
+                    "log.application_core.discovery.util.discovery_aspect_ratio_resolver.1", width, height));
+            throw new ServiceException(
+                    Messages.get("error.application_core.discovery.util.discovery_aspect_ratio_resolver.1"));
         }
         double ratio = (double) width / height;
         String canonical = canonical(ratio);

@@ -22,6 +22,7 @@ import cn.tolim.righthand.application.core.media.provider.ViduStatusMapper;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -110,20 +111,38 @@ public class ViduVideoProviderClient implements VideoProviderClient {
         HttpResponseSnapshot response = doGet(queryUrl, modelConfig.getApiKey());
         String raw = response.body();
         if (response.statusCode() == 429 || response.statusCode() >= 500) {
-            log.warn("vidu video query 可重试 HTTP 异常, taskId={}, status={}", providerTaskId, response.statusCode());
-            return queryAnomaly(raw, "上游查询暂不可用", null);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.1",
+                    providerTaskId,
+                    response.statusCode()));
+            return queryAnomaly(
+                    raw,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            log.error(
-                    "vidu video query HTTP 失败, taskId={}, status={}, bodyLen={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.2",
                     providerTaskId,
                     response.statusCode(),
-                    StrUtil.length(raw));
-            return queryAnomaly(raw, "上游查询HTTP异常:" + response.statusCode(), null);
+                    StrUtil.length(raw)));
+            return queryAnomaly(
+                    raw,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.vidu_video_provider_client.13",
+                            response.statusCode()),
+                    null);
         }
         if (!JSONUtil.isTypeJSON(raw)) {
-            log.error("vidu video query 响应非 JSON, taskId={}, bodyLen={}", providerTaskId, StrUtil.length(raw));
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.3",
+                    providerTaskId,
+                    StrUtil.length(raw)));
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         JsonNode root = ProviderResponseHelper.readTree(raw);
         String status = ProviderResponseHelper.readText(
@@ -136,13 +155,23 @@ public class ViduVideoProviderClient implements VideoProviderClient {
                 ViduConstants.JSON_PATH_DATA_TASK_STATUS,
                 ViduConstants.JSON_PATH_OUTPUT_TASK_STATUS);
         if (StrUtil.isBlank(status)) {
-            log.error("vidu video query 缺少任务状态, taskId={}, bodyLen={}", providerTaskId, StrUtil.length(raw));
-            return queryAnomaly(raw, "上游响应缺少状态", null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.4",
+                    providerTaskId,
+                    StrUtil.length(raw)));
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14"),
+                    null);
         }
         String normalized = ViduStatusMapper.normalizeStatus(status);
         if (!ViduStatusMapper.isKnownState(status)) {
-            log.error("vidu video query 返回文档外状态, taskId={}, state={}", providerTaskId, status);
-            return queryAnomaly(raw, "上游返回未知状态:" + status, status);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.5", providerTaskId, status));
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.15", status),
+                    status);
         }
         String url = ViduResultUrlResolver.resolve(root);
         String errCode = ProviderResponseHelper.readText(
@@ -150,7 +179,8 @@ public class ViduVideoProviderClient implements VideoProviderClient {
         String readyStatus = ViduResultUrlResolver.resolveReadyStatus(normalized, url);
         boolean resultReady = !ViduConstants.TASK_STATUS_SUCCEEDED.equals(normalized) || StrUtil.isNotBlank(url);
         if (!Objects.equals(normalized, readyStatus)) {
-            log.warn("vidu video query 成功但产物未就绪，保持 PROCESSING, taskId={}", providerTaskId);
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.6", providerTaskId));
         }
         normalized = readyStatus;
         String error = ProviderResponseHelper.readText(
@@ -271,8 +301,9 @@ public class ViduVideoProviderClient implements VideoProviderClient {
                         || Boolean.TRUE.equals(request.getBgm())
                         || StrUtil.isNotBlank(request.getVoiceId())
                         || StrUtil.isNotBlank(request.getAudioType()))) {
-            log.info("Vidu 多帧视频场景收到音频参数");
-            throw new ServiceException("多帧场景不支持音频");
+            log.info(Messages.get("log.application_core.media.provider.impl.vidu_video_provider_client.7"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.1"));
         }
         applyAudioFields(body, request, modelConfig);
         applyCallbackUrl(body, modelConfig);
@@ -292,24 +323,31 @@ public class ViduVideoProviderClient implements VideoProviderClient {
     private void applyQ4Inputs(Map<String, Object> body, MediaVideoGenerateRequest request, ViduScenario scenario) {
         boolean reference = scenario == ViduScenario.REFERENCE_TO_VIDEO;
         if (!reference && scenario != ViduScenario.IMAGE_TO_VIDEO) {
-            throw new ServiceException("Vidu Q4 仅支持图生视频和参考生视频");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.2"));
         }
         Object images = body.get(ViduConstants.JSON_IMAGES);
         if (!(images instanceof List<?> list) || list.isEmpty() || list.size() > (reference ? 15 : 1)) {
-            throw new ServiceException(reference ? "Vidu Q4 参考生视频需要 1 至 15 张参考图" : "Vidu Q4 图生视频需要一张首帧图");
+            throw new ServiceException(
+                    reference
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.16")
+                            : Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.17"));
         }
         if (reference && StrUtil.isBlank(request.getPrompt())) {
-            throw new ServiceException("Vidu Q4 参考生视频需要提示词");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.3"));
         }
         if (request.getReferenceAudios() != null
                 && !request.getReferenceAudios().isEmpty()) {
             if (!reference || request.getReferenceAudios().size() > 3) {
-                throw new ServiceException("Vidu Q4 仅在参考生视频中支持最多 3 个参考音频");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.4"));
             }
             List<String> sounds = new ArrayList<>();
             for (var audio : request.getReferenceAudios()) {
                 if (audio == null || StrUtil.isBlank(audio.getSampleUrl())) {
-                    throw new ServiceException("参考音频地址无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.impl.minimax_music_provider_client.8"));
                 }
                 sounds.add(audio.getSampleUrl());
             }
@@ -320,20 +358,24 @@ public class ViduVideoProviderClient implements VideoProviderClient {
     static void validateMultiFrameBody(Map<String, Object> body) {
         Object startImage = body.get(ViduConstants.JSON_START_IMAGE);
         if (startImage == null || StrUtil.isBlank(String.valueOf(startImage))) {
-            throw new ServiceException("请提供首帧图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.5"));
         }
         Object rawSettings = body.get(ViduConstants.JSON_IMAGE_SETTINGS);
         if (!(rawSettings instanceof List<?> settings) || settings.size() < 2) {
-            throw new ServiceException("至少提供2张关键帧图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.6"));
         }
         if (settings.size() > 9) {
-            throw new ServiceException("关键帧图片数量超限");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.7"));
         }
         for (Object raw : settings) {
             if (!(raw instanceof Map<?, ?> item)
                     || item.get(ViduConstants.JSON_KEY_IMAGE) == null
                     || StrUtil.isBlank(String.valueOf(item.get(ViduConstants.JSON_KEY_IMAGE)))) {
-                throw new ServiceException("关键帧图片不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.8"));
             }
         }
     }
@@ -350,13 +392,14 @@ public class ViduVideoProviderClient implements VideoProviderClient {
             for (Object item : list) {
                 if (!(item instanceof String value) || value.isBlank())
                     throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                            "参考图列表包含无效图片");
+                            Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.6"));
                 urls.add(value);
             }
             body.put(
                     ViduConstants.JSON_IMAGES,
                     cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toDataUris(urls));
-            log.info("Vidu 视频图片字段按 base64 内联下发, images={}", urls.size());
+            log.info(
+                    Messages.get("log.application_core.media.provider.impl.vidu_video_provider_client.8", urls.size()));
         }
         Object startImage = body.get(ViduConstants.JSON_START_IMAGE);
         if (startImage instanceof String s && StrUtil.isNotBlank(s)) {
@@ -408,8 +451,11 @@ public class ViduVideoProviderClient implements VideoProviderClient {
         boolean supportsBgm = getBool(capability, "supportsBgm");
         boolean supportsVoiceId = getBool(capability, "supportsVoiceId");
         if (Boolean.TRUE.equals(request.getAudio()) && !supportsAudio) {
-            log.info("Vidu 模型未启用音画同出: modelCode={}", modelConfig.getModelCode());
-            throw new ServiceException("模型不支持音画同出");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.9",
+                    modelConfig.getModelCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.9"));
         }
         boolean audioOn = false;
         if (supportsAudio && request.getAudio() != null) {
@@ -418,25 +464,34 @@ public class ViduVideoProviderClient implements VideoProviderClient {
         }
         if (StrUtil.isNotBlank(request.getVoiceId())) {
             if (!audioOn || !supportsVoiceId) {
-                log.info("Vidu 指定音色能力校验失败: modelCode={}, audioOn={}", modelConfig.getModelCode(), audioOn);
-                throw new ServiceException("当前模式不支持音色");
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.vidu_video_provider_client.10",
+                        modelConfig.getModelCode(),
+                        audioOn));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.10"));
             }
             body.put(ViduConstants.JSON_VOICE_ID, request.getVoiceId());
         }
         if (StrUtil.isNotBlank(request.getAudioType())) {
             if (!audioOn || !isAudioTypeValid(request.getAudioType(), capability)) {
-                log.info(
-                        "Vidu 音频类型能力校验失败: modelCode={}, audioType={}, audioOn={}",
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.vidu_video_provider_client.11",
                         modelConfig.getModelCode(),
                         request.getAudioType(),
-                        audioOn);
-                throw new ServiceException("音频类型不支持");
+                        audioOn));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.11"));
             }
             body.put(ViduConstants.JSON_AUDIO_TYPE, request.getAudioType());
         }
         if (Boolean.TRUE.equals(request.getBgm()) && (!audioOn || !supportsBgm)) {
-            log.info("Vidu 背景音乐能力校验失败: modelCode={}, audioOn={}", modelConfig.getModelCode(), audioOn);
-            throw new ServiceException("当前模式不支持音乐");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.12",
+                    modelConfig.getModelCode(),
+                    audioOn));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.12"));
         }
         if (supportsBgm && request.getBgm() != null) {
             body.put(ViduConstants.JSON_BGM, request.getBgm());
@@ -497,7 +552,8 @@ public class ViduVideoProviderClient implements VideoProviderClient {
         try {
             return JSONUtil.parseObj(modelConfig.getCapabilityJson());
         } catch (Exception e) {
-            log.warn("vidu video capabilityJson 解析失败，音画能力按关闭处理：{}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.impl.vidu_video_provider_client.13", e.getMessage()));
             return null;
         }
     }
@@ -661,7 +717,7 @@ public class ViduVideoProviderClient implements VideoProviderClient {
                 continue;
             }
             if (!ViduConstants.UPSTREAM_FIELD_WHITELIST.contains(key)) {
-                log.debug("vidu video options 非官方字段跳过透传: {}", key);
+                log.debug(Messages.get("log.application_core.media.provider.impl.vidu_video_provider_client.14", key));
                 continue;
             }
             body.put(key, value);

@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandOfficialAudioResource;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandOfficialAudioResourceMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
@@ -32,7 +33,8 @@ public class OfficialAudioResourceService {
                     if (raw instanceof Map<?, ?> ref
                             && ref.get("speaker") instanceof String id
                             && !shared(config, "officialSharedSeedSpeakerIds", id))
-                        throw new ServiceException("参考音色未在当前模型开放");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.audio.official_audio_resource_service.1"));
             return;
         }
         if (SeedAudioArkRequest.VENDOR.equals(plan.vendor())) {
@@ -55,7 +57,9 @@ public class OfficialAudioResourceService {
             String id = String.valueOf(value);
             String kind = field.equals("song_id") ? "song" : field.equals("vocal_id") ? "vocal" : "file";
             if (kind.equals("vocal") && shared(config, "officialSharedVocalIds", id)) continue;
-            if (request.getUserId() == null) throw new ServiceException("音频资源缺少用户身份");
+            if (request.getUserId() == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_resource_service.2"));
             var query = Wrappers.<RightHandOfficialAudioResource>lambdaQuery()
                     .eq(RightHandOfficialAudioResource::getProviderId, config.getProviderId())
                     .eq(RightHandOfficialAudioResource::getUserId, request.getUserId())
@@ -75,7 +79,9 @@ public class OfficialAudioResourceService {
                 query.ge(
                         RightHandOfficialAudioResource::getCreateTime,
                         Date.from(java.time.ZonedDateTime.now().minusMonths(1).toInstant()));
-            if (resources.selectCount(query) == 0) throw new ServiceException("音频参考资源不可用或不属于当前用户");
+            if (resources.selectCount(query) == 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_resource_service.3"));
         }
     }
 
@@ -89,7 +95,8 @@ public class OfficialAudioResourceService {
                     || !(media.get("url") instanceof String url)) continue;
             if (url.startsWith("speaker://")
                     && !shared(config, "officialSharedSeedSpeakerIds", url.substring("speaker://".length()))) {
-                throw new ServiceException("参考音色未在当前模型开放");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_resource_service.1"));
             }
             if (url.startsWith("file://")) {
                 String id = url.substring("file://".length());
@@ -117,7 +124,8 @@ public class OfficialAudioResourceService {
                 } catch (ServiceException invalid) {
                     throw invalid;
                 } catch (Exception invalid) {
-                    throw new ServiceException("音乐参考资源登记失败");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_resource_service.4"));
                 }
             if (result.getUsage() != null && result.getUsage().get("requestId") instanceof String id)
                 save(config.getProviderId(), request.getUserId(), "request", id, null);
@@ -145,7 +153,8 @@ public class OfficialAudioResourceService {
             } catch (ServiceException invalid) {
                 throw invalid;
             } catch (Exception invalid) {
-                throw new ServiceException("上游音频资源登记失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_resource_service.5"));
             }
         recordOutputs(config.getProviderId(), request.getUserId(), result.getAudioOutputs());
     }
@@ -159,7 +168,9 @@ public class OfficialAudioResourceService {
 
     private void save(Long provider, Long user, String kind, String id, String purpose) {
         if (id == null || id.isBlank()) return;
-        if (provider == null || user == null || id.length() > 192) throw new ServiceException("上游音频资源身份无效");
+        if (provider == null || user == null || id.length() > 192)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_resource_service.6"));
         var item = new RightHandOfficialAudioResource();
         item.setProviderId(provider);
         item.setUserId(user);
@@ -180,17 +191,21 @@ public class OfficialAudioResourceService {
                 Object child = entry.getValue();
                 if (child instanceof String id) {
                     if (key.equals("voice_id") && !shared(config, "officialSharedVoiceIds", id))
-                        throw new ServiceException("此音色未在当前模型开放");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.audio.official_audio_resource_service.7"));
                     if (key.equals("song_id")) requireOwned(config, request, "song", id);
                     if (key.equals("pronunciation_dictionary_id") && !shared(config, "officialSharedDictionaryIds", id))
-                        throw new ServiceException("发音词典未在当前模型开放");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.media.provider.audio.official_audio_resource_service.8"));
                 }
                 if (Set.of("voices", "previous_request_ids", "next_request_ids").contains(key)
                         && child instanceof List<?> list)
                     for (Object id : list) {
                         if (key.equals("voices")) {
                             if (!shared(config, "officialSharedVoiceIds", String.valueOf(id)))
-                                throw new ServiceException("此音色未在当前模型开放");
+                                throw new ServiceException(
+                                        Messages.get(
+                                                "error.application_core.media.provider.audio.official_audio_resource_service.7"));
                         } else requireOwned(config, request, "request", String.valueOf(id));
                     }
                 checkEleven(config, request, child);
@@ -205,7 +220,9 @@ public class OfficialAudioResourceService {
                                 .eq(RightHandOfficialAudioResource::getUserId, request.getUserId())
                                 .eq(RightHandOfficialAudioResource::getResourceKind, kind)
                                 .eq(RightHandOfficialAudioResource::getResourceId, id))
-                        == 0) throw new ServiceException("音频参考资源不可用或不属于当前用户");
+                        == 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_resource_service.3"));
     }
 
     private boolean shared(AiModelConfigVo config, String field, String id) {

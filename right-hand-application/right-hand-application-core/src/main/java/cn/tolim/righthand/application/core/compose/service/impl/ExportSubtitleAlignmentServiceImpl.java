@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.media.provider.SpeechRecognitionClien
 import cn.tolim.righthand.application.core.platform.domain.RightHandGenRecord;
 import cn.tolim.righthand.application.core.voice.util.DialogueSubtitleFormatter;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -76,8 +77,10 @@ public class ExportSubtitleAlignmentServiceImpl implements ExportSubtitleAlignme
             Function<Supplier<SpeechRecognitionResult>, SpeechRecognitionResult> submissionGuard) {
         SpeechRecognitionClient client = resolveEnabledClient();
         if (Objects.isNull(client)) {
-            log.error("自动字幕执行时识别服务已关闭");
-            throw new ServiceException("字幕服务已关闭");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.1"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.export_subtitle_alignment_service_impl.1"));
         }
         if (CollectionUtil.isEmpty(groups)) {
             return;
@@ -116,11 +119,12 @@ public class ExportSubtitleAlignmentServiceImpl implements ExportSubtitleAlignme
                 markFailed(group, segment, client.providerCode(), mediaFingerprint, failureReason);
                 safeCheckpoint(checkpointCallback, group, index);
                 log.error(
-                        "导出分镜字幕生成失败, storyboardId={}, groupIndex={}, provider={}, error={}",
-                        group.getStoryboardId(),
-                        index,
-                        client.providerCode(),
-                        ex.getMessage(),
+                        Messages.get(
+                                "log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.2",
+                                group.getStoryboardId(),
+                                index,
+                                client.providerCode(),
+                                ex.getMessage()),
                         ex);
                 throw new ServiceException(groupFailureMessage(index, failureReason));
             }
@@ -177,8 +181,11 @@ public class ExportSubtitleAlignmentServiceImpl implements ExportSubtitleAlignme
         }
 
         if (Objects.isNull(segment)) {
-            log.error("自动字幕分镜无法匹配工程时间轴, storyboardId={}", group.getStoryboardId());
-            throw new ServiceException("分镜匹配失败");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.3",
+                    group.getStoryboardId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.export_subtitle_alignment_service_impl.2"));
         }
         clearTimedAlignment(group, segment.getSubtitle());
         return AlignmentDecision.REQUIRED;
@@ -242,11 +249,18 @@ public class ExportSubtitleAlignmentServiceImpl implements ExportSubtitleAlignme
             SpeechRecognitionResult result =
                     Objects.isNull(submissionGuard) ? providerCall.get() : submissionGuard.apply(providerCall);
             if (Objects.isNull(result)) {
-                log.error("导出分镜字幕识别响应为空, storyboardId={}, mediaIndex={}", group.getStoryboardId(), index);
-                throw new ServiceException("字幕结果为空");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.4",
+                        group.getStoryboardId(),
+                        index));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.compose.service.impl.export_subtitle_alignment_service_impl.3"));
             }
             if (CollectionUtil.isEmpty(result.getCues())) {
-                log.warn("导出分镜未识别到人声,改用文本时长排布, storyboardId={}, mediaIndex={}", group.getStoryboardId(), index);
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.5",
+                        group.getStoryboardId(),
+                        index));
                 mediaOffset += mediaDurations.get(index);
                 continue;
             }
@@ -261,7 +275,9 @@ public class ExportSubtitleAlignmentServiceImpl implements ExportSubtitleAlignme
 
         List<TimedSubtitleCue> matchedCues = SubtitleSpeakerMatcher.match(rawCues, group.getSubtitle(), mediaOffset);
         if (CollectionUtil.isEmpty(matchedCues)) {
-            log.warn("导出分镜字幕匹配结果为空,改用文本时长排布, storyboardId={}", group.getStoryboardId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.6",
+                    group.getStoryboardId()));
             fallbackToTextTiming(group, segment, currentFingerprint(group, selectedVideos), client.providerCode());
             return;
         }
@@ -449,7 +465,12 @@ public class ExportSubtitleAlignmentServiceImpl implements ExportSubtitleAlignme
         try {
             runCheckpoint(checkpointCallback);
         } catch (RuntimeException checkpointEx) {
-            log.error("失败分镜检查点写入异常, storyboardId={}, groupIndex={}", group.getStoryboardId(), groupIndex, checkpointEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.export_subtitle_alignment_service_impl.7",
+                            group.getStoryboardId(),
+                            groupIndex),
+                    checkpointEx);
         }
     }
 

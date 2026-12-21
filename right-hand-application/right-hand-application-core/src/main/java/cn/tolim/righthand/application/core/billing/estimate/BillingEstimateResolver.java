@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.billing.model.BillingRule;
 import cn.tolim.righthand.application.core.billing.model.BillingSku;
 import cn.tolim.righthand.application.core.billing.service.BillingRuleResolver;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.EnumMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -41,11 +42,11 @@ public class BillingEstimateResolver {
         MeterType meterType = resolveMeterType(modelConfig, billingInput);
         BillingEstimateStrategy strategy = strategies.get(meterType);
         if (strategy != null) {
-            log.info(
-                    "预冻结估算分发: modelCode={}, meterType={}, strategy={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.estimate.billing_estimate_resolver.1",
                     modelConfig.getModelCode(),
                     meterType,
-                    strategy.getClass().getSimpleName());
+                    strategy.getClass().getSimpleName()));
             strategy.enrichEstimate(billingInput, modelConfig);
         }
     }
@@ -63,11 +64,11 @@ public class BillingEstimateResolver {
                     if (skuMeterType != null) {
                         return skuMeterType;
                     }
-                    log.error(
-                            "SKU级meterType无效，计算器将拒绝计费, modelCode={}, skuCode={}, meterType={}",
+                    log.error(Messages.get(
+                            "log.application_core.billing.estimate.billing_estimate_resolver.2",
                             modelCode,
                             matchedSku.getSkuCode(),
-                            matchedSku.getMeterType());
+                            matchedSku.getMeterType()));
                 }
                 if (matchedSku == null && hasEnabledTokenSku(rule)) {
                     return MeterType.TOKEN;
@@ -79,26 +80,27 @@ public class BillingEstimateResolver {
                     }
                 }
             } catch (Exception e) {
-                log.warn("从billingRuleJson解析meterType失败, modelCode={}", modelCode);
+                log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.3", modelCode));
             }
         }
 
         String modelType = modelConfig.getModelType();
         if ("TEXT".equalsIgnoreCase(modelType)) {
-            log.warn("meterType未配置, 按modelType=TEXT兜底为TOKEN, modelCode={}", modelCode);
+            log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.4", modelCode));
             return MeterType.TOKEN;
         } else if ("IMAGE".equalsIgnoreCase(modelType)) {
             if (isKnownTokenImageModel(modelCode)) {
-                log.warn("meterType未配置, 但modelCode={}匹配已知TOKEN图片模型族, 兜底为TOKEN", modelCode);
+                log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.5", modelCode));
                 return MeterType.TOKEN;
             }
-            log.warn("meterType未配置, 按modelType=IMAGE兜底为PER_IMAGE, modelCode={}", modelCode);
+            log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.6", modelCode));
             return MeterType.PER_IMAGE;
         } else if ("VIDEO".equalsIgnoreCase(modelType)) {
-            log.warn("meterType未配置, 按modelType=VIDEO兜底为SKU_PACKAGE, modelCode={}", modelCode);
+            log.warn(Messages.get("log.application_core.billing.estimate.billing_estimate_resolver.7", modelCode));
             return MeterType.SKU_PACKAGE;
         }
-        log.warn("meterType未配置且modelType未知, 兜底为SKU_PACKAGE, modelCode={}, modelType={}", modelCode, modelType);
+        log.warn(Messages.get(
+                "log.application_core.billing.estimate.billing_estimate_resolver.8", modelCode, modelType));
         return MeterType.SKU_PACKAGE;
     }
 

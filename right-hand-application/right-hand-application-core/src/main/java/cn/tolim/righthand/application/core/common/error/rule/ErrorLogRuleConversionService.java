@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandErrorLog;
 import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErrorRule;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandErrorLogMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -49,8 +50,10 @@ public class ErrorLogRuleConversionService {
         RightHandErrorLog sample = getSample(errorLogId, true);
         ensureUnmatched(sample);
         if (Objects.isNull(rule)) {
-            log.info("[ErrorRuleConvert] 规则参数缺失, errorLogId={}", errorLogId);
-            throw new ServiceException("规则参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.1", errorLogId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.1"));
         }
 
         rule.setProviderCode(normalizeProviderCode(rule.getProviderCode()));
@@ -62,15 +65,21 @@ public class ErrorLogRuleConversionService {
         }
         errorRuleService.validate(rule);
         if (Objects.equals(rule.getEnabled(), 0)) {
-            log.info("[ErrorRuleConvert] 转换规则未启用, errorLogId={}", errorLogId);
-            throw new ServiceException("请先启用规则");
+            log.info(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.2", errorLogId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.2"));
         }
         ensureScopeMatches(sample, rule);
 
         int httpStatus = Objects.isNull(sample.getHttpStatus()) ? -1 : sample.getHttpStatus();
         if (!errorRuleEngine.matches(rule, httpStatus, sample.getRawMessage())) {
-            log.info("[ErrorRuleConvert] 新规则未命中来源样本, errorLogId={}, matchType={}", errorLogId, rule.getMatchType());
-            throw new ServiceException("规则未命中样本");
+            log.info(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.3",
+                    errorLogId,
+                    rule.getMatchType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.3"));
         }
 
         Long ruleId = errorRuleService.add(rule, operator);
@@ -79,16 +88,19 @@ public class ErrorLogRuleConversionService {
         update.setMatchedRuleId(ruleId);
         update.setMatchedErrorCode(rule.getErrorCode());
         if (errorLogMapper.updateById(update) != 1) {
-            log.error("[ErrorRuleConvert] 样本状态更新失败, errorLogId={}, ruleId={}", errorLogId, ruleId);
-            throw new ServiceException("样本更新失败");
+            log.error(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.4", errorLogId, ruleId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.4"));
         }
         return ruleId;
     }
 
     private RightHandErrorLog getSample(Long errorLogId, boolean forUpdate) {
         if (Objects.isNull(errorLogId)) {
-            log.info("[ErrorRuleConvert] 样本ID缺失");
-            throw new ServiceException("样本ID缺失");
+            log.info(Messages.get("log.application_core.common.error.rule.error_log_rule_conversion_service.5"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.5"));
         }
         LambdaQueryWrapper<RightHandErrorLog> query = new LambdaQueryWrapper<RightHandErrorLog>()
                 .select(
@@ -104,16 +116,22 @@ public class ErrorLogRuleConversionService {
         }
         RightHandErrorLog sample = errorLogMapper.selectOne(query);
         if (Objects.isNull(sample)) {
-            log.info("[ErrorRuleConvert] 样本不存在, errorLogId={}", errorLogId);
-            throw new ServiceException("样本不存在");
+            log.info(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.6", errorLogId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.6"));
         }
         return sample;
     }
 
     private void ensureUnmatched(RightHandErrorLog sample) {
         if (Objects.nonNull(sample.getMatchedRuleId())) {
-            log.info("[ErrorRuleConvert] 样本已处理, errorLogId={}, ruleId={}", sample.getId(), sample.getMatchedRuleId());
-            throw new ServiceException("样本已处理");
+            log.info(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.7",
+                    sample.getId(),
+                    sample.getMatchedRuleId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.7"));
         }
     }
 
@@ -124,12 +142,13 @@ public class ErrorLogRuleConversionService {
         boolean modelMatches =
                 Objects.isNull(rule.getModelCode()) || Objects.equals(rule.getModelCode(), sample.getModelCode());
         if (!providerMatches || !modelMatches) {
-            log.info(
-                    "[ErrorRuleConvert] 规则范围未覆盖来源样本, errorLogId={}, providerCode={}, modelCode={}",
+            log.info(Messages.get(
+                    "log.application_core.common.error.rule.error_log_rule_conversion_service.8",
                     sample.getId(),
                     rule.getProviderCode(),
-                    rule.getModelCode());
-            throw new ServiceException("规则范围不匹配");
+                    rule.getModelCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.common.error.rule.error_log_rule_conversion_service.8"));
         }
     }
 

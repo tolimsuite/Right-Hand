@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.rps.queue;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -77,11 +78,11 @@ public class TaskSlotManager {
                         String.valueOf(now));
             } catch (Exception e) {
                 if (!isCrossSlotError(e)) {
-                    log.error("并发名额获取异常, taskId={}", taskId, e);
+                    log.error(Messages.get("log.application_core.rps.queue.task_slot_manager.1", taskId), e);
                     return null;
                 }
                 singleKeyMode.set(true);
-                log.info("Redis Cluster 已启用单 key 名额协调模式");
+                log.info(Messages.get("log.application_core.rps.queue.task_slot_manager.2"));
             }
         }
 
@@ -115,7 +116,7 @@ public class TaskSlotManager {
             return 1L;
         } catch (Exception e) {
             cleanupPartialOccupancy(member, userKey);
-            log.error("并发名额单 key 获取异常, taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.queue.task_slot_manager.3", taskId), e);
             return null;
         } finally {
             releaseCoordinationLock(lock);
@@ -134,7 +135,7 @@ public class TaskSlotManager {
                 return;
             } catch (Exception e) {
                 if (!isCrossSlotError(e)) {
-                    log.warn("并发名额续期失败(忽略), taskId={}", taskId, e);
+                    log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.4", taskId), e);
                     return;
                 }
                 singleKeyMode.set(true);
@@ -153,7 +154,7 @@ public class TaskSlotManager {
             stringRedisTemplate.execute(
                     RENEW_ONE_SCRIPT, Collections.singletonList(TaskQueueKeys.userOccKey(userId)), member, score);
         } catch (Exception e) {
-            log.warn("并发名额单 key 续期失败(忽略), taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.5", taskId), e);
         } finally {
             releaseCoordinationLock(lock);
         }
@@ -167,7 +168,7 @@ public class TaskSlotManager {
                 return;
             } catch (Exception e) {
                 if (!isCrossSlotError(e)) {
-                    log.warn("并发名额释放失败, taskId={}", taskId, e);
+                    log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.6", taskId), e);
                     return;
                 }
                 singleKeyMode.set(true);
@@ -183,7 +184,7 @@ public class TaskSlotManager {
             stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.OCC_GLOBAL, member);
             stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.userOccKey(userId), member);
         } catch (Exception e) {
-            log.warn("并发名额单 key 释放失败, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.7", taskId), e);
         } finally {
             releaseCoordinationLock(lock);
         }
@@ -205,7 +206,7 @@ public class TaskSlotManager {
                     String.valueOf(System.currentTimeMillis()));
             return n == null ? 0L : n;
         } catch (Exception e) {
-            log.debug("剔除过期占用项并计数异常(降级直接计数), key={}: {}", key, e.getMessage());
+            log.debug(Messages.get("log.application_core.rps.queue.task_slot_manager.8", key, e.getMessage()));
             Long n = stringRedisTemplate.opsForZSet().zCard(key);
             return n == null ? 0L : n;
         }
@@ -220,12 +221,12 @@ public class TaskSlotManager {
         try {
             stringRedisTemplate.opsForZSet().remove(TaskQueueKeys.OCC_GLOBAL, member);
         } catch (Exception e) {
-            log.warn("并发名额全局半写补偿失败, taskId={}", member, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.9", member), e);
         }
         try {
             stringRedisTemplate.opsForZSet().remove(userKey, member);
         } catch (Exception e) {
-            log.warn("并发名额用户半写补偿失败, taskId={}", member, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.10", member), e);
         }
     }
 
@@ -234,7 +235,7 @@ public class TaskSlotManager {
         try {
             return lock.tryLock() ? lock : null;
         } catch (Exception e) {
-            log.warn("并发名额协调锁获取失败", e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_slot_manager.11"), e);
             return null;
         }
     }
@@ -248,7 +249,7 @@ public class TaskSlotManager {
                 lock.unlock();
             }
         } catch (Exception e) {
-            log.debug("并发名额协调锁释放失败，由 watchdog 收敛: {}", e.getMessage());
+            log.debug(Messages.get("log.application_core.rps.queue.task_slot_manager.12", e.getMessage()));
         }
     }
 

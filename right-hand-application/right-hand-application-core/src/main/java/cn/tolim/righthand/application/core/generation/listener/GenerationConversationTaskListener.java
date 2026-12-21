@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaTaskResponse;
 import cn.tolim.righthand.application.core.media.event.MediaTaskCompletedEvent;
 import cn.tolim.righthand.application.core.media.event.MediaTaskOssPersistedEvent;
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -36,7 +37,10 @@ public class GenerationConversationTaskListener {
             MediaTaskResponse task = mediaGenerationService.queryTaskLocal(taskId);
             conversationStore.complete(task);
         } catch (RuntimeException error) {
-            log.error("通用会话任务终态同步失败, taskId={}", taskId, error);
+            log.error(
+                    Messages.get(
+                            "log.application_core.generation.listener.generation_conversation_task_listener.1", taskId),
+                    error);
         }
     }
 }

@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
 import cn.tolim.righthand.application.core.media.util.ImageBillingCapabilityHelper;
 import cn.tolim.righthand.application.core.media.util.MediaGenerationSceneResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
@@ -220,8 +221,10 @@ public final class BillingInputExtractor {
         Integer explicit = request.getExpectedImageCount();
         if (explicit != null && explicit > 0) {
             if (explicit > hardCap) {
-                log.info("图片生成数量超过系统安全上限: actual={}, max={}", explicit, hardCap);
-                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("图片数量超限");
+                log.info(
+                        Messages.get("log.application_core.billing.util.billing_input_extractor.1", explicit, hardCap));
+                throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                        Messages.get("error.application_core.billing.util.billing_input_extractor.1"));
             }
             return explicit;
         }
@@ -231,8 +234,10 @@ public final class BillingInputExtractor {
                 int parsed = toInt(n);
                 if (parsed > 0) {
                     if (parsed > hardCap) {
-                        log.info("图片生成数量超过系统安全上限: actual={}, max={}", parsed, hardCap);
-                        throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject("图片数量超限");
+                        log.info(Messages.get(
+                                "log.application_core.billing.util.billing_input_extractor.1", parsed, hardCap));
+                        throw MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.reject(
+                                Messages.get("error.application_core.billing.util.billing_input_extractor.1"));
                     }
                     return parsed;
                 }

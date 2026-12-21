@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.rps.queue;
 
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -57,7 +58,7 @@ public class TaskCancelFlagManager {
             stringRedisTemplate.execute(
                     CLEAR_IF_CYCLE_MATCHES, java.util.List.of(CANCEL_FLAG_PREFIX + taskId), dispatchToken);
         } catch (Exception e) {
-            log.warn("按周期清除取消标记异常: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.queue.task_cancel_flag_manager.1", taskId), e);
         }
     }
 }

@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -71,7 +72,8 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
                     "MiniMax H3 submit outcome unknown, modelCode={}, error={}",
                     modelConfig.getModelCode(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("上游提交失败");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_image_provider_client.1"));
         }
         return parseSubmitResponse(response.statusCode(), response.body());
     }
@@ -82,7 +84,11 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
         requireApiKey(modelConfig.getApiKey());
         if (StrUtil.isBlank(providerTaskId)) {
             log.warn("MiniMax H3 query rejected: blank provider task id");
-            return anomaly(null, "任务编号为空", null);
+            return anomaly(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.8"),
+                    null);
         }
         HttpResult response;
         try {
@@ -92,7 +98,11 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
                     "MiniMax H3 query unavailable, taskId={}, error={}",
                     providerTaskId,
                     ex.getClass().getSimpleName());
-            return anomaly(null, "上游查询暂不可用", null);
+            return anomaly(
+                    null,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
         return parseQueryResponse(
                 response.statusCode(),
@@ -109,7 +119,7 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
         }
         if (!JSONUtil.isTypeJSON(raw)) {
             return cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.unknownResponse(
-                    "上游响应格式无效");
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.5"));
         }
         JsonNode root = ProviderResponseHelper.readTree(raw);
         String taskId = ProviderResponseHelper.readText(root, "task_id");
@@ -125,7 +135,10 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
         if (StrUtil.isBlank(taskId)) {
             log.warn("MiniMax H3 submit response missing task_id, responseLength={}", StrUtil.length(raw));
             return ProviderSubmitResult.builder()
-                    .rawResponse(ProviderErrorSanitizer.safeMessage(raw, "上游响应缺少任务标识"))
+                    .rawResponse(ProviderErrorSanitizer.safeMessage(
+                            raw,
+                            Messages.get(
+                                    "error.application_core.media.provider.impl.minimax_h3_video_provider_client.6")))
                     .build();
         }
         return ProviderSubmitResult.builder()
@@ -146,7 +159,8 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
             log.warn("MiniMax H3 query endpoint returned 404, taskId={}", providerTaskId);
             return ProviderTaskResult.builder()
                     .status(MinimaxH3Constants.STATUS_FAILURE)
-                    .errorMessage("上游查询接口返回 404，任务无法继续查询")
+                    .errorMessage(Messages.get(
+                            "error.application_core.media.provider.impl.minimax_h3_video_provider_client.7"))
                     .taskError(TaskErrorResult.of(TaskErrorCode.UPSTREAM_QUERY_NOT_FOUND))
                     .rawResponse(ProviderErrorSanitizer.fromHttp(httpStatus, raw))
                     .querySuccessful(Boolean.TRUE)
@@ -160,32 +174,48 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
                     providerTaskId,
                     httpStatus,
                     StrUtil.length(raw));
-            return anomaly(raw, "上游查询暂不可用", null);
+            return anomaly(
+                    raw,
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_image_provider_client.9"),
+                    null);
         }
         JsonNode root = ProviderResponseHelper.readTree(raw);
         JsonNode task = root == null ? null : root.path("task");
         if (root != null && !task.isObject() && providerTaskId.equals(text(root, "id"))) task = root;
         if (task == null || !task.isObject()) {
             log.warn("MiniMax H3 query response missing task object, taskId={}", providerTaskId);
-            return anomaly(raw, "上游响应缺少任务数据", null);
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.5"),
+                    null);
         }
         boolean regeneration = "video_enhance".equals(platformModelCode);
         if (!StrUtil.equals(StrUtil.trim(realModelCode), text(task, "model"))
                 || !(regeneration ? "regeneration" : "generation").equals(text(task, "task_type"))
                 || !"video".equals(text(task, "modality"))) {
             log.warn("MiniMax H3 query task contract mismatch, taskId={}", providerTaskId);
-            return anomaly(raw, "上游返回非视频生成任务", text(task, "status"));
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.8"),
+                    text(task, "status"));
         }
         String providerStatus = text(task, "status");
         if (!MinimaxH3StatusMapper.isKnown(providerStatus)) {
             log.warn("MiniMax H3 query unknown status, taskId={}, status={}", providerTaskId, providerStatus);
-            return anomaly(raw, "上游返回未知任务状态", providerStatus);
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.6"),
+                    providerStatus);
         }
         String normalized = MinimaxH3StatusMapper.normalize(providerStatus);
         String resultUrl = text(task.path("content"), "url");
         if (MinimaxH3Constants.STATUS_SUCCESS.equals(normalized) && StrUtil.isBlank(resultUrl)) {
             log.warn("MiniMax H3 succeeded task has no output URL yet, taskId={}", providerTaskId);
-            return anomaly(raw, "上游成功产物尚未就绪", providerStatus);
+            return anomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.kling_video_provider_client.7"),
+                    providerStatus);
         }
         JsonNode usage = task.path("usage");
         Integer outputSeconds = nonNegativeInteger(usage.get("output_seconds"));
@@ -195,7 +225,10 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
             outputSeconds = positiveInteger(task.get("duration"));
             if (outputSeconds == null) {
                 log.warn("MiniMax H3 succeeded task usage is incomplete, taskId={}", providerTaskId);
-                return anomaly(raw, "上游成功任务用量尚未就绪", providerStatus);
+                return anomaly(
+                        raw,
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.9"),
+                        providerStatus);
             }
             log.warn("MiniMax H3 output_seconds omitted; using official task duration, taskId={}", providerTaskId);
         }
@@ -206,7 +239,10 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
                         "MiniMax H3 succeeded task input usage is unavailable or inconsistent, taskId={}, modelCode={}",
                         providerTaskId,
                         platformModelCode);
-                return anomaly(raw, "输入用量尚未就绪", providerStatus);
+                return anomaly(
+                        raw,
+                        Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.10"),
+                        providerStatus);
             }
             inputSeconds = resolvedInput.videoSeconds();
             inputImageCount = resolvedInput.imageCount();
@@ -339,7 +375,8 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
         } catch (IllegalArgumentException ex) {
             log.warn(
                     "MiniMax H3 submit path rejected, modelCode={}, reason={}", config.getModelCode(), ex.getMessage());
-            throw new ServiceException("模型路径无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.1"));
         }
     }
 
@@ -349,14 +386,16 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
                     config.getBaseUrl(), config.getTaskQuerySuffix(), providerTaskId);
         } catch (IllegalArgumentException ex) {
             log.warn("MiniMax H3 query path rejected, modelCode={}, reason={}", config.getModelCode(), ex.getMessage());
-            throw new ServiceException("查询路径无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.2"));
         }
     }
 
     public static void validateBaseUrl(AiModelConfigVo config) {
         if (config == null || StrUtil.isBlank(config.getBaseUrl())) {
             log.warn("MiniMax H3 base URL is missing, modelCode={}", config == null ? null : config.getModelCode());
-            throw new ServiceException("MiniMax地址未配置");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.3"));
         }
         try {
             ProviderEndpointUtils.buildSubmitUrl(config.getBaseUrl(), config.getApiSuffix());
@@ -366,14 +405,16 @@ public class MinimaxH3VideoProviderClient implements VideoProviderClient {
                     "MiniMax H3 base URL cannot be parsed, modelCode={}, error={}",
                     config.getModelCode(),
                     ex.getClass().getSimpleName());
-            throw new ServiceException("MiniMax地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.4"));
         }
     }
 
     protected static void requireApiKey(String apiKey) {
         if (StrUtil.isBlank(apiKey)) {
             log.warn("MiniMax H3 API key is missing");
-            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent("MiniMax密钥未配置");
+            throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
+                    Messages.get("error.application_core.media.provider.impl.minimax_h3_video_provider_client.11"));
         }
     }
 

@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandComicScript;
 import cn.tolim.righthand.application.core.script.dto.UserScriptSaveRequest;
 import cn.tolim.righthand.application.core.script.helper.UserScriptContentHash;
 import cn.tolim.righthand.application.core.script.service.IUserScriptBusinessService;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -100,13 +101,19 @@ public class ScriptArtifactAdoptionTarget implements ArtifactAdoptionTarget {
         Long episodeId = Long.valueOf(matcher.group(2));
         if (!Objects.equals(projectId, context.getSession().getProjectId())
                 || !Objects.equals(episodeId, context.getSession().getEpisodeId())) {
-            fail(HttpStatus.FORBIDDEN, "SCRIPT_TARGET_SCOPE_CONFLICT", "目标剧本不属于当前助手会话", request.getTargetObjectId());
+            fail(
+                    HttpStatus.FORBIDDEN,
+                    "SCRIPT_TARGET_SCOPE_CONFLICT",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.1"),
+                    request.getTargetObjectId());
         }
         if (!"SCREENPLAY".equals(context.getArtifact().getArtifactType())) {
             fail(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "ARTIFACT_TYPE_NOT_SCRIPT",
-                    "只有剧本制品可以采纳到项目剧本",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.2"),
                     context.getArtifact().getArtifactType());
         }
         RightHandComicScript current =
@@ -118,13 +125,18 @@ public class ScriptArtifactAdoptionTarget implements ArtifactAdoptionTarget {
         ContentSnapshot snapshot =
                 content(context.getArtifact().getId(), context.getArtifact().getContentHash());
         if (snapshot.effectiveChars() < 1) {
-            fail(HttpStatus.UNPROCESSABLE_ENTITY, "SCRIPT_CONTENT_REQUIRED", "剧本内容不能为空", null);
+            fail(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "SCRIPT_CONTENT_REQUIRED",
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"),
+                    null);
         }
         if (snapshot.effectiveChars() > MAX_EFFECTIVE_CHARS) {
             fail(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "SCRIPT_CONTENT_TOO_LARGE",
-                    "当前剧集最多采纳一万字，请先按集拆分",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.3"),
                     snapshot.effectiveChars());
         }
         UserScriptSaveRequest save = new UserScriptSaveRequest();
@@ -153,7 +165,12 @@ public class ScriptArtifactAdoptionTarget implements ArtifactAdoptionTarget {
     private ContentSnapshot content(Long artifactId, String expectedHash) {
         List<RightHandRuntimeArtifactChunk> chunks = chunkMapper.selectAllActive(artifactId);
         if (chunks.isEmpty())
-            fail(HttpStatus.UNPROCESSABLE_ENTITY, "ARTIFACT_CONTENT_REQUIRED", "剧本制品没有文本内容", artifactId);
+            fail(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "ARTIFACT_CONTENT_REQUIRED",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.4"),
+                    artifactId);
         StringBuilder joined = new StringBuilder();
         int expectedIndex = 0;
         int expectedStart = 0;
@@ -169,17 +186,32 @@ public class ScriptArtifactAdoptionTarget implements ArtifactAdoptionTarget {
                             != chunk.getCharStart() + chunk.getContentText().length()
                     || chunk.getCharCount() != chunk.getContentText().length()
                     || !SecureUtil.sha256(chunk.getContentText()).equals(chunk.getContentHash())) {
-                fail(HttpStatus.INTERNAL_SERVER_ERROR, "ARTIFACT_CHUNK_CORRUPT", "剧本制品分片校验失败", chunk.getChunkIndex());
+                fail(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "ARTIFACT_CHUNK_CORRUPT",
+                        Messages.get(
+                                "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.5"),
+                        chunk.getChunkIndex());
             }
             expectedStart = chunk.getCharEnd();
             if ((long) joined.length() + chunk.getContentText().length() > MAX_JOINED_CHARS) {
-                fail(HttpStatus.UNPROCESSABLE_ENTITY, "SCRIPT_CONTENT_TOO_LARGE", "剧本制品超过可读取上限", joined.length());
+                fail(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "SCRIPT_CONTENT_TOO_LARGE",
+                        Messages.get(
+                                "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.6"),
+                        joined.length());
             }
             joined.append(chunk.getContentText());
         }
         String value = joined.toString();
         if (!SecureUtil.sha256(value).equals(expectedHash))
-            fail(HttpStatus.CONFLICT, "ARTIFACT_HASH_CONFLICT", "剧本制品内容校验失败", null);
+            fail(
+                    HttpStatus.CONFLICT,
+                    "ARTIFACT_HASH_CONFLICT",
+                    Messages.get(
+                            "error.application_core.assistant.artifact.service.impl.script_artifact_adoption_target.7"),
+                    null);
         String pure = BR_TAG.matcher(value).replaceAll("").replaceAll("\\s+", "");
         return new ContentSnapshot(value, pure.length());
     }

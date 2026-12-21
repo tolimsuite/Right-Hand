@@ -10,6 +10,7 @@ import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.core.service.ISysUserService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
@@ -66,7 +67,9 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
     @Override
     public Map<String, Object> projectDetail(Long projectId) {
         Map<String, Object> detail = canvasMapper.selectAdminProjectDetail(projectId);
-        if (detail == null) throw new ServiceException("自由画布项目不存在");
+        if (detail == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.1"));
         detail.put("memberCount", canvasMapper.countActiveMembers(projectId));
         detail.put("onlineCount", collaborationService.onlineCount(asLong(detail.get("workspaceId"))));
         return JsonSafeId.fields(detail, "projectId", "ownerUserId", "workspaceId");
@@ -96,7 +99,9 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
         put(next, "inviteDefaultDays", request.getInviteDefaultDays());
         put(next, "inviteDefaultUses", request.getInviteDefaultUses());
         validateConfig(next);
-        if (canvasMapper.updateCanvasConfig(next) != 1) throw new ServiceException("画布系统配置更新失败");
+        if (canvasMapper.updateCanvasConfig(next) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.2"));
         audit(operator, "CONFIG", "1", null, "UPDATE_CONFIG", JSON.toJSONString(next));
         afterCommit(() -> {
             accessService.evictConfiguration();
@@ -122,11 +127,15 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
         Set<String> submitted = new HashSet<>();
         for (CanvasRequests.EntitlementItem item : request.getItems()) {
             if (!known.contains(item.getEntitlementCode()))
-                throw new ServiceException("未知权益编码: " + item.getEntitlementCode());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.3"));
             if (!submitted.add(item.getEntitlementCode()))
-                throw new ServiceException("权益编码重复: " + item.getEntitlementCode());
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.4"));
             String type = item.getValueType().toUpperCase();
-            if (!Set.of("BOOLEAN", "INTEGER", "STRING").contains(type)) throw new ServiceException("不支持的权益值类型");
+            if (!Set.of("BOOLEAN", "INTEGER", "STRING").contains(type))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.5"));
             validateEntitlementValue(type, item.getValue());
             canvasMapper.upsertDefaultEntitlement(
                     item.getEntitlementCode(), type, item.getValue(), item.getEnabled() == null || item.getEnabled());
@@ -147,7 +156,8 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
         String normalizedStatus = trim(status) == null ? null : status.trim().toUpperCase();
         if (normalizedStatus != null
                 && !Set.of("PENDING", "ACTIVE", "EXPIRED", "REVOKED").contains(normalizedStatus)) {
-            throw new ServiceException("status 仅支持 PENDING、ACTIVE、EXPIRED、REVOKED");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.6"));
         }
         PageHelper.startPage(safePage(pageNum), safeSize(pageSize));
         List<Map<String, Object>> items =
@@ -165,25 +175,34 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
     public Long createOverride(CanvasRequests.EntitlementOverride request, String operator) {
         SysUser targetUser = userService.selectUserById(request.getUserId());
         if (targetUser == null || !"0".equals(targetUser.getDelFlag())) {
-            throw new ServiceException("目标用户不存在或已删除");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.7"));
         }
         String mode = request.getMode().toUpperCase();
-        if (!Set.of("ADD", "OVERRIDE", "DENY").contains(mode)) throw new ServiceException("mode 仅支持 ADD、OVERRIDE、DENY");
+        if (!Set.of("ADD", "OVERRIDE", "DENY").contains(mode))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.8"));
         Map<String, Object> definition = accessService.defaultEntitlements().stream()
                 .filter(item -> request.getEntitlementCode().equals(item.get("entitlementCode")))
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("未知权益编码"));
+                .orElseThrow(() -> new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.9")));
         if (request.getEndTime() != null
                 && request.getStartTime() != null
-                && !request.getEndTime().after(request.getStartTime())) throw new ServiceException("结束时间必须晚于开始时间");
+                && !request.getEndTime().after(request.getStartTime()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.10"));
         String value = request.getValue();
         if (!"DENY".equals(mode)) {
-            if (value == null || value.isBlank()) throw new ServiceException("ADD/OVERRIDE 必须提供 value");
+            if (value == null || value.isBlank())
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.11"));
             validateEntitlementValue(Objects.toString(definition.get("valueType")), value);
         } else value = null;
         String valueType = Objects.toString(definition.get("valueType"));
         if ("ADD".equals(mode) && !Set.of("INTEGER", "NUMBER").contains(valueType)) {
-            throw new ServiceException("ADD 仅支持数量型权益");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.12"));
         }
         EntitlementOverride override = new EntitlementOverride();
         override.setScopeCode("canvas");
@@ -217,10 +236,14 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
     @Transactional(rollbackFor = Exception.class)
     public void revokeOverride(CanvasRequests.RevokeOverride request, String operator) {
         EntitlementOverride existing = canvasMapper.selectEntitlementOverride(request.getId());
-        if (existing == null || !"ACTIVE".equals(existing.getStatus())) throw new ServiceException("权益授权不存在或已撤销");
+        if (existing == null || !"ACTIVE".equals(existing.getStatus()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.13"));
         if (canvasMapper.revokeEntitlementOverride(
                         request.getId(), operator, request.getReason().trim())
-                != 1) throw new ServiceException("权益授权状态已变化");
+                != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.14"));
         audit(
                 operator,
                 "ENTITLEMENT_OVERRIDE",
@@ -253,9 +276,12 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
         List<Map<String, Object>> matches = collaborationService.listSessions(null, null).stream()
                 .filter(s -> request.getSessionId().equals(s.get("sessionId")))
                 .toList();
-        if (matches.isEmpty()) throw new ServiceException("在线会话不存在或已结束");
+        if (matches.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.15"));
         if (!collaborationService.terminateSession(request.getSessionId(), request.getReason()))
-            throw new ServiceException("在线会话状态已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.16"));
         audit(
                 operator,
                 "SESSION",
@@ -309,25 +335,35 @@ public class CanvasAdminServiceImpl implements CanvasAdminService {
         int online = asInt(value.get("maxOnlineEditors"));
         int lease = asInt(value.get("lockLeaseSeconds"));
         int renew = asInt(value.get("lockRenewSeconds"));
-        if (members < 1 || online < 1 || online > members) throw new ServiceException("在线人数必须大于0且不能超过成员上限");
-        if (lease < 10 || renew < 5 || renew >= lease) throw new ServiceException("续期间隔必须小于租约时长");
+        if (members < 1 || online < 1 || online > members)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.17"));
+        if (lease < 10 || renew < 5 || renew >= lease)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.18"));
         if (asInt(value.get("operationBatchMax")) < 1 || asInt(value.get("operationBatchMax")) > 100)
-            throw new ServiceException("单批操作数必须在1到100之间");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.19"));
         if (asInt(value.get("operationPayloadMaxBytes")) < 1024
                 || asInt(value.get("operationPayloadMaxBytes")) > 1024 * 1024)
-            throw new ServiceException("单批消息大小必须在1KB到1MB之间");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.20"));
     }
 
     private static void validateEntitlementValue(String type, String value) {
         if ("BOOLEAN".equals(type) && !("true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value)))
-            throw new ServiceException("布尔权益值必须为 true 或 false");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.21"));
         if (("INTEGER".equals(type) || "NUMBER".equals(type))) {
             try {
                 if (new BigDecimal(value).compareTo(BigDecimal.ZERO) < 0) throw new Exception();
             } catch (Exception e) {
-                throw new ServiceException("数量权益值必须为非负整数");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.22"));
             }
-            if (value.contains(".")) throw new ServiceException("数量权益值必须为非负整数");
+            if (value.contains("."))
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_admin_service_impl.22"));
         }
     }
 

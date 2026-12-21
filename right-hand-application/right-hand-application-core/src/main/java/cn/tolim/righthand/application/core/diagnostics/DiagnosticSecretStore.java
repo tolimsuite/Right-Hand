@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.diagnostics;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -44,7 +45,9 @@ public class DiagnosticSecretStore {
                 }
             }
             byte[] key = Files.readAllBytes(path);
-            if (key.length != 32) throw new IllegalStateException("诊断本地密钥不可用");
+            if (key.length != 32)
+                throw new IllegalStateException(
+                        Messages.get("error.application_core.diagnostics.diagnostic_secret_store.1"));
             return key;
         }
     }
@@ -58,7 +61,8 @@ public class DiagnosticSecretStore {
             return Base64.getEncoder().encodeToString(nonce) + "."
                     + Base64.getEncoder().encodeToString(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
-            throw new IllegalStateException("无法保护诊断资料", e);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.diagnostics.diagnostic_secret_store.2"), e);
         }
     }
 
@@ -72,7 +76,8 @@ public class DiagnosticSecretStore {
                     new GCMParameterSpec(128, Base64.getDecoder().decode(parts[0])));
             return new String(cipher.doFinal(Base64.getDecoder().decode(parts[1])), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            throw new IllegalStateException("诊断本地密钥与保存资料不匹配", e);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.diagnostics.diagnostic_secret_store.3"), e);
         }
     }
 }

@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRunSte
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeApprovalMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -585,7 +586,11 @@ public class AssistantQuiescentRunGuard {
             List<Long> preservedOperationStepIds) {}
 
     public static AssistantServiceException blocked() {
-        return new AssistantServiceException(409, "RUN_RECOVERY_REQUIRED", "已有调用待核实", null);
+        return new AssistantServiceException(
+                409,
+                "RUN_RECOVERY_REQUIRED",
+                Messages.get("error.application_core.assistant.service.assistant_quiescent_run_guard.1"),
+                null);
     }
 
     public record Graph(String blockReason, List<Long> approvalIds, List<Long> stepIds) {}

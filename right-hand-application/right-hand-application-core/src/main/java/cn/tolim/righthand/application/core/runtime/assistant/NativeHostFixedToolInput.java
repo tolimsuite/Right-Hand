@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -34,7 +35,9 @@ final class NativeHostFixedToolInput {
                     || !(value instanceof String || value instanceof Number || value instanceof Boolean)
                     || !com.alibaba.fastjson2.schema.JSONSchema.of(property)
                             .validate(value)
-                            .isSuccess()) throw new ServiceException("工具宿主缺省字段与固定契约不符");
+                            .isSuccess())
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.native_host_fixed_tool_input.1"));
             property.put("enum", JSONArray.of(value));
             property.put(OWNED, true);
         }
@@ -61,7 +64,8 @@ final class NativeHostFixedToolInput {
         JSONObject result = new JSONObject(supplied);
         fixed(canonical).forEach((field, value) -> {
             if (result.containsKey(field) && !Objects.equals(result.get(field), value))
-                throw new ServiceException("调用参数与当前宿主固定绑定冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.assistant.native_host_fixed_tool_input.2"));
             result.put(field, value);
         });
         return result;

@@ -36,6 +36,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandGenRecordS
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import com.alibaba.fastjson2.JSON;
 import java.io.InputStream;
@@ -96,19 +97,26 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
     public Map<String, Object> register(CanvasRequests.ResourceRegister request, Long userId) {
         Workspace workspace = accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         String sourceType = request.getSourceType().trim().toUpperCase(Locale.ROOT);
-        if (!SOURCES.contains(sourceType)) throw new ServiceException("不支持的素材来源类型");
-        if (request.getSourceId() == null || request.getSourceId() <= 0) throw new ServiceException("素材来源 ID 无效");
+        if (!SOURCES.contains(sourceType))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.1"));
+        if (request.getSourceId() == null || request.getSourceId() <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.2"));
         ResolvedSource source = null;
         if ("ASSET_CENTER".equals(sourceType)) {
             AssetCenterCategoryEnum category = AssetCenterCategoryEnum.getByCode(
                     request.getSourceCategoryCode() == null
                             ? null
                             : request.getSourceCategoryCode().trim());
-            if (category == null) throw new ServiceException("资产中心分类不支持");
+            if (category == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.3"));
             source = resolveAssetCenter(category, request.getSourceId(), userId);
             sourceType = "CENTER_" + category.getCode().toUpperCase(Locale.ROOT);
         } else if (!blank(request.getSourceCategoryCode())) {
-            throw new ServiceException("当前素材来源不接受资产中心分类");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.4"));
         }
         if ("AUDIO_ASSET".equals(sourceType)) {
             source = resolve(sourceType, request.getSourceId(), workspace, userId);
@@ -120,7 +128,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                     && (!"ACTIVE".equals(existing.getStatus())
                             || !Objects.equals(source.mediaType(), existing.getMediaType())
                             || !Objects.equals(source.url(), existing.getStorageUrl()))) {
-                throw new ServiceException("已登记素材与当前来源不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.5"));
             }
             return view(existing);
         }
@@ -140,7 +149,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         if (canvasMapper.insertCanvasResource(resource) != 1) {
             existing = canvasMapper.selectCanvasResourceBySource(workspace.getId(), sourceType, request.getSourceId());
             if (existing != null) return view(existing);
-            throw new ServiceException("素材登记失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.6"));
         }
         return view(resource);
     }
@@ -151,7 +161,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         Workspace accessible =
                 accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         Workspace workspace = canvasMapper.selectWorkspaceForUpdate(accessible.getId());
-        if (workspace == null) throw new ServiceException("工作区不存在或已失效");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         Map<String, Object> canonical = new LinkedHashMap<>();
         canonical.put("resourceId", request.getResourceId());
         canonical.put("targetCategory", request.getTargetCategory());
@@ -163,17 +175,21 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         if (existingOperation != null) {
             if (!requestHash.equals(existingOperation.getPayloadHash())
                     || !"ASSET_TRANSFER".equals(existingOperation.getOperationType())) {
-                throw new ServiceException("operationId 已被不同内容使用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.21"));
             }
             return JSON.parseObject(existingOperation.getPayloadJson(), LinkedHashMap.class);
         }
 
         CanvasResource resource = canvasMapper.selectCanvasResource(request.getResourceId());
         if (resource == null || !Objects.equals(resource.getWorkspaceId(), workspace.getId())) {
-            throw new ServiceException("素材不存在或不属于当前工作区");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.7"));
         }
         RightHandComicProject project = canvasMapper.selectCanvasProject(workspace.getProjectId());
-        if (project == null) throw new ServiceException("项目不存在或已失效");
+        if (project == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.8"));
         boolean projectOwner = Objects.equals(project.getUserId(), userId);
         boolean resourceOwner = Objects.equals(resource.getOwnerUserId(), userId);
         if (!projectOwner && !resourceOwner) {
@@ -182,7 +198,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                     canvasMapper.selectProjectSetting(workspace.getProjectId(), "asset.transfer.member.enabled");
             boolean memberEnabled =
                     setting != null && Boolean.TRUE.equals(JSON.parseObject(setting.getSettingValue(), Boolean.class));
-            if (!"EDITOR".equals(role) || !memberEnabled) throw new ServiceException("项目未授权成员转存该素材");
+            if (!"EDITOR".equals(role) || !memberEnabled)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.9"));
         }
         Long assetId;
         String targetCategory;
@@ -192,7 +210,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                     ? "file"
                     : request.getTargetCategory().trim().toLowerCase();
             if (!UserAssetTypeConstants.ALLOWED_ASSET_TYPES.contains(targetCategory))
-                throw new ServiceException("目标图片资产分类不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.10"));
             UserComicAssetCreateRequest create = new UserComicAssetCreateRequest();
             create.setAssetType(targetCategory);
             create.setAssetName(request.getAssetName().trim());
@@ -202,10 +221,12 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         } else if ("VIDEO".equals(resource.getMediaType())) {
             if (request.getTargetCategory() != null
                     && !request.getTargetCategory().isBlank()) {
-                throw new ServiceException("视频转存不接受图片资产分类");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.11"));
             }
             if (!mediaUrlResolver.isSiteMediaUrl(resource.getStorageUrl())) {
-                throw new ServiceException("视频尚未完成本站存储，暂不能转存");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.12"));
             }
             RightHandGenRecord record = new RightHandGenRecord();
             record.setUserId(userId);
@@ -229,14 +250,18 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
             record.setUpdateBy(Long.toString(userId));
             record.setUpdateTime(new Date());
             if (genRecordService.insertRightHandGenRecord(record) != 1 || record.getId() == null)
-                throw new ServiceException("视频转存失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.13"));
             assetId = record.getId();
             targetCategory = "upload_video";
         } else {
-            throw new ServiceException("当前资产库暂不支持转存该媒体类型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.14"));
         }
 
-        if (canvasMapper.applyWorkspaceDelta(workspace.getId(), 0, 0, 0, 0L) != 1) throw new ServiceException("工作区已失效");
+        if (canvasMapper.applyWorkspaceDelta(workspace.getId(), 0, 0, 0, 0L) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.38"));
         Workspace updated = canvasMapper.selectWorkspace(workspace.getId());
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("assetId", JsonSafeId.value(assetId));
@@ -256,7 +281,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         operation.setOperationType("ASSET_TRANSFER");
         operation.setPayloadJson(resultJson);
         operation.setPayloadHash(requestHash);
-        if (canvasMapper.insertOperation(operation) != 1) throw new ServiceException("素材转存日志写入失败");
+        if (canvasMapper.insertOperation(operation) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.15"));
         Map<String, Object> event = new LinkedHashMap<>(result);
         event.put("type", "ASSET_TRANSFERRED");
         event.put("operationId", request.getOperationId());
@@ -267,25 +294,34 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
     @Override
     public List<UploadMetadata> inspectUploads(List<String> mediaTypes, List<MultipartFile> files) {
         if (mediaTypes == null || files == null || mediaTypes.size() != files.size()) {
-            throw new ServiceException("每个上传文件必须指定 mediaType");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.16"));
         }
         List<UploadMetadata> result = new ArrayList<>(files.size());
         long documentBatchBytes = 0L;
         for (int i = 0; i < files.size(); i++) {
             MultipartFile file = files.get(i);
-            if (file == null || file.isEmpty()) throw new ServiceException("上传文件不能为空");
+            if (file == null || file.isEmpty())
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.17"));
             String mediaType = normalizeMediaType(mediaTypes.get(i));
             if ("DOCUMENT".equals(mediaType)) {
                 if (maxDocumentFileBytes <= 0 || maxDocumentBatchBytes <= 0) {
-                    throw new ServiceException("文档上传大小配置无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.18"));
                 }
-                if (file.getSize() > maxDocumentFileBytes) throw new ServiceException("单个文档超过上传大小限制");
+                if (file.getSize() > maxDocumentFileBytes)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.19"));
                 try {
                     documentBatchBytes = Math.addExact(documentBatchBytes, file.getSize());
                 } catch (ArithmeticException error) {
-                    throw new ServiceException("文档批次大小超过限制");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.20"));
                 }
-                if (documentBatchBytes > maxDocumentBatchBytes) throw new ServiceException("文档批次大小超过限制");
+                if (documentBatchBytes > maxDocumentBatchBytes)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.20"));
             }
             if (Set.of("VIDEO", "IMAGE", "AUDIO").contains(mediaType)) {
                 acquireMetadataSlot();
@@ -316,15 +352,20 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
             String requestHash,
             Long userId) {
         Workspace workspace = accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR");
-        if (uploads == null || uploads.isEmpty()) throw new ServiceException("上传结果不能为空");
-        if (metadata == null || metadata.size() != uploads.size()) throw new ServiceException("上传文件元数据缺失");
+        if (uploads == null || uploads.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.21"));
+        if (metadata == null || metadata.size() != uploads.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.22"));
         List<Map<String, Object>> result = new ArrayList<>();
         for (int i = 0; i < uploads.size(); i++) {
             OssUploadResponse upload = uploads.get(i);
             UploadMetadata inspected = metadata.get(i);
             String mediaType = normalizeMediaType(inspected.mediaType());
             if (upload == null || upload.getUrl() == null || upload.getUrl().isBlank())
-                throw new ServiceException("上传结果缺少存储地址");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.23"));
             CanvasResource resource = new CanvasResource();
             resource.setProjectId(workspace.getProjectId());
             resource.setWorkspaceId(workspaceId);
@@ -342,7 +383,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 VerifiedMediaMetadataService.Metadata video = inspected.verifiedMetadata();
                 requireCompleteVideoMetadata(video);
                 if (!Objects.equals(upload.getFileSize(), video.sizeBytes())) {
-                    throw new ServiceException("视频上传文件大小不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.24"));
                 }
                 uploadMetadata.putAll(videoMetadata(video));
             }
@@ -350,7 +392,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 VerifiedMediaMetadataService.Metadata image = inspected.verifiedMetadata();
                 requireCompleteImageMetadata(image);
                 if (!Objects.equals(upload.getFileSize(), image.sizeBytes())) {
-                    throw new ServiceException("图片上传文件大小不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.25"));
                 }
                 uploadMetadata.putAll(imageMetadata(image));
             }
@@ -358,7 +401,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 VerifiedMediaMetadataService.Metadata audio = inspected.verifiedMetadata();
                 requireCompleteMediaMetadata(mediaType, audio);
                 if (!Objects.equals(upload.getFileSize(), audio.sizeBytes())) {
-                    throw new ServiceException("音频上传文件大小不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.26"));
                 }
                 uploadMetadata.putAll(audioMetadata(audio));
             }
@@ -388,12 +432,15 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
             if (!Objects.equals(resource.getOwnerUserId(), userId)
                     || !"ACTIVE".equals(resource.getStatus())
                     || !requestHash.equals(storedHash)) {
-                throw new ServiceException("上传请求标识已被不同文件使用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.27"));
             }
             recovered.add(view(resource));
         }
         if (recovered.isEmpty()) return null;
-        if (recovered.size() != fileCount) throw new ServiceException("上传请求登记不完整，请联系管理员处理");
+        if (recovered.size() != fileCount)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.28"));
         return recovered;
     }
 
@@ -407,9 +454,13 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR", "VIEWER");
         if (ids == null || ids.isEmpty()) return List.of();
         LinkedHashSet<Long> unique = new LinkedHashSet<>(ids);
-        if (unique.size() != ids.size() || unique.contains(null)) throw new ServiceException("素材编号不能为空或重复");
+        if (unique.size() != ids.size() || unique.contains(null))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.29"));
         List<CanvasResource> resources = canvasMapper.selectCanvasResources(workspaceId, new ArrayList<>(unique));
-        if (resources.size() != unique.size()) throw new ServiceException("素材不存在或不属于当前工作区");
+        if (resources.size() != unique.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.7"));
         Map<Long, CanvasResource> indexed = new LinkedHashMap<>();
         resources.forEach(resource -> indexed.put(resource.getId(), resource));
         return ids.stream().map(indexed::get).toList();
@@ -459,7 +510,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 || !"ACTIVE".equals(resource.getStatus())
                 || !Set.of("IMAGE", "VIDEO", "AUDIO").contains(resource.getMediaType())
                 || !mediaUrlResolver.isSiteMediaUrl(resource.getStorageUrl())) {
-            throw new ServiceException("媒体素材不存在、不可编辑或尚未完成本站存储");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.30"));
         }
         return resource;
     }
@@ -477,7 +529,10 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
             ApiErrorDetails details = new ApiErrorDetails();
             details.setErrorCode("CANVAS_RESOURCE_METADATA_PREPARATION_BUSY");
             details.setRetryable(false);
-            throw new ServiceException("媒体信息正在准备，请稍后重试", 409).setClientErrorData(details);
+            throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.31"),
+                            409)
+                    .setClientErrorData(details);
         }
     }
 
@@ -485,7 +540,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         ApiErrorDetails details = new ApiErrorDetails();
         details.setErrorCode("CANVAS_RESOURCE_METADATA_CHANGED");
         details.setRetryable(false);
-        return new ServiceException("素材已变更，请重新选择后报价", 409).setClientErrorData(details);
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.32"), 409)
+                .setClientErrorData(details);
     }
 
     private static Map<String, Object> parseMetadata(String value) {
@@ -565,7 +622,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 || video.width() <= 0
                 || video.height() <= 0
                 || !positive(video.fps())
-                || !validVideoFormat(video.format())) throw new ServiceException("视频元数据不完整，无法准备报价");
+                || !validVideoFormat(video.format()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.33"));
     }
 
     private static void requireCompleteImageMetadata(VerifiedMediaMetadataService.Metadata image) {
@@ -573,7 +632,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 || image.sizeBytes() <= 0
                 || image.width() <= 0
                 || image.height() <= 0
-                || !validVideoFormat(image.format())) throw new ServiceException("图片元数据不完整，无法准备报价");
+                || !validVideoFormat(image.format()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.34"));
     }
 
     private static void requireCompleteMediaMetadata(String mediaType, VerifiedMediaMetadataService.Metadata media) {
@@ -584,7 +645,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 if (media == null
                         || media.sizeBytes() <= 0
                         || !positive(media.durationSeconds())
-                        || !validVideoFormat(media.format())) throw new ServiceException("音频元数据不完整");
+                        || !validVideoFormat(media.format()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.35"));
             }
             default -> throw new IllegalArgumentException("Unsupported verified media type");
         }
@@ -651,7 +714,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
         String mediaType = switch (category) {
             case ROLE_IMAGE, SCENE_IMAGE, PROP_IMAGE, STORYBOARD_IMAGE -> "IMAGE";
             case STORYBOARD_VIDEO, PREVIEW_VIDEO -> "VIDEO";
-            default -> throw new ServiceException("此资产中心分类不包含可登记图片或视频");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.36"));
         };
         AssetCenterDetailRequest detailRequest = new AssetCenterDetailRequest();
         detailRequest.setCategoryCode(category.getCode());
@@ -665,7 +730,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
             default -> false;
         };
         String url = "VIDEO".equals(mediaType) ? detail.getVideoUrl() : detail.getImageUrl();
-        if (!completed || blank(url)) throw new ServiceException("素材尚未完成，无法登记到画布");
+        if (!completed || blank(url))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.37"));
         return new ResolvedSource(mediaType, url, null, userId);
     }
 
@@ -677,13 +744,16 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                         || !Objects.equals(asset.getUserId(), userId)
                         || !"0".equals(asset.getDelFlag())
                         || !"0".equals(asset.getStatus())
-                        || blank(asset.getImageUrl())) throw new ServiceException("用户素材不存在或无权使用");
+                        || blank(asset.getImageUrl()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.38"));
                 yield new ResolvedSource("IMAGE", asset.getImageUrl(), null, asset.getUserId());
             }
             case "OFFICIAL_ASSET" -> {
                 RightHandComicAsset asset = officialAssetMapper.selectById(sourceId);
                 if (asset == null || !"0".equals(asset.getDelFlag()) || blank(asset.getImageUrl()))
-                    throw new ServiceException("公共素材不存在或已删除");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.39"));
                 yield new ResolvedSource("IMAGE", asset.getImageUrl(), null, userId);
             }
             case "AUDIO_ASSET" -> {
@@ -691,7 +761,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 if (asset == null
                         || !Objects.equals(asset.getUserId(), userId)
                         || !"0".equals(asset.getDelFlag())
-                        || blank(asset.getAudioUrl())) throw new ServiceException("音频素材不存在或无权使用");
+                        || blank(asset.getAudioUrl()))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.40"));
                 yield new ResolvedSource("AUDIO", asset.getAudioUrl(), asset.getFileSize(), asset.getUserId());
             }
             case "MEDIA_TASK" -> {
@@ -705,7 +777,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                         || !"SUCCEEDED".equals(task.getStatus())
                         || (!sameActor && !sameProject)
                         || blank(url)) {
-                    throw new ServiceException("媒体任务结果不存在或无权使用");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.41"));
                 }
                 yield new ResolvedSource(normalizeMediaType(task.getMediaType()), url, null, task.getUserId());
             }
@@ -723,7 +796,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                         || !"SUCCEEDED".equals(task.getStatus())
                         || (!sameActor && !sameProject)
                         || blank(url)) {
-                    throw new ServiceException("媒体结果不存在、尚未持久化或无权使用");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.42"));
                 }
                 yield new ResolvedSource(
                         normalizeMediaType(mediaResult.getMediaType()),
@@ -731,7 +805,9 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                         mediaResult.getFileSize(),
                         task.getUserId());
             }
-            default -> throw new ServiceException("不支持的素材来源类型");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.1"));
         };
     }
 
@@ -773,7 +849,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
     private static String normalizeMediaType(String value) {
         String normalized = value == null ? "" : value.trim().toUpperCase();
         if (!Set.of("IMAGE", "VIDEO", "AUDIO", "DOCUMENT").contains(normalized)) {
-            throw new ServiceException("mediaType 类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.43"));
         }
         return normalized;
     }
@@ -814,7 +891,8 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                                 || magic[2] != 'D'
                                 || magic[3] != 'F'
                                 || magic[4] != '-') {
-                            throw new ServiceException("PDF 文件内容无效");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_resource_service_impl.44"));
                         }
                     }
                     Path temporary = Files.createTempFile("canvas-document-", ".pdf");
@@ -831,12 +909,15 @@ public class CanvasResourceServiceImpl implements CanvasResourceService {
                 }
                 case "txt" -> new TrustedFileMetadata("text/plain", 1);
                 case "srt" -> new TrustedFileMetadata("application/x-subrip", 1);
-                default -> throw new ServiceException("文档格式不支持");
+                default ->
+                    throw new ServiceException(
+                            Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.45"));
             };
         } catch (ServiceException error) {
             throw error;
         } catch (Exception error) {
-            throw new ServiceException("文档元数据解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_resource_service_impl.46"));
         }
     }
 

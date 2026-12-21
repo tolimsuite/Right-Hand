@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.storyboard.video;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -31,10 +32,16 @@ public class VideoReferencePlanner {
             return hit.get(0);
         }
         if (hit.size() > 1) {
-            log.error("视频参考策略命中多个: providerCode={}, protocol={}, count={}", providerCode, protocol, hit.size());
-            throw new ServiceException("系统繁忙");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.video.video_reference_planner.1",
+                    providerCode,
+                    protocol,
+                    hit.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
         }
-        log.info("视频参考策略未命中专用策略, 回退默认: providerCode={}, protocol={}", providerCode, protocol);
+        log.info(Messages.get(
+                "log.application_core.storyboard.video.video_reference_planner.2", providerCode, protocol));
         return resolveDefault();
     }
 
@@ -44,7 +51,8 @@ public class VideoReferencePlanner {
         if (defaults.size() == 1) {
             return defaults.get(0);
         }
-        log.error("视频参考默认策略数量异常: count={}", defaults.size());
-        throw new ServiceException("系统繁忙");
+        log.error(Messages.get("log.application_core.storyboard.video.video_reference_planner.3", defaults.size()));
+        throw new ServiceException(
+                Messages.get("error.application_core.billing.service.impl.account_update_service_impl.1"));
     }
 }

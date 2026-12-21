@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.PostConstruct;
@@ -62,7 +63,8 @@ public class DirectorSignalBus {
 
     public void register(String connectionId, Consumer<String> sender) {
         if (connections.size() >= Math.max(2, properties.getMaxRooms() * 2 + 10))
-            throw new DirectorException("CAPACITY_REACHED", 429, "连接数量已达上限");
+            throw new DirectorException(
+                    "CAPACITY_REACHED", 429, Messages.get("error.application_core.director.director_room_store.5"));
         connections.put(connectionId, sender);
     }
 

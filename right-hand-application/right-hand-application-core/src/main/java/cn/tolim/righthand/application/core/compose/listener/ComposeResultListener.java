@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandComicProje
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.application.core.rps.queue.BatchParentSubmissionGuard;
 import cn.tolim.righthand.application.core.rps.queue.BatchTaskExecutionRejectedException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -81,7 +82,7 @@ public class ComposeResultListener {
                 return;
             }
             if (!MediaTaskStatus.SUCCEEDED.name().equals(task.getStatus()) || StrUtil.isBlank(task.getOssUrl())) {
-                log.warn("COMPOSE 成片回写跳过(未成功或 ossUrl 为空), taskId={}", task.getId());
+                log.warn(Messages.get("log.application_core.compose.listener.compose_result_listener.1", task.getId()));
                 return;
             }
             String category = task.getCallbackCategory();
@@ -91,13 +92,15 @@ public class ComposeResultListener {
                 writeGenRecord(task);
             }
         } catch (Exception ex) {
-            log.error("ComposeResultListener 成片回写异常, taskId={}", event.getTaskId(), ex);
+            log.error(
+                    Messages.get("log.application_core.compose.listener.compose_result_listener.2", event.getTaskId()),
+                    ex);
         }
     }
 
     private void writeEpisodeEditor(RightHandMediaTask task) {
         if (Objects.isNull(task.getCallbackRecordId())) {
-            log.warn("COMPOSE 接口2 回写缺少 callbackRecordId, taskId={}", task.getId());
+            log.warn(Messages.get("log.application_core.compose.listener.compose_result_listener.3", task.getId()));
             return;
         }
         RightHandEpisodeEditor editor =
@@ -116,15 +119,18 @@ public class ComposeResultListener {
                         .eq(RightHandEpisodeEditor::getId, task.getCallbackRecordId())
                         .last("LIMIT 1"));
         if (Objects.isNull(editor)) {
-            log.warn("COMPOSE 接口2 回写记录不存在, taskId={}, episodeEditorId={}", task.getId(), task.getCallbackRecordId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.4",
+                    task.getId(),
+                    task.getCallbackRecordId()));
             return;
         }
         if (!Objects.equals(String.valueOf(task.getId()), editor.getExportTaskId())) {
-            log.warn(
-                    "COMPOSE 接口2 陈旧任务回写已忽略, taskId={}, episodeEditorId={}, activeTaskId={}",
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.5",
                     task.getId(),
                     editor.getId(),
-                    editor.getExportTaskId());
+                    editor.getExportTaskId()));
             return;
         }
         Integer contentStatus = resolveContentStatus(editor);
@@ -141,7 +147,8 @@ public class ComposeResultListener {
                     : editor.getFinalVideoFingerprint();
             update.set(RightHandEpisodeEditor::getExportFingerprint, auditedFingerprint);
             slot = "ignored-auditing";
-            log.warn("COMPOSE 审核中候选快照受保护, taskId={}, episodeEditorId={}", task.getId(), editor.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.6", task.getId(), editor.getId()));
         } else if (isAuditPassed(contentStatus)
                 && StrUtil.isNotBlank(editor.getFinalVideoFingerprint())
                 && Objects.equals(exportFingerprint, editor.getFinalVideoFingerprint())) {
@@ -165,14 +172,15 @@ public class ComposeResultListener {
         update.set(RightHandEpisodeEditor::getUpdateTime, new Date());
         int updated = rightHandEpisodeEditorMapper.update(null, update);
         if (updated != 1) {
-            log.warn("COMPOSE 接口2 回写状态已变化, taskId={}, episodeEditorId={}", task.getId(), editor.getId());
+            log.warn(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.7", task.getId(), editor.getId()));
             return;
         }
-        log.info(
-                "COMPOSE 接口2 成片回写完成, taskId={}, episodeEditorId={}, slot={}",
+        log.info(Messages.get(
+                "log.application_core.compose.listener.compose_result_listener.8",
                 task.getId(),
                 task.getCallbackRecordId(),
-                slot);
+                slot));
         markAuditableAfterExport(task.getCallbackRecordId());
         composeBatchSlotCoordinator.releaseExport(editor.getId(), String.valueOf(task.getId()));
     }
@@ -233,7 +241,8 @@ public class ComposeResultListener {
                         .set(RightHandComicProject::getStatus, ProjectStatusEnum.FINISHED_UNSUBMITTED.getValue())
                         .set(RightHandComicProject::getUpdateTime, new Date()));
                 if (updated) {
-                    log.info("COMPOSE 成片导出成功，项目状态联动为完成可提审, projectId={}", editor.getProjectId());
+                    log.info(Messages.get(
+                            "log.application_core.compose.listener.compose_result_listener.9", editor.getProjectId()));
                 }
                 return;
             }
@@ -247,13 +256,15 @@ public class ComposeResultListener {
                     .set(RightHandComicEpisode::getStatus, EpisodeStatusEnum.FINISHED_UNAUDITED.getValue())
                     .set(RightHandComicEpisode::getUpdateTime, new Date()));
             if (updated) {
-                log.info(
-                        "COMPOSE 成片导出成功，剧集状态联动为完成可提审, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.listener.compose_result_listener.10",
                         editor.getProjectId(),
-                        editor.getEpisodeId());
+                        editor.getEpisodeId()));
             }
         } catch (Exception ex) {
-            log.error("COMPOSE 成片导出成功后状态联动异常, episodeEditorId={}", episodeEditorId, ex);
+            log.error(
+                    Messages.get("log.application_core.compose.listener.compose_result_listener.11", episodeEditorId),
+                    ex);
         }
     }
 
@@ -274,7 +285,10 @@ public class ComposeResultListener {
                             return null;
                         });
             } catch (BatchTaskExecutionRejectedException rejected) {
-                log.info("COMPOSE 父任务执行周期已变化，跳过业务回写: taskId={}, parentTaskId={}", task.getId(), task.getParentTaskId());
+                log.info(Messages.get(
+                        "log.application_core.compose.listener.compose_result_listener.12",
+                        task.getId(),
+                        task.getParentTaskId()));
             }
             return;
         }
@@ -283,11 +297,17 @@ public class ComposeResultListener {
 
     private void writeGenRecordGuarded(RightHandMediaTask task) {
         if (isCancelledStoryboardAudioParent(task.getParentTaskId())) {
-            log.info("COMPOSE 已取消批量配音成片回写已忽略, taskId={}, parentTaskId={}", task.getId(), task.getParentTaskId());
+            log.info(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.13",
+                    task.getId(),
+                    task.getParentTaskId()));
             return;
         }
         if (isCancelledVoiceoverBatch(task.getComposeBatchId())) {
-            log.info("COMPOSE 已取消一键配音成片回写已忽略, taskId={}, batchId={}", task.getId(), task.getComposeBatchId());
+            log.info(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.14",
+                    task.getId(),
+                    task.getComposeBatchId()));
             composeBatchSlotCoordinator.releaseVoiceover(task.getComposeBatchId());
             return;
         }
@@ -297,10 +317,10 @@ public class ComposeResultListener {
                     .eq(RightHandGenRecord::getGenType, ComposeConstants.GEN_TYPE_COMPOSE)
                     .eq(RightHandGenRecord::getDelFlag, "0"));
             if (Objects.nonNull(existed) && existed > 0) {
-                log.info(
-                        "COMPOSE 接口1 成片已回写,跳过重复插入, taskId={}, providerTaskId={}",
+                log.info(Messages.get(
+                        "log.application_core.compose.listener.compose_result_listener.15",
                         task.getId(),
-                        task.getProviderTaskId());
+                        task.getProviderTaskId()));
                 composeBatchSlotCoordinator.releaseVoiceover(task.getComposeBatchId());
                 return;
             }
@@ -310,7 +330,10 @@ public class ComposeResultListener {
                 ? task.getCallbackRecordId()
                 : (Objects.isNull(sourceAudioRecord) ? null : sourceAudioRecord.getStoryboardId());
         if (Objects.isNull(storyboardId)) {
-            log.error("COMPOSE 接口1 成片回写缺少 storyboardId, taskId={}, batchId={}", task.getId(), task.getComposeBatchId());
+            log.error(Messages.get(
+                    "log.application_core.compose.listener.compose_result_listener.16",
+                    task.getId(),
+                    task.getComposeBatchId()));
             return;
         }
         Long projectId = Objects.nonNull(task.getProjectId())
@@ -333,11 +356,11 @@ public class ComposeResultListener {
         record.setDelFlag("0");
         record.setCreateTime(new Date());
         rightHandGenRecordMapper.insert(record);
-        log.info(
-                "COMPOSE 接口1 成片回写完成, taskId={}, genRecordId={}, batchId={}",
+        log.info(Messages.get(
+                "log.application_core.compose.listener.compose_result_listener.17",
                 task.getId(),
                 record.getId(),
-                task.getComposeBatchId());
+                task.getComposeBatchId()));
         composeBatchSlotCoordinator.releaseVoiceover(task.getComposeBatchId());
     }
 
@@ -348,7 +371,7 @@ public class ComposeResultListener {
         try {
             return com.alibaba.fastjson2.JSON.parseObject(task.getRequestJson()).getString("parentExecutionTraceId");
         } catch (Exception ex) {
-            log.warn("COMPOSE 解析父执行周期失败: taskId={}", task.getId());
+            log.warn(Messages.get("log.application_core.compose.listener.compose_result_listener.18", task.getId()));
             return null;
         }
     }

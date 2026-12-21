@@ -34,6 +34,7 @@ import cn.tolim.righthand.application.core.rps.vo.RpsFormImageVO;
 import cn.tolim.righthand.application.core.rps.vo.RpsFormVO;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -134,13 +135,17 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         if (Objects.isNull(project)
                 || !DEL_FLAG_NORMAL.equals(project.getDelFlag())
                 || !Objects.equals(project.getUserId(), userId)) {
-            log.info("资产创建失败，项目不存在或无权访问: projectId={}, userId={}", request.getProjectId(), userId);
-            throw new RuntimeException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.1",
+                    request.getProjectId(),
+                    userId));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         if (StrUtil.isBlank(request.getName())) {
-            log.info("手动创建资产失败：name为空, userId={}", userId);
-            throw new RuntimeException("名称不能为空");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.2", userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
         }
 
         RightHandRolePropScene entity = new RightHandRolePropScene();
@@ -161,26 +166,37 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         } else if (Objects.equals(PROJECT_TYPE_SERIES, project.getProjectType())) {
             Long episodeId = request.getEpisodeId();
             if (Objects.isNull(episodeId)) {
-                log.info("资产创建失败，剧集模式下剧集ID不能为空: projectId={}", request.getProjectId());
-                throw new RuntimeException("剧集ID不能为空");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.3", request.getProjectId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.1"));
             }
             RightHandComicEpisode episode = episodeService.selectRightHandComicEpisodeById(episodeId);
             if (Objects.isNull(episode)) {
-                log.info("资产创建失败，剧集不存在: episodeId={}", episodeId);
-                throw new RuntimeException("剧集不存在");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.4", episodeId));
+                throw new RuntimeException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
             }
             if (!Objects.equals(episode.getProjectId(), request.getProjectId())) {
-                log.info("资产创建失败，剧集与项目不匹配: projectId={}, episodeId={}", request.getProjectId(), episodeId);
-                throw new RuntimeException("剧集与项目不匹配");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.5",
+                        request.getProjectId(),
+                        episodeId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.2"));
             }
             if (!Objects.equals(episode.getUserId(), userId)) {
-                log.info("资产创建失败，剧集不属于当前用户: episodeId={}, userId={}", episodeId, userId);
-                throw new RuntimeException("剧集不存在");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.6", episodeId, userId));
+                throw new RuntimeException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.12"));
             }
             entity.setEpisodeId(episodeId);
         } else {
-            log.info("资产创建失败，未知项目类型: projectType={}", project.getProjectType());
-            throw new RuntimeException("项目类型异常");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.7", project.getProjectType()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.3"));
         }
 
         rpsService.save(entity);
@@ -258,10 +274,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             root.put("descriptions", descriptions);
             return OBJECT_MAPPER.writeValueAsString(root);
         } catch (Exception e) {
-            log.warn(
-                    "创建初始角色 form promptText 失败，降级为纯文本: assetId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.8",
                     Objects.nonNull(asset) ? asset.getId() : null,
-                    e.getMessage());
+                    e.getMessage()));
             return descriptions;
         }
     }
@@ -284,10 +300,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             root.putNull("reference");
             return OBJECT_MAPPER.writeValueAsString(root);
         } catch (Exception e) {
-            log.warn(
-                    "创建初始场景 form promptText 失败，降级为空: assetId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.9",
                     Objects.nonNull(asset) ? asset.getId() : null,
-                    e.getMessage());
+                    e.getMessage()));
             return "";
         }
     }
@@ -315,10 +331,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             }
             return parts.isEmpty() ? "" : String.join(",", parts);
         } catch (Exception e) {
-            log.warn(
-                    "拼装 scene_context 失败,降级为空串: assetId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.10",
                     Objects.nonNull(asset) ? asset.getId() : null,
-                    e.getMessage());
+                    e.getMessage()));
             return "";
         }
     }
@@ -336,10 +352,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             root.put("prompt", "");
             return OBJECT_MAPPER.writeValueAsString(root);
         } catch (Exception e) {
-            log.warn(
-                    "创建初始道具 form promptText 失败，降级为空: assetId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.11",
                     Objects.nonNull(asset) ? asset.getId() : null,
-                    e.getMessage());
+                    e.getMessage()));
             return "";
         }
     }
@@ -354,7 +370,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 return (com.fasterxml.jackson.databind.node.ArrayNode) arr;
             }
         } catch (Exception e) {
-            log.warn("解析初始 form available_slots 失败，降级为空数组: err={}", e.getMessage());
+            log.warn(
+                    Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.12", e.getMessage()));
         }
         return OBJECT_MAPPER.createArrayNode();
     }
@@ -364,8 +381,9 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
     public RpsAssetVO createForm(RpsFormCreateRequest request, Long userId) {
         String sourceType = request.getSourceType();
         if (StrUtil.isNotBlank(sourceType) && !UPLOAD_OFFICIAL_TYPES.contains(sourceType)) {
-            log.info("从表创建失败，来源类型错误: sourceType={}", sourceType);
-            throw new RuntimeException("来源类型错误");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.13", sourceType));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.4"));
         }
         RightHandRolePropScene mainAsset = getMainAssetOrThrow(request.getAssetId(), userId);
 
@@ -373,8 +391,9 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
 
         RightHandComicProject project = projectService.selectRightHandComicProjectById(effectiveProjectId);
         if (Objects.isNull(project)) {
-            log.info("从表创建失败，项目不存在: projectId={}", effectiveProjectId);
-            throw new RuntimeException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.14", effectiveProjectId));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         String formName;
@@ -405,22 +424,29 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         } else if (Objects.equals(PROJECT_TYPE_SERIES, project.getProjectType())) {
             Long effectiveEpisodeId = mainAsset.getEpisodeId();
             if (Objects.isNull(effectiveEpisodeId)) {
-                log.info("从表创建失败，主资产无有效 episodeId: projectId={}, assetId={}", effectiveProjectId, request.getAssetId());
-                throw new RuntimeException("主资产剧集信息异常");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.15",
+                        effectiveProjectId,
+                        request.getAssetId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.5"));
             }
             if (effectiveEpisodeId > 0L
                     && Objects.nonNull(request.getEpisodeId())
                     && !Objects.equals(request.getEpisodeId(), effectiveEpisodeId)) {
-                log.info(
-                        "从表创建拒绝，episodeId 与主资产不一致: request={}, mainAsset={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.16",
                         request.getEpisodeId(),
-                        effectiveEpisodeId);
-                throw new RuntimeException("剧集与主资产不匹配");
+                        effectiveEpisodeId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.6"));
             }
             form.setEpisodeId(effectiveEpisodeId);
         } else {
-            log.info("从表创建失败，未知项目类型: projectType={}", project.getProjectType());
-            throw new RuntimeException("项目类型异常");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.17", project.getProjectType()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.3"));
         }
 
         rpsFormService.save(form);
@@ -430,8 +456,9 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
 
     @Override
     public RpsAssetVO createAiForm(RpsFormCreateRequest request, Long userId) {
-        log.info("AI生成从表形态接口待实现, userId={}, assetId={}", userId, request.getAssetId());
-        throw new RuntimeException("功能开发中");
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_business_service_impl.18", userId, request.getAssetId()));
+        throw new RuntimeException(Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.7"));
     }
 
     @Override
@@ -541,8 +568,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
     @Override
     public List<RpsFormVO> queryFormList(RpsFormListRequest request, Long userId) {
         if (Objects.isNull(request)) {
-            log.info("形态列表查询失败，参数为空: userId={}", userId);
-            throw new RuntimeException("参数缺失");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.19", userId));
+            throw new RuntimeException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         Long projectId = request.getProjectId();
         Long episodeId = request.getEpisodeId();
@@ -629,8 +656,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
 
         if (Objects.equals(CREATE_SOURCE_MANUAL, asset.getCreateSource())) {
             if (Objects.nonNull(request.getName()) && StrUtil.isBlank(request.getName())) {
-                log.info("手动更新主资产失败：name为空, assetId={}", request.getId());
-                throw new RuntimeException("名称不能为空");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.20", request.getId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
             }
             LambdaUpdateWrapper<RightHandRolePropScene> manualWrapper = Wrappers.lambdaUpdate();
             manualWrapper.eq(RightHandRolePropScene::getId, request.getId());
@@ -649,12 +678,18 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             manualWrapper.set(RightHandRolePropScene::getUpdateBy, String.valueOf(userId));
             try {
                 if (!rpsService.update(manualWrapper)) {
-                    log.error("手动更新主资产失败: assetId={}, userId={}", request.getId(), userId);
-                    throw new RuntimeException("更新失败");
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.rps_business_service_impl.21",
+                            request.getId(),
+                            userId));
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.8"));
                 }
             } catch (DuplicateKeyException e) {
-                log.info("手动更新主资产名称冲突: assetId={}, userId={}", request.getId(), userId);
-                throw new RuntimeException("名称已存在");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.22", request.getId(), userId));
+                throw new RuntimeException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.1"));
             }
             synchronizeSceneNameIfChanged(asset, request.getName(), userId);
             return buildAssetVO(rpsService.getById(request.getId()));
@@ -717,12 +752,16 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         updateWrapper.set(RightHandRolePropScene::getUpdateBy, String.valueOf(userId));
         try {
             if (!rpsService.update(updateWrapper)) {
-                log.error("更新主资产失败: assetId={}, userId={}", request.getId(), userId);
-                throw new RuntimeException("更新失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.23", request.getId(), userId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.8"));
             }
         } catch (DuplicateKeyException e) {
-            log.info("更新主资产名称冲突: assetId={}, userId={}", request.getId(), userId);
-            throw new RuntimeException("名称已存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.24", request.getId(), userId));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.platform.service.impl.right_hand_role_prop_scene_service_impl.1"));
         }
         synchronizeSceneNameIfChanged(asset, synced.getName(), userId);
 
@@ -739,7 +778,11 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         }
         int count = storyboardSceneSnapshotService.synchronizeSceneName(
                 asset.getProjectId(), userId, asset.getName(), newName);
-        log.info("场景改名已同步分镜快照: assetId={}, projectId={}, count={}", asset.getId(), asset.getProjectId(), count);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_business_service_impl.25",
+                asset.getId(),
+                asset.getProjectId(),
+                count));
     }
 
     private void applyVoiceRematchIfNeeded(
@@ -761,7 +804,12 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 vo.setVoiceChangedTip("部分镜头音色已变，是否重配");
             }
         } catch (Exception e) {
-            log.error("角色改性别/年龄后音色重绑失败（不影响编辑）: assetId={}, err={}", oldAsset.getId(), e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.rps_business_service_impl.26",
+                            oldAsset.getId(),
+                            e.getMessage()),
+                    e);
         }
     }
 
@@ -780,8 +828,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 RightHandRolePropSceneForm::getCreateSource);
         RightHandRolePropSceneForm form = rpsFormService.getOne(queryWrapper);
         if (Objects.isNull(form)) {
-            log.info("更新从表失败，形态不存在: formId={}", request.getId());
-            throw new RuntimeException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.27", request.getId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
 
         RightHandRolePropScene mainAsset = getMainAssetOrThrow(form.getAssetId(), userId);
@@ -797,8 +847,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
 
         if (Objects.equals(CREATE_SOURCE_MANUAL, form.getCreateSource())) {
             if (Objects.nonNull(request.getName()) && StrUtil.isBlank(request.getName())) {
-                log.info("手动更新形态失败：name为空, formId={}", request.getId());
-                throw new RuntimeException("名称不能为空");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.28", request.getId()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
             }
             LambdaUpdateWrapper<RightHandRolePropSceneForm> manualWrapper = Wrappers.lambdaUpdate();
             manualWrapper.eq(RightHandRolePropSceneForm::getId, request.getId());
@@ -823,8 +875,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         if (StrUtil.isBlank(request.getName())
                 && StrUtil.isBlank(request.getChangeReason())
                 && StrUtil.isBlank(request.getPromptText())) {
-            log.info("更新从表失败，名称/变更原因/提示词均为空: id={}", request.getId());
-            throw new RuntimeException("更新内容不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.29", request.getId()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.9"));
         }
 
         LambdaUpdateWrapper<RightHandRolePropSceneForm> updateWrapper = Wrappers.lambdaUpdate();
@@ -878,7 +932,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             assetWrapper.set(RightHandRolePropScene::getUpdateTime, DateUtils.getNowDate());
             rpsService.update(assetWrapper);
         } catch (Exception e) {
-            log.info("同步 prompt 到主资产 introduction 失败: assetId={}, err={}", assetId, e.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.30", assetId, e.getMessage()));
         }
     }
 
@@ -896,8 +951,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             formCheckWrapper.eq(RightHandRolePropSceneForm::getAssetId, id);
             formCheckWrapper.eq(RightHandRolePropSceneForm::getDelFlag, DEL_FLAG_NORMAL);
             if (Objects.isNull(rpsFormService.getOne(formCheckWrapper))) {
-                log.info("删除从表失败，形态不存在或不属于该资产: assetId={}, formId={}", id, formId);
-                throw new RuntimeException("形态不存在");
+                log.info(
+                        Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.31", id, formId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
             }
             LambdaQueryWrapper<RightHandRolePropSceneForm> aliveFormQuery = Wrappers.lambdaQuery();
             aliveFormQuery.select(RightHandRolePropSceneForm::getId);
@@ -905,8 +962,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             aliveFormQuery.eq(RightHandRolePropSceneForm::getDelFlag, DEL_FLAG_NORMAL);
             long aliveFormCount = rpsFormService.count(aliveFormQuery);
             if (aliveFormCount <= 1) {
-                log.info("删除拦截，资产仅剩唯一形态: assetId={}, formId={}", id, formId);
-                throw new RuntimeException("不能删全部");
+                log.info(
+                        Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.32", id, formId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.10"));
             }
 
             cascadeDeleteFormImagesByForm(formId, userId);
@@ -928,14 +987,14 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             }
         }
 
-        log.info("硬删除完成: id={}, formId={}", id, formId);
+        log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.33", id, formId));
     }
 
     @Override
     public BatchOperationResultVO deleteAssetBatch(List<Long> ids, Long userId) {
         BatchOperationResultVO result = new BatchOperationResultVO();
         if (CollectionUtil.isEmpty(ids)) {
-            log.info("批量删除资产：入参为空, userId={}", userId);
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.34", userId));
             return result.summarize();
         }
         for (Long assetId : ids) {
@@ -945,16 +1004,26 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 self.deleteAsset(single, userId);
                 result.addSuccess(assetId);
             } catch (RuntimeException e) {
-                log.error("批量删除资产-单条失败: assetId={}, userId={}, err={}", assetId, userId, e.getMessage(), e);
-                result.addFailure(assetId, TaskErrorPresentation.toUserMessage(e.getMessage(), "操作失败"));
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_business_service_impl.35",
+                                assetId,
+                                userId,
+                                e.getMessage()),
+                        e);
+                result.addFailure(
+                        assetId,
+                        TaskErrorPresentation.toUserMessage(
+                                e.getMessage(),
+                                Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.25")));
             }
         }
-        log.info(
-                "批量删除资产完成: userId={}, total={}, success={}, fail={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_business_service_impl.36",
                 userId,
                 ids.size(),
                 result.getSuccessIds().size(),
-                result.getFailures().size());
+                result.getFailures().size()));
         return result.summarize();
     }
 
@@ -1014,7 +1083,7 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
     public BatchOperationResultVO useFormBatch(Long projectId, List<Long> imageIds, Long userId) {
         BatchOperationResultVO result = new BatchOperationResultVO();
         if (CollectionUtil.isEmpty(imageIds)) {
-            log.info("批量设置使用中：入参为空, userId={}", userId);
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.37", userId));
             return result.summarize();
         }
         validateProjectOwnership(projectId, userId);
@@ -1022,36 +1091,54 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             try {
                 RightHandRolePropSceneFormImage probe = loadFormImageProjectProbe(imageId, userId);
                 if (Objects.isNull(probe)) {
-                    result.addFailure(imageId, "图片不存在");
+                    result.addFailure(
+                            imageId,
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
                     continue;
                 }
                 if (!Objects.equals(probe.getProjectId(), projectId)) {
-                    log.info(
-                            "批量设置使用中-项目不匹配: imageId={}, imgProjectId={}, reqProjectId={}, userId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.rps_business_service_impl.38",
                             imageId,
                             probe.getProjectId(),
                             projectId,
-                            userId);
-                    result.addFailure(imageId, "项目不匹配");
+                            userId));
+                    result.addFailure(
+                            imageId,
+                            Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.26"));
                     continue;
                 }
                 self.useForm(imageId, userId);
                 result.addSuccess(imageId);
             } catch (ServiceException e) {
-                log.info("批量设置使用中-业务校验失败: imageId={}, userId={}, err={}", imageId, userId, e.getMessage());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.39",
+                        imageId,
+                        userId,
+                        e.getMessage()));
                 result.addFailure(imageId, e.getMessage());
             } catch (RuntimeException e) {
-                log.error("批量设置使用中-单条失败: imageId={}, userId={}, err={}", imageId, userId, e.getMessage(), e);
-                result.addFailure(imageId, TaskErrorPresentation.toUserMessage(e.getMessage(), "操作失败"));
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_business_service_impl.40",
+                                imageId,
+                                userId,
+                                e.getMessage()),
+                        e);
+                result.addFailure(
+                        imageId,
+                        TaskErrorPresentation.toUserMessage(
+                                e.getMessage(),
+                                Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.25")));
             }
         }
-        log.info(
-                "批量设置使用中完成: userId={}, projectId={}, total={}, success={}, fail={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_business_service_impl.41",
                 userId,
                 projectId,
                 imageIds.size(),
                 result.getSuccessIds().size(),
-                result.getFailures().size());
+                result.getFailures().size()));
         return result.summarize();
     }
 
@@ -1059,7 +1146,7 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
     public BatchOperationResultVO unuseFormBatch(Long projectId, List<Long> imageIds, Long userId) {
         BatchOperationResultVO result = new BatchOperationResultVO();
         if (CollectionUtil.isEmpty(imageIds)) {
-            log.info("批量取消使用中：入参为空, userId={}", userId);
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.42", userId));
             return result.summarize();
         }
         validateProjectOwnership(projectId, userId);
@@ -1067,43 +1154,62 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             try {
                 RightHandRolePropSceneFormImage probe = loadFormImageProjectProbe(imageId, userId);
                 if (Objects.isNull(probe)) {
-                    result.addFailure(imageId, "图片不存在");
+                    result.addFailure(
+                            imageId,
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
                     continue;
                 }
                 if (!Objects.equals(probe.getProjectId(), projectId)) {
-                    log.info(
-                            "批量取消使用中-项目不匹配: imageId={}, imgProjectId={}, reqProjectId={}, userId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.rps_business_service_impl.43",
                             imageId,
                             probe.getProjectId(),
                             projectId,
-                            userId);
-                    result.addFailure(imageId, "项目不匹配");
+                            userId));
+                    result.addFailure(
+                            imageId,
+                            Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.26"));
                     continue;
                 }
                 self.unuseForm(imageId, userId);
                 result.addSuccess(imageId);
             } catch (ServiceException e) {
-                log.info("批量取消使用中-业务校验失败: imageId={}, userId={}, err={}", imageId, userId, e.getMessage());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.44",
+                        imageId,
+                        userId,
+                        e.getMessage()));
                 result.addFailure(imageId, e.getMessage());
             } catch (RuntimeException e) {
-                log.error("批量取消使用中-单条失败: imageId={}, userId={}, err={}", imageId, userId, e.getMessage(), e);
-                result.addFailure(imageId, TaskErrorPresentation.toUserMessage(e.getMessage(), "操作失败"));
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.rps_business_service_impl.45",
+                                imageId,
+                                userId,
+                                e.getMessage()),
+                        e);
+                result.addFailure(
+                        imageId,
+                        TaskErrorPresentation.toUserMessage(
+                                e.getMessage(),
+                                Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.25")));
             }
         }
-        log.info(
-                "批量取消使用中完成: userId={}, projectId={}, total={}, success={}, fail={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.rps_business_service_impl.46",
                 userId,
                 projectId,
                 imageIds.size(),
                 result.getSuccessIds().size(),
-                result.getFailures().size());
+                result.getFailures().size()));
         return result.summarize();
     }
 
     private void validateProjectOwnership(Long projectId, Long userId) {
         if (Objects.isNull(projectId) || Objects.isNull(userId)) {
-            log.info("项目范围校验失败：参数缺失, projectId={}, userId={}", projectId, userId);
-            throw new RuntimeException("参数缺失");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.47", projectId, userId));
+            throw new RuntimeException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
         RightHandComicProject project = projectService.getOne(Wrappers.<RightHandComicProject>lambdaQuery()
                 .select(RightHandComicProject::getId)
@@ -1112,8 +1218,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
                 .last("LIMIT 1"));
         if (Objects.isNull(project)) {
-            log.info("项目范围校验失败：项目不存在或不属于当前用户, projectId={}, userId={}", projectId, userId);
-            throw new RuntimeException("项目不存在或无权限操作");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.48", projectId, userId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.8"));
         }
     }
 
@@ -1133,45 +1241,61 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
 
     private void validateMainAssetType(String assetType) {
         if (StrUtil.isBlank(assetType) || !MAIN_ASSET_TYPES.contains(assetType)) {
-            log.info("资产类型校验失败: assetType={}", assetType);
-            throw new RuntimeException("类型不在范围内");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.49", assetType));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.11"));
         }
     }
 
     private void validateName(String name) {
         if (StrUtil.isBlank(name)) {
-            log.info("名称校验失败：名称为空");
-            throw new RuntimeException("名称不能为空");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.50"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.1"));
         }
     }
 
     private void validateExpectedAppearances(
             java.util.List<cn.tolim.righthand.application.core.rps.dto.ExpectedAppearanceItem> items, Long assetId) {
         if (CollectionUtil.isEmpty(items)) {
-            log.info("expected_appearances 校验失败：数组为空, assetId={}", assetId);
-            throw new RuntimeException("请填写形态");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.51", assetId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.12"));
         }
         for (int i = 0; i < items.size(); i++) {
             cn.tolim.righthand.application.core.rps.dto.ExpectedAppearanceItem item = items.get(i);
             if (Objects.isNull(item)) {
-                log.info("expected_appearances[{}] 为 null, assetId={}", i, assetId);
-                throw new RuntimeException("形态数据异常");
+                log.info(
+                        Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.52", i, assetId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.13"));
             }
             if (Objects.isNull(item.getId())) {
-                log.info("expected_appearances[{}].id 为空, assetId={}", i, assetId);
-                throw new RuntimeException("请填写形态ID");
+                log.info(
+                        Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.53", i, assetId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.14"));
             }
             if (item.getId() < 0) {
-                log.info("expected_appearances[{}].id 为负数: {}, assetId={}", i, item.getId(), assetId);
-                throw new RuntimeException("形态ID无效");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.54",
+                        i,
+                        item.getId(),
+                        assetId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.15"));
             }
             if (StrUtil.isBlank(item.getName())) {
-                log.info("expected_appearances[{}].name 为空, assetId={}", i, assetId);
-                throw new RuntimeException("请填写形态名");
+                log.info(
+                        Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.55", i, assetId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.16"));
             }
             if (StrUtil.isBlank(item.getChangeReason())) {
-                log.info("expected_appearances[{}].changeReason 为空, assetId={}", i, assetId);
-                throw new RuntimeException("请填写变更原因");
+                log.info(
+                        Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.56", i, assetId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.17"));
             }
         }
     }
@@ -1192,78 +1316,258 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             }
             return OBJECT_MAPPER.writeValueAsString(arr);
         } catch (Exception e) {
-            log.error("expected_appearances 序列化失败: err={}", e.getMessage());
-            throw new RuntimeException("形态数据异常");
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.57", e.getMessage()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.13"));
         }
     }
 
     private void validateCreateRequiredFields(
             String assetType, com.fasterxml.jackson.databind.node.ObjectNode profileNode) {
         if (Objects.equals(ASSET_TYPE_CHARACTER, assetType)) {
-            requireProfileText(profileNode, "name", "请填写名称", null);
-            requireProfileText(profileNode, "gender", "请填写性别", null);
-            requireProfileText(profileNode, "age_range", "请填写年龄", null);
-            requireProfileText(profileNode, "introduction", "请填写介绍", null);
-            requireProfileText(profileNode, "archetype", "请填写原型", null);
-            requireProfileText(profileNode, "era_period", "请填写时代", null);
-            requireProfileText(profileNode, "occupation", "请填写职业", null);
-            requireProfileText(profileNode, "role_level", "请填写层级", null);
-            requireProfileNode(profileNode, "costume_tier", "请填写服装", null);
-            requireProfileText(profileNode, "social_class", "请填写阶层", null);
-            requireProfileArray(profileNode, "visual_keywords", "请填写关键词", null);
-            requireProfileArray(profileNode, "personality_tags", "请填写性格", null);
-            requireProfileArray(profileNode, "suggested_colors", "请填写配色", null);
-            requireProfileText(profileNode, "primary_identifier", "请填写特征", null);
+            requireProfileText(
+                    profileNode,
+                    "name",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "gender",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.27"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "age_range",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.28"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "introduction",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.29"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "archetype",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.30"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "era_period",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.31"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "occupation",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.32"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "role_level",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.33"),
+                    null);
+            requireProfileNode(
+                    profileNode,
+                    "costume_tier",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.34"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "social_class",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.35"),
+                    null);
+            requireProfileArray(
+                    profileNode,
+                    "visual_keywords",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.36"),
+                    null);
+            requireProfileArray(
+                    profileNode,
+                    "personality_tags",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.37"),
+                    null);
+            requireProfileArray(
+                    profileNode,
+                    "suggested_colors",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.38"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "primary_identifier",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.39"),
+                    null);
         } else if (Objects.equals(ASSET_TYPE_SCENE, assetType)) {
-            requireProfileText(profileNode, "name", "请填写名称", null);
-            requireProfileText(profileNode, "summary", "请填写概要", null);
-            requireProfileText(profileNode, "introduction", "请填写描述", null);
-            requireProfileArray(profileNode, "available_slots", "请填写槽位", null);
-            requireProfileNode(profileNode, "has_crowd", "请填写人群", null);
+            requireProfileText(
+                    profileNode,
+                    "name",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "summary",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.23"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "introduction",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"),
+                    null);
+            requireProfileArray(
+                    profileNode,
+                    "available_slots",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.24"),
+                    null);
+            requireProfileNode(
+                    profileNode,
+                    "has_crowd",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.18"),
+                    null);
             if (!profileNode.has("crowd_description")
                     || profileNode.get("crowd_description").isNull()) {
-                log.info("场景创建校验失败：人群描述缺失");
-                throw new RuntimeException("请填写人群");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.58"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.18"));
             }
         } else if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
-            requireProfileText(profileNode, "name", "请填写名称", null);
-            requireProfileText(profileNode, "summary", "请填写概要", null);
-            requireProfileText(profileNode, "introduction", "请填写描述", null);
+            requireProfileText(
+                    profileNode,
+                    "name",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "summary",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.23"),
+                    null);
+            requireProfileText(
+                    profileNode,
+                    "introduction",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"),
+                    null);
         }
     }
 
     private void validateUpdateMergedProfileData(
             String assetType, com.fasterxml.jackson.databind.node.ObjectNode profileNode, Long assetId) {
         if (Objects.equals(ASSET_TYPE_CHARACTER, assetType)) {
-            requireProfileText(profileNode, "name", "请填写名称", assetId);
-            requireProfileText(profileNode, "gender", "请填写性别", assetId);
-            requireProfileText(profileNode, "age_range", "请填写年龄", assetId);
-            requireProfileText(profileNode, "introduction", "请填写介绍", assetId);
-            requireProfileText(profileNode, "archetype", "请填写原型", assetId);
-            requireProfileText(profileNode, "era_period", "请填写时代", assetId);
-            requireProfileText(profileNode, "occupation", "请填写职业", assetId);
-            requireProfileText(profileNode, "role_level", "请填写层级", assetId);
-            requireProfileNode(profileNode, "costume_tier", "请填写服装", assetId);
-            requireProfileText(profileNode, "social_class", "请填写阶层", assetId);
-            requireProfileArray(profileNode, "visual_keywords", "请填写关键词", assetId);
-            requireProfileArray(profileNode, "personality_tags", "请填写性格", assetId);
-            requireProfileArray(profileNode, "suggested_colors", "请填写配色", assetId);
-            requireProfileText(profileNode, "primary_identifier", "请填写特征", assetId);
+            requireProfileText(
+                    profileNode,
+                    "name",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "gender",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.27"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "age_range",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.28"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "introduction",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.29"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "archetype",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.30"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "era_period",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.31"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "occupation",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.32"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "role_level",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.33"),
+                    assetId);
+            requireProfileNode(
+                    profileNode,
+                    "costume_tier",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.34"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "social_class",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.35"),
+                    assetId);
+            requireProfileArray(
+                    profileNode,
+                    "visual_keywords",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.36"),
+                    assetId);
+            requireProfileArray(
+                    profileNode,
+                    "personality_tags",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.37"),
+                    assetId);
+            requireProfileArray(
+                    profileNode,
+                    "suggested_colors",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.38"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "primary_identifier",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.39"),
+                    assetId);
         } else if (Objects.equals(ASSET_TYPE_SCENE, assetType)) {
-            requireProfileText(profileNode, "name", "请填写名称", assetId);
-            requireProfileText(profileNode, "summary", "请填写概要", assetId);
-            requireProfileText(profileNode, "introduction", "请填写描述", assetId);
-            requireProfileArray(profileNode, "available_slots", "请填写槽位", assetId);
-            requireProfileNode(profileNode, "has_crowd", "请填写人群", assetId);
+            requireProfileText(
+                    profileNode,
+                    "name",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "summary",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.23"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "introduction",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"),
+                    assetId);
+            requireProfileArray(
+                    profileNode,
+                    "available_slots",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.24"),
+                    assetId);
+            requireProfileNode(
+                    profileNode,
+                    "has_crowd",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.18"),
+                    assetId);
             if (!profileNode.has("crowd_description")
                     || profileNode.get("crowd_description").isNull()) {
-                log.info("场景更新校验失败：人群描述缺失, assetId={}", assetId);
-                throw new RuntimeException("请填写人群");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.59", assetId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.18"));
             }
         } else if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
-            requireProfileText(profileNode, "name", "请填写名称", assetId);
-            requireProfileText(profileNode, "summary", "请填写概要", assetId);
-            requireProfileText(profileNode, "introduction", "请填写描述", assetId);
+            requireProfileText(
+                    profileNode,
+                    "name",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "summary",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.23"),
+                    assetId);
+            requireProfileText(
+                    profileNode,
+                    "introduction",
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"),
+                    assetId);
         }
     }
 
@@ -1271,7 +1575,7 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             com.fasterxml.jackson.databind.node.ObjectNode node, String key, String errorMsg, Long assetId) {
         String val = readJsonText(node, key);
         if (StrUtil.isBlank(val)) {
-            log.info("更新校验失败：{}为空, assetId={}", key, assetId);
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.60", key, assetId));
             throw new RuntimeException(errorMsg);
         }
     }
@@ -1280,7 +1584,7 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             com.fasterxml.jackson.databind.node.ObjectNode node, String key, String errorMsg, Long assetId) {
         JsonNode v = node.get(key);
         if (Objects.isNull(v) || v.isNull()) {
-            log.info("更新校验失败：{}缺失, assetId={}", key, assetId);
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.61", key, assetId));
             throw new RuntimeException(errorMsg);
         }
     }
@@ -1289,7 +1593,7 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             com.fasterxml.jackson.databind.node.ObjectNode node, String key, String errorMsg, Long assetId) {
         JsonNode v = node.get(key);
         if (Objects.isNull(v) || v.isNull() || !v.isArray() || v.isEmpty()) {
-            log.info("更新校验失败：{}为空或非数组, assetId={}", key, assetId);
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.62", key, assetId));
             throw new RuntimeException(errorMsg);
         }
     }
@@ -1312,8 +1616,9 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         }
         RightHandRolePropScene asset = rpsService.getOne(wrapper);
         if (Objects.isNull(asset)) {
-            log.info("主表资产不存在: assetId={}", assetId);
-            throw new RuntimeException("资产不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.63", assetId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         return asset;
     }
@@ -1352,15 +1657,18 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         try {
             JsonNode parsed = OBJECT_MAPPER.readTree(rawProfileData);
             if (Objects.isNull(parsed) || !parsed.isObject()) {
-                log.info("profileData 非 JSON 对象: assetType={}", assetType);
-                throw new RuntimeException("档案格式错");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.64", assetType));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.19"));
             }
             return (com.fasterxml.jackson.databind.node.ObjectNode) parsed;
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
-            log.info("profileData 解析失败: assetType={}, err={}", assetType, e.getMessage());
-            throw new RuntimeException("档案格式错");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.65", assetType, e.getMessage()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.19"));
         }
     }
 
@@ -1372,20 +1680,20 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         try {
             JsonNode parsed = OBJECT_MAPPER.readTree(storedProfileData);
             if (Objects.isNull(parsed) || !parsed.isObject()) {
-                log.warn(
-                        "库存 profileData 非 JSON 对象，降级为空对象继续编辑: assetId={}, assetType={}, contentLen={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.66",
                         assetId,
                         assetType,
-                        StrUtil.length(storedProfileData));
+                        StrUtil.length(storedProfileData)));
                 return OBJECT_MAPPER.createObjectNode();
             }
             return (com.fasterxml.jackson.databind.node.ObjectNode) parsed;
         } catch (Exception e) {
-            log.warn(
-                    "库存 profileData 解析失败，降级为空对象继续编辑: assetId={}, assetType={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.67",
                     assetId,
                     assetType,
-                    e.getMessage());
+                    e.getMessage()));
             return OBJECT_MAPPER.createObjectNode();
         }
     }
@@ -1485,15 +1793,20 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         try {
             JsonNode arr = OBJECT_MAPPER.readTree(availableSlotsJson);
             if (Objects.isNull(arr) || !arr.isArray()) {
-                log.info("availableSlots 非 JSON 数组, contentLen={}", StrUtil.length(availableSlotsJson));
-                throw new RuntimeException("槽位格式错");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.68",
+                        StrUtil.length(availableSlotsJson)));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.20"));
             }
             node.set("available_slots", arr);
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
-            log.info("availableSlots 写入 profileData 时解析失败: err={}", e.getMessage());
-            throw new RuntimeException("槽位格式错");
+            log.info(
+                    Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.69", e.getMessage()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.20"));
         }
     }
 
@@ -1582,48 +1895,58 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
 
     private void validateCreateFormStructuredFields(String assetType, RpsFormCreateRequest req) {
         if (StrUtil.isBlank(req.getName())) {
-            log.info("form创建校验失败：name为空, assetType={}", assetType);
-            throw new RuntimeException("请填写名称");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.70", assetType));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.21"));
         }
         if (StrUtil.isBlank(req.getChangeReason())) {
-            log.info("form创建校验失败：changeReason为空, assetType={}", assetType);
-            throw new RuntimeException("请填写原因");
+            log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.71", assetType));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.audit.service.impl.admin_audit_business_service_impl.1"));
         }
 
         if (Objects.equals(ASSET_TYPE_CHARACTER, assetType)) {
             if (StrUtil.isBlank(req.getDescriptions())) {
-                log.info("form创建校验失败：角色descriptions为空");
-                throw new RuntimeException("请填写描述");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.72"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"));
             }
         } else if (Objects.equals(ASSET_TYPE_SCENE, assetType)) {
             if (StrUtil.isBlank(req.getSummary())) {
-                log.info("form创建校验失败：场景summary为空");
-                throw new RuntimeException("请填写概要");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.73"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.23"));
             }
             if (StrUtil.isBlank(req.getIntroduction())) {
-                log.info("form创建校验失败：场景introduction为空");
-                throw new RuntimeException("请填写描述");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.74"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"));
             }
             if (Objects.isNull(req.getHasCrowd())) {
-                log.info("form创建校验失败：场景hasCrowd为空");
-                throw new RuntimeException("请填写人群");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.75"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.18"));
             }
             if (CollectionUtil.isEmpty(req.getAvailableSlots())) {
-                log.info("form创建校验失败：场景availableSlots为空");
-                throw new RuntimeException("请填写槽位");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.76"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.24"));
             }
             if (Objects.isNull(req.getCrowdDescription())) {
-                log.info("form创建校验失败：场景crowdDescription缺失");
-                throw new RuntimeException("请填写人群");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.77"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.18"));
             }
         } else if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
             if (StrUtil.isBlank(req.getSummary())) {
-                log.info("form创建校验失败：道具summary为空");
-                throw new RuntimeException("请填写概要");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.78"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.23"));
             }
             if (StrUtil.isBlank(req.getIntroduction())) {
-                log.info("form创建校验失败：道具introduction为空");
-                throw new RuntimeException("请填写描述");
+                log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.79"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.22"));
             }
         }
     }
@@ -1658,12 +1981,17 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         try {
             JsonNode parsed = OBJECT_MAPPER.readTree(storedPromptText);
             if (Objects.isNull(parsed) || !parsed.isObject()) {
-                log.info("form.promptText 非 JSON 对象，降级为空对象: formId={}, assetType={}", formId, assetType);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.80", formId, assetType));
                 return OBJECT_MAPPER.createObjectNode();
             }
             return (com.fasterxml.jackson.databind.node.ObjectNode) parsed;
         } catch (Exception e) {
-            log.info("form.promptText 解析失败，降级为空对象: formId={}, assetType={}, err={}", formId, assetType, e.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.81",
+                    formId,
+                    assetType,
+                    e.getMessage()));
             return OBJECT_MAPPER.createObjectNode();
         }
     }
@@ -1727,7 +2055,10 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 }
             }
         } catch (Exception e) {
-            log.info("promptText 非 JSON 对象，跳过 form 列反解析: formId={}, err={}", request.getId(), e.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.82",
+                    request.getId(),
+                    e.getMessage()));
         }
     }
 
@@ -1769,14 +2100,19 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         try {
             JsonNode parsed = OBJECT_MAPPER.readTree(availableSlots);
             if (Objects.isNull(parsed) || !parsed.isArray()) {
-                log.info("availableSlots 非 JSON 数组, contentLen={}", StrUtil.length(availableSlots));
-                throw new RuntimeException("槽位格式错");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.rps_business_service_impl.68",
+                        StrUtil.length(availableSlots)));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.20"));
             }
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
-            log.info("availableSlots 解析失败: err={}", e.getMessage());
-            throw new RuntimeException("槽位格式错");
+            log.info(
+                    Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.83", e.getMessage()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.20"));
         }
     }
 
@@ -1830,7 +2166,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             builder.personalityTags(parseStringArrayNode(root.get("personality_tags")));
             builder.suggestedColors(parseStringArrayNode(root.get("suggested_colors")));
         } catch (Exception e) {
-            log.warn("profileData 解析失败，降级跳过: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.252", e.getMessage()));
         }
     }
 
@@ -1853,7 +2190,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             }
             return OBJECT_MAPPER.convertValue(arr, List.class);
         } catch (Exception e) {
-            log.warn("JSON 数组解析失败: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.253", e.getMessage()));
             return null;
         }
     }
@@ -1866,7 +2204,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             JsonNode arr = OBJECT_MAPPER.readTree(json);
             return parseStringArrayNode(arr);
         } catch (Exception e) {
-            log.warn("字符串数组解析失败: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.254", e.getMessage()));
             return null;
         }
     }
@@ -1990,7 +2329,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
                 setIfPresent(root, "introduction", v -> builder.introduction(v.asText()));
             }
         } catch (Exception e) {
-            log.warn("promptText 解析失败，降级跳过: formAssetType={}, err={}", assetType, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.rps_business_service_impl.84", assetType, e.getMessage()));
         }
     }
 
@@ -2019,7 +2359,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
             }
             return out;
         } catch (Exception e) {
-            log.warn("reference_images 解析失败: err={}", e.getMessage());
+            log.warn(
+                    Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.85", e.getMessage()));
             return null;
         }
     }

@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -101,10 +102,11 @@ public class DashscopeVideoReferenceStrategy extends AbstractVideoReferenceStrat
         List<ResolvedReference> picked =
                 takeUniqueRefs(ctx.getReferences(), urls, Math.max(0, effectiveMax - urls.size()));
         if (urls.isEmpty()) {
-            log.error(
-                    "HappyHorse 参考装配: 无可用参考图，参考生视频要求至少1张, modelCode={}",
-                    ctx.getModelConfig() == null ? null : ctx.getModelConfig().getModelCode());
-            throw new ServiceException("缺少参考图");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.video.impl.dashscope_video_reference_strategy.1",
+                    ctx.getModelConfig() == null ? null : ctx.getModelConfig().getModelCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.video.impl.dashscope_video_reference_strategy.1"));
         }
         Map<Integer, Integer> compactByOriginal = new HashMap<>();
         for (int i = 0; i < picked.size(); i++) {
@@ -119,11 +121,11 @@ public class DashscopeVideoReferenceStrategy extends AbstractVideoReferenceStrat
         String remappedPrompt = remapReferences(ctx.getVideoPrompt(), compactByOriginal, droppedNameByN);
         String legend = referenceLegend(picked, hasBase ? 1 : 0, hasBase);
         String finalPrompt = composePrompt(remappedPrompt, legend, ctx.getUserInputText());
-        log.info(
-                "HappyHorse 参考装配: 多图参考 {} 张, 重编号 {}, 描述型素材 {}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.video.impl.dashscope_video_reference_strategy.2",
                 urls.size(),
                 compactByOriginal,
-                droppedNameByN.keySet());
+                droppedNameByN.keySet()));
         return VideoReferencePlan.of(finalPrompt, urls, null);
     }
 
@@ -140,7 +142,8 @@ public class DashscopeVideoReferenceStrategy extends AbstractVideoReferenceStrat
                 continue;
             }
             if (picked.size() >= remaining) {
-                throw new ServiceException("参考图片数量超限");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
             }
             picked.add(reference);
             urls.add(reference.getUrl().trim());

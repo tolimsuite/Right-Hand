@@ -20,6 +20,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceResponseMapper;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceTransport;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -71,7 +72,11 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
             transport.validateConfiguration(
                     modelConfig, TokenDanceEndpoints.submitPath(modelConfig, endpoint), protocolHeaders());
         } catch (RuntimeException error) {
-            throw TextFailureBillingPolicy.notSent(error.getMessage() == null ? "模型配置不完整" : error.getMessage());
+            throw TextFailureBillingPolicy.notSent(
+                    error.getMessage() == null
+                            ? Messages.get(
+                                    "error.application_core.tokendance.provider.common.default_token_dance_transport.13")
+                            : error.getMessage());
         }
     }
 
@@ -107,7 +112,8 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                                 String data = line.substring(5).stripLeading();
                                 int separatorChars = frame.isEmpty() ? 0 : 1;
                                 if ((long) frame.length() + separatorChars + data.length() > MAX_STREAM_EVENT_CHARS) {
-                                    throw new BoundedResponseBody.LimitExceededException("文本事件超限");
+                                    throw new BoundedResponseBody.LimitExceededException(Messages.get(
+                                            "error.application_core.media.provider.bounded_response_body.5"));
                                 }
                                 if (separatorChars > 0) frame.append('\n');
                                 frame.append(data);
@@ -120,7 +126,9 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                         if (!frame.isEmpty()) state.accept(frame.toString(), recoveryAction, status);
                         terminalError.set(state.failed);
                     } catch (BoundedResponseBody.LimitExceededException limit) {
-                        callbacks.onError("响应超限", null);
+                        callbacks.onError(
+                                Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.4"),
+                                null);
                         terminalError.set(true);
                     }
                 });
@@ -129,7 +137,8 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
             String audit = TokenDanceResponseMapper.auditBody(response);
             JsonNode root = TokenDanceResponseMapper.readTree(response.bodyUtf8());
             Map<String, Object> usage = TokenDanceResponseMapper.usage(root);
-            String message = TokenDanceResponseMapper.errorMessage(response, "上游请求失败");
+            String message = TokenDanceResponseMapper.errorMessage(
+                    response, Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"));
             callbacks.onFailure(TextFailureBillingPolicy.httpFailureEvidence(
                     response.getStatusCode(),
                     message,
@@ -138,11 +147,21 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
             return;
         }
         if (!state.completed) {
-            callbacks.onError("文本响应未完成", new ServiceException("文本响应未完成"));
+            callbacks.onError(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1"),
+                    new ServiceException(
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1")));
             return;
         }
         if (state.incomplete) {
-            callbacks.onError("文本响应未完成", new ServiceException("文本响应未完成"));
+            callbacks.onError(
+                    Messages.get(
+                            "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1"),
+                    new ServiceException(
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1")));
             return;
         }
         if (state.tools != null) {
@@ -154,7 +173,10 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                 return;
             }
             if (message != null) {
-                if (!state.toolTurn) throw new ServiceException("上游返回未请求工具");
+                if (!state.toolTurn)
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.2"));
                 callbacks.onToolMessage(message);
             }
         }
@@ -194,7 +216,8 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                     || "failed".equals(root.path("status").asText())
                     || "incomplete".equals(root.path("status").asText())) {
                 Map<String, Object> usage = TokenDanceResponseMapper.usage(root);
-                String message = TokenDanceResponseMapper.errorMessage(response, "上游请求失败");
+                String message = TokenDanceResponseMapper.errorMessage(
+                        response, Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"));
                 String snapshot = TextFailureBillingPolicy.httpFailureSnapshot(
                         response.getStatusCode(),
                         message,
@@ -208,13 +231,17 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
             }
             if (incompleteOutput(root))
                 return ProviderSubmitResult.builder()
-                        .rawResponse("文本响应未完成")
+                        .rawResponse(
+                                Messages.get(
+                                        "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.1"))
                         .usage(TokenDanceResponseMapper.usage(root))
                         .build();
             try {
                 ProviderSubmitResult result = parseSync(response, audit);
                 if (result.getToolMessage() != null && !TokenDanceToolMessages.requested(request))
-                    throw new ServiceException("上游返回未请求工具");
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.2"));
                 return result;
             } catch (cn.tolim.righthand.application.core.media.provider.TextResponseValidationException invalid) {
                 return ProviderSubmitResult.builder()
@@ -224,12 +251,16 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                         .build();
             } catch (RuntimeException exception) {
                 return ProviderSubmitResult.builder()
-                        .rawResponse("文本结果格式无效")
+                        .rawResponse(
+                                Messages.get(
+                                        "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.3"))
                         .usage(TokenDanceResponseMapper.usage(root))
                         .build();
             }
         } catch (IOException exception) {
-            return ProviderSubmitResult.builder().rawResponse("上游请求失败").build();
+            return ProviderSubmitResult.builder()
+                    .rawResponse(Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"))
+                    .build();
         }
     }
 
@@ -237,7 +268,8 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无需查询")
+                .errorMessage(Messages.get(
+                        "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.4"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -270,10 +302,11 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                 || (!TokenDanceProtocols.isTokenDance(modelConfig.getProviderCode())
                         && !OpenAiResponsesProtocol.isOfficialRoute(modelConfig))
                 || !TokenDanceProtocols.matches(protocol, modelConfig.getProtocol())) {
-            throw new ServiceException("模型配置错误");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         }
         if (request == null) {
-            throw new IllegalArgumentException("文本请求不能为空");
+            throw new IllegalArgumentException(Messages.get(
+                    "error.application_core.media.provider.impl.generic_open_ai_compatible_text_provider_client.1"));
         }
         TokenDanceToolMessages.validate(modelConfig, request);
     }
@@ -323,7 +356,8 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                         httpStatus, "application/json", data.getBytes(StandardCharsets.UTF_8), recoveryAction);
                 String recoverySnapshot =
                         TokenDanceResponseMapper.recoverySnapshot(protocol, TokenDanceResponseMapper.auditBody(error));
-                String message = TokenDanceResponseMapper.errorMessage(error, "上游请求失败");
+                String message = TokenDanceResponseMapper.errorMessage(
+                        error, Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"));
                 callbacks.onFailure(
                         TextFailureBillingPolicy.httpFailureEvidence(httpStatus, message, usage, recoverySnapshot));
                 return true;
@@ -360,7 +394,8 @@ abstract class AbstractTokenDanceTextProviderClient implements TextProviderClien
                                             .asText())
                             || "response.completed".equals(event.path("type").asText())
                                     && TokenDanceToolMessages.sync(event.path("response"), protocol) != null))
-                throw new ServiceException("上游返回未请求工具");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.tokendance.provider.text.abstract_token_dance_text_provider_client.2"));
             if (tools != null) tools.accept(event);
             incomplete |= incompleteOutput(event);
             String type = event.path("type").asText();

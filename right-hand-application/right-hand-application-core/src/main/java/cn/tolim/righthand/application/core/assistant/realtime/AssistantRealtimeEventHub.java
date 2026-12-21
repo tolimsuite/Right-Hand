@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.assistant.realtime;
 
 import cn.tolim.righthand.application.core.assistant.service.AssistantAutomaticTextExecution;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.UUID;
@@ -55,7 +56,8 @@ public class AssistantRealtimeEventHub {
         SessionSubscribers state = selected.get();
         if (!ensureRemoteListener(sessionId, state)) {
             unsubscribe(sessionId, state, consumer);
-            throw new ServiceException("实时订阅不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.realtime.assistant_realtime_event_hub.1"));
         }
         return () -> unsubscribe(sessionId, state, consumer);
     }
@@ -74,11 +76,11 @@ public class AssistantRealtimeEventHub {
             message.put(SOURCE_NODE_FIELD, sourceNodeId);
             redissonClient.getTopic(channel(signal.getSessionId())).publish(message.toJSONString());
         } catch (RuntimeException error) {
-            log.warn(
-                    "助手实时事件发布失败, sessionId={}, type={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_event_hub.1",
                     signal.getSessionId(),
                     signal.getType(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -103,10 +105,10 @@ public class AssistantRealtimeEventHub {
                                     && moduleExtensions.realtimeWebSocketPath(session.getModuleCode(), transport)
                                             != null);
         } catch (RuntimeException unavailable) {
-            log.warn(
-                    "助手实时模块核对暂不可用, sessionId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_event_hub.2",
                     sessionId,
-                    unavailable.getClass().getSimpleName());
+                    unavailable.getClass().getSimpleName()));
             enabled = false;
         }
         synchronized (moduleGates) {
@@ -138,11 +140,11 @@ public class AssistantRealtimeEventHub {
                     payload.getString("reasoningKind"),
                     ended));
         } catch (RuntimeException invalid) {
-            log.warn(
-                    "助手思考归档接收失败, sessionId={}, stepId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_event_hub.3",
                     signal.getSessionId(),
                     step,
-                    invalid.getClass().getSimpleName());
+                    invalid.getClass().getSimpleName()));
         }
     }
 
@@ -160,10 +162,10 @@ public class AssistantRealtimeEventHub {
                         .addListener(String.class, (channel, message) -> receiveRemote(sessionId, state, message));
                 state.listenerId.set(listenerId);
             } catch (RuntimeException error) {
-                log.warn(
-                        "助手实时事件订阅失败, sessionId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.assistant.realtime.assistant_realtime_event_hub.4",
                         sessionId,
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
             }
             return state.listenerId.get() != null;
         }
@@ -183,10 +185,10 @@ public class AssistantRealtimeEventHub {
                 dispatch(sessionId, signal);
             }
         } catch (RuntimeException error) {
-            log.warn(
-                    "助手实时事件解析失败, sessionId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_event_hub.5",
                     sessionId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 
@@ -216,10 +218,10 @@ public class AssistantRealtimeEventHub {
         try {
             redissonClient.getTopic(channel(sessionId)).removeListener(listenerId);
         } catch (RuntimeException error) {
-            log.warn(
-                    "助手实时事件取消订阅失败, sessionId={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.assistant.realtime.assistant_realtime_event_hub.6",
                     sessionId,
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 

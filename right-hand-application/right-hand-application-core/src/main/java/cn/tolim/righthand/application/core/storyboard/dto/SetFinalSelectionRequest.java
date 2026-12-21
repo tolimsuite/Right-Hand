@@ -7,12 +7,12 @@ import lombok.Data;
 @Data
 public class SetFinalSelectionRequest {
 
-    @NotNull(message = "分镜ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.storyboard_video_prompt_manual_request.1}")
     private Long storyboardId;
 
-    @NotNull(message = "记录ID不能为空")
+    @NotNull(message = "{validation.application_core.publish.dto.admin_whitelist_remove_request.1}")
     private Long recordId;
 
-    @NotBlank(message = "产物类型不能为空")
+    @NotBlank(message = "{validation.application_core.storyboard.dto.set_final_selection_request.1}")
     private String recordType;
 }

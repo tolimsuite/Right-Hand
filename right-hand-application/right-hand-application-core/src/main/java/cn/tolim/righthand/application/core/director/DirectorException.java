@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.Getter;
 
 @Getter
@@ -14,14 +15,16 @@ public final class DirectorException extends RuntimeException {
     }
 
     public static DirectorException invalid() {
-        return new DirectorException("INVALID_ARGUMENT", 400, "参数不正确");
+        return new DirectorException(
+                "INVALID_ARGUMENT", 400, Messages.get("error.application_core.director.director_exception.1"));
     }
 
     public static DirectorException conflict(String code) {
-        return new DirectorException(code, 409, "状态已变化，请刷新");
+        return new DirectorException(code, 409, Messages.get("error.application_core.director.director_exception.2"));
     }
 
     public static DirectorException denied() {
-        return new DirectorException("FORBIDDEN", 403, "无权执行此操作");
+        return new DirectorException(
+                "FORBIDDEN", 403, Messages.get("error.application_core.director.director_exception.3"));
     }
 }

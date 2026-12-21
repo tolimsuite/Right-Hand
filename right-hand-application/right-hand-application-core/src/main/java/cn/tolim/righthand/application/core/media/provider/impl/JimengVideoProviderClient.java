@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitiz
 import cn.tolim.righthand.application.core.media.provider.VideoProviderClient;
 import cn.tolim.righthand.application.core.media.provider.volcengine.VolcengineVisualSigner;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.util.ArrayList;
@@ -58,7 +59,9 @@ public class JimengVideoProviderClient implements VideoProviderClient {
                     case "text_to_video" -> 0;
                     case "image_to_video" -> 1;
                     case "start_end_to_video" -> 2;
-                    default -> throw new IllegalArgumentException("即梦视频能力未配置服务标识");
+                    default ->
+                        throw new IllegalArgumentException(Messages.get(
+                                "error.application_core.media.provider.impl.jimeng_video_provider_client.1"));
                 };
             reqKey = resolveSubmitReqKey(modelCode, scenarioFrames, resolveResolution(request));
         }
@@ -72,10 +75,15 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         try {
             raw = doSignedPost(modelConfig, JimengConstants.ACTION_SUBMIT, body);
         } catch (IllegalArgumentException e) {
-            log.error("即梦视频提交参数异常, modelCode={}, msg={}", modelCode, e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.1",
+                    modelCode,
+                    e.getMessage()));
             throw e;
         } catch (Exception e) {
-            log.error("即梦视频提交网络/签名异常, modelCode={}", modelCode, e);
+            log.error(
+                    Messages.get("log.application_core.media.provider.impl.jimeng_video_provider_client.2", modelCode),
+                    e);
             return ProviderSubmitResult.builder().rawResponse(e.getMessage()).build();
         }
 
@@ -84,17 +92,26 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         if (code != JimengConstants.RESP_CODE_SUCCESS) {
             String errMsg = ProviderResponseHelper.readText(root, JimengConstants.RESP_MESSAGE);
             String requestId = ProviderResponseHelper.readText(root, JimengConstants.RESP_REQUEST_ID);
-            log.error("即梦视频提交失败, modelCode={}, code={}, message={}, request_id={}", modelCode, code, errMsg, requestId);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.3",
+                    modelCode,
+                    code,
+                    errMsg,
+                    requestId));
             return ProviderSubmitResult.builder().rawResponse(raw).build();
         }
         String taskId = ProviderResponseHelper.readText(
                 root, JimengConstants.RESP_DATA + "." + JimengConstants.RESP_TASK_ID, JimengConstants.RESP_TASK_ID);
         if (StrUtil.isBlank(taskId)) {
-            log.error("即梦视频提交成功但未返回 task_id, modelCode={}, responseLen={}", modelCode, StringUtils.length(raw));
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.4",
+                    modelCode,
+                    StringUtils.length(raw)));
             return ProviderSubmitResult.builder().rawResponse(raw).build();
         }
 
-        log.info("即梦视频提交成功, modelCode={}, reqKey={}, taskId={}", modelCode, reqKey, taskId);
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.jimeng_video_provider_client.5", modelCode, reqKey, taskId));
         return ProviderSubmitResult.builder()
                 .providerTaskId(taskId + JimengConstants.VIDEO_TASK_ID_REQ_KEY_SEPARATOR + reqKey)
                 .rawResponse(raw)
@@ -116,7 +133,11 @@ public class JimengVideoProviderClient implements VideoProviderClient {
             try {
                 reqKey = resolveFallbackReqKey(modelCode);
             } catch (IllegalArgumentException e) {
-                log.error("即梦视频查询配置错误, modelCode={}, taskId={}, msg={}", modelCode, providerTaskId, e.getMessage());
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_video_provider_client.6",
+                        modelCode,
+                        providerTaskId,
+                        e.getMessage()));
                 return queryAnomaly(null, e.getMessage(), null);
             }
         }
@@ -129,19 +150,45 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         try {
             raw = doSignedPost(modelConfig, JimengConstants.ACTION_QUERY, body);
         } catch (IllegalArgumentException e) {
-            log.error("即梦视频查询参数/配置错误, modelCode={}, taskId={}, msg={}", modelCode, providerTaskId, e.getMessage());
-            return queryAnomaly(null, StrUtil.blankToDefault(e.getMessage(), "即梦查询失败"), null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.7",
+                    modelCode,
+                    providerTaskId,
+                    e.getMessage()));
+            return queryAnomaly(
+                    null,
+                    StrUtil.blankToDefault(
+                            e.getMessage(),
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.7")),
+                    null);
         } catch (IllegalStateException e) {
-            log.error("即梦视频签名环境错误, modelCode={}, taskId={}, msg={}", modelCode, providerTaskId, e.getMessage());
-            return queryAnomaly(null, StrUtil.blankToDefault(e.getMessage(), "即梦查询失败"), null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.8",
+                    modelCode,
+                    providerTaskId,
+                    e.getMessage()));
+            return queryAnomaly(
+                    null,
+                    StrUtil.blankToDefault(
+                            e.getMessage(),
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.7")),
+                    null);
         } catch (Exception e) {
-            log.error("即梦视频查询瞬时异常, modelCode={}, taskId={}", modelCode, providerTaskId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.media.provider.impl.jimeng_video_provider_client.9",
+                            modelCode,
+                            providerTaskId),
+                    e);
             return queryAnomaly(null, e.getMessage(), null);
         }
 
         JsonNode root = ProviderResponseHelper.readTree(raw);
         if (root == null) {
-            return queryAnomaly(raw, "上游响应非JSON", null);
+            return queryAnomaly(
+                    raw,
+                    Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.12"),
+                    null);
         }
         int code = readCode(root);
         String vendorStatus =
@@ -149,29 +196,42 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         if (code != JimengConstants.RESP_CODE_SUCCESS) {
             String message = ProviderResponseHelper.readText(root, JimengConstants.RESP_MESSAGE);
             String requestId = ProviderResponseHelper.readText(root, JimengConstants.RESP_REQUEST_ID);
-            log.error(
-                    "即梦视频查询失败, modelCode={}, taskId={}, code={}, message={}, request_id={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.10",
                     modelCode,
                     providerTaskId,
                     code,
                     message,
-                    requestId);
+                    requestId));
             if (isDocumentedTerminalStatus(vendorStatus)) {
                 return ProviderTaskResult.builder()
                         .status(JimengConstants.TASK_STATUS_FAILED)
-                        .errorMessage(StrUtil.blankToDefault(message, "即梦任务失败"))
+                        .errorMessage(StrUtil.blankToDefault(
+                                message,
+                                Messages.get(
+                                        "error.application_core.media.provider.impl.jimeng_image_provider_client.8")))
                         .rawResponse(raw)
                         .querySuccessful(Boolean.TRUE)
                         .providerStatus(vendorStatus)
                         .terminalConfirmed(Boolean.TRUE)
                         .build();
             }
-            return queryAnomaly(raw, StrUtil.blankToDefault(message, "即梦查询失败"), vendorStatus);
+            return queryAnomaly(
+                    raw,
+                    StrUtil.blankToDefault(
+                            message,
+                            Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.7")),
+                    vendorStatus);
         }
 
         if (!isKnownStatus(vendorStatus)) {
             return queryAnomaly(
-                    raw, StrUtil.isBlank(vendorStatus) ? "上游响应缺少状态" : "上游返回未知状态:" + vendorStatus, vendorStatus);
+                    raw,
+                    StrUtil.isBlank(vendorStatus)
+                            ? Messages.get("error.application_core.media.provider.impl.vidu_video_provider_client.14")
+                            : Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.16")
+                                    + vendorStatus,
+                    vendorStatus);
         }
         String normalized = normalizeStatus(vendorStatus);
         String resultUrl = null;
@@ -182,12 +242,15 @@ public class JimengVideoProviderClient implements VideoProviderClient {
                 resultUrl = ProviderResponseHelper.findFirstUrl(root);
             }
             if (StrUtil.isBlank(resultUrl)) {
-                log.error(
-                        "即梦视频 status=done 但未解析到 video_url, modelCode={}, taskId={}, responseLen={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_video_provider_client.11",
                         modelCode,
                         providerTaskId,
-                        StringUtils.length(raw));
-                return queryAnomaly(raw, "上游成功但结果链接未就绪", vendorStatus);
+                        StringUtils.length(raw)));
+                return queryAnomaly(
+                        raw,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.13"),
+                        vendorStatus);
             }
         }
 
@@ -214,15 +277,19 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         String prompt = request == null ? null : request.getPrompt();
         if (StrUtil.isNotBlank(prompt)) {
             if (prompt.length() > JimengConstants.VIDEO_PROMPT_MAX_LENGTH) {
-                throw invalidParameter("提示词长度超过即梦视频模型上限", "提示词过长");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.5"),
+                        Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.10"));
             }
             body.put(JimengConstants.JSON_PROMPT, prompt);
         }
 
         boolean isPro = JimengConstants.VIDEO_MODEL_CODE_V30_PRO.equalsIgnoreCase(modelCode);
         if (StrUtil.isBlank(prompt) && (!isPro || !hasImage)) {
-            log.error("即梦视频提交缺少 prompt, modelCode={}, hasImage={}", modelCode, hasImage);
-            throw new IllegalArgumentException("缺少提示词");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.12", modelCode, hasImage));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.2"));
         }
 
         body.put(JimengConstants.JSON_FRAMES, resolveFrames(request));
@@ -256,14 +323,15 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         for (Object item : list) {
             if (!(item instanceof String value) || value.isBlank())
                 throw cn.tolim.righthand.application.core.media.provider.ProviderSubmissionFailures.notSent(
-                        "参考图列表包含无效图片");
+                        Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.6"));
             urls.add(value);
         }
         List<String> rawBase64s =
                 cn.tolim.righthand.application.core.media.provider.ReferenceImageBase64Support.toRawBase64s(urls);
         body.remove(JimengConstants.JSON_IMAGE_URLS);
         body.put(JimengConstants.JSON_BINARY_DATA_BASE64, rawBase64s);
-        log.info("即梦视频帧图按 binary_data_base64 下发, count={}", rawBase64s.size());
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.jimeng_video_provider_client.13", rawBase64s.size()));
     }
 
     private List<String> resolveFrameImages(MediaVideoGenerateRequest request, String modelCode) {
@@ -278,12 +346,16 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         boolean isPro = JimengConstants.VIDEO_MODEL_CODE_V30_PRO.equalsIgnoreCase(modelCode);
         if (StrUtil.isNotBlank(lastFrame)) {
             if (isPro) {
-                log.error("即梦视频3.0Pro 不支持尾帧, modelCode={}", modelCode);
-                throw new IllegalArgumentException("尾帧不支持");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_video_provider_client.14", modelCode));
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.3"));
             }
             if (StrUtil.isBlank(firstFrame)) {
-                log.error("即梦视频首尾帧缺少首帧图, modelCode={}", modelCode);
-                throw new IllegalArgumentException("缺少首帧图");
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_video_provider_client.15", modelCode));
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.4"));
             }
             List<String> pair = new ArrayList<>(2);
             pair.add(firstFrame);
@@ -322,7 +394,9 @@ public class JimengVideoProviderClient implements VideoProviderClient {
                 if (JimengConstants.VIDEO_RESOLUTION_720P.equals(normalized)) {
                     return JimengConstants.VIDEO_RESOLUTION_720P;
                 }
-                throw invalidParameter("即梦视频分辨率不在 720P/1080P 枚举内", "分辨率不支持");
+                throw invalidParameter(
+                        Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.7"),
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
             }
         }
         return JimengConstants.VIDEO_RESOLUTION_720P;
@@ -334,7 +408,9 @@ public class JimengVideoProviderClient implements VideoProviderClient {
                 : JimengConstants.VIDEO_DEFAULT_DURATION_SECONDS;
         if (seconds != JimengConstants.VIDEO_DURATION_SHORT_SECONDS
                 && seconds != JimengConstants.VIDEO_DURATION_LONG_SECONDS) {
-            throw invalidParameter("即梦视频时长不在 5/10 秒枚举内", "视频时长不支持");
+            throw invalidParameter(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_video_provider_client.8"),
+                    Messages.get("error.application_core.storyboard.support.storyboard_duration_resolver.2"));
         }
         return JimengConstants.VIDEO_FRAMES_PER_SECOND_FACTOR * seconds + 1;
     }
@@ -343,7 +419,8 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         if (Objects.isNull(modelConfig)
                 || StrUtil.isBlank(modelConfig.getApiKey())
                 || StrUtil.isBlank(modelConfig.getApiSecret())) {
-            throw new IllegalArgumentException("即梦未配置 AK/SK");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.3"));
         }
         String requestPath = resolveSignedPath(modelConfig.getApiSuffix());
         String fullUrl = ProviderEndpointUtils.buildSubmitUrl(modelConfig.getBaseUrl(), requestPath);
@@ -382,7 +459,10 @@ public class JimengVideoProviderClient implements VideoProviderClient {
         try (HttpResponse response = post.execute()) {
             String raw = response.body();
             if (!response.isOk()) {
-                log.error("即梦视频 HTTP 非 2xx, status={}, responseLen={}", response.getStatus(), StringUtils.length(raw));
+                log.error(Messages.get(
+                        "log.application_core.media.provider.impl.jimeng_video_provider_client.16",
+                        response.getStatus(),
+                        StringUtils.length(raw)));
             }
             return raw;
         }
@@ -391,8 +471,9 @@ public class JimengVideoProviderClient implements VideoProviderClient {
     private String resolveSignedPath(String apiSuffix) {
         String normalized = ProviderEndpointUtils.normalizeSubmitPath(apiSuffix);
         if (normalized.contains("?")) {
-            log.warn("即梦视频端点校验失败, reason=query");
-            throw new IllegalArgumentException("即梦路径无效");
+            log.warn(Messages.get("log.application_core.media.provider.impl.jimeng_video_provider_client.17"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.4"));
         }
         return normalized;
     }
@@ -445,7 +526,9 @@ public class JimengVideoProviderClient implements VideoProviderClient {
     private ProviderTaskResult queryAnomaly(String raw, String message, String providerStatus) {
         return ProviderTaskResult.builder()
                 .status(JimengConstants.TASK_STATUS_PROCESSING)
-                .errorMessage(StrUtil.blankToDefault(message, "上游状态待确认"))
+                .errorMessage(StrUtil.blankToDefault(
+                        message,
+                        Messages.get("error.application_core.media.provider.impl.agnes_video_provider_client.14")))
                 .rawResponse(raw)
                 .querySuccessful(Boolean.FALSE)
                 .providerStatus(providerStatus)
@@ -454,7 +537,7 @@ public class JimengVideoProviderClient implements VideoProviderClient {
     }
 
     private static IllegalArgumentException invalidParameter(String detail, String userMessage) {
-        log.info("即梦视频参数校验失败: {}", detail);
+        log.info(Messages.get("log.application_core.media.provider.impl.jimeng_video_provider_client.18", detail));
         return new IllegalArgumentException(userMessage);
     }
 
@@ -464,8 +547,9 @@ public class JimengVideoProviderClient implements VideoProviderClient {
 
     private String resolveSubmitReqKey(String modelCode, int frameImageCount, String resolution) {
         if (StrUtil.isBlank(modelCode)) {
-            log.error("即梦视频 modelCode 为空");
-            throw new IllegalArgumentException("缺少模型");
+            log.error(Messages.get("log.application_core.media.provider.impl.jimeng_video_provider_client.19"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.5"));
         }
         String lower = modelCode.toLowerCase(Locale.ROOT);
         if (JimengConstants.VIDEO_MODEL_CODE_V30_PRO.equals(lower)) {
@@ -485,19 +569,23 @@ public class JimengVideoProviderClient implements VideoProviderClient {
             }
             return is1080 ? JimengConstants.VIDEO_REQ_KEY_V30_T2V_1080 : JimengConstants.VIDEO_REQ_KEY_V30_T2V_720;
         }
-        log.error("即梦视频 modelCode 未在固定映射中, modelCode={}", modelCode);
-        throw new IllegalArgumentException("模型不支持");
+        log.error(Messages.get("log.application_core.media.provider.impl.jimeng_video_provider_client.20", modelCode));
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
     }
 
     private String resolveFallbackReqKey(String modelCode) {
         if (StrUtil.isBlank(modelCode)) {
-            log.error("即梦视频 modelCode 为空");
-            throw new IllegalArgumentException("缺少模型");
+            log.error(Messages.get("log.application_core.media.provider.impl.jimeng_video_provider_client.19"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.5"));
         }
         String reqKey = JimengConstants.VIDEO_MODEL_CODE_TO_REQ_KEY.get(modelCode.toLowerCase(Locale.ROOT));
         if (StrUtil.isBlank(reqKey)) {
-            log.error("即梦视频 modelCode 未在固定映射中, modelCode={}", modelCode);
-            throw new IllegalArgumentException("模型不支持");
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.jimeng_video_provider_client.20", modelCode));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.6"));
         }
         return reqKey;
     }

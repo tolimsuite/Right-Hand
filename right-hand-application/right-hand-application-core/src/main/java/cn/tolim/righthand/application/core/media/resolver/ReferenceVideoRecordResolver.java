@@ -18,6 +18,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMap
 import cn.tolim.righthand.application.core.platform.service.IRightHandGenRecordService;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -71,7 +72,8 @@ public class ReferenceVideoRecordResolver {
         request.setResolvedReferenceVideos(Collections.emptyList());
         if (CollectionUtil.isNotEmpty(request.getReferenceVideoResourceIds())) {
             if (CollectionUtil.isNotEmpty(request.getReferenceVideoRecordIds())) {
-                throw new ServiceException("视频来源不能同时选择画布资源和生成记录");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.resolver.reference_video_record_resolver.1"));
             }
             List<ReferenceVideoInput> resolved = resolveCanvas(request, userId, allowProbe);
             canonicalizeOptions(request, resolved);
@@ -94,15 +96,18 @@ public class ReferenceVideoRecordResolver {
                 || request.getProjectId() == null
                 || userId == null
                 || ids.size() > maxRecordsPerRequest) {
-            throw new ServiceException("画布视频来源缺少有效工作区或项目");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.2"));
         }
         var workspace = canvasAccessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         if (!Objects.equals(workspace.getProjectId(), request.getProjectId())) {
-            throw new ServiceException("画布视频来源与项目不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.3"));
         }
         List<CanvasResource> resources = canvasResourceService.requireResources(request.getWorkspaceId(), ids, userId);
         if (resources.size() != new LinkedHashSet<>(ids).size()) {
-            throw new ServiceException("画布视频来源不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.4"));
         }
         List<ReferenceVideoInput> resolved = new ArrayList<>(resources.size());
         for (CanvasResource resource : resources) {
@@ -110,7 +115,8 @@ public class ReferenceVideoRecordResolver {
                     || !"VIDEO".equalsIgnoreCase(resource.getMediaType())
                     || !"ACTIVE".equals(resource.getStatus())
                     || !mediaUrlResolver.isSiteImageUrl(resource.getStorageUrl())) {
-                throw new ServiceException("画布视频来源不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.resolver.reference_video_record_resolver.4"));
             }
             String url = mediaUrlResolver.toFullUrl(resource.getStorageUrl());
             TrustedCanvasVideoMetadata persisted = trustedCanvasVideoMetadata(resource);
@@ -204,21 +210,26 @@ public class ReferenceVideoRecordResolver {
                 || request.getProjectId() == null
                 || request.getBackgroundImageResourceId() == null
                 || userId == null) {
-            throw new ServiceException("画布背景图片缺少有效工作区或项目");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.5"));
         }
         var workspace = canvasAccessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
         if (!Objects.equals(workspace.getProjectId(), request.getProjectId())) {
-            throw new ServiceException("画布背景图片与项目不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.6"));
         }
         List<CanvasResource> resources = canvasResourceService.requireResources(
                 request.getWorkspaceId(), List.of(request.getBackgroundImageResourceId()), userId);
-        if (resources.size() != 1) throw new ServiceException("画布背景图片不可用");
+        if (resources.size() != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.7"));
         CanvasResource resource = resources.get(0);
         if (!"IMAGE".equalsIgnoreCase(resource.getMediaType())
                 || !"ACTIVE".equals(resource.getStatus())
                 || !Objects.equals(resource.getProjectId(), request.getProjectId())
                 || !mediaUrlResolver.isSiteImageUrl(resource.getStorageUrl())) {
-            throw new ServiceException("画布背景图片不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.7"));
         }
         request.setImageUrl(mediaUrlResolver.toFullUrl(resource.getStorageUrl()));
     }
@@ -232,20 +243,27 @@ public class ReferenceVideoRecordResolver {
             return Collections.emptyList();
         }
         if (Objects.isNull(userId) || userId <= 0 || Objects.isNull(projectId) || projectId <= 0) {
-            log.info("参考视频缺少归属范围: userId={}, projectId={}", userId, projectId);
-            throw new ServiceException("参考视频不可用");
+            log.info(Messages.get(
+                    "log.application_core.media.resolver.reference_video_record_resolver.1", userId, projectId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.8"));
         }
         LinkedHashSet<Long> orderedIds = new LinkedHashSet<>();
         for (Long id : recordIds) {
             if (Objects.isNull(id) || id <= 0) {
-                log.info("参考视频记录ID非法: id={}", id);
-                throw new ServiceException("参考视频不可用");
+                log.info(Messages.get("log.application_core.media.resolver.reference_video_record_resolver.2", id));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.resolver.reference_video_record_resolver.8"));
             }
             orderedIds.add(id);
         }
         if (maxRecordsPerRequest <= 0 || orderedIds.size() > maxRecordsPerRequest) {
-            log.info("参考视频记录数量超过解析上限: max={}, actual={}", maxRecordsPerRequest, orderedIds.size());
-            throw new ServiceException("参考视频数量超限");
+            log.info(Messages.get(
+                    "log.application_core.media.resolver.reference_video_record_resolver.3",
+                    maxRecordsPerRequest,
+                    orderedIds.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.media.provider.impl.configurable_async_video_provider_client.2"));
         }
 
         List<RightHandGenRecord> records = genRecordService.list(Wrappers.<RightHandGenRecord>lambdaQuery()
@@ -272,8 +290,13 @@ public class ReferenceVideoRecordResolver {
             }
         }
         if (CollectionUtil.isNotEmpty(invalidIds)) {
-            log.info("参考视频记录不可用: userId={}, projectId={}, ids={}", userId, projectId, invalidIds);
-            throw new ServiceException("参考视频不可用");
+            log.info(Messages.get(
+                    "log.application_core.media.resolver.reference_video_record_resolver.4",
+                    userId,
+                    projectId,
+                    invalidIds));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.8"));
         }
 
         List<RightHandMediaTask> relatedTasks = loadRelatedTasks(records, userId, projectId);
@@ -284,13 +307,17 @@ public class ReferenceVideoRecordResolver {
             RightHandGenRecord record = byId.get(id);
             String fullUrl = resolveHttpUrl(record.getFileUrl());
             if (StrUtil.isBlank(fullUrl)) {
-                log.info("参考视频地址不可用: recordId={}", record.getId());
-                throw new ServiceException("参考视频不可用");
+                log.info(Messages.get(
+                        "log.application_core.media.resolver.reference_video_record_resolver.5", record.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.resolver.reference_video_record_resolver.8"));
             }
             TrustedMetadata metadata = resolveMetadata(record, fullUrl, relatedTasks, resultByTaskId, allowProbe);
             if (allowProbe && (Objects.isNull(metadata.durationMs) || metadata.durationMs <= 0)) {
-                log.info("参考视频时长不可用: recordId={}", record.getId());
-                throw new ServiceException("视频时长未知");
+                log.info(Messages.get(
+                        "log.application_core.media.resolver.reference_video_record_resolver.6", record.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.resolver.reference_video_record_resolver.9"));
             }
             if (!emittedUrls.add(fullUrl)) {
                 continue;
@@ -328,8 +355,12 @@ public class ReferenceVideoRecordResolver {
             addDeclaredUrls(declaredUrls, options.get(key));
         }
         if (declaredUrls.stream().anyMatch(value -> !resolvedUrls.contains(value))) {
-            log.info("参考视频记录与裸URL冲突: recordCount={}, declaredCount={}", resolved.size(), declaredUrls.size());
-            throw new ServiceException("参考视频配置冲突");
+            log.info(Messages.get(
+                    "log.application_core.media.resolver.reference_video_record_resolver.7",
+                    resolved.size(),
+                    declaredUrls.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.resolver.reference_video_record_resolver.10"));
         }
         for (String key : List.of(
                 "featureVideoUrl",

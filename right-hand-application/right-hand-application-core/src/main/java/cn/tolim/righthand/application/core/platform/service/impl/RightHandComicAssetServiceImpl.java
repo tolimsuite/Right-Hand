@@ -12,6 +12,7 @@ import cn.tolim.righthand.application.core.platform.util.HiddenStylePromptJsonUt
 import cn.tolim.righthand.application.core.platform.vo.StyleCategoryVO;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -158,8 +159,10 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
         }
         String normalized = categoryCode.trim();
         if (Objects.isNull(StyleCategoryEnum.fromCode(normalized))) {
-            log.error("风格分类筛选非法: categoryCode={}", categoryCode);
-            throw new ServiceException("分类错误");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.1", categoryCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.1"));
         }
         return normalized;
     }
@@ -227,19 +230,25 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
 
     private void normalizeAndValidateStyleSettings(RightHandComicAsset asset, boolean editing) {
         if (Objects.isNull(asset)) {
-            log.error("官方素材保存失败: 请求为空");
-            throw new ServiceException("参数错误");
+            log.error(Messages.get("log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.2"));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandComicAsset current = null;
         if (editing) {
             if (Objects.isNull(asset.getId())) {
-                log.error("官方素材修改失败: ID为空");
-                throw new ServiceException("参数错误");
+                log.error(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.3"));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
             }
             current = this.getById(asset.getId());
             if (Objects.isNull(current)) {
-                log.error("官方素材修改失败: id={}", asset.getId());
-                throw new ServiceException("素材不存在");
+                log.error(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.4",
+                        asset.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.2"));
             }
         }
         String assetType = StrUtil.isBlank(asset.getAssetType()) && Objects.nonNull(current)
@@ -252,8 +261,12 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
                         : DEFAULT_SORT_ORDER)
                 : asset.getSortOrder();
         if (sortOrder < 0 || sortOrder > MAX_SORT_ORDER) {
-            log.error("官方素材排序号非法: id={}, sortOrder={}", asset.getId(), sortOrder);
-            throw new ServiceException("排序号错误");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.5",
+                    asset.getId(),
+                    sortOrder));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.3"));
         }
         asset.setSortOrder(sortOrder);
 
@@ -274,8 +287,10 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
             categoryCodes = current.getCategoryCodes();
         }
         if (CollectionUtil.isEmpty(categoryCodes)) {
-            log.error("官方风格分类为空: id={}", asset.getId());
-            throw new ServiceException("请选择分类");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6", asset.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.4"));
         }
         Set<String> distinctCodes = new LinkedHashSet<>();
         for (String categoryCode : categoryCodes) {
@@ -283,8 +298,12 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
             if (StrUtil.isBlank(code)
                     || Objects.equals(StyleCategoryEnum.ALL_CODE, code)
                     || Objects.isNull(StyleCategoryEnum.fromCode(code))) {
-                log.error("官方风格分类非法: id={}, code={}", asset.getId(), code);
-                throw new ServiceException("分类错误");
+                log.error(Messages.get(
+                        "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.7",
+                        asset.getId(),
+                        code));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.1"));
             }
             distinctCodes.add(code);
         }
@@ -310,8 +329,10 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
                 })
                 .toList();
         if (!rightHandComicAssetCategoryService.saveBatch(relations)) {
-            log.error("官方风格分类关系保存失败: assetId={}", assetId);
-            throw new ServiceException("分类保存失败");
+            log.error(Messages.get(
+                    "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.8", assetId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.5"));
         }
     }
 
@@ -323,8 +344,12 @@ public class RightHandComicAssetServiceImpl extends ServiceImpl<RightHandComicAs
         try {
             return HiddenStylePromptJsonUtils.normalize(json);
         } catch (IllegalArgumentException e) {
-            log.error("官方风格隐藏模板格式错误: id={}", id, e);
-            throw new ServiceException("隐藏风格格式错误");
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.service.impl.right_hand_comic_asset_service_impl.9", id),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6"));
         }
     }
 }

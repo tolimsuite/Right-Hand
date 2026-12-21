@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.schema.JSONSchema;
@@ -215,7 +216,8 @@ public class CanvasConversationMediaReferenceToolProvider implements RuntimeTool
                 "untrustedData",
                 true);
         RuntimeToolResult result = RuntimeToolResult.succeeded(output.toJSONString());
-        result.setSafeSummary("已核验历史媒体归档与当前工作区素材引用；未生成、写入或进行视觉评审");
+        result.setSafeSummary(Messages.get(
+                "error.application_core.canvas.runtime.canvas_conversation_media_reference_tool_provider.1"));
         return result;
     }
 
@@ -238,7 +240,8 @@ public class CanvasConversationMediaReferenceToolProvider implements RuntimeTool
         RuntimeToolResult result = new RuntimeToolResult();
         result.setStatus("FAILED");
         result.setErrorCode("CONVERSATION_MEDIA_REFERENCE_UNAVAILABLE");
-        result.setSafeSummary("历史媒体来源或当前素材身份无法核验；未生成、修改或重新选用结果");
+        result.setSafeSummary(Messages.get(
+                "error.application_core.canvas.runtime.canvas_conversation_media_reference_tool_provider.2"));
         return result;
     }
 }

@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.canvas.runtime;
 
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolInvocation;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -197,7 +198,9 @@ final class CanvasAssistantContextManifest {
     }
 
     private static ServiceException invalid(String code) {
-        ServiceException failure = new ServiceException("画布范围无效").setDetailMessage(code);
+        ServiceException failure = new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_context_manifest.1"))
+                .setDetailMessage(code);
         failure.initCause(new Rejected(code));
         return failure;
     }

@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,7 +27,9 @@ final class TextResponseDeadline extends FilterInputStream {
 
     TextResponseDeadline(InputStream input, long millis) {
         super(input);
-        if (millis <= 0) throw new IllegalArgumentException("响应截止时间必须为正数");
+        if (millis <= 0)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.text_response_deadline.1"));
         timeout = TIMER.schedule(
                 () -> {
                     expired = true;
@@ -40,8 +43,11 @@ final class TextResponseDeadline extends FilterInputStream {
     }
 
     private void requireOpen() throws IOException {
-        if (expired) throw new java.io.InterruptedIOException("文本响应超时");
-        if (closed.get()) throw new IOException("文本响应已关闭");
+        if (expired)
+            throw new java.io.InterruptedIOException(
+                    Messages.get("error.application_core.media.provider.text_response_deadline.2"));
+        if (closed.get())
+            throw new IOException(Messages.get("error.application_core.media.provider.text_response_deadline.3"));
     }
 
     @Override

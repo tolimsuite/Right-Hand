@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.previz.service;
 
 import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -205,6 +206,6 @@ public final class PrevizEditorStore {
     }
 
     private static void invalid() {
-        throw new ServiceException("三维编辑快照无效或构建来源不一致");
+        throw new ServiceException(Messages.get("error.application_core.previz.service.previz_editor_store.1"));
     }
 }

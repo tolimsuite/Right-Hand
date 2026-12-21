@@ -6,9 +6,9 @@ import lombok.Data;
 
 @Data
 public class RetireResourceRequest {
-    @Size(max = 100, message = "替代编码长度不能超过100")
+    @Size(max = 100, message = "{validation.application_core.orchestration.dto.retire_resource_request.1}")
     private String replacementCode;
 
-    @AssertTrue(message = "请先确认影响范围")
+    @AssertTrue(message = "{validation.application_core.orchestration.dto.retire_resource_request.2}")
     private Boolean confirmed;
 }

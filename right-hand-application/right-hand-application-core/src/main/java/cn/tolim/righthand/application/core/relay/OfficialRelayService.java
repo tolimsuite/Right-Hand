@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelSer
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.communal.utils.image.ImageUrlValidator;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -268,12 +269,12 @@ public class OfficialRelayService {
         String baseUrl = baseUrl(requireProvider(providerId));
         String apiKey = input == null ? "" : input.trim();
         if (apiKey.isEmpty() || apiKey.length() > 1024 || apiKey.chars().anyMatch(c -> c <= 32 || c >= 127))
-            throw new ServiceException("请输入有效的Relay模型 Key");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.1"));
         Set<String> authorized;
         try {
             authorized = fetchModels(baseUrl, apiKey);
         } catch (Unauthorized rejected) {
-            throw new ServiceException("中转 Key 无效或接口未授权");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.2"));
         }
         String hint = apiKey.length() < 10 ? "••••••" : "••••••" + apiKey.substring(apiKey.length() - 4);
         String encrypted = codec.encrypt(credentialScope(providerId), apiKey);
@@ -306,13 +307,13 @@ public class OfficialRelayService {
                     "UPDATE right_hand_ai_relay_credential SET is_valid=0, synced_at=? WHERE id=?",
                     Timestamp.from(Instant.now()),
                     credential.id());
-            throw new ServiceException("中转 Key 无效或接口未授权");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.2"));
         }
         transactions.executeWithoutResult(transaction -> {
             lockProvider(providerId);
             requireSameBase(providerId, baseUrl);
             if (requireCredential(providerId, baseUrl).id() != credential.id())
-                throw new ServiceException("中转 Key 已更新，请重新同步");
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.3"));
             jdbc.update(
                     "UPDATE right_hand_ai_relay_credential SET authorized_models=?, synced_at=?, updated_by=?, is_valid=1 WHERE id=?",
                     JSON.toJSONString(authorized),
@@ -325,16 +326,19 @@ public class OfficialRelayService {
     public void changeSelection(
             long providerId, long modelId, long version, boolean selected, boolean activate, String operator) {
         transactions.executeWithoutResult(transaction -> {
-            if (!lockProvider(providerId)) throw new ServiceException("请先开启Relay中转服务");
+            if (!lockProvider(providerId))
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.4"));
             RightHandAiModel model = models.getOne(Wrappers.<RightHandAiModel>lambdaQuery()
                     .eq(RightHandAiModel::getId, modelId)
                     .eq(RightHandAiModel::getDelFlag, NORMAL)
                     .last("FOR UPDATE"));
             RightHandAiProvider owner = model == null ? null : providers.getById(model.getProviderId());
             var entry = OfficialRelayDirectory.resolve(model, owner);
-            if (entry == null) throw new ServiceException("找不到匹配的原模型");
+            if (entry == null)
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.5"));
             Selection current = selection(providerId, modelId);
-            if (current.version() != version) throw new ServiceException("中转设置已变化，请刷新后重试");
+            if (current.version() != version)
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.6"));
             if (selected) {
                 String state = reason(
                         true,
@@ -350,17 +354,25 @@ public class OfficialRelayService {
                     update.setModelCode(model.getModelCode());
                     update.setConfigVersion(model.getConfigVersion());
                     update.setStatus(NORMAL);
-                    if (models.updateRightHandAiModel(update) != 1) throw new ServiceException("模型启用失败");
+                    if (models.updateRightHandAiModel(update) != 1)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.relay.official_relay_service.7"));
                 } else if (!"OFF".equals(state)) {
                     throw new ServiceException(
                             switch (state) {
-                                case "OWNER_DISABLED" -> owner.getProviderName() + " 官方厂商已关闭，请先开启厂商";
-                                case "MODEL_DISABLED" -> "请先启用原模型";
-                                case "NO_KEY" -> "请先连接Relay中转站";
-                                case "KEY_INVALID" -> "中转 Key 无效";
-                                case "NOT_AUTHORIZED" -> "当前 Key 未授权此模型";
-                                case "PRICE_REQUIRED" -> "请先配置模型 SKU";
-                                default -> "该模型尚未开放中转";
+                                case "OWNER_DISABLED" ->
+                                    owner.getProviderName()
+                                            + Messages.get("error.application_core.relay.official_relay_service.30");
+                                case "MODEL_DISABLED" ->
+                                    Messages.get("error.application_core.relay.official_relay_service.31");
+                                case "NO_KEY" -> Messages.get("error.application_core.relay.official_relay_service.24");
+                                case "KEY_INVALID" ->
+                                    Messages.get("error.application_core.relay.official_relay_service.32");
+                                case "NOT_AUTHORIZED" ->
+                                    Messages.get("error.application_core.relay.official_relay_service.10");
+                                case "PRICE_REQUIRED" ->
+                                    Messages.get("error.application_core.relay.official_relay_service.33");
+                                default -> Messages.get("error.application_core.relay.official_relay_service.34");
                             });
                 }
             }
@@ -378,7 +390,8 @@ public class OfficialRelayService {
             Credential credential = requireCredential(providerId, baseUrl(requireProvider(providerId)));
             Set<Long> changedIds = new HashSet<>();
             for (DisplayChange change : changes) {
-                if (!changedIds.add(change.modelId())) throw new ServiceException("目录包含重复模型，请重新同步");
+                if (!changedIds.add(change.modelId()))
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.8"));
             }
             Map<Long, RightHandAiModel> candidates = new HashMap<>();
             Set<Long> ownerIds = new HashSet<>();
@@ -399,7 +412,8 @@ public class OfficialRelayService {
                         candidates.put(model.getId(), model);
                         ownerIds.add(model.getProviderId());
                     });
-            if (candidates.size() != changedIds.size()) throw new ServiceException("只能选择已匹配的官转模型");
+            if (candidates.size() != changedIds.size())
+                throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.9"));
             Map<Long, RightHandAiProvider> owners = new HashMap<>();
             providers
                     .list(Wrappers.<RightHandAiProvider>lambdaQuery()
@@ -415,13 +429,17 @@ public class OfficialRelayService {
             for (DisplayChange change : changes) {
                 RightHandAiModel model = candidates.get(change.modelId());
                 var entry = OfficialRelayDirectory.resolve(model, owners.get(model.getProviderId()));
-                if (entry == null || !"OFFICIAL".equals(entry.kind())) throw new ServiceException("只能选择已匹配的官转模型");
+                if (entry == null || !"OFFICIAL".equals(entry.kind()))
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.9"));
                 boolean authorized = credential.valid() && credential.models().contains(entry.upstream());
-                if (change.displayed() && !authorized) throw new ServiceException("当前 Key 未授权此模型");
+                if (change.displayed() && !authorized)
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.10"));
                 Selection current = preferences.get(change.modelId());
                 if (current == null) current = new Selection(false, authorized, 0);
-                if (current.version() != change.version()) throw new ServiceException("中转设置已变化，请刷新目录后重试");
-                if (current.selected() && !change.displayed()) throw new ServiceException("请先关闭该模型的中转开关");
+                if (current.version() != change.version())
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.11"));
+                if (current.selected() && !change.displayed())
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.12"));
                 if (current.displayed() != change.displayed()) {
                     updates.add(new Object[] {
                         providerId, change.modelId(), change.displayed(), current.version() + 1, operator
@@ -540,7 +558,8 @@ public class OfficialRelayService {
                 SELECT COUNT(*) FROM right_hand_ai_relay_selection WHERE provider_id=? AND model_id=? AND selected=1
                 """, Integer.class, relay.getId(), model.getId());
         if (selected == null || selected == 0) return null;
-        if (ownerDisabled(entry, owner)) throw new ServiceException(owner.getProviderName() + " 官方厂商已关闭，请联系管理员开启");
+        if (ownerDisabled(entry, owner))
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.13"));
         Credential credential = activeCredential(relay.getId(), baseUrl(relay));
         if (!usable(credential, entry, model, owner)) return null;
         return config -> {
@@ -601,9 +620,12 @@ public class OfficialRelayService {
                 WHERE c.id=? AND p.provider_code=? LIMIT 1
                 """, (row, index) -> mapCredential(row), credentialId, CODE).stream()
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("任务中转凭证版本不可用"));
+                .orElseThrow(() ->
+                        new ServiceException(Messages.get("error.application_core.relay.official_relay_service.14")));
         RightHandAiModel model = models.getById(modelId);
-        if (model == null) throw new ServiceException("任务模型不可用");
+        if (model == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_task_route_snapshot.2"));
         AiModelConfigVo restored = new AiModelConfigVo();
         restored.setId(modelId);
         restored.setProviderId(model.getProviderId());
@@ -660,10 +682,11 @@ public class OfficialRelayService {
         try {
             payload = request(baseUrl, USAGE_PATH, apiKey);
         } catch (Unauthorized rejected) {
-            throw new ServiceException("中转 Key 无效或额度接口未授权");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.15"));
         }
         JSONObject data = payload.getJSONObject("data");
-        if (data == null) throw new ServiceException("中转站未提供令牌额度");
+        if (data == null)
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.16"));
         JSONObject status = null;
         try {
             status = request(baseUrl, "/api/status", null).getJSONObject("data");
@@ -701,7 +724,8 @@ public class OfficialRelayService {
 
     private Set<String> fetchModels(String baseUrl, String apiKey) {
         JSONArray data = request(baseUrl, "/v1/models", apiKey).getJSONArray("data");
-        if (data == null || data.size() > MAX_MODELS) throw new ServiceException("中转站返回的模型目录格式异常");
+        if (data == null || data.size() > MAX_MODELS)
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.17"));
         Set<String> result = new LinkedHashSet<>();
         for (int index = 0; index < data.size(); index++) {
             JSONObject model = data.getJSONObject(index);
@@ -713,7 +737,8 @@ public class OfficialRelayService {
     }
 
     private JSONObject request(String baseUrl, String path, String apiKey) {
-        if (!ImageUrlValidator.isValidImageUrl(baseUrl)) throw new ServiceException("Relay API 地址无法访问");
+        if (!ImageUrlValidator.isValidImageUrl(baseUrl))
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.18"));
         var builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .timeout(Duration.ofSeconds(15))
                 .header("Accept", "application/json")
@@ -725,19 +750,21 @@ public class OfficialRelayService {
             try (var body = response.body()) {
                 int status = response.statusCode();
                 if (status == 401 || status == 403) throw new Unauthorized();
-                if (status != 200) throw new ServiceException("中转站接口暂不可用（HTTP " + status + "）");
+                if (status != 200)
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.19"));
                 byte[] bytes = body.readNBytes(MAX_RESPONSE + 1);
-                if (bytes.length > MAX_RESPONSE) throw new ServiceException("中转站响应超过大小限制");
+                if (bytes.length > MAX_RESPONSE)
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.20"));
                 JSONObject json = JSON.parseObject(new String(bytes, StandardCharsets.UTF_8));
                 if (json == null || Boolean.FALSE.equals(json.getBoolean("success")) || json.get("error") != null)
-                    throw new ServiceException("中转站未返回有效数据");
+                    throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.21"));
                 return json;
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("中转站查询已中断");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.22"));
         } catch (IOException | com.alibaba.fastjson2.JSONException failure) {
-            throw new ServiceException("中转站查询失败，请稍后重试");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.23"));
         }
     }
 
@@ -764,13 +791,15 @@ public class OfficialRelayService {
 
     private Credential requireCredential(long providerId, String baseUrl) {
         Credential credential = activeCredential(providerId, baseUrl);
-        if (credential == null) throw new ServiceException("请先连接Relay中转站");
+        if (credential == null)
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.24"));
         return credential;
     }
 
     public void updateConnection(long providerId, String expectedBaseUrl, String input, String operator) {
         String baseUrl = normalizeBaseUrl(input);
-        if (!ImageUrlValidator.isValidImageUrl(baseUrl)) throw new ServiceException("请输入可访问的公网 HTTPS 地址");
+        if (!ImageUrlValidator.isValidImageUrl(baseUrl))
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.25"));
         transactions.executeWithoutResult(transaction -> {
             lockProvider(providerId);
             requireSameBase(providerId, expectedBaseUrl);
@@ -796,7 +825,7 @@ public class OfficialRelayService {
         update.setUpdateBy(operator);
         String address = input.getBaseUrl() == null ? baseUrl(current) : normalizeBaseUrl(input.getBaseUrl());
         if (!address.equals(baseUrl(current)) && !ImageUrlValidator.isValidImageUrl(address)) {
-            throw new ServiceException("请输入可访问的公网 HTTPS 地址");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.25"));
         }
         update.setBaseUrl(address);
         if (input.getScheduleStrategyJson() != null) {
@@ -815,7 +844,8 @@ public class OfficialRelayService {
     }
 
     private void requireSameBase(long providerId, String expected) {
-        if (!baseUrl(requireProvider(providerId)).equals(expected)) throw new ServiceException("Relay 地址已更新，请刷新后重试");
+        if (!baseUrl(requireProvider(providerId)).equals(expected))
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.26"));
     }
 
     private static String baseUrl(RightHandAiProvider provider) {
@@ -838,14 +868,14 @@ public class OfficialRelayService {
             }
         } catch (IllegalArgumentException | NullPointerException invalid) {
         }
-        throw new ServiceException("请输入 HTTPS 站点地址，可带 /v1");
+        throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.27"));
     }
 
     private String key(Credential credential) {
         try {
             return codec.decrypt(credentialScope(credential.providerId()), credential.encryptedKey());
         } catch (IllegalStateException invalid) {
-            throw new ServiceException("无法读取中转凭证，请检查部署密钥");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.28"));
         }
     }
 
@@ -856,7 +886,7 @@ public class OfficialRelayService {
     private RightHandAiProvider requireProvider(long providerId) {
         RightHandAiProvider provider = providers.getById(providerId);
         if (provider == null || !CODE.equals(provider.getProviderCode()) || !NORMAL.equals(provider.getDelFlag()))
-            throw new ServiceException("Relay官方中转供应商不存在");
+            throw new ServiceException(Messages.get("error.application_core.relay.official_relay_service.29"));
         return provider;
     }
 
@@ -865,7 +895,8 @@ public class OfficialRelayService {
                 SELECT status FROM right_hand_ai_provider WHERE id=? AND provider_code=? AND del_flag='0' FOR UPDATE
                 """, (row, index) -> NORMAL.equals(row.getString(1)), providerId, CODE).stream()
                 .findFirst()
-                .orElseThrow(() -> new ServiceException("Relay官方中转供应商不存在"));
+                .orElseThrow(() ->
+                        new ServiceException(Messages.get("error.application_core.relay.official_relay_service.29")));
     }
 
     private RightHandAiProvider enabledProvider() {

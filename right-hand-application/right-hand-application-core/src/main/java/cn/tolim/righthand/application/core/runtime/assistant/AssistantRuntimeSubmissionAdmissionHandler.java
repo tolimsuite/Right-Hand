@@ -34,6 +34,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMap
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunStepMapper;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -311,8 +312,12 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                 || !Objects.equals(run.getBudgetAuthorizationId(), snapshot.getBillingAuthorizationId())
                 || !Arrays.asList("READY", "RUNNING", "PAUSING", "PAUSED", "RECONCILING")
                         .contains(run.getStatus())) {
-            log.info("助手出站运行状态拒绝, taskId={}, runId={}", task.getId(), snapshot.getRuntimeRunId());
-            throw new ServiceException("运行状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.1",
+                    task.getId(),
+                    snapshot.getRuntimeRunId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.1"));
         }
         RightHandRuntimeRunStep discoveredStep = stepMapper.selectById(snapshot.getRuntimeStepId());
         if (discoveredStep == null || discoveredStep.getApprovalId() == null) {
@@ -333,8 +338,12 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                 || !Objects.equals(step.getReservationId(), snapshot.getBillingReservationId())
                 || !Objects.equals(task.getBizTaskId(), step.getId())
                 || !Objects.equals(task.getIdempotencyKey(), snapshot.getLogicalCallKey())) {
-            log.info("助手出站步骤身份拒绝, taskId={}, stepId={}", task.getId(), snapshot.getRuntimeStepId());
-            throw new ServiceException("步骤身份已变化");
+            log.info(Messages.get(
+                    "log.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.2",
+                    task.getId(),
+                    snapshot.getRuntimeStepId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.2"));
         }
         boolean exactTaskBinding = Objects.equals(step.getMediaTaskId(), task.getId());
         if ("SUBMITTING".equals(step.getStatus()) || !"NOT_SUBMITTED".equals(step.getProviderAcceptanceState())) {
@@ -363,16 +372,22 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                     snapshot.getBillingAuthorizationRevision(),
                     operationScope(approval, step, task, snapshot));
         if (!Arrays.asList("READY", "INFLIGHT").contains(step.getStatus())) {
-            log.info("助手出站步骤状态拒绝, taskId={}, stepId={}, status={}", task.getId(), step.getId(), step.getStatus());
-            throw new ServiceException("步骤状态已变化");
+            log.info(Messages.get(
+                    "log.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.3",
+                    task.getId(),
+                    step.getId(),
+                    step.getStatus()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.3"));
         }
         if (!exactTaskBinding) {
-            log.info(
-                    "助手出站任务绑定冲突, stepId={}, expectedTaskId={}, actualTaskId={}",
+            log.info(Messages.get(
+                    "log.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.4",
                     step.getId(),
                     step.getMediaTaskId(),
-                    task.getId());
-            throw new ServiceException("任务绑定已变化");
+                    task.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.4"));
         }
 
         Date now = DateUtils.getNowDate();
@@ -735,8 +750,11 @@ public class AssistantRuntimeSubmissionAdmissionHandler
                 || snapshot.getBillingAttemptNo() == null
                 || isBlank(snapshot.getStableStepKey())
                 || isBlank(snapshot.getLogicalCallKey())) {
-            log.info("助手出站快照不完整, taskId={}", task == null ? null : task.getId());
-            throw new ServiceException("预算快照不完整");
+            log.info(Messages.get(
+                    "log.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.5",
+                    task == null ? null : task.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.runtime.assistant.assistant_runtime_submission_admission_handler.5"));
         }
     }
 

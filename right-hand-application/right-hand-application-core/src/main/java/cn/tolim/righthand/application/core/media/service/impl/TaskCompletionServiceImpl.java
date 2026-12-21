@@ -34,6 +34,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaResultMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -108,7 +109,9 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 || operatorId <= 0
                 || StrUtil.isBlank(reason)
                 || reason.trim().length() < 2
-                || reason.length() > 500) throw new ServiceException("人工确认失败需要有效操作人和处理原因");
+                || reason.length() > 500)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.1"));
         RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<RightHandMediaTask>()
                         .eq(RightHandMediaTask::getId, taskId)
@@ -191,7 +194,10 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                                 .UPSTREAM_QUERY_UNAVAILABLE))
             throw new IllegalArgumentException("Failure reason does not match submission phase");
         String safeMessage = cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
-                message, accepted ? "上游连续查询失败，本次任务已结束并退还积分" : "生成请求失败，本次任务已结束并退还积分");
+                message,
+                accepted
+                        ? Messages.get("error.application_core.media.service.impl.task_completion_service_impl.19")
+                        : Messages.get("error.application_core.media.service.impl.task_completion_service_impl.20"));
         return completeTaskInternal(
                 taskId,
                 ProviderTaskResult.builder()
@@ -221,7 +227,10 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
         return ProviderTaskResult.builder()
                 .status(MediaTaskStatus.FAILED.name())
                 .errorMessage(cn.tolim.righthand.application.core.media.provider.ProviderErrorSanitizer.safeMessage(
-                        safe.getSubmissionErrorMessage(), "媒体处理失败：" + safe.getConfirmedFailureCode()))
+                        safe.getSubmissionErrorMessage(),
+                        Messages.get(
+                                "error.application_core.media.service.impl.media_generation_service_impl.85",
+                                safe.getConfirmedFailureCode())))
                 .taskError(TaskErrorSnapshot.read(safe.getErrorDetailJson()))
                 .errorDetailJson(safe.getErrorDetailJson())
                 .usage(safe.getUsage())
@@ -301,7 +310,7 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             LocalFailureContext localFailure) {
         RightHandMediaTask task = rightHandMediaTaskMapper.selectById(taskId);
         if (Objects.isNull(task)) {
-            log.warn("completeTask 任务不存在, taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.media.service.impl.task_completion_service_impl.1", taskId));
             return false;
         }
 
@@ -335,7 +344,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 || pendingAcceptedTerminal
                 || manual != null;
         if (!canTransition) {
-            log.info("completeTask 任务已终态, taskId={}, status={}", taskId, currentStatus);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.2", taskId, currentStatus));
             return false;
         }
 
@@ -344,11 +354,11 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 && StrUtil.isNotBlank(task.getProviderTaskId())
                 && (!Boolean.TRUE.equals(taskResult.getQuerySuccessful())
                         || !Boolean.TRUE.equals(taskResult.getTerminalConfirmed()))) {
-            log.warn(
-                    "completeTask 拒绝未经上游终态确认的收口, taskId={}, providerTaskId={}, providerStatus={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.3",
                     taskId,
                     task.getProviderTaskId(),
-                    taskResult.getProviderStatus());
+                    taskResult.getProviderStatus()));
             return false;
         }
 
@@ -375,7 +385,10 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             try {
                 tencentStoredAudio = resolveTencentStoredAudioResults(task, taskResult);
             } catch (RuntimeException ex) {
-                log.error("腾讯云数据万象成功结果未完成权威转存，保留任务继续对账, taskId={}, error={}", taskId, ex.getMessage());
+                log.error(Messages.get(
+                        "log.application_core.media.service.impl.task_completion_service_impl.4",
+                        taskId,
+                        ex.getMessage()));
                 return false;
             }
         }
@@ -390,10 +403,10 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             try {
                 tencentStoredVideo = resolveTencentStoredVideoResult(taskResult);
             } catch (RuntimeException ex) {
-                log.warn(
-                        "腾讯云视频结果尚未持久化，继续等待任务对账, taskId={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.service.impl.task_completion_service_impl.5",
                         taskId,
-                        ex.getClass().getSimpleName());
+                        ex.getClass().getSimpleName()));
                 return false;
             }
         }
@@ -495,7 +508,7 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
 
         int rows = rightHandMediaTaskMapper.update(null, casWrapper);
         if (rows == 0) {
-            log.info("completeTask CAS 失败, taskId={} 已被其他路径处理", taskId);
+            log.info(Messages.get("log.application_core.media.service.impl.task_completion_service_impl.6", taskId));
             return false;
         }
         if (MediaTaskStatus.SUCCEEDED.name().equals(targetStatus)) {
@@ -518,7 +531,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                                         RightHandMediaResult::getFileSize,
                                         taskResult.getPersistedResultFileSizes().get(index));
                         if (rightHandMediaResultMapper.update(null, stored) != 1)
-                            throw new ServiceException("视频结果登记失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.service.impl.task_completion_service_impl.2"));
                     }
                 }
                 if (MediaType.AUDIO.name().equals(task.getMediaType())) {
@@ -579,7 +593,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             billingWon = true;
         } else if (MediaTaskStatus.SUCCEEDED.name().equals(targetStatus)) {
             billingWon = billingFacadeService.settleBilling(task, settleUsage);
-            log.info("completeTask 任务成功, taskId={}, billingWon={}", taskId, billingWon);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.7", taskId, billingWon));
         } else if (!trustedAdminFailure
                 && cn.tolim.righthand.application.core.billing.util.CompositeVideoUsageCalculator.usesCompositePricing(
                         task.getBillingSnapshotJson())
@@ -596,14 +611,15 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                         task.getErrorDetailJson(),
                         settleUsage)) {
             billingWon = billingFacadeService.settleBilling(task, settleUsage);
-            log.info("completeTask 文本Provider调用后失败，按实际用量结算, taskId={}, billingWon={}", taskId, billingWon);
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.8", taskId, billingWon));
         } else {
             billingWon = billingFacadeService.refundBilling(task);
-            log.info(
-                    "completeTask 任务失败, taskId={}, error={}, billingWon={}",
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.9",
                     taskId,
                     taskResult.getErrorMessage(),
-                    billingWon);
+                    billingWon));
         }
 
         if (billingWon) {
@@ -690,30 +706,35 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
     private TencentStoredAudioResults resolveTencentStoredAudioResults(
             RightHandMediaTask task, ProviderTaskResult taskResult) {
         if (taskConfigurationResolver == null) {
-            throw new ServiceException("模型能力解析器不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.3"));
         }
         AiModelConfigVo config = taskConfigurationResolver.resolve(task);
         if (config == null
                 || !TENCENT_CI_PROTOCOL.equalsIgnoreCase(config.getProtocol())
                 || !"tencent_ci_media".equalsIgnoreCase(config.getProviderCode())) {
-            throw new ServiceException("任务模型路由不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.4"));
         }
         JSONObject capability;
         try {
             capability = JSON.parseObject(config.getCapabilityJson());
         } catch (RuntimeException ex) {
-            throw new ServiceException("模型输出能力配置无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.5"));
         }
         JSONArray outputModalities = capability == null ? null : capability.getJSONArray("outputModalities");
         if (outputModalities == null || outputModalities.size() != 1) {
-            throw new ServiceException("模型输出能力配置缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.6"));
         }
         String outputModality = outputModalities.getString(0);
         if ("VIDEO".equalsIgnoreCase(outputModality)) {
             return null;
         }
         if (!"AUDIO".equalsIgnoreCase(outputModality)) {
-            throw new ServiceException("模型输出能力配置不受支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.7"));
         }
         Integer expectedCount = capability.getInteger("maxOutputCount");
         List<String> originUrls = normalizeResultUrls(taskResult);
@@ -734,7 +755,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 || fileSizes == null
                 || fileSizes.size() != actualCount
                 || new LinkedHashSet<>(storedUrls).size() != actualCount) {
-            throw new ServiceException("音频结果数量或转存清单不完整");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.8"));
         }
         for (int index = 0; index < actualCount; index++) {
             String storedUrl = StrUtil.trim(storedUrls.get(index));
@@ -750,7 +772,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                             .contains(mimeType)
                     || fileSize == null
                     || fileSize <= 0L) {
-                throw new ServiceException("音频结果转存信息无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.task_completion_service_impl.9"));
             }
         }
         return new TencentStoredAudioResults(
@@ -760,7 +783,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
     private void persistTencentStoredAudioManifest(
             RightHandMediaTask task, TencentStoredAudioResults results, String operator) {
         if (rightHandMediaResultMapper == null) {
-            throw new ServiceException("媒体结果存储不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.10"));
         }
         for (int index = 0; index < results.originUrls().size(); index++) {
             rightHandMediaResultMapper.upsertTaskResult(
@@ -779,7 +803,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             update.set(RightHandMediaResult::getUpdateBy, operator);
             update.set(RightHandMediaResult::getUpdateTime, new Date());
             if (rightHandMediaResultMapper.update(null, update) != 1) {
-                throw new ServiceException("音频结果权威登记失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.service.impl.task_completion_service_impl.11"));
             }
         }
     }
@@ -797,7 +822,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 || mime.size() != 1
                 || sizes == null
                 || sizes.size() != 1) {
-            throw new ServiceException("视频结果尚未完成永久存储");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.12"));
         }
         String url = StrUtil.trim(stored.get(0));
         if (StrUtil.isBlank(url)
@@ -809,14 +835,17 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 || !Set.of("video/mp4", "video/webm", "video/quicktime").contains(mime.get(0))
                 || sizes.get(0) == null
                 || sizes.get(0) <= 0) {
-            throw new ServiceException("视频结果永久存储信息无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.13"));
         }
         return new TencentStoredVideoResult(url, mime.get(0), sizes.get(0));
     }
 
     private void persistTencentStoredVideoManifest(
             RightHandMediaTask task, TencentStoredVideoResult result, String operator) {
-        if (rightHandMediaResultMapper == null) throw new ServiceException("媒体结果存储不可用");
+        if (rightHandMediaResultMapper == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.10"));
         LambdaUpdateWrapper<RightHandMediaResult> update = new LambdaUpdateWrapper<>();
         update.eq(RightHandMediaResult::getTaskId, task.getId());
         update.eq(RightHandMediaResult::getResultIndex, 0);
@@ -826,7 +855,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
         update.set(RightHandMediaResult::getUpdateBy, operator);
         update.set(RightHandMediaResult::getUpdateTime, new Date());
         if (rightHandMediaResultMapper.update(null, update) != 1) {
-            throw new ServiceException("视频结果权威登记失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.14"));
         }
     }
 
@@ -923,7 +953,10 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             }
             return path.startsWith("/") ? path : "/" + path;
         } catch (Exception e) {
-            log.error("resolveComposeOssRelativePath 解析成片对象路径失败, url={}, err={}", resultUrl, e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.10",
+                    resultUrl,
+                    e.getMessage()));
             return null;
         }
     }
@@ -998,7 +1031,7 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
     public boolean cancelQueuedTask(Long taskId, Long userId, String errorMessage) {
         RightHandMediaTask task = rightHandMediaTaskMapper.selectById(taskId);
         if (Objects.isNull(task)) {
-            log.info("取消排队媒体任务跳过，任务不存在: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.media.service.impl.task_completion_service_impl.11", taskId));
             return false;
         }
         if (BillingBudgetContext.isBudgetManagedBizTaskType(task.getBizTaskType())) {
@@ -1009,11 +1042,15 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             return false;
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            log.warn("取消排队媒体任务拒绝，用户不匹配: taskId={}, userId={}", taskId, userId);
+            log.warn(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.12", taskId, userId));
             return false;
         }
         if (!MediaTaskStatus.QUEUED.name().equals(task.getStatus())) {
-            log.info("取消排队媒体任务跳过，任务已推进: taskId={}, status={}", taskId, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.media.service.impl.task_completion_service_impl.13",
+                    taskId,
+                    task.getStatus()));
             return false;
         }
 
@@ -1043,7 +1080,7 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
         casWrapper.set(RightHandMediaTask::getUpdateBy, userStr);
         casWrapper.set(RightHandMediaTask::getUpdateTime, new Date());
         if (rightHandMediaTaskMapper.update(null, casWrapper) == 0) {
-            log.info("取消排队媒体任务CAS未命中: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.media.service.impl.task_completion_service_impl.14", taskId));
             return false;
         }
 
@@ -1060,7 +1097,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             rightHandMediaTaskMapper.update(null, billingUpdate);
         }
         registerAfterCommitReleaseForUnsubmitted(task, false);
-        log.info("未提交媒体任务取消收口: taskId={}, billingWon={}", taskId, billingWon);
+        log.info(Messages.get(
+                "log.application_core.media.service.impl.task_completion_service_impl.15", taskId, billingWon));
         return billingWon;
     }
 
@@ -1068,18 +1106,22 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
     @Transactional(rollbackFor = Exception.class)
     public String cancelQueuedUserTask(Long taskId, Long userId) {
         if (taskId == null || taskId <= 0 || userId == null || userId <= 0) {
-            throw new ServiceException("任务参数错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.13"));
         }
         RightHandMediaTask task = rightHandMediaTaskMapper.selectById(taskId);
         if (task == null || !Objects.equals(task.getUserId(), userId)) {
-            throw new ServiceException("任务不存在或无权操作");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.15"));
         }
         if (!MediaType.IMAGE.name().equals(task.getMediaType())
                 && !MediaType.VIDEO.name().equals(task.getMediaType())) {
-            throw new ServiceException("该媒体任务暂不支持取消");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.16"));
         }
         if (!"canvas_node".equals(task.getBizTaskType()) && !"GENERIC_GENERATION".equals(task.getBizTaskType())) {
-            throw new ServiceException("该媒体任务由原业务管理，请使用原任务取消入口");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.17"));
         }
         return cancelUnsubmittedUserTask(task, userId);
     }
@@ -1088,13 +1130,15 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
     @Transactional(rollbackFor = Exception.class)
     public String cancelQueuedRuntimeTask(Long taskId, Long userId, Long runId) {
         if (taskId == null || taskId <= 0 || userId == null || userId <= 0 || runId == null || runId <= 0)
-            throw new ServiceException("任务参数错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.13"));
         RightHandMediaTask task = rightHandMediaTaskMapper.selectById(taskId);
         if (task == null
                 || !Objects.equals(task.getUserId(), userId)
                 || !"RUNTIME_RUN".equals(task.getBizTaskType())
                 || !Objects.equals(task.getBizTaskId(), runId)) {
-            throw new ServiceException("运行与媒体任务不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.task_completion_service_impl.18"));
         }
         return cancelUnsubmittedUserTask(task, userId);
     }
@@ -1184,7 +1228,7 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             return false;
         }
         registerAfterCommitReleaseForUnsubmitted(task, true);
-        log.info("合成未确认任务已重新排队, taskId={}", taskId);
+        log.info(Messages.get("log.application_core.media.service.impl.task_completion_service_impl.16", taskId));
         return true;
     }
 

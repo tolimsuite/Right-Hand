@@ -15,6 +15,7 @@ import cn.tolim.righthand.communal.constant.CacheConstants;
 import cn.tolim.righthand.communal.core.domain.entity.SysUser;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.core.service.ISysUserService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Collection;
 import java.util.List;
@@ -67,7 +68,8 @@ public class DashboardStatServiceImpl implements IDashboardStatService {
                         .count();
             }
         } catch (Exception e) {
-            log.error("首页统计-用户计数失败: {}", e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.dashboard.service.impl.dashboard_stat_service_impl.1", e.getMessage()));
         }
 
         long online = 0L;
@@ -75,7 +77,8 @@ public class DashboardStatServiceImpl implements IDashboardStatService {
             Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
             online = keys == null ? 0L : keys.size();
         } catch (Exception e) {
-            log.error("首页统计-在线用户计数失败: {}", e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.dashboard.service.impl.dashboard_stat_service_impl.2", e.getMessage()));
         }
 
         long projectTotal = rightHandComicProjectService.count(

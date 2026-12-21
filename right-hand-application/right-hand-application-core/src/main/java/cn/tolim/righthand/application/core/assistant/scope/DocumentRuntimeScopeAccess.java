@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
 import cn.tolim.righthand.application.core.assistant.source.domain.RightHandAssistantSourceImport;
 import cn.tolim.righthand.application.core.assistant.source.service.AssistantDocumentAccess;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
@@ -52,6 +53,10 @@ public class DocumentRuntimeScopeAccess implements RuntimeScopeAccess {
     }
 
     private AssistantServiceException stale() {
-        return new AssistantServiceException(409, "ASSISTANT_CONTEXT_STALE", "文档上下文已变更", "DOCUMENT_SOURCE_CHANGED");
+        return new AssistantServiceException(
+                409,
+                "ASSISTANT_CONTEXT_STALE",
+                Messages.get("error.application_core.assistant.scope.document_runtime_scope_access.1"),
+                "DOCUMENT_SOURCE_CHANGED");
     }
 }

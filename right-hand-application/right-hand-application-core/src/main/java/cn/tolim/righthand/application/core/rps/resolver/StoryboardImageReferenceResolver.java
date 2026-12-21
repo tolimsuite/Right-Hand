@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandRolePropScen
 import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSceneFormImageService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandRolePropSceneService;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -164,14 +165,13 @@ public class StoryboardImageReferenceResolver {
         result.setReferences(items);
         result.setUnresolvedNames(unresolved);
         if (!unresolved.isEmpty()) {
-            log.warn(
-                    "StoryboardImageReferenceResolver: 部分占位未匹配, projectId={}, userId={}, "
-                            + "totalRefs={}, unresolvedCount={}, unresolvedNames={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.resolver.storyboard_image_reference_resolver.1",
                     projectId,
                     userId,
                     orderedNs.size(),
                     unresolved.size(),
-                    unresolved);
+                    unresolved));
         }
         return result;
     }
@@ -279,11 +279,8 @@ public class StoryboardImageReferenceResolver {
                 }
             } else {
                 ref.setType(RefType.DESCRIPTION);
-                log.warn(
-                        "StoryboardImageReferenceResolver.resolveRich: 引用未命中可用图(描述化), projectId={}, " + "n={}, name={}",
-                        projectId,
-                        n,
-                        name);
+                log.warn(Messages.get(
+                        "log.application_core.rps.resolver.storyboard_image_reference_resolver.2", projectId, n, name));
             }
             out.add(ref);
         }

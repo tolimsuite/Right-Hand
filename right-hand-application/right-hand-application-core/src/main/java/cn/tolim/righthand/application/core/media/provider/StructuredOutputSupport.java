@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,7 +50,8 @@ public final class StructuredOutputSupport {
                 && mergedOptions.get(KEY_RESPONSE_FORMAT) instanceof Map<?, ?> format
                 && "json_schema".equals(format.get("type"))
                 && !supportsCapability(modelConfig, CAPABILITY_SUPPORTS_JSON_SCHEMA)) {
-            throw new IllegalArgumentException("当前模型未核验严格JSON Schema能力");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.structured_output_support.1"));
         }
         if (enabled
                 && nativeSchema instanceof Map<?, ?> schema
@@ -66,7 +68,8 @@ public final class StructuredOutputSupport {
                 && mergedOptions.get(KEY_RESPONSE_FORMAT) instanceof Map<?, ?> format
                 && "json_schema".equals(format.get("type"))
                 && !supportsCapability(modelConfig, "supportsJsonSchemaStreaming"))
-            throw new IllegalArgumentException("当前模型未核验严格JSON Schema与流式组合能力");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.structured_output_support.2"));
         if (mergedOptions != null && mergedOptions.containsKey(KEY_RESPONSE_FORMAT)) {
             if (mergedOptions.get(KEY_RESPONSE_FORMAT) instanceof Map<?, ?> format
                     && TYPE_JSON_OBJECT.equals(format.get("type"))) requireJsonInstruction(messages);
@@ -83,11 +86,11 @@ public final class StructuredOutputSupport {
         Map<String, Object> responseFormat = new LinkedHashMap<>();
         responseFormat.put("type", TYPE_JSON_OBJECT);
         out.put(KEY_RESPONSE_FORMAT, responseFormat);
-        log.info(
-                "结构化输出注入 JSON Mode: modelCode={}, max_tokens={}, max_completion_tokens={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.structured_output_support.1",
                 modelConfig.getModelCode(),
                 out.get(KEY_MAX_TOKENS),
-                out.get(KEY_MAX_COMPLETION_TOKENS));
+                out.get(KEY_MAX_COMPLETION_TOKENS)));
         return out;
     }
 
@@ -99,18 +102,19 @@ public final class StructuredOutputSupport {
             JSONObject capability = JSONUtil.parseObj(modelConfig.getCapabilityJson());
             return Boolean.TRUE.equals(capability.getBool(CAPABILITY_SUPPORTS_JSON_OBJECT, false));
         } catch (Exception e) {
-            log.warn(
-                    "capability_json 解析失败，JSON Mode 按不支持处理: modelCode={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.structured_output_support.2",
                     modelConfig.getModelCode(),
-                    e.getMessage());
+                    e.getMessage()));
             return false;
         }
     }
 
     private static void requireJsonInstruction(List<Map<String, Object>> messages) {
         if (messagesContainJsonKeyword(messages)) return;
-        log.info("JSON输出约束拒绝: 请求缺少JSON格式指令");
-        throw new IllegalArgumentException("缺少JSON格式指令");
+        log.info(Messages.get("log.application_core.media.provider.structured_output_support.3"));
+        throw new IllegalArgumentException(
+                Messages.get("error.application_core.media.provider.structured_output_support.3"));
     }
 
     private static boolean supportsCapability(AiModelConfigVo config, String key) {
@@ -169,7 +173,8 @@ public final class StructuredOutputSupport {
             return;
         }
         generationConfig.put(KEY_RESPONSE_MIME_TYPE, MIME_APPLICATION_JSON);
-        log.info("Gemini 结构化输出注入 responseMimeType=application/json: modelCode={}", modelConfig.getModelCode());
+        log.info(Messages.get(
+                "log.application_core.media.provider.structured_output_support.4", modelConfig.getModelCode()));
     }
 
     public static boolean textContainsJsonKeyword(String text) {

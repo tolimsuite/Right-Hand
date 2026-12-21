@@ -8,18 +8,18 @@ import lombok.Data;
 @Data
 public class OnboardingProgressReportReq {
 
-    @NotBlank(message = "Tour标识不能为空")
+    @NotBlank(message = "{validation.application_core.onboarding.dto.onboarding_progress_report_req.1}")
     private String tourId;
 
-    @NotBlank(message = "引导状态不能为空")
+    @NotBlank(message = "{validation.application_core.onboarding.dto.onboarding_progress_report_req.2}")
     private String status;
 
-    @NotNull(message = "Tour版本号不能为空")
-    @Min(value = 1, message = "Tour版本号无效")
+    @NotNull(message = "{validation.application_core.onboarding.dto.onboarding_progress_report_req.3}")
+    @Min(value = 1, message = "{validation.application_core.onboarding.dto.onboarding_progress_report_req.4}")
     private Integer tourVersion;
 
     private String lastStepId;
 
-    @NotBlank(message = "客户端时间不能为空")
+    @NotBlank(message = "{validation.application_core.onboarding.dto.onboarding_progress_report_req.5}")
     private String clientUpdatedAt;
 }

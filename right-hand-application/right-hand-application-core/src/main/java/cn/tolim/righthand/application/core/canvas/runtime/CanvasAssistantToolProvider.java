@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvoc
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.Resource;
@@ -518,7 +519,7 @@ public class CanvasAssistantToolProvider implements RuntimeToolProvider {
         RuntimeToolResult result = new RuntimeToolResult();
         result.setStatus("FAILED");
         result.setErrorCode(rejected.getDetailMessage());
-        result.setSafeSummary("当前读取的运行授权或节点版本已变化，请更新引用后继续；已有内容和结果保留。");
+        result.setSafeSummary(Messages.get("error.application_core.canvas.runtime.canvas_assistant_tool_provider.1"));
         result.setRetryable(false);
         return result;
     }
@@ -826,7 +827,8 @@ public class CanvasAssistantToolProvider implements RuntimeToolProvider {
                     rejected.getDetailMessage() == null
                             ? "CANVAS_RELATED_NODE_PAYLOAD_INVALID"
                             : rejected.getDetailMessage());
-            result.setSafeSummary("节点来源或创建参数不符合当前授权，请重新引用后继续；尚未创建节点。");
+            result.setSafeSummary(
+                    Messages.get("error.application_core.canvas.runtime.canvas_assistant_tool_provider.2"));
             result.setSubmissionNotEntered(true);
             result.setRetryable(false);
             return result;

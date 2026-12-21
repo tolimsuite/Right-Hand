@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.media.provider.ReferencePromptSanitiz
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceEndpoints;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -68,8 +69,14 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
                         "multi_shot",
                         "multiShot"));
         TokenDanceVideoInputs inputs = TokenDanceVideoInputs.from(modelConfig, request);
-        TokenDanceVideoBodySupport.require(StrUtil.isNotBlank(inputs.prompt), "缺少视频描述");
-        TokenDanceVideoBodySupport.reject(!inputs.referenceAudios.isEmpty(), "该协议不支持音频");
+        TokenDanceVideoBodySupport.require(
+                StrUtil.isNotBlank(inputs.prompt),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_happy_horse_video_strategy.2"));
+        TokenDanceVideoBodySupport.reject(
+                !inputs.referenceAudios.isEmpty(),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_image_video_strategy.2"));
         List<ElementInput> elements = readElements(inputs.options.get("elements"));
         String scene = resolveScene(modelConfig, inputs, elements);
         validateSceneInputs(scene, inputs, elements);
@@ -107,7 +114,9 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
         }
         for (ElementInput element : elements) {
             String id = StrUtil.blankToDefault(element.referenceId(), "element_" + elementIndex++);
-            TokenDanceVideoBodySupport.require(contentIds.add(id), "素材编号重复");
+            TokenDanceVideoBodySupport.require(
+                    contentIds.add(id),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.2"));
             Map<String, Object> content = new LinkedHashMap<>();
             content.put("type", "element");
             content.put("element_id", element.elementId());
@@ -126,31 +135,47 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
         Map<String, Object> settings = new LinkedHashMap<>();
         String resolution = TokenDanceVideoBodySupport.lowerResolution(inputs.resolution);
         if (resolution != null) {
-            TokenDanceVideoBodySupport.require(RESOLUTIONS.contains(resolution), "分辨率不支持");
+            TokenDanceVideoBodySupport.require(
+                    RESOLUTIONS.contains(resolution),
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
             settings.put("resolution", resolution);
         }
         if (!edit) {
             if (inputs.duration != null) {
-                TokenDanceVideoBodySupport.require(inputs.duration >= 3 && inputs.duration <= 15, "视频时长不支持");
+                TokenDanceVideoBodySupport.require(
+                        inputs.duration >= 3 && inputs.duration <= 15,
+                        Messages.get("error.application_core.storyboard.support.storyboard_duration_resolver.2"));
             }
             TokenDanceVideoBodySupport.putIfPresent(settings, "duration", inputs.duration);
         }
         if (hasVideo && StrUtil.isNotBlank(inputs.ratio)) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("视频参考不支持比例");
+            throw new cn.tolim.righthand.support.exception.ServiceException(Messages.get(
+                    "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.1"));
         }
         if (StrUtil.isNotBlank(inputs.ratio)) {
-            TokenDanceVideoBodySupport.require(ASPECT_RATIOS.contains(inputs.ratio.trim()), "画面比例不支持");
+            TokenDanceVideoBodySupport.require(
+                    ASPECT_RATIOS.contains(inputs.ratio.trim()),
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
             settings.put("aspect_ratio", inputs.ratio.trim());
         }
         String audioMode = audioMode(inputs, edit);
         settings.put("audio", audioMode);
         Boolean multiShot = TokenDancePayloadSupport.bool(inputs.options, "multi_shot", "multiShot");
         if ("omni_feature_video".equals(scene)) {
-            TokenDanceVideoBodySupport.reject(!"off".equals(audioMode), "视频参考需关闭音频");
-            TokenDanceVideoBodySupport.reject(Boolean.FALSE.equals(multiShot), "视频参考需开启多镜头");
+            TokenDanceVideoBodySupport.reject(
+                    !"off".equals(audioMode),
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.3"));
+            TokenDanceVideoBodySupport.reject(
+                    Boolean.FALSE.equals(multiShot),
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.4"));
             settings.put("multi_shot", true);
         } else if (edit) {
-            TokenDanceVideoBodySupport.reject(Boolean.TRUE.equals(multiShot), "视频编辑不支持多镜头");
+            TokenDanceVideoBodySupport.reject(
+                    Boolean.TRUE.equals(multiShot),
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.5"));
             settings.put("multi_shot", false);
         } else if (multiShot != null) {
             settings.put("multi_shot", multiShot);
@@ -173,8 +198,14 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
             configured = Boolean.TRUE.equals(inputs.generateAudio) ? "native" : "off";
         }
         String normalized = configured.trim().toLowerCase(Locale.ROOT);
-        TokenDanceVideoBodySupport.require(AUDIO_MODES.contains(normalized), "音频模式不支持");
-        TokenDanceVideoBodySupport.reject(!edit && "original".equals(normalized), "音频模式不支持");
+        TokenDanceVideoBodySupport.require(
+                AUDIO_MODES.contains(normalized),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.6"));
+        TokenDanceVideoBodySupport.reject(
+                !edit && "original".equals(normalized),
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.6"));
         return normalized;
     }
 
@@ -185,7 +216,10 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
         if (StrUtil.isNotBlank(configured)) {
             String normalized = configured.trim().toLowerCase(Locale.ROOT).replace('-', '_');
             if ("edit".equals(normalized)) normalized = "omni_edit";
-            TokenDanceVideoBodySupport.require(SCENES.contains(normalized), "可灵生成场景不支持");
+            TokenDanceVideoBodySupport.require(
+                    SCENES.contains(normalized),
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.7"));
             return normalized;
         }
         if (inputs.videoEditMode(modelConfig)) return "omni_edit";
@@ -203,51 +237,102 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
         boolean last = StrUtil.isNotBlank(inputs.lastFrame);
         int references = inputs.referenceImages.size();
         int videos = inputs.referenceVideos.size();
-        TokenDanceVideoBodySupport.reject(videos > 1, "参考视频最多 1 段");
+        TokenDanceVideoBodySupport.reject(
+                videos > 1,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.8"));
         switch (scene) {
             case "omni_t2v" ->
                 TokenDanceVideoBodySupport.reject(
-                        first || last || references > 0 || videos > 0 || !elements.isEmpty(), "文生视频不接受参考素材");
+                        first || last || references > 0 || videos > 0 || !elements.isEmpty(),
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.9"));
             case "omni_i2v" -> {
-                TokenDanceVideoBodySupport.require(first, "图生视频必须提供首帧");
+                TokenDanceVideoBodySupport.require(
+                        first,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.10"));
                 TokenDanceVideoBodySupport.reject(
-                        last || references > 0 || videos > 0 || !elements.isEmpty(), "首帧图生视频不接受其他参考素材");
+                        last || references > 0 || videos > 0 || !elements.isEmpty(),
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.11"));
             }
             case "omni_first_last" -> {
-                TokenDanceVideoBodySupport.require(first && last, "首尾帧场景必须同时提供两张图片");
-                TokenDanceVideoBodySupport.reject(references > 0 || videos > 0, "首尾帧场景不接受其他参考素材");
-                TokenDanceVideoBodySupport.reject(elements.size() > 3, "首尾帧场景最多 3 个主体");
+                TokenDanceVideoBodySupport.require(
+                        first && last,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.12"));
+                TokenDanceVideoBodySupport.reject(
+                        references > 0 || videos > 0,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.13"));
+                TokenDanceVideoBodySupport.reject(
+                        elements.size() > 3,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.14"));
             }
             case "omni_reference" -> {
-                TokenDanceVideoBodySupport.require(references > 0 || first || !elements.isEmpty(), "多参考场景必须提供图片或主体");
-                TokenDanceVideoBodySupport.reject(videos > 0, "多参考场景不接受视频");
+                TokenDanceVideoBodySupport.require(
+                        references > 0 || first || !elements.isEmpty(),
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.15"));
+                TokenDanceVideoBodySupport.reject(
+                        videos > 0,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.16"));
                 validateReferenceCombination(references + (first ? 1 : 0) + (last ? 1 : 0), elements);
             }
             case "omni_feature_video", "omni_edit" -> {
-                TokenDanceVideoBodySupport.require(videos == 1, "该场景必须提供 1 段参考视频");
-                TokenDanceVideoBodySupport.reject(first || last, "视频参考场景不接受首尾帧");
+                TokenDanceVideoBodySupport.require(
+                        videos == 1,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.17"));
+                TokenDanceVideoBodySupport.reject(
+                        first || last,
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.18"));
                 validateVideoCombination(references, elements);
             }
-            default -> throw new IllegalStateException("未支持的可灵场景");
+            default ->
+                throw new IllegalStateException(Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.2"));
         }
     }
 
     private void validateReferenceCombination(int imageCount, List<ElementInput> elements) {
         int videoCharacters = countElementType(elements, "video_character_elements");
         int multiImageElements = countElementType(elements, "multi_image_elements");
-        TokenDanceVideoBodySupport.reject(videoCharacters > 3, "视频角色主体最多 3 个");
+        TokenDanceVideoBodySupport.reject(
+                videoCharacters > 3,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.19"));
         int maxImages = videoCharacters > 0 && (multiImageElements > 0 || imageCount > 0) ? 4 : 7;
-        TokenDanceVideoBodySupport.reject(imageCount + multiImageElements > maxImages, "参考图片与多图主体组合超限");
+        TokenDanceVideoBodySupport.reject(
+                imageCount + multiImageElements > maxImages,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.20"));
     }
 
     private void validateVideoCombination(int imageCount, List<ElementInput> elements) {
         int videoCharacters = countElementType(elements, "video_character_elements");
         int multiImageElements = countElementType(elements, "multi_image_elements");
-        TokenDanceVideoBodySupport.reject(videoCharacters > 0 && multiImageElements > 0, "有参考视频时不能混用两类主体");
-        TokenDanceVideoBodySupport.reject(videoCharacters > 0 && imageCount > 0, "视频角色主体不能与参考图片同时使用");
-        TokenDanceVideoBodySupport.reject(videoCharacters > 1, "有参考视频时最多 1 个视频角色主体");
+        TokenDanceVideoBodySupport.reject(
+                videoCharacters > 0 && multiImageElements > 0,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.21"));
+        TokenDanceVideoBodySupport.reject(
+                videoCharacters > 0 && imageCount > 0,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.22"));
+        TokenDanceVideoBodySupport.reject(
+                videoCharacters > 1,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.23"));
         if (videoCharacters == 0) {
-            TokenDanceVideoBodySupport.reject(imageCount + multiImageElements > 4, "有参考视频时图片与多图主体组合超限");
+            TokenDanceVideoBodySupport.reject(
+                    imageCount + multiImageElements > 4,
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.24"));
         }
     }
 
@@ -256,7 +341,8 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
         for (ElementInput element : elements) {
             TokenDanceVideoBodySupport.require(
                     Set.of("video_character_elements", "multi_image_elements").contains(element.elementType()),
-                    "主体类型不支持");
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.25"));
             if (expected.equals(element.elementType())) count++;
         }
         return count;
@@ -264,23 +350,38 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
 
     private List<ElementInput> readElements(Object raw) {
         if (raw == null) return List.of();
-        TokenDanceVideoBodySupport.require(raw instanceof Iterable<?>, "主体列表无效");
+        TokenDanceVideoBodySupport.require(
+                raw instanceof Iterable<?>,
+                Messages.get(
+                        "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.26"));
         List<ElementInput> result = new ArrayList<>();
         Set<String> ids = new java.util.LinkedHashSet<>();
         for (Object item : (Iterable<?>) raw) {
-            TokenDanceVideoBodySupport.require(item instanceof Map<?, ?>, "主体配置无效");
+            TokenDanceVideoBodySupport.require(
+                    item instanceof Map<?, ?>,
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.27"));
             Map<?, ?> map = (Map<?, ?>) item;
             String elementId = text(map, "element_id", "elementId");
             String referenceId = text(map, "id");
             String elementType = text(map, "element_type", "elementType");
             TokenDanceVideoBodySupport.require(
-                    elementId != null && ELEMENT_ID.matcher(elementId).matches(), "主体编号无效");
+                    elementId != null && ELEMENT_ID.matcher(elementId).matches(),
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.28"));
             if (referenceId != null) {
                 TokenDanceVideoBodySupport.require(
-                        CONTENT_REFERENCE.matcher("@" + referenceId).matches(), "素材编号无效");
-                TokenDanceVideoBodySupport.require(ids.add(referenceId), "素材编号重复");
+                        CONTENT_REFERENCE.matcher("@" + referenceId).matches(),
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.29"));
+                TokenDanceVideoBodySupport.require(
+                        ids.add(referenceId),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.2"));
             }
-            TokenDanceVideoBodySupport.require(elementType != null, "主体必须声明类型");
+            TokenDanceVideoBodySupport.require(
+                    elementType != null,
+                    Messages.get(
+                            "error.application_core.tokendance.provider.video.token_dance_kling_omni_video_strategy.30"));
             result.add(new ElementInput(elementId, referenceId, elementType.toLowerCase(Locale.ROOT)));
         }
         return List.copyOf(result);
@@ -319,7 +420,9 @@ final class TokenDanceKlingOmniVideoStrategy implements TokenDanceVideoProtocolS
             matcher.appendReplacement(result, Matcher.quoteReplacement(contentIds.contains(id) ? matcher.group() : id));
         }
         matcher.appendTail(result);
-        TokenDanceVideoBodySupport.require(result.length() <= 3072, "提示词过长");
+        TokenDanceVideoBodySupport.require(
+                result.length() <= 3072,
+                Messages.get("error.application_core.media.provider.impl.jimeng_image_provider_client.10"));
         return result.toString();
     }
 

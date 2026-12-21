@@ -6,6 +6,7 @@ import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.constants.ViduConstants;
 import cn.tolim.righthand.application.core.media.enums.DispatchMode;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.Locale;
 import java.util.Objects;
@@ -78,7 +79,7 @@ public final class ViduCallbackSupport {
             JSONObject obj = JSONUtil.parseObj(strategyJson);
             return obj.getStr(ViduConstants.STRATEGY_KEY_CALLBACK_BASE_URL);
         } catch (Exception e) {
-            log.warn("vidu 解析 schedule_strategy_json.callbackBaseUrl 失败，按未配置处理：{}", e.getMessage());
+            log.warn(Messages.get("log.application_core.media.provider.vidu_callback_support.1", e.getMessage()));
             return null;
         }
     }
@@ -88,7 +89,7 @@ public final class ViduCallbackSupport {
             return null;
         }
         if (!isValidCallbackBaseUrl(callbackUrl)) {
-            log.warn("vidu callbackBaseUrl 非法，按未配置处理");
+            log.warn(Messages.get("log.application_core.media.provider.vidu_callback_support.2"));
             return null;
         }
         return callbackUrl.trim();

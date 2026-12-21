@@ -32,6 +32,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeInputD
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeInputRequestMapper;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -142,7 +143,8 @@ public class AssistantAdminQueryServiceImpl implements AssistantAdminQueryServic
     public RunDetail getRunDetail(Long runId) {
         RightHandRuntimeRun run = runMapper.selectById(runId);
         if (run == null || "1".equals(run.getDelFlag())) {
-            throw new ServiceException("运行记录不存在", 404);
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.admin.assistant_admin_query_service_impl.1"), 404);
         }
         RightHandAssistantSession session =
                 run.getSessionId() == null ? null : sessionMapper.selectById(run.getSessionId());
@@ -225,7 +227,8 @@ public class AssistantAdminQueryServiceImpl implements AssistantAdminQueryServic
     public BudgetAuthorizationDetail getBudgetDetail(Long authorizationId) {
         AuthorizationView authorization = billingBudgetService.getAuthorization(authorizationId);
         if (authorization == null) {
-            throw new ServiceException("预算授权不存在", 404);
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.admin.assistant_admin_query_service_impl.2"), 404);
         }
         BudgetAuthorizationDetail detail = new BudgetAuthorizationDetail();
         detail.setAuthorization(budgetSummary(authorization));
@@ -288,7 +291,8 @@ public class AssistantAdminQueryServiceImpl implements AssistantAdminQueryServic
     public InputRequestDetail getInputDetail(Long requestId) {
         RightHandRuntimeInputRequest input = inputRequestMapper.selectById(requestId);
         if (input == null) {
-            throw new ServiceException("输入请求不存在", 404);
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.admin.assistant_admin_query_service_impl.3"), 404);
         }
         RightHandRuntimeRun run = runMapper.selectById(input.getRunId());
         List<RightHandRuntimeInputDraft> drafts =

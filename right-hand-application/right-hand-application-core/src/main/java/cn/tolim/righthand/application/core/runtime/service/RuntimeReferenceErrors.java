@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import java.util.List;
@@ -17,7 +18,7 @@ public final class RuntimeReferenceErrors {
         ref.setName(name);
         ref.setVersion(version);
         ref.setPurpose(purpose);
-        ref.setReason("当前有效引用须先处理，系统不会自动解绑");
+        ref.setReason(Messages.get("error.application_core.runtime.service.runtime_reference_errors.2"));
         ref.setManagementPath(path);
         return ref;
     }
@@ -28,7 +29,9 @@ public final class RuntimeReferenceErrors {
         details.setErrorCode("RUNTIME_MEMBER_IN_USE");
         details.setTotalReferences(total);
         details.setReferences(references);
-        details.setReason("仍有当前有效引用，请在对应管理页面处理后重试；系统不会自动解绑");
-        throw new ServiceException("仍有有效引用，无法删除", 409).setClientErrorData(details);
+        details.setReason(Messages.get("error.application_core.runtime.service.runtime_reference_errors.3"));
+        throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_reference_errors.1"), 409)
+                .setClientErrorData(details);
     }
 }

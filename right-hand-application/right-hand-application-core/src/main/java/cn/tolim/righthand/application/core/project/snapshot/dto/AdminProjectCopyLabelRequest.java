@@ -7,10 +7,10 @@ import lombok.Data;
 
 @Data
 public class AdminProjectCopyLabelRequest {
-    @NotNull(message = "项目ID不能为空")
-    @Positive(message = "项目ID必须大于0")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
+    @Positive(message = "{validation.application_core.project.snapshot.dto.admin_project_copy_label_request.1}")
     private Long id;
 
-    @Size(max = 32, message = "复制标签过长")
+    @Size(max = 32, message = "{validation.application_core.project.snapshot.dto.admin_project_copy_label_request.2}")
     private String copyLabel;
 }

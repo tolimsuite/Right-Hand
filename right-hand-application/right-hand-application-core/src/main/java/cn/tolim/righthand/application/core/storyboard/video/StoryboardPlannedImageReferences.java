@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.storyboard.video;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
@@ -21,7 +22,8 @@ public final class StoryboardPlannedImageReferences {
             Map<String, Object> params = MAPPER.readValue(json, new TypeReference<>() {});
             return params == null ? new LinkedHashMap<>() : params;
         } catch (Exception e) {
-            throw new ServiceException("分镜脚本格式异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.video.storyboard_planned_image_references.1"));
         }
     }
 

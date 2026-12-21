@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.common.error.rule;
 
 import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErrorRule;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandProviderErrorRuleMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
@@ -48,12 +49,12 @@ public class ErrorRuleCache {
             rebuild();
             return;
         } catch (Exception e) {
-            log.error("[ErrorRuleCache] 启动时从 DB 加载规则失败，尝试本地缓存文件降级", e);
+            log.error(Messages.get("log.application_core.common.error.rule.error_rule_cache.1"), e);
         }
         if (loadFromLocalFile()) {
-            log.info("[ErrorRuleCache] 从本地缓存文件加载规则成功（降级）");
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_cache.2"));
         } else {
-            log.error("[ErrorRuleCache] 本地缓存文件也不可用，运行时归一化将走兜底");
+            log.error(Messages.get("log.application_core.common.error.rule.error_rule_cache.3"));
         }
     }
 
@@ -89,7 +90,7 @@ public class ErrorRuleCache {
     }
 
     public void rebuild() {
-        log.info("[ErrorRuleCache] 开始全量重建");
+        log.info(Messages.get("log.application_core.common.error.rule.error_rule_cache.4"));
         LambdaQueryWrapper<RightHandProviderErrorRule> qw = new LambdaQueryWrapper<>();
         qw.eq(RightHandProviderErrorRule::getEnabled, 1);
         List<RightHandProviderErrorRule> all = errorRuleMapper.selectList(qw);
@@ -103,9 +104,10 @@ public class ErrorRuleCache {
         try {
             writeLocalFile(all);
         } catch (Exception e) {
-            log.warn("[ErrorRuleCache] 写本地缓存文件失败: {}", e.getMessage());
+            log.warn(Messages.get("log.application_core.common.error.rule.error_rule_cache.5", e.getMessage()));
         }
-        log.info("[ErrorRuleCache] 重建完成: 规则数={}, 分桶数={}", all.size(), newBuckets.size());
+        log.info(Messages.get(
+                "log.application_core.common.error.rule.error_rule_cache.6", all.size(), newBuckets.size()));
     }
 
     private Map<String, List<RightHandProviderErrorRule>> bucket(List<RightHandProviderErrorRule> rules) {
@@ -133,16 +135,16 @@ public class ErrorRuleCache {
     private boolean loadFromLocalFile() {
         File file = localCacheFile();
         if (!file.exists() || !file.isFile()) {
-            log.info("[ErrorRuleCache] 本地缓存文件不存在: {}", file.getAbsolutePath());
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_cache.7", file.getAbsolutePath()));
             return false;
         }
         try {
             ErrorRuleCacheSnapshot snapshot = objectMapper.readValue(file, ErrorRuleCacheSnapshot.class);
             if (snapshot == null || !Objects.equals(ErrorRuleCacheSnapshot.CURRENT_VERSION, snapshot.getVersion())) {
-                log.warn(
-                        "[ErrorRuleCache] 本地缓存版本不匹配, expected={}, actual={}",
+                log.warn(Messages.get(
+                        "log.application_core.common.error.rule.error_rule_cache.8",
                         ErrorRuleCacheSnapshot.CURRENT_VERSION,
-                        snapshot == null ? null : snapshot.getVersion());
+                        snapshot == null ? null : snapshot.getVersion()));
                 return false;
             }
             List<RightHandProviderErrorRule> rules = snapshot.getRules() == null
@@ -157,10 +159,10 @@ public class ErrorRuleCache {
             } finally {
                 lock.writeLock().unlock();
             }
-            log.info("[ErrorRuleCache] 本地缓存加载: 规则数={}", rules.size());
+            log.info(Messages.get("log.application_core.common.error.rule.error_rule_cache.9", rules.size()));
             return true;
         } catch (Exception e) {
-            log.warn("[ErrorRuleCache] 本地缓存解析失败，回退 DB: {}", e.getMessage());
+            log.warn(Messages.get("log.application_core.common.error.rule.error_rule_cache.10", e.getMessage()));
             return false;
         }
     }
@@ -177,7 +179,7 @@ public class ErrorRuleCache {
         snapshot.setRuleCount(rules.size());
         snapshot.setRules(rules);
         objectMapper.writerWithDefaultPrettyPrinter().writeValue(file, snapshot);
-        log.info("[ErrorRuleCache] 本地缓存已写入: {}", file.getAbsolutePath());
+        log.info(Messages.get("log.application_core.common.error.rule.error_rule_cache.11", file.getAbsolutePath()));
     }
 
     private File localCacheFile() {

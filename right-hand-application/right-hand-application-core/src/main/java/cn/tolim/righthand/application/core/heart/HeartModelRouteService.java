@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.heart;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.service.support.MediaCapabilityNormalizer;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -95,7 +96,8 @@ public class HeartModelRouteService {
             }
             return definitions;
         } catch (IllegalArgumentException invalid) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("Heart 模型能力定义格式无效", 502);
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.heart.heart_model_route_service.1"), 502);
         }
     }
 
@@ -113,7 +115,7 @@ public class HeartModelRouteService {
             } catch (cn.tolim.righthand.support.exception.ServiceException unavailable) {
                 if (current == null) throw unavailable;
                 cachedCatalog = new CachedCatalog(current.catalog(), now + CATALOG_CACHE_NANOS);
-                log.warn("Heart 模型注册表刷新失败，使用最近一次成功快照");
+                log.warn(Messages.get("log.application_core.heart.heart_model_route_service.1"));
                 return current.catalog();
             }
         }

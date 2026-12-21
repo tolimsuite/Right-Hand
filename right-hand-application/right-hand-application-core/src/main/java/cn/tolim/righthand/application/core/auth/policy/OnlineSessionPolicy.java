@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandConfigServ
 import cn.tolim.righthand.communal.constant.CacheConstants;
 import cn.tolim.righthand.communal.core.domain.model.LoginUser;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -67,15 +68,15 @@ public class OnlineSessionPolicy {
                 removed++;
             }
             if (removed > 0) {
-                log.info(
-                        "在线会话策略生效, userId={}, allowMulti={}, max={}, 清除旧会话={}",
+                log.info(Messages.get(
+                        "log.application_core.auth.policy.online_session_policy.1",
                         userId,
                         allowMulti,
                         effectiveMax,
-                        removed);
+                        removed));
             }
         } catch (Exception e) {
-            log.warn("执行在线会话策略异常, userId={}, err={}", userId, e.getMessage());
+            log.warn(Messages.get("log.application_core.auth.policy.online_session_policy.2", userId, e.getMessage()));
         }
     }
 
@@ -94,7 +95,8 @@ public class OnlineSessionPolicy {
                 try {
                     lu = redisCache.getCacheObject(key, LoginUser.class);
                 } catch (Exception e) {
-                    log.warn("在线会话解析失败，已跳过, key={}, err={}", key, e.getMessage());
+                    log.warn(Messages.get(
+                            "log.application_core.auth.policy.online_session_policy.3", key, e.getMessage()));
                     continue;
                 }
                 if (Objects.isNull(lu) || Objects.isNull(lu.getUserId())) {
@@ -117,11 +119,15 @@ public class OnlineSessionPolicy {
                 }
             }
             if (removedTotal > 0) {
-                log.info("全量在线会话策略生效, allowMulti={}, max={}, 清除超限会话={}", allowMulti, effectiveMax, removedTotal);
+                log.info(Messages.get(
+                        "log.application_core.auth.policy.online_session_policy.4",
+                        allowMulti,
+                        effectiveMax,
+                        removedTotal));
             }
             return removedTotal;
         } catch (Exception e) {
-            log.warn("全量执行在线会话策略异常, err={}", e.getMessage());
+            log.warn(Messages.get("log.application_core.auth.policy.online_session_policy.5", e.getMessage()));
             return 0;
         }
     }

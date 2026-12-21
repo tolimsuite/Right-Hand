@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -34,11 +35,12 @@ public class VolcengineVideoReferenceStrategy extends AbstractVideoReferenceStra
         List<ResolvedReference> picked = takeRefs(ctx.getReferences(), ctx.getMaxReferenceImages());
 
         if (!supportsMultiImage(ctx.getModelConfig()) && picked.size() > 1) {
-            log.info(
-                    "Seedance 参考装配: 模型 {} 不支持多图参考，actual={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.volcengine_video_reference_strategy.1",
                     ctx.getModelConfig() == null ? null : ctx.getModelConfig().getModelCode(),
-                    picked.size());
-            throw new ServiceException("模型不支持多图");
+                    picked.size()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.video.impl.token_dance_minimax_h3_reference_strategy.1"));
         }
 
         List<String> urls = new java.util.ArrayList<>();
@@ -54,7 +56,9 @@ public class VolcengineVideoReferenceStrategy extends AbstractVideoReferenceStra
         String firstFrame;
         if (CollectionUtil.isEmpty(urls)) {
             firstFrame = StrUtil.isNotBlank(ctx.getBaseImageUrl()) ? ctx.getBaseImageUrl() : null;
-            log.info("Seedance 参考装配: 本镜无可用参考图，按纯文/首帧处理, firstFrame={}", firstFrame != null);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.volcengine_video_reference_strategy.2",
+                    firstFrame != null));
         } else {
             firstFrame = null;
         }

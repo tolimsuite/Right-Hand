@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -53,7 +54,10 @@ public class DirectorObjectStore {
                 }
                 if (Files.getFileStore(root).getUsableSpace()
                         < (long) properties.getMinFreeStorageMb() * 1024 * 1024 + bytes.length)
-                    throw new DirectorException("STORAGE_CAPACITY_REACHED", 503, "存储空间不足");
+                    throw new DirectorException(
+                            "STORAGE_CAPACITY_REACHED",
+                            503,
+                            Messages.get("error.application_core.director.director_object_store.1"));
                 Path temporary = Files.createTempFile(target.getParent(), ".upload-", ".part");
                 try {
                     try (var channel =
@@ -77,7 +81,10 @@ public class DirectorObjectStore {
                 return key;
             }
         } catch (IOException e) {
-            throw new DirectorException("STORAGE_UNAVAILABLE", 503, "保存暂不可用");
+            throw new DirectorException(
+                    "STORAGE_UNAVAILABLE",
+                    503,
+                    Messages.get("error.application_core.director.director_object_store.2"));
         }
     }
 
@@ -89,7 +96,10 @@ public class DirectorObjectStore {
             if (!DirectorIds.hash(bytes).equals(key)) throw new IOException();
             return bytes;
         } catch (IOException e) {
-            throw new DirectorException("STORAGE_UNAVAILABLE", 503, "文件暂不可用");
+            throw new DirectorException(
+                    "STORAGE_UNAVAILABLE",
+                    503,
+                    Messages.get("error.application_core.director.director_object_store.3"));
         }
     }
 

@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.compute;
 
 import cn.tolim.righthand.application.core.compute.mapper.RightHandComputeNodeMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -33,11 +34,16 @@ public class ComputeNodeHealthService {
     public ComputeNodeProbeService.Result refresh(String key, Long actor) {
         ComputeResourcePolicy.key(key);
         var node = nodes.selectById(key);
-        if (node == null) throw new ServiceException("计算节点不存在", 404);
-        if (node.getActiveRevision() == null) throw new ServiceException("节点尚未启用配置", 409);
+        if (node == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_activation_service.1"), 404);
+        if (node.getActiveRevision() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_health_service.1"), 409);
         var version = nodes.readRevision(key, node.getActiveRevision());
         if (version == null || version.getDraftCredentialCiphertext() == null)
-            throw new ServiceException("生效版本缺少连接凭据", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_health_service.2"), 409);
         var config = JSON.parseObject(version.getDraftConfigJson(), ComputeNodeConfiguration.class);
         ComputeNodeProbeService.Result observation = null;
         RuntimeException failure = null;
@@ -59,7 +65,8 @@ public class ComputeNodeHealthService {
             if (!key.equals(status.getString("nodeKey"))
                     || status.getLongValue("configVersion") != node.getActiveRevision()
                     || !ComputeWorkerClient.digest(config).equals(status.getString("configurationDigest")))
-                throw new ServiceException("节点生效配置与登记版本不一致", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_health_service.3"), 409);
             observation = result;
         } catch (RuntimeException unavailable) {
             failure = unavailable;
@@ -71,7 +78,8 @@ public class ComputeNodeHealthService {
                     || !Objects.equals(node.getActiveRevision(), current.getActiveRevision())
                     || !Objects.equals(node.getState(), current.getState())
                     || !Objects.equals(node.getHealthGeneration(), current.getHealthGeneration()))
-                throw new ServiceException("健康检查期间配置或维护状态变化，请重新检查", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.compute.compute_node_health_service.4"), 409);
             current.setHealthJson(observed == null ? null : JSON.toJSONString(observed));
             current.setHealthCheckedAt(new Date());
             current.setHealthStatus(observed == null ? "UNAVAILABLE" : "ONLINE");
@@ -80,7 +88,8 @@ public class ComputeNodeHealthService {
         });
         if (failure != null) {
             if (failure instanceof ServiceException expected) throw expected;
-            throw new ServiceException("计算节点凭据或健康状态无法核验", 503);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_health_service.5"), 503);
         }
         return observation;
     }
@@ -89,8 +98,12 @@ public class ComputeNodeHealthService {
     public void maintenance(String key, boolean enabled) {
         ComputeResourcePolicy.key(key);
         var node = nodes.lock(key);
-        if (node == null) throw new ServiceException("计算节点不存在", 404);
-        if (node.getActiveRevision() == null) throw new ServiceException("节点尚未启用", 409);
+        if (node == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_activation_service.1"), 404);
+        if (node.getActiveRevision() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.compute.compute_node_health_service.6"), 409);
         node.setState(enabled ? "MAINTENANCE" : "ACTIVE");
         node.setHealthGeneration(Objects.requireNonNullElse(node.getHealthGeneration(), 0L) + 1);
         node.setHealthCheckedAt(null);

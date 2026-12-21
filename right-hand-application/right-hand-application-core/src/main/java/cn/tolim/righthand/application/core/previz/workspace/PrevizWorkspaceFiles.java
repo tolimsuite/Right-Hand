@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +41,8 @@ public final class PrevizWorkspaceFiles {
             PrevizStoragePolicy policy)
             throws IOException {
         if (maximumFiles < 1 || maximumFiles > 5000 || maximumBytes < PrevizFileContentStore.MAX_FILE_BYTES)
-            throw new IllegalArgumentException("工作区容量配置无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.1"));
         manifests = new PrevizSourceStore(root.resolve("manifests"), access);
         content = new PrevizFileContentStore(
                 root.resolve("objects"),
@@ -104,7 +106,8 @@ public final class PrevizWorkspaceFiles {
     public JSONObject write(Long actor, String project, String expected, String path, byte[] bytes) throws IOException {
         access.requireWrite(actor, project);
         if (bytes == null || bytes.length > PrevizFileContentStore.MAX_FILE_BYTES)
-            throw new IllegalArgumentException("单文件超过10MiB限制");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.2"));
         String name = filePath(path), head = current(actor, project), hash = PrevizFileContentStore.digest(bytes);
         JSONObject entries = files(actor, project, head), previous = entries.getJSONObject(name);
         if (previous != null
@@ -120,7 +123,8 @@ public final class PrevizWorkspaceFiles {
             if (existing.equals(name)) continue;
             String folded = existing.toLowerCase(Locale.ROOT);
             if (folded.equals(lower) || folded.startsWith(lower + "/") || lower.startsWith(folded + "/"))
-                throw new IllegalArgumentException("工作区文件路径冲突");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_workspace_files.3"));
             total = Math.addExact(total, entries.getJSONObject(existing).getLongValue("size"));
         }
         if (total > policy.limit(PrevizStoragePolicy.Key.FILE_BYTES, maximumBytes)
@@ -135,14 +139,19 @@ public final class PrevizWorkspaceFiles {
 
     public JSONObject writeText(Long actor, String project, String expected, String path, String text)
             throws IOException {
-        if (text == null) throw new IllegalArgumentException("文件正文不能为空值");
-        if (text.length() > PrevizFileContentStore.MAX_FILE_BYTES) throw new IllegalArgumentException("单文件超过10MiB限制");
+        if (text == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.4"));
+        if (text.length() > PrevizFileContentStore.MAX_FILE_BYTES)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.2"));
         var buffer = StandardCharsets.UTF_8
                 .newEncoder()
                 .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
                 .encode(java.nio.CharBuffer.wrap(text));
         if (buffer.remaining() > PrevizFileContentStore.MAX_FILE_BYTES)
-            throw new IllegalArgumentException("单文件超过10MiB限制");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.2"));
         byte[] bytes = new byte[buffer.remaining()];
         buffer.get(bytes);
         return write(actor, project, expected, path, bytes);
@@ -195,7 +204,8 @@ public final class PrevizWorkspaceFiles {
         JSONObject entries = files(actor, project, version);
         if (entries.containsKey(folder)
                 || !folder.isEmpty() && entries.keySet().stream().noneMatch(name -> name.startsWith(prefix)))
-            throw new IllegalArgumentException("需要已有目录");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.5"));
         JSONArray matches = new JSONArray();
         int scanned = 0, skipped = 0, size = 0;
         boolean truncated = false;
@@ -250,7 +260,8 @@ public final class PrevizWorkspaceFiles {
             JSONObject matches = PrevizSourceSearch.glob(inspect(sourceEntries), source);
             if (matches.getBooleanValue("truncated")
                     || matches.getJSONArray("paths").size() > 50)
-                throw new IllegalArgumentException("复制最多50个文件，未写入任何目标");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_workspace_files.6"));
             names = matches.getJSONArray("paths").toJavaList(String.class);
         } else {
             validateName(source);
@@ -274,7 +285,9 @@ public final class PrevizWorkspaceFiles {
             String destination =
                     pattern ? (target.isEmpty() ? "" : target + "/") + name.substring(base.length()) : target;
             validateName(destination);
-            if (!unique.add(destination.toLowerCase(Locale.ROOT))) throw new IllegalArgumentException("复制目标重叠，未写入任何目标");
+            if (!unique.add(destination.toLowerCase(Locale.ROOT)))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_workspace_files.7"));
             destinations.put(name, destination);
         }
         return Collections.unmodifiableMap(destinations);
@@ -327,10 +340,13 @@ public final class PrevizWorkspaceFiles {
                 || path.length() > 1024
                 || path.indexOf('\\') >= 0
                 || path.indexOf(':') >= 0
-                || path.indexOf('\0') >= 0) throw new IllegalArgumentException("工程文件路径无效");
+                || path.indexOf('\0') >= 0)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.8"));
         String normalized = path.replaceAll("/{2,}", "/");
         if (!normalized.equals("/workspace/files") && !normalized.startsWith("/workspace/files/"))
-            throw new IllegalArgumentException("仅允许/workspace/files项目文件区");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.9"));
         return normalized;
     }
 
@@ -358,9 +374,13 @@ public final class PrevizWorkspaceFiles {
                 || name.length() > 240
                 || name.contains(":")
                 || name.contains("\\")
-                || name.startsWith("/")) throw new IllegalArgumentException("工作区文件路径无效");
+                || name.startsWith("/"))
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.10"));
         String[] parts = name.split("/", -1);
-        if (parts.length > 16) throw new IllegalArgumentException("工作区路径过深");
+        if (parts.length > 16)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_workspace_files.11"));
         for (String part : parts)
             if (part.isBlank()
                     || part.equals(".")
@@ -370,6 +390,7 @@ public final class PrevizWorkspaceFiles {
                     || part.chars().anyMatch(c -> c < 32 || c == 127)
                     || part.matches(".*[<>\"|?*].*")
                     || part.toLowerCase(Locale.ROOT).matches("(con|prn|aux|nul|com[1-9]|lpt[1-9])(\\..*)?"))
-                throw new IllegalArgumentException("工作区文件路径无效");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_workspace_files.10"));
     }
 }

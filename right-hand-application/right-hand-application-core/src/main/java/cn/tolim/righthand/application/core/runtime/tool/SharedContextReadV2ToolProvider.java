@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.runtime.tool;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import com.alibaba.fastjson2.schema.JSONSchema;
 import java.util.List;
@@ -94,7 +95,8 @@ public class SharedContextReadV2ToolProvider implements RuntimeToolProvider {
         RuntimeToolResult failure = new RuntimeToolResult();
         failure.setStatus("FAILED");
         failure.setErrorCode("CONTEXT_READ_ARGUMENTS_INVALID");
-        failure.setSafeSummary("上下文读取参数无效；未执行生成或写入操作");
+        failure.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.1"));
         return failure;
     }
 
@@ -118,14 +120,17 @@ public class SharedContextReadV2ToolProvider implements RuntimeToolProvider {
         RuntimeToolResult failure = new RuntimeToolResult();
         failure.setStatus("FAILED");
         failure.setErrorCode(code);
-        failure.setSafeSummary(summary + "；未执行生成或写入操作");
+        failure.setSafeSummary(
+                Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.2", summary));
         return failure;
     }
 
     @Override
     public RuntimeToolResult reconcilePrepared(RuntimeToolPreparedInvocation prepared) {
         if (prepared == null || !descriptor().equals(prepared.getDescriptor()))
-            return RuntimeToolResult.unknown("CONTEXT_READ_IDENTITY_INVALID", "上下文读取身份无法核验");
+            return RuntimeToolResult.unknown(
+                    "CONTEXT_READ_IDENTITY_INVALID",
+                    Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.3"));
         RuntimeToolInvocation invocation = new RuntimeToolInvocation();
         invocation.setUserId(prepared.getUserId());
         invocation.setRunId(prepared.getRunId());
@@ -145,7 +150,9 @@ public class SharedContextReadV2ToolProvider implements RuntimeToolProvider {
         } catch (ServiceException invalid) {
             return knownReadFailure(invalid);
         } catch (IllegalArgumentException | IllegalStateException unavailable) {
-            return RuntimeToolResult.unknown("CONTEXT_READ_SOURCE_UNAVAILABLE", "原始上下文或当前访问权限无法核验");
+            return RuntimeToolResult.unknown(
+                    "CONTEXT_READ_SOURCE_UNAVAILABLE",
+                    Messages.get("error.application_core.runtime.tool.shared_context_read_v2_tool_provider.4"));
         }
     }
 

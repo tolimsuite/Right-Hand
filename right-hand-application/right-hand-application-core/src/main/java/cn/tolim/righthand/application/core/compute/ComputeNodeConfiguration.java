@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.compute;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
@@ -45,7 +46,9 @@ public record ComputeNodeConfiguration(
     public record Slot(String engine, String taskKind, ComputeResourcePolicy.Resources resources, int timeoutSeconds) {
         public Slot {
             new ComputeResourcePolicy.Request(engine, taskKind, resources);
-            if (timeoutSeconds < 1 || timeoutSeconds > 86400) throw new IllegalArgumentException("槽位超时必须为1至86400秒");
+            if (timeoutSeconds < 1 || timeoutSeconds > 86400)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_node_configuration.1"));
         }
     }
 
@@ -75,7 +78,8 @@ public record ComputeNodeConfiguration(
     public ComputeNodeConfiguration {
         tlsCaPem = ComputeTlsSupport.normalize(tlsCaPem);
         if (name == null || name.isBlank() || name.length() > 100)
-            throw new IllegalArgumentException("请填写不超过100字的节点名称");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.2"));
         name = name.trim();
         ComputeResourcePolicy.key(poolCode);
         ComputeResourcePolicy.key(storageAlias);
@@ -83,32 +87,47 @@ public record ComputeNodeConfiguration(
         else credentialRef = null;
         endpoint = normalizeEndpoint(endpoint);
         if (engines == null || engines.isEmpty() || engines.size() > 100)
-            throw new IllegalArgumentException("至少选择一种引擎");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.3"));
         engines.forEach(ComputeResourcePolicy::key);
         engines = Set.copyOf(engines);
         if (limits == null || !engines.containsAll(limits.engineConcurrent().keySet()))
-            throw new IllegalArgumentException("并发规则包含未配置的引擎");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.4"));
         if (executionTimeoutSeconds < 1 || executionTimeoutSeconds > 86400)
-            throw new IllegalArgumentException("执行超时必须为1至86400秒");
-        if (queueLimit < 0 || queueLimit > 100000) throw new IllegalArgumentException("排队上限必须为0至100000");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.5"));
+        if (queueLimit < 0 || queueLimit > 100000)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.6"));
         slots = slots == null ? List.of() : List.copyOf(slots);
-        if (slots.size() > 500) throw new IllegalArgumentException("槽位规格数量超过限制");
+        if (slots.size() > 500)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.7"));
         var identities = new HashSet<String>();
         for (var slot : slots) {
             if (!engines.contains(slot.engine()) || !identities.add(slot.engine() + "\0" + slot.taskKind()))
-                throw new IllegalArgumentException("槽位引擎无效或规格重复");
-            if (!limits.capacity().accommodates(slot.resources())) throw new IllegalArgumentException("单个槽位资源超过机器配置额度");
-            if (slot.timeoutSeconds() > executionTimeoutSeconds) throw new IllegalArgumentException("槽位超时不能超过节点执行超时上限");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_node_configuration.8"));
+            if (!limits.capacity().accommodates(slot.resources()))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_node_configuration.9"));
+            if (slot.timeoutSeconds() > executionTimeoutSeconds)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.compute.compute_node_configuration.10"));
         }
     }
 
     public static String normalizeEndpoint(String endpoint) {
-        if (endpoint == null || endpoint.length() > 500) throw new IllegalArgumentException("节点服务地址无效");
+        if (endpoint == null || endpoint.length() > 500)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.11"));
         URI uri;
         try {
             uri = URI.create(endpoint);
         } catch (IllegalArgumentException invalid) {
-            throw new IllegalArgumentException("节点服务地址无效");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.11"));
         }
         boolean local = Set.of("127.0.0.1", "[::1]").contains(uri.getHost() == null ? "" : uri.getHost());
         if (uri.getHost() == null
@@ -119,7 +138,8 @@ public record ComputeNodeConfiguration(
                 || uri.getPort() > 65535
                 || !("https".equals(uri.getScheme()) || local && "http".equals(uri.getScheme()))
                 || !(uri.getPath().isEmpty() || "/".equals(uri.getPath())))
-            throw new IllegalArgumentException("节点地址必须是HTTPS服务根地址；仅127.0.0.1或[::1]测试允许HTTP，不可包含账号、路径、查询或片段");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.compute.compute_node_configuration.12"));
         return endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
     }
 }

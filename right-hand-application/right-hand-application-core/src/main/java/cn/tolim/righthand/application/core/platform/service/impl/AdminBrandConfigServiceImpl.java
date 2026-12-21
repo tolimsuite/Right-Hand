@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandConfig;
 import cn.tolim.righthand.application.core.platform.domain.vo.AdminBrandConfigVO;
 import cn.tolim.righthand.application.core.platform.service.IAdminBrandConfigService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -72,7 +73,7 @@ public class AdminBrandConfigServiceImpl implements IAdminBrandConfigService {
                 vo.setPlatformLogoUrl(StrUtil.isNotBlank(legacyLoginLogo) ? legacyLoginLogo : legacySidebarLogo);
             }
         } catch (Exception e) {
-            log.error("读取平台品牌配置异常", e);
+            log.error(Messages.get("log.application_core.platform.service.impl.admin_brand_config_service_impl.1"), e);
         }
     }
 
@@ -83,7 +84,7 @@ public class AdminBrandConfigServiceImpl implements IAdminBrandConfigService {
                 vo.setSiteName(siteName);
             }
         } catch (Exception e) {
-            log.error("读取后台平台名称异常", e);
+            log.error(Messages.get("log.application_core.platform.service.impl.admin_brand_config_service_impl.2"), e);
         }
     }
 }

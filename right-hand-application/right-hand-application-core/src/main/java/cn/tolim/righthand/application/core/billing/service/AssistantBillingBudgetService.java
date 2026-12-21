@@ -14,6 +14,7 @@ import cn.tolim.righthand.application.core.billing.dto.BillingBudgetViews.Reserv
 import cn.tolim.righthand.application.core.billing.dto.BillingBudgetViews.SubmissionClaimResult;
 import cn.tolim.righthand.application.core.billing.model.BillingSnapshot;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -24,7 +25,8 @@ public interface AssistantBillingBudgetService {
     AuthorizationView reviseAuthorization(ReviseAuthorizationRequest request);
 
     default AuthorizationView renewExpiredAuthorization(RenewAuthorizationRequest request) {
-        throw new UnsupportedOperationException("续授权暂不可用");
+        throw new UnsupportedOperationException(
+                Messages.get("error.application_core.billing.service.assistant_billing_budget_service.1"));
     }
 
     default boolean hasUnresolvedReservations(Long authorizationId) {
@@ -68,7 +70,8 @@ public interface AssistantBillingBudgetService {
 
     default void recoverSettledTextFromLedger(
             RightHandMediaTask task, IAccountUpdateService.WalletLedgerEvidence ledger, String operator) {
-        throw new UnsupportedOperationException("已结算账本恢复不可用");
+        throw new UnsupportedOperationException(
+                Messages.get("error.application_core.billing.service.assistant_billing_budget_service.2"));
     }
 
     void refundFromMediaTask(RightHandMediaTask task, String operator);

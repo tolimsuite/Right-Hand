@@ -7,16 +7,16 @@ import lombok.Data;
 @Data
 public class GenPoolSaveCellRequest {
 
-    @NotBlank(message = "步骤不能空")
+    @NotBlank(message = "{validation.application_core.projectgenconfig.matrix.dto.gen_pool_save_cell_request.1}")
     private String step;
 
-    @NotBlank(message = "业务场景不能空")
+    @NotBlank(message = "{validation.application_core.projectgenconfig.matrix.dto.gen_pool_save_cell_request.2}")
     private String bizCategoryCode;
 
-    @NotBlank(message = "创作模式不能空")
+    @NotBlank(message = "{validation.application_core.projectgenconfig.matrix.dto.gen_pool_save_cell_request.3}")
     private String creationMode;
 
-    @NotBlank(message = "剧本类型不能空")
+    @NotBlank(message = "{validation.application_core.projectgenconfig.matrix.dto.gen_pool_save_cell_request.4}")
     private String scriptType;
 
     private String economyAgent;

@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.assistant.service.AssistantContextRef
 import cn.tolim.righthand.application.core.assistant.service.AssistantReferenceMediaAdapter;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -37,7 +38,9 @@ public final class PrevizImageReferenceAdapter
     public cn.tolim.righthand.application.core.media.service.ManagedTextImageResolver.Image resolve(
             Long actor, String reference) {
         if (!cn.tolim.righthand.application.core.media.service.ManagedTextImageService.isReference(reference)
-                || !reference.startsWith("right-hand-image://previz/")) throw new ServiceException("三维参考图引用无效");
+                || !reference.startsWith("right-hand-image://previz/"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_image_reference_adapter.1"));
         String[] identity =
                 reference.substring("right-hand-image://previz/".length()).split("/");
         var image = read(actor, identity[0], identity[1]);
@@ -49,12 +52,16 @@ public final class PrevizImageReferenceAdapter
     public ResolvedContextRef resolvePinned(Long actor, AssistantRequests.ContextRef ref) {
         if (ref == null
                 || !"PREVIZ_IMAGE".equals(ref.getKind())
-                || !Objects.equals(ref.getContentHash(), ref.getObjectId())) throw new ServiceException("三维参考图引用无效");
+                || !Objects.equals(ref.getContentHash(), ref.getObjectId()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_image_reference_adapter.1"));
         JSONObject raw = (JSONObject) JSON.toJSON(ref);
         if (raw.entrySet().stream()
                 .anyMatch(entry -> entry.getValue() != null
                         && !Set.of("kind", "previzProjectId", "objectId", "contentHash", "reason")
-                                .contains(entry.getKey()))) throw new ServiceException("三维参考图引用字段无效");
+                                .contains(entry.getKey())))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_image_reference_adapter.2"));
         projects.requireWrite(actor, ref.getPrevizProjectId());
         var image = read(actor, ref.getPrevizProjectId(), ref.getObjectId());
         var canonical = new AssistantRequests.ContextRef();
@@ -90,9 +97,13 @@ public final class PrevizImageReferenceAdapter
     @Override
     public List<MediaTextGenerateRequest.TextContentPart> adapt(
             Long actor, JSONObject reference, Set<String> modalities) {
-        if (!modalities.contains("IMAGE")) throw new ServiceException("当前文本模型不支持参考图，请选择支持图片输入的模型");
+        if (!modalities.contains("IMAGE"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_image_reference_adapter.3"));
         var image = read(actor, reference.getString("previzProjectId"), reference.getString("objectId"));
-        if (!image.id().equals(reference.getString("contentHash"))) throw new ServiceException("参考图内容已变化");
+        if (!image.id().equals(reference.getString("contentHash")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_image_reference_adapter.4"));
         var part = new MediaTextGenerateRequest.TextContentPart();
         part.setType("image");
         part.setUrl("right-hand-image://previz/" + reference.getString("previzProjectId") + "/" + image.id());
@@ -110,7 +121,8 @@ public final class PrevizImageReferenceAdapter
         try {
             return images.read(actor, project, id);
         } catch (IOException invalid) {
-            throw new ServiceException("参考图不存在或校验失败，请重新上传");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_image_reference_adapter.5"));
         }
     }
 }

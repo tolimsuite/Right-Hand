@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.dto.ReferenceVideoInput;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,7 +25,8 @@ public final class DmcH3VideoRequestBuilder {
     public static Map<String, Object> build(
             AiModelConfigVo model, MediaVideoGenerateRequest request, boolean promptPending) {
         if (model == null || request == null || !CAPABILITIES.contains(model.getCapabilityCode()))
-            throw new ServiceException("模型能力无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.1"));
         if (request.getOptions() != null
                 && request.getOptions().keySet().stream()
                         .anyMatch(key -> !Set.of(
@@ -42,20 +44,31 @@ public final class DmcH3VideoRequestBuilder {
                                         "sbzVideoGenCtx",
                                         "start_end",
                                         "generate_audio")
-                                .contains(key))) throw new ServiceException("生成参数不支持");
+                                .contains(key)))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.2"));
         if (Boolean.TRUE.equals(request.getAudio())
                 || Boolean.TRUE.equals(
                         request.getOptions() == null
                                 ? null
                                 : request.getOptions().get("generate_audio")))
-            throw new ServiceException("DMC 不支持显式生成音频开关");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.3"));
         String prompt = StrUtil.trimToEmpty(request.getPrompt());
-        if (!promptPending && prompt.isBlank()) throw new ServiceException("视频提示词不能为空");
-        if (prompt.codePointCount(0, prompt.length()) > 7000) throw new ServiceException("视频提示词过长");
+        if (!promptPending && prompt.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.4"));
+        if (prompt.codePointCount(0, prompt.length()) > 7000)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.5"));
         Integer duration = request.getDurationSeconds();
-        if (duration == null || duration < 1 || duration > 15) throw new ServiceException("视频时长范围错误");
+        if (duration == null || duration < 1 || duration > 15)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.6"));
         String resolution = option(request, "resolution", "size");
-        if (resolution != null && !"768P".equals(resolution)) throw new ServiceException("分辨率不支持");
+        if (resolution != null && !"768P".equals(resolution))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
 
         List<Map<String, Object>> content = new ArrayList<>();
         String first = StrUtil.trimToNull(request.getImageUrl());
@@ -78,7 +91,9 @@ public final class DmcH3VideoRequestBuilder {
             for (ReferenceVideoInput input : request.getResolvedReferenceVideos())
                 if (input != null && StrUtil.isNotBlank(input.getVideoUrl())) videos.add(input.getVideoUrl());
         List<String> declaredVideos = urls(request, "referenceVideos");
-        if (!declaredVideos.isEmpty() && !declaredVideos.equals(videos)) throw new ServiceException("请使用有权视频");
+        if (!declaredVideos.isEmpty() && !declaredVideos.equals(videos))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.8"));
         List<ReferenceAudioInput> audios =
                 request.getReferenceAudios() == null ? List.of() : request.getReferenceAudios();
         boolean hasReferences = !images.isEmpty()
@@ -89,23 +104,33 @@ public final class DmcH3VideoRequestBuilder {
         String ability = model.getCapabilityCode();
         switch (ability) {
             case "text_to_video" -> {
-                if (first != null || last != null || hasReferences) throw new ServiceException("文生视频不支持素材");
+                if (first != null || last != null || hasReferences)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.9"));
             }
             case "image_to_video" -> {
-                if (first == null || last != null || hasReferences) throw new ServiceException("首帧素材不匹配");
+                if (first == null || last != null || hasReferences)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.10"));
                 content.add(media("image_url", first, "first_frame"));
             }
             case "last_frame_to_video" -> {
-                if (last == null || first != null || hasReferences) throw new ServiceException("尾帧素材不匹配");
+                if (last == null || first != null || hasReferences)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.11"));
                 content.add(media("image_url", last, "last_frame"));
             }
             case "start_end_to_video" -> {
-                if (first == null || last == null || hasReferences) throw new ServiceException("首尾帧素材不匹配");
+                if (first == null || last == null || hasReferences)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.12"));
                 content.add(media("image_url", first, "first_frame"));
                 content.add(media("image_url", last, "last_frame"));
             }
             case "reference_to_video" -> {
-                if (last != null) throw new ServiceException("参考素材不能混用帧");
+                if (last != null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.13"));
                 if (first != null) images.add(0, first);
                 List<String> uniqueImages = new ArrayList<>(new java.util.LinkedHashSet<>(images));
                 images.clear();
@@ -115,28 +140,39 @@ public final class DmcH3VideoRequestBuilder {
                         && audios.isEmpty()
                         && !(request.getReferenceVideoRecordIds() != null
                                 && !request.getReferenceVideoRecordIds().isEmpty()))
-                    throw new ServiceException("请提供参考素材");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.14"));
                 if (images.size() > 9
                         || videos.size() > 3
                         || audios.size() > 3
-                        || images.size() + videos.size() + audios.size() > 12) throw new ServiceException("参考素材数量超限");
+                        || images.size() + videos.size() + audios.size() > 12)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.15"));
                 images.forEach(url -> content.add(media("image_url", url, "reference_image")));
                 videos.forEach(url -> content.add(media("video_url", url, "reference_video")));
                 for (ReferenceAudioInput audio : audios) {
-                    if (audio == null || StrUtil.isBlank(audio.getSampleUrl())) throw new ServiceException("参考音频无效");
+                    if (audio == null || StrUtil.isBlank(audio.getSampleUrl()))
+                        throw new ServiceException(
+                                Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.16"));
                     content.add(media("audio_url", audio.getSampleUrl(), "reference_audio"));
                 }
             }
-            default -> throw new ServiceException("模型能力无效");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.1"));
         }
         String ratio = StrUtil.blankToDefault(request.getAspectRatio(), "16:9");
         boolean visual = first != null || last != null || !images.isEmpty() || !videos.isEmpty();
-        if (!RATIOS.contains(ratio) && !(visual && "adaptive".equals(ratio))) throw new ServiceException("视频比例不支持");
+        if (!RATIOS.contains(ratio) && !(visual && "adaptive".equals(ratio)))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.17"));
         String dispatchedPrompt = ReferencePromptSanitizer.sanitizeForAgnes25(
                 prompt, "reference_to_video".equals(ability) ? images.size() : 0, videos.size(), audios.size());
         content.add(0, Map.of("type", "text", "text", dispatchedPrompt));
         Map<String, Object> body = new LinkedHashMap<>();
-        if (StrUtil.isBlank(model.getRealModelCode())) throw new ServiceException("真实模型未配置");
+        if (StrUtil.isBlank(model.getRealModelCode()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.18"));
         body.put("model", model.getRealModelCode());
         body.put("content", content);
         body.put("resolution", "768P");
@@ -156,7 +192,8 @@ public final class DmcH3VideoRequestBuilder {
                     || parsed.getUserInfo() != null
                     || parsed.getFragment() != null) throw new IllegalArgumentException("invalid URL");
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("素材地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.19"));
         }
         return Map.of("type", type, type, Map.of("url", url), "role", role);
     }

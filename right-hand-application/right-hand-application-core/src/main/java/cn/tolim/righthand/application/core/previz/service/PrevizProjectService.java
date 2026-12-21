@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.previz.mapper.PrevizProjectMapper;
 import cn.tolim.righthand.application.core.previz.mapper.PrevizProjectMemberMapper;
 import cn.tolim.righthand.application.core.previz.workspace.PrevizWorkspaceAccess;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -29,9 +30,10 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
     @Transactional
     public PrevizProject create(Long userId, String title, String clientRequestId) {
         requireUser(userId);
-        if (title == null || title.isBlank() || title.length() > 120) throw new ServiceException("工程名称需为1至120个字符");
+        if (title == null || title.isBlank() || title.length() > 120)
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_project_service.1"));
         if (clientRequestId == null || !clientRequestId.matches("[A-Za-z0-9_-]{1,100}"))
-            throw new ServiceException("缺少有效操作标识");
+            throw new ServiceException(Messages.get("error.application_core.previz.service.previz_project_service.2"));
         String digest = titleDigest(title.trim());
         PrevizProject existing = byCreateRequest(userId, clientRequestId);
         if (existing != null) return replayCreate(existing, digest);
@@ -49,7 +51,9 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
         project.setCreateBy(userId);
         project.setUpdateBy(userId);
         try {
-            if (projects.insert(project) != 1) throw new ServiceException("工程创建失败");
+            if (projects.insert(project) != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_project_service.3"));
         } catch (DuplicateKeyException conflict) {
             PrevizProject winner = projects.selectOne(Wrappers.<PrevizProject>lambdaQuery()
                     .eq(PrevizProject::getOwnerUserId, userId)
@@ -68,8 +72,12 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
     }
 
     private static PrevizProject replayCreate(PrevizProject project, String digest) {
-        if (!digest.equals(project.getCreateRequestDigest())) throw new ServiceException("操作标识已用于不同请求", 409);
-        if (!"0".equals(project.getDelFlag())) throw new ServiceException("原操作对应工程已删除", 409);
+        if (!digest.equals(project.getCreateRequestDigest()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_project_lifecycle_service.3"), 409);
+        if (!"0".equals(project.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_project_service.4"), 409);
         return project;
     }
 
@@ -105,7 +113,8 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
 
     public void lockActiveProject(String project) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-            throw new IllegalStateException("项目准入需要事务");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.previz.service.previz_project_service.5"));
         if (project == null || !project.matches("[A-Za-z0-9_-]{1,100}")) rejectAccess();
         var row = projects.selectOne(Wrappers.<PrevizProject>lambdaQuery()
                 .select(PrevizProject::getId)
@@ -147,10 +156,12 @@ public class PrevizProjectService implements PrevizWorkspaceAccess {
     }
 
     private static void requireUser(Long userId) {
-        if (userId == null || userId <= 0) throw new ServiceException("请先登录");
+        if (userId == null || userId <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
     }
 
     private static void rejectAccess() {
-        throw new ServiceException("工程不存在或无权访问");
+        throw new ServiceException(Messages.get("error.application_core.previz.service.previz_project_service.6"));
     }
 }

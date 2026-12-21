@@ -4,6 +4,7 @@ import cn.tolim.righthand.application.core.model.probe.ProbeResult;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.Objects;
@@ -29,7 +30,7 @@ public class MinimaxProbe extends AbstractReadOnlyProbe {
         String template = ProviderEndpointUtils.normalizeTaskQueryTemplate(provider.getTaskQuerySuffix());
         String listPath = template.replaceAll("/%s(?:\\?.*)?$", "");
         if (Objects.equals(listPath, template)) {
-            throw new IllegalArgumentException("查询路径无法推导列表");
+            throw new IllegalArgumentException(Messages.get("error.application_core.model.probe.impl.minimax_probe.1"));
         }
         return ProbeHttpSupport.addQuery(listPath, "page_num", "1") + "&page_size=1";
     }
@@ -45,7 +46,8 @@ public class MinimaxProbe extends AbstractReadOnlyProbe {
         }
         JSONArray items = root.getJSONArray("items");
         if (Objects.nonNull(items)) {
-            return ProbeResult.ok("鉴权查询正常");
+            return ProbeResult.ok(Messages.get(
+                    "message.application_core.model.probe.impl.abstract_configurable_async_media_probe.1"));
         }
         return ProbeHttpSupport.unexpected(response);
     }

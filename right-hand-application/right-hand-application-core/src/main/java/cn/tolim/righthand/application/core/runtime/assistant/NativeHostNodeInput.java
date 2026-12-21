@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.runtime.assistant;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -401,6 +402,6 @@ public final class NativeHostNodeInput {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("节点参数复用缺少对应版本的成功读取证据");
+        return new ServiceException(Messages.get("error.application_core.runtime.assistant.native_host_node_input.1"));
     }
 }

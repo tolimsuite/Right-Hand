@@ -12,6 +12,7 @@ import cn.tolim.righthand.communal.utils.spring.SpringUtils;
 import cn.tolim.righthand.core.domain.SysUserRole;
 import cn.tolim.righthand.core.service.ISysRoleService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -102,7 +103,8 @@ public class SysRoleServiceImpl implements ISysRoleService {
     @Override
     public void checkRoleAllowed(SysRole role) {
         if (StringUtils.isNotNull(role.getRoleId()) && role.isAdmin()) {
-            throw new ServiceException("不允许操作超级管理员角色");
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_role_service_impl.1"));
         }
     }
 
@@ -114,7 +116,8 @@ public class SysRoleServiceImpl implements ISysRoleService {
                 role.setRoleId(roleId);
                 List<SysRole> roles = SpringUtils.getAopProxy(this).selectRoleList(role);
                 if (StringUtils.isEmpty(roles)) {
-                    throw new ServiceException("没有权限访问角色数据！");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.system.service.impl.sys_role_service_impl.2"));
                 }
             }
         }
@@ -175,7 +178,9 @@ public class SysRoleServiceImpl implements ISysRoleService {
             checkRoleAccess(roleId);
             SysRole role = selectRoleById(roleId);
             if (countUserRoleByRoleId(roleId) > 0) {
-                throw new ServiceException(String.format("%1$s已分配,不能删除", role.getRoleName()));
+                throw new ServiceException(String.format(
+                        Messages.get("error.application_core.system.service.impl.sys_role_service_impl.3"),
+                        role.getRoleName()));
             }
         }
         roleMenuMapper.deleteRoleMenu(roleIds);

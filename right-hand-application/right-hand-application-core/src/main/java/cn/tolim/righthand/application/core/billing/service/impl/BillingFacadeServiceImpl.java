@@ -26,6 +26,7 @@ import cn.tolim.righthand.application.core.media.service.IMediaBillingService;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -86,18 +87,26 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         BillingBudgetContext budgetContext = billingInput == null ? null : billingInput.getBudgetContext();
         boolean assistantTask = task != null && BillingBudgetContext.isBudgetManagedBizTaskType(task.getBizTaskType());
         if (assistantTask && budgetContext == null) {
-            throw new ServiceException("预算上下文缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.1"));
         }
         if (budgetContext != null && (!budgetContext.isRunAuthorizationMode() || !assistantTask)) {
-            throw new ServiceException("预算上下文无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.2"));
         }
         BigDecimal adjustedAmount = null;
         try {
-            if (billingInput.isInputMetadataPending()) throw new ServiceException("素材尚未完成核验");
+            if (billingInput.isInputMetadataPending())
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.3"));
             BillingCalcResult calcResult = billingPreHoldCalculationService.calculate(modelConfig, billingInput);
             if (!calcResult.isMatched()) {
-                log.error("预扣计费失败, modelCode={}, error={}", modelConfig.getModelCode(), calcResult.getErrorMessage());
-                throw new ServiceException("计费规则缺失");
+                log.error(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.1",
+                        modelConfig.getModelCode(),
+                        calcResult.getErrorMessage()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4"));
             }
 
             adjustedAmount = calcResult.getAmount();
@@ -109,21 +118,23 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             }
             String meterType =
                     calcResult.getSnapshot() != null ? calcResult.getSnapshot().getMeterType() : "UNKNOWN";
-            log.info(
-                    "预扣计费, model={}, meterType={}, calculated={}, adjusted={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.2",
                     modelConfig.getModelCode(),
                     meterType,
                     calcResult.getAmount(),
-                    adjustedAmount);
+                    adjustedAmount));
             if ("TOKEN".equals(meterType)) {
-                log.info("[预冻结-TOKEN] finalPreHold={}", adjustedAmount);
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.3", adjustedAmount));
             }
 
             if (billingInput != null && billingInput.getParams() != null) {
                 task.setBillingParamJson(JSONUtil.toJsonStr(billingInput.getParams()));
             }
             if (budgetContext != null && calcResult.getSnapshot() == null) {
-                throw new ServiceException("计费快照缺失");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.5"));
             }
             if (budgetContext != null) {
                 String requestDigest = AssistantMediaQuoteDigest.requestDigestFromJson(task.getRequestJson());
@@ -163,7 +174,11 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                             budgetContext, task, adjustedAmount, "system");
                 } catch (RuntimeException compensationFailure) {
                     failure.addSuppressed(compensationFailure);
-                    log.error("Run预算预冻结补偿失败, taskId={}", task == null ? null : task.getId(), compensationFailure);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.billing.service.impl.billing_facade_service_impl.4",
+                                    task == null ? null : task.getId()),
+                            compensationFailure);
                 }
             }
             throw failure;
@@ -187,7 +202,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                         task.getModelName(), calculation.getSnapshot().getModelName())
                 || !Objects.equals(
                         calculation.getAmount(), calculation.getSnapshot().getPreHoldAmount())) {
-            throw new ServiceException("服务报价计费身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.6"));
         }
         try {
             assistantBillingBudgetService.verifyPreHold(
@@ -205,7 +221,11 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                         context, task, calculation.getAmount(), "system");
             } catch (RuntimeException compensationFailure) {
                 failure.addSuppressed(compensationFailure);
-                log.error("服务报价预冻结补偿失败, taskId={}", task.getId(), compensationFailure);
+                log.error(
+                        Messages.get(
+                                "log.application_core.billing.service.impl.billing_facade_service_impl.5",
+                                task.getId()),
+                        compensationFailure);
             }
             throw failure;
         }
@@ -260,7 +280,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             return settleOperatorBilling(task, snapshot, usageData);
         }
         MeterType meterType = snapshot != null ? MeterType.of(snapshot.getMeterType()) : null;
-        log.info("结算分发: taskId={}, meterType={}", task.getId(), meterType);
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.6", task.getId(), meterType));
 
         if (meterType == MeterType.PER_IMAGE) {
             return settleImageBilling(task, snapshot, usageData);
@@ -288,7 +309,10 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         boolean casSuccess = casTextSettleStatus(task.getId(), TextSettleStatus.INIT, TextSettleStatus.PROCESSING);
         if (!casSuccess) {
             syncTextSettleStatusFromDb(task);
-            log.info("文本结算CAS未抢到, 跳过, taskId={}, currentStatus={}", task.getId(), task.getTextSettleStatus());
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.7",
+                    task.getId(),
+                    task.getTextSettleStatus()));
             return true;
         }
         task.setTextSettleStatus(TextSettleStatus.PROCESSING);
@@ -296,7 +320,10 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         try {
             Map<String, Object> effectiveUsage = usageData;
             if (!failedText(task) && meterType == MeterType.TOKEN && !hasCompleteTokenUsage(effectiveUsage)) {
-                log.error("文本请求未返回完整父级usage，按预冻结结算, taskId={}, model={}", task.getId(), task.getModelName());
+                log.error(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.8",
+                        task.getId(),
+                        task.getModelName()));
             }
 
             BigDecimal preHoldAmount = task.getFrozenAmount();
@@ -329,14 +356,14 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                     settleCalc.getSnapshot().setActualAmount(actualAmount);
                     settleCalc.getSnapshot().setRefundAmount(refundAmount);
                 }
-                log.info(
-                        "差额退款, meterType={}, userId={}, taskId={}, preHold={}, actual={}, refund={}",
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.9",
                         meterType,
                         task.getUserId(),
                         task.getId(),
                         preHoldAmount,
                         actualAmount,
-                        refundAmount);
+                        refundAmount));
                 logTextRefundSummary(task, snapshot, preHoldAmount, actualAmount, refundAmount);
             } else if (meterType == MeterType.TOKEN
                     && actualAmount != null
@@ -351,11 +378,11 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                         settleCalc.getSnapshot().setExtraChargeActual(BigDecimal.ZERO);
                         settleCalc.getSnapshot().setPartialExtraCharge(Boolean.FALSE);
                     }
-                    log.info(
-                            "TOKEN超预扣但规则禁止补扣，按预冻结封顶, taskId={}, preHold={}, calculated={}",
+                    log.info(Messages.get(
+                            "log.application_core.billing.service.impl.billing_facade_service_impl.10",
                             task.getId(),
                             preHoldAmount,
-                            actualAmount);
+                            actualAmount));
                 } else {
                     BigDecimal actualExtraCharged = accountUpdateService.settleExtraCharge(
                             task.getUserId(), extraRequired, task.getBillingTraceId(), "settle_extra", "TOKEN超预扣补扣");
@@ -396,19 +423,29 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             String targetStatus = partialExtraCharge ? TextSettleStatus.PARTIAL_DONE : TextSettleStatus.DONE;
             boolean doneCas = casTextSettleStatus(task.getId(), TextSettleStatus.PROCESSING, targetStatus);
             if (!doneCas) {
-                log.warn("文本结算PROCESSING→{}的CAS失败, 强制兜底, taskId={}", targetStatus, task.getId());
+                log.warn(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.11",
+                        targetStatus,
+                        task.getId()));
                 forceSetTextSettleStatus(task.getId(), targetStatus);
             }
             task.setTextSettleStatus(targetStatus);
             if (partialExtraCharge) {
-                log.info("部分补扣，任务进入PARTIAL_DONE待追补, taskId={}, userId={}", task.getId(), task.getUserId());
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.12",
+                        task.getId(),
+                        task.getUserId()));
             }
         } catch (Exception e) {
             try {
                 casTextSettleStatus(task.getId(), TextSettleStatus.PROCESSING, TextSettleStatus.INIT);
                 task.setTextSettleStatus(TextSettleStatus.INIT);
             } catch (Exception ex) {
-                log.error("文本结算异常回滚text_settle_status失败, taskId={}", task.getId(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.billing.service.impl.billing_facade_service_impl.13",
+                                task.getId()),
+                        ex);
             }
             throw e;
         }
@@ -420,18 +457,23 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
     @Transactional(rollbackFor = Exception.class)
     public void prepareOperatorBilling(
             RightHandMediaTask task, AiModelConfigVo modelConfig, BillingInput billingInput, Long adminId) {
-        if (billingInput.isInputMetadataPending()) throw new ServiceException("素材尚未完成核验");
+        if (billingInput.isInputMetadataPending())
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.3"));
         if (billingInput.getBudgetContext() != null) {
-            throw new ServiceException("站内计费不支持Run预算");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.7"));
         }
         if (adminId == null || adminId <= 0 || !Objects.equals(task.getUserId(), -adminId)) {
-            throw new ServiceException("计费身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.8"));
         }
         BillingCalcResult calculation = billingPreHoldCalculationService.calculate(modelConfig, billingInput);
         if (!calculation.isMatched()
                 || calculation.getSnapshot() == null
                 || calculation.getSnapshot().getBaseAmount() == null) {
-            throw new ServiceException("计费规则缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4"));
         }
         BillingSnapshot snapshot = calculation.getSnapshot();
         snapshot.setPayerType("PROVIDER");
@@ -449,7 +491,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                 || !Objects.equals(task.getUserId(), -snapshot.getPayerAdminId())
                 || task.getFrozenAmount() == null
                 || task.getFrozenAmount().signum() != 0) {
-            throw new ServiceException("计费身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.8"));
         }
         if (!mediaBillingService.settleBilling(task)) return false;
         if ("TOKEN".equals(snapshot.getMeterType())) {
@@ -485,7 +528,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                                                     : snapshot.getFixedSurcharge())));
                 }
             } catch (RuntimeException ignored) {
-                log.info("站长音频实际用量未确认, taskId={}", task.getId());
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_facade_service_impl.14", task.getId()));
             }
         }
         snapshot.setActualAmount(BigDecimal.ZERO);
@@ -520,7 +564,11 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                     && rule.getSettleRule() != null
                     && rule.getSettleRule().isAllowExtraCharge();
         } catch (Exception e) {
-            log.error("补扣规则解析失败，按禁止补扣处理, model={}", snapshot.getModelName(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.billing.service.impl.billing_facade_service_impl.15",
+                            snapshot.getModelName()),
+                    e);
             return false;
         }
     }
@@ -529,13 +577,15 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
     @Transactional(rollbackFor = Exception.class)
     public boolean refundBilling(RightHandMediaTask task) {
         if (failedText(task) && "SETTLING".equals(task.getBillingStatus())) {
-            throw new ServiceException("原账务仍在结算，需先核对原消费流水，不能重复释放冻结款");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.9"));
         }
         if (failedText(task)
                 && "SUCCESS".equals(task.getBillingStatus())
                 && task.getActualCost() != null
                 && task.getActualCost().signum() > 0) {
-            throw new ServiceException("历史已结算任务须按原消费流水核对退回，不能重复释放冻结款");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.10"));
         }
         boolean refunded = doRefundBilling(task);
         if (refunded) {
@@ -563,13 +613,13 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             String refundReason = task != null && CharSequenceUtil.isNotBlank(task.getErrorMessage())
                     ? task.getErrorMessage()
                     : "task_failed_full_refund";
-            log.info(
-                    "[退款] taskId={}, meterType={}, preHold={}, actual=0, refund={}, reason={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.16",
                     task != null ? task.getId() : null,
                     meterType,
                     preHoldAmount,
                     preHoldAmount,
-                    refundReason);
+                    refundReason));
             if (meterType == MeterType.PER_IMAGE && snapshotForLog != null) {
                 BigDecimal unitPrice =
                         snapshotForLog.getUnitPrice() != null ? snapshotForLog.getUnitPrice() : BigDecimal.ZERO;
@@ -658,7 +708,7 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         try {
             return Integer.parseInt(String.valueOf(value));
         } catch (NumberFormatException e) {
-            log.warn("inputChars转整数失败, value={}", value);
+            log.warn(Messages.get("log.application_core.billing.service.impl.billing_facade_service_impl.17", value));
             return 0;
         }
     }
@@ -675,7 +725,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                     return rule.getSettleRule().getCharToTokenRatio();
                 }
             } catch (Exception e) {
-                log.warn("从快照解析charToTokenRatio失败，使用默认值", e);
+                log.warn(
+                        Messages.get("log.application_core.billing.service.impl.billing_amount_calculator_impl.40"), e);
             }
         }
         return BillingConstants.DEFAULT_CHAR_TO_TOKEN_RATIO;
@@ -710,7 +761,11 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         BigDecimal actualAmount = imageBase.add(inputMediaBase).multiply(finalMultiplier);
         actualAmount = BillingConstants.normalizeAccountAmount(actualAmount);
         if (actualAmount.compareTo(preHoldAmount) > 0) {
-            log.info("图片实际金额超过预扣, 按预扣封顶, taskId={}, preHold={}, calc={}", task.getId(), preHoldAmount, actualAmount);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.18",
+                    task.getId(),
+                    preHoldAmount,
+                    actualAmount));
             actualAmount = preHoldAmount;
         }
         BigDecimal refundAmount = preHoldAmount.subtract(actualAmount);
@@ -726,14 +781,14 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                 usageData);
         if (refundAmount.compareTo(BigDecimal.ZERO) > 0) {
             refundDifference(task.getUserId(), refundAmount, task.getBillingTraceId(), "图片生成差额退款");
-            log.info(
-                    "图片差额退款, userId={}, taskId={}, preHold={}, actual={}, refund={}, actualImageCount={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.19",
                     task.getUserId(),
                     task.getId(),
                     preHoldAmount,
                     actualAmount,
                     refundAmount,
-                    actualImageCount);
+                    actualImageCount));
             logImageRefundSummary(
                     task,
                     snapshot,
@@ -862,7 +917,7 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         try {
             return JSONUtil.toBean(json, BillingSnapshot.class);
         } catch (Exception e) {
-            log.error("计费快照解析失败", e);
+            log.error(Messages.get("log.application_core.billing.service.impl.billing_facade_service_impl.20"), e);
             return null;
         }
     }
@@ -903,8 +958,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         BigDecimal baseAmount = unitPrice.multiply(BigDecimal.valueOf(actualImageCount));
         BigDecimal rawActualBeforeCap = baseAmount.multiply(finalMultiplier);
         Integer expectedImageCount = snapshot == null ? null : snapshot.getExpectedImageCount();
-        log.info(
-                "图片完成扣费: taskId={}, userId={}, modelName={}, billingMode={}, skuCode={}, skuName={}, generateMode={}, size={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.21",
                 task.getId(),
                 task.getUserId(),
                 snapshot == null ? task.getModelName() : snapshot.getModelName(),
@@ -912,37 +967,37 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                 snapshot == null ? null : snapshot.getSkuCode(),
                 snapshot == null ? null : snapshot.getSkuName(),
                 snapshot == null ? null : snapshot.getGenerateMode(),
-                resolveSnapshotSize(snapshot));
-        log.info(
-                "图片完成扣费: expectedImageCount={}, actualImageCount={}, unitPrice={}, baseAmount={} (= {} * {})",
+                resolveSnapshotSize(snapshot)));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.22",
                 expectedImageCount,
                 actualImageCount,
                 unitPrice,
                 baseAmount,
                 unitPrice,
-                actualImageCount);
-        log.info(
-                "图片完成扣费: modelMultiplier={}, globalMultiplier={}, finalMultiplier={}",
+                actualImageCount));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.23",
                 modelMultiplier,
                 globalMultiplier,
-                finalMultiplier);
-        log.info(
-                "图片完成扣费公式: rawActual={} = baseAmount({}) * finalMultiplier({}), preHold={}, finalActual={} (按 preHold 封顶), refund={}",
+                finalMultiplier));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.24",
                 rawActualBeforeCap,
                 baseAmount,
                 finalMultiplier,
                 preHoldAmount,
                 actualAmount,
-                refundAmount);
+                refundAmount));
         if (usageData != null && usageData.containsKey("total_tokens")) {
-            log.info(
-                    "图片完成扣费token: taskId={}, prompt_tokens={}, completion_tokens={}, input_tokens={}, output_tokens={}, total_tokens={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.25",
                     task.getId(),
                     usageData.get("prompt_tokens"),
                     usageData.get("completion_tokens"),
                     usageData.get("input_tokens"),
                     usageData.get("output_tokens"),
-                    usageData.get("total_tokens"));
+                    usageData.get("total_tokens")));
         }
     }
 
@@ -962,27 +1017,27 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         BigDecimal globalMultiplier = snapshot != null && snapshot.getGlobalBillingMultiplier() != null
                 ? snapshot.getGlobalBillingMultiplier()
                 : BigDecimal.ONE;
-        log.info(
-                "图片退款明细: taskId={}, userId={}, modelName={}, billingMode={}, skuCode={}, skuName={}, reason={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.26",
                 task.getId(),
                 task.getUserId(),
                 snapshot == null ? task.getModelName() : snapshot.getModelName(),
                 snapshot == null ? null : snapshot.getBillingMode(),
                 snapshot == null ? null : snapshot.getSkuCode(),
                 snapshot == null ? null : snapshot.getSkuName(),
-                reason);
-        log.info(
-                "图片退款明细: imageCount={}, unitPrice={}, modelMultiplier={}, globalMultiplier={}, finalMultiplier={}",
+                reason));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.27",
                 imageCount,
                 unitPrice,
                 modelMultiplier,
                 globalMultiplier,
-                finalMultiplier);
-        log.info(
-                "图片退款明细: preHold={}, actual={}, refund={} (= preHold - actual)",
+                finalMultiplier));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.28",
                 preHoldAmount,
                 actualAmount,
-                refundAmount);
+                refundAmount));
     }
 
     private void logTextSettleSummary(
@@ -994,27 +1049,27 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             Map<String, Object> usageData) {
         BillingSnapshot settleSnapshot = settleCalc.getSnapshot() == null ? snapshot : settleCalc.getSnapshot();
         BigDecimal refundAmount = preHoldAmount.subtract(actualAmount);
-        log.info(
-                "文本LLM完成扣费: taskId={}, userId={}, modelName={}, billingMode={}, skuCode={}, skuName={}, usageSource={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.29",
                 task.getId(),
                 task.getUserId(),
                 settleSnapshot == null ? null : settleSnapshot.getModelName(),
                 settleSnapshot == null ? null : settleSnapshot.getBillingMode(),
                 settleSnapshot == null ? null : settleSnapshot.getSkuCode(),
                 settleSnapshot == null ? null : settleSnapshot.getSkuName(),
-                resolveUsageSource(usageData));
-        log.info(
-                "文本LLM完成扣费: actualInputTokens={}, actualOutputTokens={}, modelMultiplier={}, globalMultiplier={}, finalMultiplier={}",
+                resolveUsageSource(usageData)));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.30",
                 settleSnapshot == null ? null : settleSnapshot.getActualInputTokens(),
                 settleSnapshot == null ? null : settleSnapshot.getActualOutputTokens(),
                 settleSnapshot == null ? null : settleSnapshot.getModelBillingMultiplier(),
                 settleSnapshot == null ? null : settleSnapshot.getGlobalBillingMultiplier(),
-                settleSnapshot == null ? null : settleSnapshot.getFinalBillingMultiplier());
-        log.info(
-                "文本LLM完成扣费公式: finalActual={}, preHold={}, refund={}",
+                settleSnapshot == null ? null : settleSnapshot.getFinalBillingMultiplier()));
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.31",
                 actualAmount,
                 preHoldAmount,
-                refundAmount.max(BigDecimal.ZERO));
+                refundAmount.max(BigDecimal.ZERO)));
     }
 
     private void logTextRefundSummary(
@@ -1023,8 +1078,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             BigDecimal preHoldAmount,
             BigDecimal actualAmount,
             BigDecimal refundAmount) {
-        log.info(
-                "文本LLM退款说明: taskId={}, userId={}, modelName={}, skuCode={}, preHold={}, actual={}, refund={} = {} - {}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.32",
                 task.getId(),
                 task.getUserId(),
                 snapshot == null ? null : snapshot.getModelName(),
@@ -1033,7 +1088,7 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                 actualAmount,
                 refundAmount,
                 preHoldAmount,
-                actualAmount);
+                actualAmount));
     }
 
     private void logTokenExtraCharge(
@@ -1046,10 +1101,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
             BigDecimal actualExtraCharged,
             boolean partial,
             BigDecimal finalSettled) {
-        log.info(
-                "[TOKEN补扣] taskId={}, userId={}, meterType={}, modelName={}, preHold={}, actual={}, extra={}, "
-                        + "currentBalanceAfterSettle=查看流水, expectedExtraCharge={}, actualExtraCharged={}, "
-                        + "partialCharge={}, finalSettledAmount={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_facade_service_impl.33",
                 task.getId(),
                 task.getUserId(),
                 meterType,
@@ -1060,14 +1113,14 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                 extraRequired,
                 actualExtraCharged,
                 partial,
-                finalSettled);
+                finalSettled));
         if (partial) {
-            log.info(
-                    "[TOKEN补扣] 余额不足，已按最大余额部分补扣, taskId={}, userId={}, 应补={}, 实补={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.34",
                     task.getId(),
                     task.getUserId(),
                     extraRequired,
-                    actualExtraCharged);
+                    actualExtraCharged));
         }
     }
 
@@ -1092,11 +1145,18 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                     processed++;
                 }
             } catch (Exception e) {
-                log.error("媒体任务追补失败, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.billing.service.impl.billing_facade_service_impl.35",
+                                task.getId()),
+                        e);
             }
         }
         if (processed > 0) {
-            log.info("媒体任务追补扫描完成, total={}, processed={}", tasks.size(), processed);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.36",
+                    tasks.size(),
+                    processed));
         }
         return processed;
     }
@@ -1106,7 +1166,8 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
         if (snapshot == null
                 || snapshot.getExtraChargeRequired() == null
                 || snapshot.getExtraChargeRequired().compareTo(BigDecimal.ZERO) <= 0) {
-            log.warn("追补跳过（快照缺少补扣信息）, taskId={}", task.getId());
+            log.warn(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.37", task.getId()));
             return false;
         }
         BigDecimal extraRequired = snapshot.getExtraChargeRequired();
@@ -1132,14 +1193,14 @@ public class BillingFacadeServiceImpl implements BillingFacadeService {
                         .set(RightHandMediaTask::getActualCost, finalSettled)
                         .set(RightHandMediaTask::getBillingSnapshotJson, updatedSnapshotJson));
         if (rows > 0) {
-            log.info(
-                    "[媒体TOKEN追补] taskId={}, userId={}, extraRequired={}, totalCharged={}, fullyCharged={}, finalSettled={}",
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_facade_service_impl.38",
                     task.getId(),
                     task.getUserId(),
                     extraRequired,
                     totalCharged,
                     fullyCharged,
-                    finalSettled);
+                    finalSettled));
         }
         return rows > 0;
     }

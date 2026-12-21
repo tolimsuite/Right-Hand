@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDance
 import cn.tolim.righthand.application.core.tokendance.provider.text.TokenDanceToolMessages;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -60,7 +61,8 @@ public final class OpenAiStyleChatStream {
                     BoundedResponseBody.inputStreamOrError(MAX_ERROR_BODY_BYTES));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new java.io.InterruptedIOException("文本请求已中断");
+            throw new java.io.InterruptedIOException(
+                    Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.1"));
         }
     }
 
@@ -99,8 +101,11 @@ public final class OpenAiStyleChatStream {
         try {
             req = buildJsonRequest(url, apiKey, authHeader, authPrefix, extraHeaders, jsonBody, false);
         } catch (IllegalArgumentException badConfig) {
-            log.error("非流式文本请求构造失败（鉴权或 URL 非法）, url={}, err={}", url, badConfig.getMessage());
-            return TextFailureBillingPolicy.notSentEvidence("配置错误").toSubmitResult();
+            log.error(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.1", url, badConfig.getMessage()));
+            return TextFailureBillingPolicy.notSentEvidence(
+                            Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.3"))
+                    .toSubmitResult();
         }
         HttpResponse<BoundedResponseBody.Utf8Read> resp;
         try {
@@ -108,16 +113,23 @@ public final class OpenAiStyleChatStream {
                     client, req, BoundedResponseBody.utf8(MAX_STREAM_BODY_BYTES, MAX_ERROR_BODY_BYTES));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("非流式文本请求被中断, url={}", url, e);
-            return ProviderSubmitResult.builder().rawResponse("请求被中断").build();
+            log.error(Messages.get("log.application_core.media.provider.open_ai_style_chat_stream.2", url), e);
+            return ProviderSubmitResult.builder()
+                    .rawResponse(
+                            Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.2"))
+                    .build();
         } catch (IOException e) {
-            log.error("非流式文本请求IO异常, url={}", url, e);
+            log.error(Messages.get("log.application_core.media.provider.open_ai_style_chat_stream.3", url), e);
             return ProviderSubmitResult.builder().rawResponse(e.getMessage()).build();
         }
         BoundedResponseBody.Utf8Read responseBody = resp.body();
         String body = responseBody.body();
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            log.error("非流式文本上游HTTP失败, url={}, status={}, bodyLen={}", url, resp.statusCode(), body.length());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.4",
+                    url,
+                    resp.statusCode(),
+                    body.length()));
             String safeMessage =
                     responseBody.complete() ? ProviderErrorSanitizer.fromHttp(resp.statusCode(), body) : "上游错误响应过大";
             Map<String, Object> usage = responseBody.complete() ? parseUsageSafely(body) : null;
@@ -127,8 +139,14 @@ public final class OpenAiStyleChatStream {
                     .toSubmitResult();
         }
         if (!responseBody.complete()) {
-            log.error("非流式文本响应超过大小上限, url={}, bodyLen={}, limit={}", url, body.length(), MAX_STREAM_BODY_BYTES);
-            return ProviderSubmitResult.builder().rawResponse("响应超限").build();
+            log.error(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.5",
+                    url,
+                    body.length(),
+                    MAX_STREAM_BODY_BYTES));
+            return ProviderSubmitResult.builder()
+                    .rawResponse(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.4"))
+                    .build();
         }
         Map<String, Object> observedUsage = null;
         try {
@@ -146,7 +164,11 @@ public final class OpenAiStyleChatStream {
                 }
                 if (allowTools && "tool_calls".equals(finishReason)) finishError = null;
                 if (finishError != null) {
-                    log.info("非流式文本未完整终止: url={}, finishReason={}, usage={}", url, finishReason, usage);
+                    log.info(Messages.get(
+                            "log.application_core.media.provider.open_ai_style_chat_stream.6",
+                            url,
+                            finishReason,
+                            usage));
                     if (TextFinishReasonSupport.isRecognizedOpenAiFinish(finishReason)) {
                         var failure = TextFinishReasonSupport.isRecoverableOpenAiOutputFailure(finishReason)
                                 ? TextFailureBillingPolicy.completedInvalidResponse(finishError, null, usage)
@@ -161,19 +183,20 @@ public final class OpenAiStyleChatStream {
                 String text = textOrNull(message.get("content"));
                 if (completions && message.isMissingNode()) text = textOrNull(choice.get("text"));
                 String reasoning = textOrNull(message.get("reasoning_content"));
-                log.info(
-                        "非流式文本响应解析: url={}, hasText={}, hasReasoning={}, usage={}",
+                log.info(Messages.get(
+                        "log.application_core.media.provider.open_ai_style_chat_stream.7",
                         url,
                         StringUtils.isNotBlank(text),
                         StringUtils.isNotBlank(reasoning),
-                        usage);
+                        usage));
                 if (StringUtils.isBlank(text) && !(allowTools && hasToolCall(message))) {
                     if ("stop".equalsIgnoreCase(StringUtils.trimToEmpty(finishReason)))
                         return TextFailureBillingPolicy.completedEmptyResponse(usage)
                                 .withResponseMetadata(resp)
                                 .toSubmitResult();
                     return ProviderSubmitResult.builder()
-                            .rawResponse("响应内容为空")
+                            .rawResponse(
+                                    Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.5"))
                             .usage(usage.isEmpty() ? null : usage)
                             .build();
                 }
@@ -185,9 +208,9 @@ public final class OpenAiStyleChatStream {
                         .usage(usage.isEmpty() ? null : usage)
                         .build();
             }
-            log.info("非流式文本响应缺少 choices: url={}, usage={}", url, usage);
+            log.info(Messages.get("log.application_core.media.provider.open_ai_style_chat_stream.8", url, usage));
             return ProviderSubmitResult.builder()
-                    .rawResponse("上游终止异常")
+                    .rawResponse(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.6"))
                     .usage(usage.isEmpty() ? null : usage)
                     .build();
         } catch (TextResponseValidationException invalid) {
@@ -196,14 +219,14 @@ public final class OpenAiStyleChatStream {
                     .withResponseMetadata(resp)
                     .toSubmitResult();
         } catch (Exception e) {
-            log.error(
-                    "非流式文本响应解析失败, url={}, bodyLen={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.9",
                     url,
                     body.length(),
-                    e.getClass().getSimpleName());
+                    e.getClass().getSimpleName()));
             return ProviderSubmitResult.builder()
                     .directText(null)
-                    .rawResponse("解析响应失败")
+                    .rawResponse(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.7"))
                     .usage(observedUsage == null || observedUsage.isEmpty() ? null : observedUsage)
                     .build();
         }
@@ -428,8 +451,10 @@ public final class OpenAiStyleChatStream {
         try {
             req = buildJsonRequest(url, apiKey, authHeader, authPrefix, extraHeaders, jsonBody, true);
         } catch (IllegalArgumentException badConfig) {
-            log.error("文本流式请求构造失败（鉴权或 URL 非法）, url={}, err={}", url, badConfig.getMessage());
-            callbacks.onFailure(TextFailureBillingPolicy.notSentEvidence("配置错误"));
+            log.error(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.10", url, badConfig.getMessage()));
+            callbacks.onFailure(TextFailureBillingPolicy.notSentEvidence(
+                    Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.3")));
             return;
         }
         HttpResponse<Object> resp;
@@ -438,7 +463,8 @@ public final class OpenAiStyleChatStream {
                     client, req, BoundedResponseBody.inputStreamOrError(MAX_ERROR_BODY_BYTES));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            callbacks.onError("请求被中断", e);
+            callbacks.onError(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.2"), e);
             return;
         } catch (IOException transport) {
             throw TextTransportFailure.capture(transport, "RESPONSE_HEADERS", null);
@@ -446,11 +472,11 @@ public final class OpenAiStyleChatStream {
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
             BoundedResponseBody.Utf8Read errorBody = BoundedResponseBody.requireRead(resp.body());
             String errBody = errorBody.body();
-            log.error(
-                    "文本流式上游 HTTP 失败, url={}, status={}, bodyLen={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.11",
                     url,
                     resp.statusCode(),
-                    StringUtils.length(errBody));
+                    StringUtils.length(errBody)));
             String safeMessage =
                     errorBody.complete() ? ProviderErrorSanitizer.fromHttp(resp.statusCode(), errBody) : "上游错误响应过大";
             Map<String, Object> usage = errorBody.complete() ? parseUsageSafely(errBody) : null;
@@ -500,8 +526,13 @@ public final class OpenAiStyleChatStream {
                     }
                 }
             } catch (BoundedResponseBody.LimitExceededException limit) {
-                log.error("文本流式响应超过大小上限, url={}, limit={}, message={}", url, MAX_STREAM_BODY_BYTES, limit.getMessage());
-                callbacks.onError("响应超限", null);
+                log.error(Messages.get(
+                        "log.application_core.media.provider.open_ai_style_chat_stream.12",
+                        url,
+                        MAX_STREAM_BODY_BYTES,
+                        limit.getMessage()));
+                callbacks.onError(
+                        Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.4"), null);
                 fatal.set(true);
             }
             if (!fatal.get() && terminalFailure.get() != null) {
@@ -517,8 +548,10 @@ public final class OpenAiStyleChatStream {
                 fatal.set(true);
             }
             if (!fatal.get() && !sawNormalFinish.get()) {
-                log.warn("文本流式上游缺少正常终止原因, url={}, sawDone={}", url, sawDone.get());
-                ServiceException interrupted = new ServiceException("模型回复中断");
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.open_ai_style_chat_stream.13", url, sawDone.get()));
+                ServiceException interrupted = new ServiceException(
+                        Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.2"));
                 interrupted.setTaskErrorJson(
                         TaskErrorSnapshot.write(TaskErrorResult.of(TaskErrorCode.UPSTREAM_STREAM_INTERRUPTED)));
                 callbacks.onError(interrupted.getMessage(), interrupted);
@@ -526,7 +559,7 @@ public final class OpenAiStyleChatStream {
             }
             if (!fatal.get()) {
                 if (!sawDone.get()) {
-                    log.info("文本流式上游未显式返回[DONE]，按连接结束处理");
+                    log.info(Messages.get("log.application_core.media.provider.open_ai_style_chat_stream.14"));
                 }
                 if (tools != null) {
                     cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest.TextMessageItem toolMessage;
@@ -582,7 +615,8 @@ public final class OpenAiStyleChatStream {
             else {
                 if (multiple == null) multiple = new StringBuilder(first);
                 if ((long) multiple.length() + 1 + value.length() > MAX_STREAM_BODY_BYTES)
-                    throw new BoundedResponseBody.LimitExceededException("文本事件超限");
+                    throw new BoundedResponseBody.LimitExceededException(
+                            Messages.get("error.application_core.media.provider.bounded_response_body.5"));
                 multiple.append('\n').append(value);
             }
         }
@@ -635,7 +669,8 @@ public final class OpenAiStyleChatStream {
                         String finishError = TextFinishReasonSupport.openAiFailureMessage(finishReason);
                         if (tools != null && "tool_calls".equals(finishReason)) finishError = null;
                         if (finishError != null) {
-                            log.info("文本流式上游未完整终止: finishReason={}", finishReason);
+                            log.info(Messages.get(
+                                    "log.application_core.media.provider.open_ai_style_chat_stream.15", finishReason));
                             terminalFailure.compareAndSet(null, finishError);
                             terminalFinishReason.set(finishReason);
                         } else {
@@ -657,10 +692,10 @@ public final class OpenAiStyleChatStream {
 
             return true;
         } catch (Exception e) {
-            log.warn(
-                    "解析 SSE data 片段失败, dataLen={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.open_ai_style_chat_stream.16",
                     dataJson.length(),
-                    e.getClass().getSimpleName());
+                    e.getClass().getSimpleName()));
             var failure = e instanceof TextResponseValidationException known
                     ? known
                     : new TextResponseValidationException(
@@ -733,7 +768,7 @@ public final class OpenAiStyleChatStream {
                 if (effectiveAuthHeader.equalsIgnoreCase(name)
                         || HttpConstants.HEADER_CONTENT_TYPE.equalsIgnoreCase(name)
                         || HttpConstants.HEADER_ACCEPT.equalsIgnoreCase(name)) {
-                    log.warn("OpenAiStyleChatStream: 忽略与必备 header 冲突的 extra header: {}", name);
+                    log.warn(Messages.get("log.application_core.media.provider.open_ai_style_chat_stream.17", name));
                     continue;
                 }
                 builder.header(name, value);

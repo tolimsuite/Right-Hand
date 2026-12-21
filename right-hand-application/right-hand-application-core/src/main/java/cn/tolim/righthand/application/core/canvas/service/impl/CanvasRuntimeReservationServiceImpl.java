@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.canvas.service.CanvasRuntimeReservati
 import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +44,8 @@ public class CanvasRuntimeReservationServiceImpl implements CanvasRuntimeReserva
                 || !Objects.equals(run.getNodeObjectId(), objectId)
                 || !Objects.equals(run.getNodeVersion(), expectedVersion)
                 || !Set.of("SKILL", "AGENT").contains(run.getMemberType())) {
-            throw new ServiceException("运行与画布节点绑定不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_runtime_reservation_service_impl.1"));
         }
         Workspace workspace = accessService.requireWorkspace(workspaceId, userId, "OWNER", "EDITOR");
         accessService.requireFeature(userId, workspace.getProjectId(), "canvas.generate");
@@ -53,13 +55,16 @@ public class CanvasRuntimeReservationServiceImpl implements CanvasRuntimeReserva
                 || !"NODE".equals(node.getObjectType())
                 || !Objects.equals(node.getObjectVersion(), expectedVersion)
                 || (run.getProjectId() != null && !Objects.equals(run.getProjectId(), workspace.getProjectId()))) {
-            throw new ServiceException("运行节点版本已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_runtime_reservation_service_impl.2"));
         }
         collaborationService.beginRuntimeLock(workspaceId, objectId, editSessionId, lockToken, userId, runId);
         CanvasObject current = canvasMapper.selectCanvasObjectForUpdate(workspaceId, objectId);
         if (current == null
                 || !Objects.equals(current.getObjectVersion(), expectedVersion)
-                || !Objects.equals(current.getDeleted(), 0)) throw new ServiceException("运行节点版本已变化");
+                || !Objects.equals(current.getDeleted(), 0))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_runtime_reservation_service_impl.2"));
         return new Reservation(workspace.getProjectId(), workspaceId, objectId, expectedVersion, userId);
     }
 
@@ -73,7 +78,8 @@ public class CanvasRuntimeReservationServiceImpl implements CanvasRuntimeReserva
                 || run.getWorkspaceId() == null
                 || run.getNodeObjectId() == null
                 || run.getNodeVersion() == null) {
-            throw new ServiceException("画布运行占用不存在或已经结束");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_runtime_reservation_service_impl.3"));
         }
         Workspace workspace = accessService.requireWorkspace(run.getWorkspaceId(), userId, "OWNER", "EDITOR");
         CanvasObject node = canvasMapper.selectCanvasObject(run.getWorkspaceId(), run.getNodeObjectId());
@@ -82,7 +88,8 @@ public class CanvasRuntimeReservationServiceImpl implements CanvasRuntimeReserva
                 || !"NODE".equals(node.getObjectType())
                 || !Objects.equals(node.getObjectVersion(), run.getNodeVersion())
                 || !Objects.equals(run.getProjectId(), workspace.getProjectId())) {
-            throw new ServiceException("运行节点版本已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_runtime_reservation_service_impl.2"));
         }
         return new Reservation(
                 workspace.getProjectId(), workspace.getId(), node.getObjectId(), node.getObjectVersion(), userId);
@@ -103,7 +110,9 @@ public class CanvasRuntimeReservationServiceImpl implements CanvasRuntimeReserva
     public void release(Long runId) {
         RightHandRuntimeRun run = runtimeRunMapper.selectById(runId);
         if (run == null || run.getWorkspaceId() == null || run.getNodeObjectId() == null) return;
-        if (!TERMINAL.contains(run.getStatus())) throw new ServiceException("未终结的运行不能释放画布占用");
+        if (!TERMINAL.contains(run.getStatus()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_runtime_reservation_service_impl.4"));
         collaborationService.releaseRuntimeLock(run.getWorkspaceId(), run.getNodeObjectId(), run.getUserId(), runId);
     }
 }

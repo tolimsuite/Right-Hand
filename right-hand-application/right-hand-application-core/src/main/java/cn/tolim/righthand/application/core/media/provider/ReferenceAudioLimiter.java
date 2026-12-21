@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -51,7 +52,7 @@ public final class ReferenceAudioLimiter {
         try {
             node = MAPPER.readTree(capabilityJson);
         } catch (Exception ex) {
-            log.warn("解析 capability_json 参考音频键位失败, err={}", ex.getMessage());
+            log.warn(Messages.get("log.application_core.media.provider.reference_audio_limiter.1", ex.getMessage()));
             return capability;
         }
         if (Objects.isNull(node) || !node.isObject()) {
@@ -77,8 +78,9 @@ public final class ReferenceAudioLimiter {
         int max = readCapability(modelConfig).getMaxCount();
         List<ReferenceAudioInput> result = new ArrayList<>(audios);
         if (max >= 0 && result.size() > max) {
-            log.info("{} 参考音频超过上限: max={}, actual={}", providerTag, max, result.size());
-            throw new ServiceException("参考音频数量超限");
+            log.info(Messages.get(
+                    "log.application_core.media.provider.reference_audio_limiter.2", providerTag, max, result.size()));
+            throw new ServiceException(Messages.get("error.application_core.media.provider.reference_audio_limiter.1"));
         }
         reindex(result);
         return result;

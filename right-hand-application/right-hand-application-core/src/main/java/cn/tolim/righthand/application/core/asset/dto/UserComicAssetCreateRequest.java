@@ -15,7 +15,7 @@ public class UserComicAssetCreateRequest {
 
     private String promptText;
 
-    @NotBlank(message = "请上传图片")
+    @NotBlank(message = "{validation.application_core.asset.dto.user_comic_asset_create_request.1}")
     @MediaUrl
     private String imageUrl;
 

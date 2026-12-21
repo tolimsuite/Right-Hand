@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.constants.KlingConstants;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -61,7 +62,9 @@ public final class KlingVideoRequestBuilder {
     private static Map<String, Object> build(
             AiModelConfigVo config, MediaVideoGenerateRequest request, boolean promptPending) {
         if (config == null || request == null) {
-            return fail("null model or request", "模型配置无效");
+            return fail(
+                    "null model or request",
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
         }
         String scenario = resolveScenario(config);
         String upstream = ModelCodeResolver.resolveUpstreamModel(config, request.getModelName());
@@ -70,7 +73,9 @@ public final class KlingVideoRequestBuilder {
         Map<String, Object> options = inputs.options();
         String firstFrame = inputs.firstFrame();
         String lastFrame = inputs.lastFrame();
-        reject("kling-4.0-flash".equalsIgnoreCase(upstream) && StrUtil.isNotBlank(lastFrame), "可灵 4.0 Flash 不支持尾帧");
+        reject(
+                "kling-4.0-flash".equalsIgnoreCase(upstream) && StrUtil.isNotBlank(lastFrame),
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.1"));
         List<String> referenceImages = inputs.referenceImages();
         String featureVideo = inputs.featureVideo();
         String baseVideo = inputs.baseVideo();
@@ -124,7 +129,9 @@ public final class KlingVideoRequestBuilder {
             item.put("element_id", element.elementId());
             item.put("id", StrUtil.isBlank(element.referenceId()) ? "element_" + elementIndex : element.referenceId());
             if (!allowedReferenceIds.add(String.valueOf(item.get("id")))) {
-                fail("duplicate contents id=" + item.get("id"), "素材编号重复");
+                fail(
+                        "duplicate contents id=" + item.get("id"),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.2"));
             }
             contents.add(item);
             elementIndex++;
@@ -135,7 +142,9 @@ public final class KlingVideoRequestBuilder {
         int promptMax = isOmni(scenario) ? 3072 : 2500;
         boolean promptTooLong = kling4 ? exceedsKling4PromptLimit(prompt) : StrUtil.length(prompt) > promptMax;
         if ((!promptPending && StrUtil.isBlank(prompt)) || promptTooLong) {
-            fail("prompt length=" + StrUtil.length(prompt), "提示词无效");
+            fail(
+                    "prompt length=" + StrUtil.length(prompt),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.3"));
         }
         if (StrUtil.isNotBlank(prompt)) {
             Map<String, Object> promptContent = new LinkedHashMap<>();
@@ -149,7 +158,9 @@ public final class KlingVideoRequestBuilder {
         boolean textEndpoint = kling4 && suffix.startsWith("/text-to-video/");
         boolean imageEndpoint = kling4 && suffix.startsWith("/image-to-video/");
         if (textEndpoint) {
-            reject(contents.stream().anyMatch(item -> !"prompt".equals(item.get("type"))), "文生视频接口不接受参考素材");
+            reject(
+                    contents.stream().anyMatch(item -> !"prompt".equals(item.get("type"))),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.4"));
             body.put("prompt", prompt);
         } else {
             body.put("contents", contents);
@@ -188,29 +199,41 @@ public final class KlingVideoRequestBuilder {
         String resolution = StrUtil.blankToDefault(
                         firstNonBlank(options, "resolution", "size"), flash ? "720p" : "1080p")
                 .toLowerCase(Locale.ROOT);
-        reject(!"720p".equals(resolution) && (flash || !"1080p".equals(resolution)), "分辨率无效");
+        reject(
+                !"720p".equals(resolution) && (flash || !"1080p".equals(resolution)),
+                Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"));
         settings.put("resolution", resolution);
         int duration = request.getDurationSeconds() == null
                 ? intOption(options, "duration", 10)
                 : request.getDurationSeconds();
-        reject(duration < 3 || duration > (flash ? 20 : 30), "时长参数无效");
+        reject(
+                duration < 3 || duration > (flash ? 20 : 30),
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.5"));
         settings.put("duration", duration);
         String audio = options.containsKey("audioMode") || options.containsKey("audio") || request.getAudio() != null
                 ? resolveAudio(request, options)
                 : "native";
-        reject(!Set.of("native", "original").contains(audio), "可灵 4.0 音频模式仅支持生成声音或保留原声");
-        reject("original".equals(audio) && StrUtil.isAllBlank(feature, base), "保留原声需要参考视频");
+        reject(
+                !Set.of("native", "original").contains(audio),
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.6"));
+        reject(
+                "original".equals(audio) && StrUtil.isAllBlank(feature, base),
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.7"));
         settings.put("audio", audio);
         String aspect = firstNonBlank(options, "aspect_ratio", "aspectRatio");
         aspect = StrUtil.blankToDefault(aspect, StrUtil.blankToDefault(request.getAspectRatio(), "adaptive"));
-        reject(!Set.of("21:9", "16:9", "9:16", "1:1", "adaptive").contains(aspect), "画幅比例无效");
+        reject(
+                !Set.of("21:9", "16:9", "9:16", "1:1", "adaptive").contains(aspect),
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.8"));
         settings.put("aspect_ratio", aspect);
         return settings;
     }
 
     public static int validateRequestInputs(AiModelConfigVo config, MediaVideoGenerateRequest request) {
         if (config == null || request == null) {
-            return fail("null model or request", "模型配置无效");
+            return fail(
+                    "null model or request",
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
         }
         String scenario = resolveScenario(config);
         return resolveAndValidateInputs(config, request, scenario).dispatchedImageCount();
@@ -218,19 +241,25 @@ public final class KlingVideoRequestBuilder {
 
     public static String resolveScenario(AiModelConfigVo config) {
         if (config == null || StrUtil.isBlank(config.getCapabilityJson())) {
-            return fail("missing kling capability", "模型配置无效");
+            return fail(
+                    "missing kling capability",
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
         }
         try {
             JsonNode root = MAPPER.readTree(config.getCapabilityJson());
             String scenario = root.path("klingScenario").asText("").trim();
             if (!KlingConstants.SCENARIOS.contains(scenario)) {
-                return fail("unknown kling scenario=" + scenario, "模型配置无效");
+                return fail(
+                        "unknown kling scenario=" + scenario,
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
             }
             return scenario;
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            return fail("invalid kling capability json", "模型配置无效");
+            return fail(
+                    "invalid kling capability json",
+                    Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
         }
     }
 
@@ -248,14 +277,19 @@ public final class KlingVideoRequestBuilder {
             referenceVideos = readStringList(options.get("videos"));
         }
         if (referenceVideos.size() > 1) {
-            fail("multiple reference videos=" + referenceVideos.size(), "参考视频数量超限");
+            fail(
+                    "multiple reference videos=" + referenceVideos.size(),
+                    Messages.get(
+                            "error.application_core.media.provider.impl.configurable_async_video_provider_client.2"));
         }
         if (!referenceVideos.isEmpty()) {
             String listVideo = referenceVideos.get(0);
             if ((StrUtil.isNotBlank(explicitFeatureVideo) && !explicitFeatureVideo.equals(listVideo))
                     || (StrUtil.isNotBlank(explicitBaseVideo) && !explicitBaseVideo.equals(listVideo))
                     || (StrUtil.isNotBlank(sharedVideo) && !sharedVideo.equals(listVideo))) {
-                fail("conflicting reference video aliases", "参考视频参数互斥");
+                fail(
+                        "conflicting reference video aliases",
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.9"));
             }
         }
         if (StrUtil.isBlank(sharedVideo) && !referenceVideos.isEmpty()) {
@@ -274,7 +308,9 @@ public final class KlingVideoRequestBuilder {
         }
         List<ElementInput> elements = readElements(options.get("elements"));
         boolean kling4 = isKling4(StrUtil.blankToDefault(config.getRealModelCode(), config.getModelCode()));
-        reject(kling4 && !elements.isEmpty(), "当前可灵 4.0 业务入口暂不支持主体库引用，请使用图片或视频参考");
+        reject(
+                kling4 && !elements.isEmpty(),
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.10"));
         validateScenarioInputs(
                 scenario, firstFrame, lastFrame, referenceImages, featureVideo, baseVideo, elements, kling4);
 
@@ -283,7 +319,9 @@ public final class KlingVideoRequestBuilder {
         if (minReferenceImages > 0 && dispatchedImageCount < minReferenceImages) {
             fail(
                     "insufficient dispatched images=" + dispatchedImageCount + "/" + minReferenceImages,
-                    "至少传" + minReferenceImages + "张图");
+                    Messages.get(
+                            "error.application_core.media.provider.kling_video_request_builder.11",
+                            minReferenceImages));
         }
         return new ResolvedInputs(
                 scenario,
@@ -326,48 +364,88 @@ public final class KlingVideoRequestBuilder {
         boolean hasFeature = StrUtil.isNotBlank(featureVideo);
         boolean hasBase = StrUtil.isNotBlank(baseVideo);
         if (hasLast && !hasFirst) {
-            fail("last frame without first frame", "尾帧参数无效");
+            fail(
+                    "last frame without first frame",
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.12"));
         }
         switch (scenario) {
             case KlingConstants.SCENARIO_TURBO_I2V,
                     KlingConstants.SCENARIO_STANDARD_I2V,
                     KlingConstants.SCENARIO_OMNI_I2V -> {
-                require(hasFirst, "该模型必须提供首帧");
-                reject(hasLast || hasRefs || hasFeature || hasBase || !elements.isEmpty(), "该模型仅支持首帧图生视频");
+                require(hasFirst, Messages.get("error.application_core.media.provider.kling_video_request_builder.13"));
+                reject(
+                        hasLast || hasRefs || hasFeature || hasBase || !elements.isEmpty(),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.14"));
             }
             case KlingConstants.SCENARIO_STANDARD_MULTI -> {
-                require(hasFirst, "该模型必须提供首帧");
-                reject(hasRefs || hasFeature || hasBase, "标准 3.0 多参数场景不支持参考图或参考视频");
-                reject(elements.size() > 3, "首尾帧场景最多支持 3 个主体");
+                require(hasFirst, Messages.get("error.application_core.media.provider.kling_video_request_builder.13"));
+                reject(
+                        hasRefs || hasFeature || hasBase,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.15"));
+                reject(
+                        elements.size() > 3,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.16"));
             }
             case KlingConstants.SCENARIO_OMNI_T2V ->
-                reject(hasFirst || hasLast || hasRefs || hasFeature || hasBase || !elements.isEmpty(), "纯文本模型不接受参考素材");
+                reject(
+                        hasFirst || hasLast || hasRefs || hasFeature || hasBase || !elements.isEmpty(),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.17"));
             case KlingConstants.SCENARIO_OMNI_FIRST_LAST -> {
-                require(hasFirst && hasLast, "首尾帧模型必须同时提供首帧和尾帧");
-                reject(hasRefs || hasFeature || hasBase, "首尾帧模型不支持参考图或参考视频");
-                reject(elements.size() > 3, "首尾帧场景最多支持 3 个主体");
+                require(
+                        hasFirst && hasLast,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.18"));
+                reject(
+                        hasRefs || hasFeature || hasBase,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.19"));
+                reject(
+                        elements.size() > 3,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.16"));
             }
             case KlingConstants.SCENARIO_OMNI_REFERENCE -> {
-                require(hasRefs || !elements.isEmpty(), "多参考模型必须提供参考图或主体；仅首帧请使用首帧模型");
-                reject(hasFeature || hasBase, "参考生成模型不接受视频输入");
-                reject(hasFirst && elements.size() > 3, "首帧场景主体超过3个");
+                require(
+                        hasRefs || !elements.isEmpty(),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.20"));
+                reject(
+                        hasFeature || hasBase,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.21"));
+                reject(
+                        hasFirst && elements.size() > 3,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.22"));
                 int dispatchedImageCount = refs.size() + (hasFirst ? 1 : 0) + (hasLast ? 1 : 0);
-                if (kling4) reject(dispatchedImageCount > 15, "参考素材不能超过 15 个");
+                if (kling4)
+                    reject(
+                            dispatchedImageCount > 15,
+                            Messages.get("error.application_core.media.provider.kling_video_request_builder.23"));
                 else validateReferenceCombination(dispatchedImageCount, elements);
             }
             case KlingConstants.SCENARIO_OMNI_FEATURE_VIDEO -> {
-                require(hasFeature, "视频特征参考模型必须提供参考视频");
-                reject(hasFirst || hasLast || hasBase, "视频特征场景不接受首尾帧或待编辑视频");
-                if (kling4) reject(refs.size() > 14, "视频与参考图合计不能超过 15 个");
+                require(
+                        hasFeature,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.24"));
+                reject(
+                        hasFirst || hasLast || hasBase,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.25"));
+                if (kling4)
+                    reject(
+                            refs.size() > 14,
+                            Messages.get("error.application_core.media.provider.kling_video_request_builder.26"));
                 else validateFeatureVideoCombination(refs.size(), elements);
             }
             case KlingConstants.SCENARIO_OMNI_EDIT -> {
-                require(hasBase, "视频编辑模型必须提供待编辑视频");
-                reject(hasFirst || hasLast || hasFeature, "视频编辑场景不接受首尾帧或特征参考视频");
-                if (kling4) reject(refs.size() > 14, "视频与参考图合计不能超过 15 个");
+                require(hasBase, Messages.get("error.application_core.media.provider.kling_video_request_builder.27"));
+                reject(
+                        hasFirst || hasLast || hasFeature,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.28"));
+                if (kling4)
+                    reject(
+                            refs.size() > 14,
+                            Messages.get("error.application_core.media.provider.kling_video_request_builder.26"));
                 else validateFeatureVideoCombination(refs.size(), elements);
             }
-            default -> fail("unknown scenario=" + scenario, "模型配置无效");
+            default ->
+                fail(
+                        "unknown scenario=" + scenario,
+                        Messages.get("error.application_core.media.provider.impl.open_ai_image_provider_client.14"));
         }
     }
 
@@ -375,20 +453,30 @@ public final class KlingVideoRequestBuilder {
         int videoCharacters = 0;
         int multiImageElements = 0;
         for (ElementInput element : elements) {
-            require(StrUtil.isNotBlank(element.elementType()), "Omni 参考主体必须提供 elementType");
+            require(
+                    StrUtil.isNotBlank(element.elementType()),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.29"));
             if ("video_character_elements".equals(element.elementType())) {
                 videoCharacters++;
             } else if ("multi_image_elements".equals(element.elementType())) {
                 multiImageElements++;
             } else {
-                fail("unknown elementType=" + element.elementType(), "主体类型无效");
+                fail(
+                        "unknown elementType=" + element.elementType(),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.30"));
             }
         }
-        reject(videoCharacters > 3, "视频角色主体不能超过 3 个");
+        reject(
+                videoCharacters > 3,
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.31"));
         if (videoCharacters > 0 && (multiImageElements > 0 || referenceImageCount > 0)) {
-            reject(referenceImageCount + multiImageElements > 4, "混合主体场景中参考图片与多图主体合计不能超过 4 个");
+            reject(
+                    referenceImageCount + multiImageElements > 4,
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.32"));
         } else {
-            reject(referenceImageCount + multiImageElements > 7, "参考图片与多图主体合计不能超过 7 个");
+            reject(
+                    referenceImageCount + multiImageElements > 7,
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.33"));
         }
     }
 
@@ -396,21 +484,33 @@ public final class KlingVideoRequestBuilder {
         int videoCharacters = 0;
         int multiImageElements = 0;
         for (ElementInput element : elements) {
-            require(StrUtil.isNotBlank(element.elementType()), "Omni 参考主体必须提供 elementType");
+            require(
+                    StrUtil.isNotBlank(element.elementType()),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.29"));
             if ("video_character_elements".equals(element.elementType())) {
                 videoCharacters++;
             } else if ("multi_image_elements".equals(element.elementType())) {
                 multiImageElements++;
             } else {
-                fail("unknown elementType=" + element.elementType(), "主体类型无效");
+                fail(
+                        "unknown elementType=" + element.elementType(),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.30"));
             }
         }
-        reject(videoCharacters > 0 && multiImageElements > 0, "有参考视频时不能混用视频角色主体和多图主体");
-        reject(videoCharacters > 0 && referenceImageCount > 0, "有参考视频和视频角色主体时不能再添加参考图片");
+        reject(
+                videoCharacters > 0 && multiImageElements > 0,
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.34"));
+        reject(
+                videoCharacters > 0 && referenceImageCount > 0,
+                Messages.get("error.application_core.media.provider.kling_video_request_builder.35"));
         if (videoCharacters > 0) {
-            reject(videoCharacters > 1, "有参考视频时视频角色主体不能超过 1 个");
+            reject(
+                    videoCharacters > 1,
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.36"));
         } else {
-            reject(referenceImageCount + multiImageElements > 4, "有参考视频时参考图片与多图主体合计不能超过 4 个");
+            reject(
+                    referenceImageCount + multiImageElements > 4,
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.37"));
         }
     }
 
@@ -426,19 +526,23 @@ public final class KlingVideoRequestBuilder {
                 .toLowerCase(Locale.ROOT);
         if (!RESOLUTIONS.contains(resolution)
                 || (KlingConstants.SCENARIO_TURBO_I2V.equals(scenario) && "4k".equals(resolution))) {
-            fail("unsupported resolution=" + resolution, "分辨率无效");
+            fail(
+                    "unsupported resolution=" + resolution,
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.2"));
         }
         settings.put("resolution", resolution);
         int duration =
                 request.getDurationSeconds() == null ? intOption(options, "duration", 5) : request.getDurationSeconds();
         if (duration < 3 || duration > 15) {
-            fail("duration out of range=" + duration, "时长参数无效");
+            fail(
+                    "duration out of range=" + duration,
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.5"));
         }
         settings.put("duration", duration);
         if (KlingConstants.SCENARIO_TURBO_I2V.equals(scenario)) {
             reject(
                     hasAny(options, "audioMode", "audio", "multiShot", "multi_shot", "aspect_ratio"),
-                    "Turbo 模型不支持音频、多镜头或比例参数");
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.38"));
             return settings;
         }
 
@@ -449,28 +553,44 @@ public final class KlingVideoRequestBuilder {
                 booleanOption(options, "multiShot", booleanOption(options, "multi_shot", scenarioDefaultMultiShot));
         if (scenario.startsWith("standard_")) {
             if (!Set.of("off", "native").contains(audio)) {
-                fail("standard audio=" + audio, "音频模式无效");
+                fail(
+                        "standard audio=" + audio,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.39"));
             }
             settings.put("audio", audio);
             settings.put("multi_shot", multiShot);
-            reject(hasAny(options, "aspect_ratio", "aspectRatio"), "标准图生视频不接受画幅比例参数");
+            reject(
+                    hasAny(options, "aspect_ratio", "aspectRatio"),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.40"));
             return settings;
         }
 
         if (KlingConstants.SCENARIO_OMNI_FEATURE_VIDEO.equals(scenario)) {
-            reject(!"off".equals(audio) || !multiShot, "视频特征参考必须使用 multi_shot=true 且 audio=off");
+            reject(
+                    !"off".equals(audio) || !multiShot,
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.41"));
         } else if (KlingConstants.SCENARIO_OMNI_EDIT.equals(scenario)) {
-            reject(multiShot || "native".equals(audio), "视频编辑必须使用 multi_shot=false，且 audio 不能为 native");
-            reject(!Set.of("off", "original").contains(audio), "视频编辑音频模式仅支持 off/original");
+            reject(
+                    multiShot || "native".equals(audio),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.42"));
+            reject(
+                    !Set.of("off", "original").contains(audio),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.43"));
         } else {
-            reject("original".equals(audio), "无参考视频时不能使用 original 音频模式");
-            reject(!Set.of("off", "native").contains(audio), "音频模式不符合模型要求");
+            reject(
+                    "original".equals(audio),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.44"));
+            reject(
+                    !Set.of("off", "native").contains(audio),
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.45"));
         }
         settings.put("audio", audio);
         settings.put("multi_shot", multiShot);
         if (KlingConstants.SCENARIO_OMNI_EDIT.equals(scenario)
                 && (hasAny(options, "aspect_ratio", "aspectRatio") || StrUtil.isNotBlank(request.getAspectRatio()))) {
-            fail("reference video scenario received aspect ratio", "参考视频场景不接受画幅比例参数");
+            fail(
+                    "reference video scenario received aspect ratio",
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.46"));
         }
         String aspect = firstNonBlank(options, "aspect_ratio", "aspectRatio");
         if (StrUtil.isBlank(aspect)) {
@@ -481,7 +601,9 @@ public final class KlingVideoRequestBuilder {
         }
         if (StrUtil.isNotBlank(aspect)) {
             if (!ASPECT_RATIOS.contains(aspect.trim())) {
-                fail("unsupported aspect=" + aspect, "画幅比例无效");
+                fail(
+                        "unsupported aspect=" + aspect,
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.8"));
             }
             settings.put("aspect_ratio", aspect.trim());
         }
@@ -582,10 +704,14 @@ public final class KlingVideoRequestBuilder {
                 if (StrUtil.isBlank(elementId)) {
                     elementId = stringValue(map.get("elementId"));
                 }
-                require(StrUtil.isNotBlank(elementId), "主体缺少 element_id");
+                require(
+                        StrUtil.isNotBlank(elementId),
+                        Messages.get("error.application_core.media.provider.kling_video_request_builder.47"));
                 String referenceId = stringValue(map.get("id"));
                 if (StrUtil.isNotBlank(referenceId) && !referenceIds.add(referenceId)) {
-                    fail("duplicate element id=" + referenceId, "素材编号重复");
+                    fail(
+                            "duplicate element id=" + referenceId,
+                            Messages.get("error.application_core.media.provider.kling_video_request_builder.2"));
                 }
                 String elementType = stringValue(map.get("element_type"));
                 if (StrUtil.isBlank(elementType)) {
@@ -665,7 +791,9 @@ public final class KlingVideoRequestBuilder {
         try {
             return value == null ? fallback : Integer.parseInt(String.valueOf(value));
         } catch (NumberFormatException ex) {
-            return fail("duration is not integer", "时长参数无效");
+            return fail(
+                    "duration is not integer",
+                    Messages.get("error.application_core.media.provider.kling_video_request_builder.5"));
         }
     }
 

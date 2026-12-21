@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.storyboard.video.AbstractVideoReferen
 import cn.tolim.righthand.application.core.storyboard.video.ResolvedReference;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferenceContext;
 import cn.tolim.righthand.application.core.storyboard.video.VideoReferencePlan;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Collections;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -33,9 +34,9 @@ public class JimengVideoReferenceStrategy extends AbstractVideoReferenceStrategy
                 StrUtil.isNotBlank(firstFrame) ? Collections.singletonList(firstFrame) : Collections.emptyList();
 
         if (ctx.getReferences().size() > 1) {
-            log.info(
-                    "即梦视频参考装配: 仅支持单首帧，本镜 {} 个引用素材已收敛为 1 张首帧",
-                    ctx.getReferences().size());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.video.impl.jimeng_video_reference_strategy.1",
+                    ctx.getReferences().size()));
         }
         return VideoReferencePlan.of(finalPrompt, urls, firstFrame);
     }

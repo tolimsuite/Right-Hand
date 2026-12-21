@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.canvas.runtime;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -61,6 +62,8 @@ public final class CanvasAssistantGenerationSettings {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("画布生成设置无效").setDetailMessage("CANVAS_MEDIA_NODE_INVALID");
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_generation_settings.1"))
+                .setDetailMessage("CANVAS_MEDIA_NODE_INVALID");
     }
 }

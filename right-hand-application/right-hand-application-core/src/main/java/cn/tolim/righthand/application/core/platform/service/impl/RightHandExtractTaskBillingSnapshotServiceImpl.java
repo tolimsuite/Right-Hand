@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandExtractTaskB
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskBillingSnapshotService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +25,9 @@ public class RightHandExtractTaskBillingSnapshotServiceImpl
     @Override
     public void saveOrUpdateSnapshot(RightHandExtractTask task, String snapshotStage, String snapshotJson) {
         if (Objects.isNull(task) || Objects.isNull(task.getId()) || StrUtil.isBlank(snapshotStage)) {
-            throw new ServiceException("快照任务异常");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.platform.service.impl.right_hand_extract_task_billing_snapshot_service_impl.1"));
         }
         if (StrUtil.isBlank(snapshotJson)) {
             deleteSnapshot(task.getId(), snapshotStage);
@@ -98,7 +101,9 @@ public class RightHandExtractTaskBillingSnapshotServiceImpl
             }
             return builder.toString();
         } catch (NoSuchAlgorithmException e) {
-            throw new ServiceException("快照哈希异常");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.platform.service.impl.right_hand_extract_task_billing_snapshot_service_impl.2"));
         }
     }
 }

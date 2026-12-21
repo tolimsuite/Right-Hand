@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.media.service;
 
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -20,11 +21,15 @@ public final class ManagedTextImageService {
     }
 
     public ManagedTextImageResolver.Image resolve(Long actor, String reference) {
-        if (actor == null || !isReference(reference)) throw new ServiceException("内部图片引用无效");
+        if (actor == null || !isReference(reference))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.managed_text_image_service.1"));
         var matching = resolvers.stream()
                 .filter(resolver -> resolver.supports(reference))
                 .toList();
-        if (matching.size() != 1) throw new ServiceException("内部图片读取器不可用");
+        if (matching.size() != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.managed_text_image_service.2"));
         var image = matching.get(0).resolve(actor, reference);
         if (image == null
                 || image.bytes() == null
@@ -35,7 +40,9 @@ public final class ManagedTextImageService {
                 || image.height() < 1
                 || image.width() > 8192
                 || image.height() > 8192
-                || (long) image.width() * image.height() > 16777216) throw new ServiceException("内部图片内容无效");
+                || (long) image.width() * image.height() > 16777216)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.managed_text_image_service.3"));
         return image;
     }
 

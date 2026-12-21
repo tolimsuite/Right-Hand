@@ -7,14 +7,17 @@ import lombok.Data;
 
 @Data
 public class StoryboardImageWithPromptRequest {
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
-    @NotNull(message = "剧集ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_delete_request.1}")
     private Long episodeId;
 
-    @NotEmpty(message = "分镜不能为空")
-    private List<@NotNull(message = "分镜不能为空") Long> storyboardIds;
+    @NotEmpty(message = "{validation.application_core.rps.dto.storyboard_image_prompt_batch_request.1}")
+    private List<
+                    @NotNull(message = "{validation.application_core.rps.dto.storyboard_image_prompt_batch_request.1}")
+                    Long>
+            storyboardIds;
 
     private String agentCode;
 

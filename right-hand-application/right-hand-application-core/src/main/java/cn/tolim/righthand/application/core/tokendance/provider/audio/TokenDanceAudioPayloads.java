@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.util.WaveAudioAssembler;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Base64;
@@ -23,7 +24,9 @@ public final class TokenDanceAudioPayloads {
     public static void validate(AiModelConfigVo config, MediaAudioGenerateRequest request) {
         if (!"tokendance".equalsIgnoreCase(config.getProviderCode())) return;
         String protocol = config.getProtocol();
-        if (request.isPreviewMode()) throw new ServiceException("请创建试听任务");
+        if (request.isPreviewMode())
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.1"));
         if ("tokendance:openai:chat-completions".equals(protocol)) {
             TokenDanceMimoAudioSupport.validate(config, request);
             return;
@@ -32,31 +35,60 @@ public final class TokenDanceAudioPayloads {
             TokenDanceWebSocketAudioSupport.validate(config, request);
             return;
         }
-        if (!"tokendance:ark:tts".equals(protocol)) throw new ServiceException("配音协议未核验");
+        if (!"tokendance:ark:tts".equals(protocol))
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.2"));
         String format = StrUtil.blankToDefault(request.getAudioFormat(), "mp3");
-        if (!ARK_FORMATS.contains(format)) throw new ServiceException("音频格式不支持");
+        if (!ARK_FORMATS.contains(format))
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.3"));
         if (StrUtil.isBlank(request.getTtsText()) || StrUtil.isBlank(request.getVoiceCode()))
-            throw new ServiceException("配音参数不完整");
-        range(request.getSpeechRate(), -50, 100, "语速无效");
-        range(request.getLoudnessRate(), -50, 100, "音量无效");
-        range(request.getPitch(), -12, 12, "音调无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.4"));
+        range(
+                request.getSpeechRate(),
+                -50,
+                100,
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.15"));
+        range(
+                request.getLoudnessRate(),
+                -50,
+                100,
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.16"));
+        range(
+                request.getPitch(),
+                -12,
+                12,
+                Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.17"));
         if (StrUtil.isNotBlank(request.getEmotion())) {
-            throw new ServiceException("音色情感未核验");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.5"));
         }
-        if (request.getEmotionScale() != null) throw new ServiceException("音色情感未核验");
+        if (request.getEmotionScale() != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.5"));
         if (request.getSampleRate() != null
                 && !Set.of(8000, 16000, 22050, 24000, 32000, 44100, 48000).contains(request.getSampleRate())) {
-            throw new ServiceException("采样率不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.6"));
         }
-        if (Boolean.TRUE.equals(request.getEnableTimestamp())) throw new ServiceException("字幕回传尚未接通");
+        if (Boolean.TRUE.equals(request.getEnableTimestamp()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.7"));
         Map<String, Object> options = request.getOptions();
         if (options != null) {
             TokenDancePayloadSupport.rejectUnknownRequestOptions(config, options, Set.of("silenceDurationMs"));
             if (options.get("silenceDurationMs") != null) {
                 try {
-                    range(Integer.valueOf(String.valueOf(options.get("silenceDurationMs"))), 0, 30000, "静音时长无效");
+                    range(
+                            Integer.valueOf(String.valueOf(options.get("silenceDurationMs"))),
+                            0,
+                            30000,
+                            Messages.get(
+                                    "error.application_core.tokendance.provider.audio.token_dance_audio_payloads.8"));
                 } catch (NumberFormatException ex) {
-                    throw new ServiceException("静音时长无效");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.audio.token_dance_audio_payloads.8"));
                 }
             }
         }
@@ -79,10 +111,15 @@ public final class TokenDanceAudioPayloads {
             try {
                 int silence =
                         Integer.parseInt(String.valueOf(request.getOptions().get("silenceDurationMs")));
-                range(silence, 0, 30000, "静音时长无效");
+                range(
+                        silence,
+                        0,
+                        30000,
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.8"));
                 additions.put("silence_duration", silence);
             } catch (NumberFormatException ex) {
-                throw new ServiceException("静音时长无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.8"));
             }
         }
         if (!additions.isEmpty()) params.put("additions", stringify(additions));
@@ -110,22 +147,31 @@ public final class TokenDanceAudioPayloads {
                         terminal = frame;
                         break;
                     }
-                    if (code != 0) throw new ServiceException("语音合成失败");
+                    if (code != 0)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.tokendance.provider.audio.token_dance_audio_payloads.9"));
                     String encoded = frame.path("data").asText();
                     if (!encoded.isEmpty()) {
-                        if (encoded.length() > MAX_AUDIO_BYTES * 2L) throw new ServiceException("音频响应过大");
+                        if (encoded.length() > MAX_AUDIO_BYTES * 2L)
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_transport.4"));
                         byte[] chunk = Base64.getDecoder().decode(encoded);
-                        if (audio.size() + (long) chunk.length > MAX_AUDIO_BYTES) throw new ServiceException("音频响应过大");
+                        if (audio.size() + (long) chunk.length > MAX_AUDIO_BYTES)
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.media.provider.audio.official_audio_transport.4"));
                         audio.append(chunk);
                     }
                 }
             }
-            if (!completed || audio.size() == 0) throw new ServiceException("音频响应未完成");
+            if (!completed || audio.size() == 0)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.10"));
             return new DecodedAudio(audio.finish(), terminal);
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("音频响应无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.11"));
         }
     }
 
@@ -144,7 +190,8 @@ public final class TokenDanceAudioPayloads {
         try {
             return MAPPER.writeValueAsString(object);
         } catch (Exception ex) {
-            throw new ServiceException("音频参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.audio.token_dance_audio_payloads.12"));
         }
     }
 }

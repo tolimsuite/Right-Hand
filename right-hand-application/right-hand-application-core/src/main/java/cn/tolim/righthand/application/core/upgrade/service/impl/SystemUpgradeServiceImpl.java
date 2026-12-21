@@ -34,6 +34,7 @@ import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.constant.HttpStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.IOException;
@@ -101,7 +102,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                 return version;
             }
         } catch (IOException | RuntimeException ex) {
-            log.debug("读取受管安装的产品版本记录失败", ex);
+            log.debug(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.1"), ex);
         }
         return packagedProductVersion;
     }
@@ -192,7 +193,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
             vo.setDetected(cpuCores > 0 && totalMemoryBytes > 0L);
             vo.setOnlineUpgradeRisk(isOnlineUpgradeResourceRisk(cpuCores, totalMemoryBytes));
         } catch (Exception e) {
-            log.error("检测在线升级服务器资源失败", e);
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.2"), e);
             vo.setDetected(false);
             vo.setOnlineUpgradeRisk(false);
         }
@@ -222,7 +223,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         try {
             return redisCache.getCacheObject(CacheConstants.UPGRADE_DOC_LINKS_KEY);
         } catch (Exception e) {
-            log.error("读取教程地址缓存失败", e);
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.3"), e);
             return null;
         }
     }
@@ -235,7 +236,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         try {
             redisCache.setCacheObject(CacheConstants.UPGRADE_DOC_LINKS_KEY, links);
         } catch (Exception e) {
-            log.error("刷新教程地址缓存失败", e);
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.4"), e);
         }
         return links;
     }
@@ -259,8 +260,12 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     public DeploymentConfigVo getDeploymentConfig() {
         UpdaterStatusVo updater = updaterClient.detect();
         if (Objects.isNull(updater.getDeploymentConfig())) {
-            log.error("读取部署配置失败, 升级器状态={}, protocol={}", updater.getStatus(), updater.getProtocolVersion());
-            throw new ServiceException("部署配置不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.5",
+                    updater.getStatus(),
+                    updater.getProtocolVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.1"));
         }
         return updater.getDeploymentConfig();
     }
@@ -281,7 +286,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         requireConfigCapableUpdater();
         JSONObject task = buildTask("CONFIG_ROLLBACK", currentVersion, currentVersion);
         updaterClient.submitTask(task);
-        log.info("已受理部署配置恢复任务");
+        log.info(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.6"));
         return "配置恢复任务已受理";
     }
 
@@ -290,8 +295,9 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         String currentVersion = installedProductVersion();
         requireConfigCapableUpdater();
         if (Objects.isNull(testDto) || CollectionUtil.isEmpty(testDto.getTargets())) {
-            log.error("提交配置诊断失败, 诊断项为空");
-            throw new ServiceException("请选择检测项");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.7"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.2"));
         }
         Set<String> allowedTargets = Set.of("config", "dns", "certificate", "https", "mysql", "redis", "rocketmq");
         List<String> targets = testDto.getTargets().stream()
@@ -301,8 +307,9 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                 .distinct()
                 .collect(Collectors.toList());
         if (targets.isEmpty() || !allowedTargets.containsAll(targets)) {
-            log.error("提交配置诊断失败, 诊断项非法");
-            throw new ServiceException("检测项目错误");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.8"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.3"));
         }
         JSONObject task = buildTask("CONFIG_TEST", currentVersion, currentVersion);
         if (Objects.nonNull(testDto.getConfigPath())) {
@@ -311,7 +318,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         task.put("configValues", buildDeploymentConfigValues(testDto));
         task.put("testTargets", targets);
         updaterClient.submitTask(task);
-        log.info("已受理部署配置诊断任务, targets={}", targets);
+        log.info(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.9", targets));
         return "配置诊断任务已受理";
     }
 
@@ -322,19 +329,22 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         if (Objects.isNull(uploadDto)
                 || Objects.isNull(uploadDto.getCertificate())
                 || Objects.isNull(uploadDto.getPrivateKey())) {
-            log.error("上传 HTTPS 证书失败, 文件不完整");
-            throw new ServiceException("证书文件不完整");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.10"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.4"));
         }
         if (StrUtil.isBlank(uploadDto.getHttpsPublicDomain()) || StrUtil.isBlank(uploadDto.getHttpsAdminDomain())) {
-            log.error("上传 HTTPS 证书失败, 用户域名或管理域名为空");
-            throw new ServiceException("请填写HTTPS域名");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.11"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.5"));
         }
         if (uploadDto
                 .getHttpsPublicDomain()
                 .trim()
                 .equalsIgnoreCase(uploadDto.getHttpsAdminDomain().trim())) {
-            log.error("上传 HTTPS 证书失败, 用户域名与管理域名相同");
-            throw new ServiceException("HTTPS域名不能相同");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.12"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.6"));
         }
         JSONObject task = buildTask("CERT_INSTALL", currentVersion, currentVersion);
         if (StrUtil.isNotBlank(uploadDto.getConfigPath())) {
@@ -345,7 +355,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         putDeploymentValue(values, "HTTPS_ADMIN_DOMAIN", uploadDto.getHttpsAdminDomain(), false);
         task.put("configValues", values);
         updaterClient.submitCertificateTask(task, uploadDto.getCertificate(), uploadDto.getPrivateKey());
-        log.info("已受理 HTTPS 证书安装任务");
+        log.info(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.13"));
         return "证书安装任务已受理";
     }
 
@@ -373,22 +383,33 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         String currentVersion = installedProductVersion();
         UpdaterStatusVo updater = updaterClient.detect();
         if (Objects.equals(updater.getStatus(), UpdaterClient.STATUS_INCOMPATIBLE)) {
-            log.error("一键升级被拒绝, 升级器协议版本过低, protocol={}", updater.getProtocolVersion());
-            throw new ServiceException("请先升级升级器");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.14",
+                    updater.getProtocolVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.7"));
         }
         if (!updater.isReady()) {
-            log.error("一键升级被拒绝, 升级器状态={}", updater.getStatus());
-            throw new ServiceException("升级器不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.15", updater.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.8"));
         }
         ManifestSnapshot snapshot = loadManifestSnapshot(true);
         UpgradeManifest manifest = snapshot.manifest;
         if (manifest == null || StrUtil.isBlank(manifest.getProductVersion())) {
-            log.error("一键升级被拒绝, 更新清单不可用, error={}", snapshot.error);
-            throw new ServiceException("更新源不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.16", snapshot.error));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.9"));
         }
         if (!VersionCompareUtil.isNewer(manifest.getProductVersion(), currentVersion)) {
-            log.info("一键升级被拒绝, 已是最新版本, current={}, remote={}", currentVersion, manifest.getProductVersion());
-            throw new ServiceException("已是最新版本");
+            log.info(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.17",
+                    currentVersion,
+                    manifest.getProductVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.10"));
         }
         String latestUpdaterVersion = manifest.getUpdater() == null
                 ? null
@@ -397,27 +418,32 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                 && StrUtil.isNotBlank(updater.getVersion())
                 && VersionCompareUtil.isNewer(latestUpdaterVersion, updater.getVersion());
         if (updaterVersionBehind || Objects.equals(updater.getStatus(), UpdaterClient.STATUS_INCOMPATIBLE)) {
-            log.error(
-                    "系统升级被拒绝, 必须先升级升级器, localUpdater={}, latestUpdater={}, status={}",
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.18",
                     updater.getVersion(),
                     latestUpdaterVersion,
-                    updater.getStatus());
-            throw new ServiceException("请先升级升级器");
+                    updater.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.7"));
         }
         String minimumVersion = StrUtil.trimToNull(manifest.getMinimumVersion());
         if (StrUtil.isNotBlank(minimumVersion) && VersionCompareUtil.isNewer(minimumVersion, currentVersion)) {
-            log.error(
-                    "一键升级被拒绝, 当前版本低于允许直升的最低版本, current={}, minimum={}, target={}",
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.19",
                     currentVersion,
                     minimumVersion,
-                    manifest.getProductVersion());
-            throw new ServiceException("版本过低需逐级升级");
+                    manifest.getProductVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.11"));
         }
         JSONObject task = buildTask("UPGRADE", currentVersion, manifest.getProductVersion());
         task.put("manifestUrl", snapshot.sourceUrl);
         task.put("buildFromSource", true);
         updaterClient.submitTask(task);
-        log.info("已受理一键升级任务, current={}, target={}", currentVersion, manifest.getProductVersion());
+        log.info(Messages.get(
+                "log.application_core.upgrade.service.impl.system_upgrade_service_impl.20",
+                currentVersion,
+                manifest.getProductVersion()));
         return StrUtil.format("升级任务已受理：{} → {}", currentVersion, manifest.getProductVersion());
     }
 
@@ -432,8 +458,10 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         UpdaterStatusVo updater = updaterClient.detect();
         boolean incompatible = Objects.equals(updater.getStatus(), UpdaterClient.STATUS_INCOMPATIBLE);
         if (!updater.isReady() && !incompatible) {
-            log.error("升级器在线升级被拒绝, 升级器状态={}", updater.getStatus());
-            throw new ServiceException("升级器不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.21", updater.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.8"));
         }
         ManifestSnapshot snapshot = loadManifestSnapshot(true);
         UpgradeManifest manifest = snapshot.manifest;
@@ -442,35 +470,49 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
             latestUpdaterVersion = StrUtil.trimToNull(manifest.getUpdater().getVersion());
         }
         if (StrUtil.isBlank(latestUpdaterVersion)) {
-            log.error("升级器在线升级被拒绝, 更新清单未包含升级器版本, error={}", snapshot.error);
-            throw new ServiceException("更新源不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.22", snapshot.error));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.9"));
         }
         if (StrUtil.isBlank(updater.getVersion())
                 || (!incompatible && !VersionCompareUtil.isNewer(latestUpdaterVersion, updater.getVersion()))) {
-            log.info("升级器在线升级被拒绝, 已是最新版本, local={}, remote={}", updater.getVersion(), latestUpdaterVersion);
-            throw new ServiceException("升级器已最新");
+            log.info(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.23",
+                    updater.getVersion(),
+                    latestUpdaterVersion));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.12"));
         }
         if (CollectionUtil.isEmpty(manifest.getUpdater().getPackages())) {
-            log.error("升级器在线升级被拒绝, 清单未提供升级器制品集合");
-            throw new ServiceException("升级包不可用");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.24"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.13"));
         }
         JSONObject task = buildTask("UPDATER_UPGRADE", updater.getVersion(), latestUpdaterVersion);
         task.put("manifestUrl", snapshot.sourceUrl);
         task.put("downloadUrl", manifest.getUpdater().getDownloadUrl());
         updaterClient.submitTask(task);
-        log.info("已受理升级器在线升级任务, local={}, target={}", updater.getVersion(), latestUpdaterVersion);
+        log.info(Messages.get(
+                "log.application_core.upgrade.service.impl.system_upgrade_service_impl.25",
+                updater.getVersion(),
+                latestUpdaterVersion));
         return StrUtil.format("升级器升级任务已受理：{} → {}", updater.getVersion(), latestUpdaterVersion);
     }
 
     private String submitDeploymentConfigTask(String action, DeploymentConfigSaveDto saveDto) {
         String currentVersion = installedProductVersion();
         if (Objects.isNull(saveDto)) {
-            log.error("提交部署配置任务失败, 参数为空");
-            throw new ServiceException("参数不完整", HttpStatus.BAD_REQUEST);
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.26"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.14"),
+                    HttpStatus.BAD_REQUEST);
         }
         JSONObject values = buildDeploymentConfigValues(saveDto);
         if ("CONFIG_APPLY".equals(action) && values.isEmpty()) {
-            throw new ServiceException("请提交至少一项要应用的部署配置", HttpStatus.BAD_REQUEST);
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.15"),
+                    HttpStatus.BAD_REQUEST);
         }
         requireConfigCapableUpdater();
         JSONObject task = buildTask(action, currentVersion, currentVersion);
@@ -479,15 +521,20 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         }
         task.put("configValues", values);
         updaterClient.submitTask(task);
-        log.info("已受理部署配置任务, action={}, keys={}", action, values.keySet());
+        log.info(Messages.get(
+                "log.application_core.upgrade.service.impl.system_upgrade_service_impl.27", action, values.keySet()));
         return Objects.equals(action, "CONFIG_VALIDATE") ? "配置校验任务已受理" : "配置应用任务已受理";
     }
 
     private void requireConfigCapableUpdater() {
         UpdaterStatusVo updater = updaterClient.detect();
         if (!updater.isReady() || Objects.isNull(updater.getDeploymentConfig())) {
-            log.error("部署配置任务被拒绝, 升级器状态={}, protocol={}", updater.getStatus(), updater.getProtocolVersion());
-            throw new ServiceException("请先升级升级器");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.28",
+                    updater.getStatus(),
+                    updater.getProtocolVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.7"));
         }
     }
 
@@ -560,18 +607,22 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     public String rollback(RollbackRequestDto requestDto) {
         String currentVersion = installedProductVersion();
         if (Objects.isNull(requestDto) || StrUtil.isBlank(requestDto.getTargetVersion())) {
-            log.error("版本回退失败, 目标版本为空");
-            throw new ServiceException("请选择回退版本");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.29"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.16"));
         }
         UpdaterStatusVo updater = updaterClient.detect();
         if (!updater.isReady()) {
-            log.error("版本回退被拒绝, 升级器状态={}", updater.getStatus());
-            throw new ServiceException("升级器不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.30", updater.getStatus()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.8"));
         }
         if (StrUtil.isNotBlank(requestDto.getBackupId())) {
             String id = requestDto.getBackupId();
             if (!id.matches("[0-9]{14}\\.[0-9]{9}-(upgrade|rollback)-[A-Za-z0-9._-]+")) {
-                throw new ServiceException("本机备份编号无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.17"));
             }
             JSONObject task = buildTask(
                     "ROLLBACK", currentVersion, requestDto.getTargetVersion().trim());
@@ -583,22 +634,33 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         UpgradeManifest.RollbackRelease release = findRollbackRelease(
                 snapshot.manifest, requestDto.getTargetVersion().trim());
         if (Objects.isNull(release)) {
-            log.error("版本回退被拒绝, 目标版本不在清单中, target={}", requestDto.getTargetVersion());
-            throw new ServiceException("回退版本不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.31",
+                    requestDto.getTargetVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.18"));
         }
         if (!VersionCompareUtil.isNewer(currentVersion, release.getVersion())) {
-            log.error("版本回退被拒绝, 目标版本不低于当前版本, current={}, target={}", currentVersion, release.getVersion());
-            throw new ServiceException("回退版本不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.32",
+                    currentVersion,
+                    release.getVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.18"));
         }
         if (!Boolean.TRUE.equals(release.getDatabaseCompatible()) && StrUtil.isBlank(release.getDatabaseRollback())) {
-            log.error("版本回退被拒绝, 数据库不兼容且无回退脚本, target={}", release.getVersion());
-            throw new ServiceException("数据库不兼容");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.33", release.getVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.19"));
         }
         if (!isHttpsUrl(StrUtil.trimToEmpty(release.getPackageUrl()))
                 || StrUtil.isBlank(release.getSha256())
                 || !release.getSha256().matches("(?i)^[0-9a-f]{64}$")) {
-            log.error("版本回退被拒绝, 回退制品信息不完整, target={}", release.getVersion());
-            throw new ServiceException("回退包不完整");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.34", release.getVersion()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.20"));
         }
         JSONObject task = buildTask("ROLLBACK", currentVersion, release.getVersion());
         task.put("manifestUrl", snapshot.sourceUrl);
@@ -608,7 +670,10 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         task.put("databaseRollback", release.getDatabaseRollback());
         task.put("backupRequired", true);
         updaterClient.submitTask(task);
-        log.info("已受理版本回退任务, current={}, target={}", currentVersion, release.getVersion());
+        log.info(Messages.get(
+                "log.application_core.upgrade.service.impl.system_upgrade_service_impl.35",
+                currentVersion,
+                release.getVersion()));
         return StrUtil.format("回退任务已受理：{} → {}", currentVersion, release.getVersion());
     }
 
@@ -625,11 +690,13 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                 || saveDto.getKeepBackups() == null
                 || saveDto.getKeepBackups() < UpgradeConfigKeys.MIN_KEEP_BACKUPS
                 || saveDto.getKeepBackups() > UpgradeConfigKeys.MAX_KEEP_BACKUPS) {
-            throw new ServiceException("请填写备份目录和有效的保留份数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.21"));
         }
         if (!updaterClient.detect().isReady()
                 || updaterClient.readVersionBackups().isEmpty()) {
-            throw new ServiceException("升级器未就绪或未支持本机备份设置");
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.22"));
         }
         JSONObject task = buildTask("BACKUP_SETTINGS", currentVersion, currentVersion);
         task.put("backupDir", saveDto.getBackupDir().trim());
@@ -698,28 +765,35 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     @Override
     public void saveUpgradeSource(UpgradeSourceSaveDto saveDto) {
         if (Objects.isNull(saveDto)) {
-            log.error("保存升级源失败, 参数为空");
-            throw new ServiceException("参数不完整");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.36"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.14"));
         }
         String releaseChannel = StrUtil.trimToNull(saveDto.getReleaseChannel());
         if (Objects.nonNull(releaseChannel)
                 && !Objects.equals(releaseChannel, UpgradeConfigKeys.CHANNEL_STABLE)
                 && !Objects.equals(releaseChannel, UpgradeConfigKeys.CHANNEL_ALL)) {
-            log.error("保存升级源失败, 渠道取值非法, releaseChannel={}", releaseChannel);
-            throw new ServiceException("渠道取值错误");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.37", releaseChannel));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.23"));
         }
         int keepBackups = Objects.isNull(saveDto.getKeepBackups())
                 ? UpgradeConfigKeys.DEFAULT_KEEP_BACKUPS
                 : saveDto.getKeepBackups();
         if (keepBackups < UpgradeConfigKeys.MIN_KEEP_BACKUPS || keepBackups > UpgradeConfigKeys.MAX_KEEP_BACKUPS) {
-            log.error("保存升级源失败, 备份保留份数越界, keepBackups={}", keepBackups);
-            throw new ServiceException("备份份数需1-50");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.38", keepBackups));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.24"));
         }
         if (Objects.nonNull(saveDto.getManifestUrl())) {
             String manifestUrl = saveDto.getManifestUrl().trim();
             if (StrUtil.isNotBlank(manifestUrl) && !isHttpsUrl(manifestUrl)) {
-                log.error("保存升级源失败, 清单地址格式非法, manifestUrl={}", manifestUrl);
-                throw new ServiceException("清单地址格式错误");
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.39", manifestUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.25"));
             }
             rightHandConfigService.upsertConfigValue(
                     UpgradeConfigKeys.CATEGORY_SYSTEM_UPGRADE, UpgradeConfigKeys.KEY_MANIFEST_URL, manifestUrl);
@@ -727,8 +801,11 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         if (Objects.nonNull(saveDto.getUpdaterDownloadUrl())) {
             String updaterDownloadUrl = saveDto.getUpdaterDownloadUrl().trim();
             if (StrUtil.isNotBlank(updaterDownloadUrl) && !isHttpsUrl(updaterDownloadUrl)) {
-                log.error("保存升级源失败, 下载地址格式非法, updaterDownloadUrl={}", updaterDownloadUrl);
-                throw new ServiceException("下载地址格式错误");
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.40",
+                        updaterDownloadUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.26"));
             }
             rightHandConfigService.upsertConfigValue(
                     UpgradeConfigKeys.CATEGORY_SYSTEM_UPGRADE,
@@ -780,18 +857,22 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     @Override
     public void saveOfficialGateway(OfficialGatewaySaveDto saveDto) {
         if (Objects.isNull(saveDto)) {
-            log.error("保存官方网关失败, 参数为空");
-            throw new ServiceException("参数不完整");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.41"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.14"));
         }
         boolean enabled = Boolean.TRUE.equals(saveDto.getEnabled());
         String baseUrl = StrUtil.trimToEmpty(saveDto.getBaseUrl());
         if (enabled && StrUtil.isBlank(baseUrl)) {
-            log.error("保存官方网关失败, 启用时地址为空");
-            throw new ServiceException("网关地址不能为空");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.42"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_ai_provider_service_impl.5"));
         }
         if (StrUtil.isNotBlank(baseUrl) && !isHttpUrl(baseUrl)) {
-            log.error("保存官方网关失败, 地址格式非法, baseUrl={}", baseUrl);
-            throw new ServiceException("地址格式错误");
+            log.error(
+                    Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.43", baseUrl));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.27"));
         }
         rightHandConfigService.upsertConfigValue(
                 UpgradeConfigKeys.CATEGORY_OFFICIAL_GATEWAY,
@@ -834,8 +915,10 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     public OfficialApiStatusVo fetchOfficialApi() {
         ManifestSnapshot snapshot = loadManifestSnapshot(true);
         if (snapshot.manifest == null) {
-            log.error("手动获取官方地址失败, error={}", snapshot.error);
-            throw new ServiceException("更新源不可用");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.44", snapshot.error));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.9"));
         }
         return buildOfficialApiStatus(snapshot.manifest);
     }
@@ -844,8 +927,9 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     public OfficialApiStatusVo applyOfficialApi() {
         OfficialApiStatusVo status = fetchOfficialApi();
         if (StrUtil.isBlank(status.getRemoteBaseUrl())) {
-            log.error("应用官方地址失败, 更新清单未包含官方API地址");
-            throw new ServiceException("暂无官方地址");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.45"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.28"));
         }
         rightHandConfigService.upsertConfigValue(
                 UpgradeConfigKeys.CATEGORY_OFFICIAL_GATEWAY,
@@ -892,7 +976,10 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         ManifestSnapshot root = fetchManifestFrom(primaryUrl);
         if (root.transportFailure) {
             for (String mirrorUrl : officialMirrorUrls(primaryUrl)) {
-                log.warn("官方更新源不可访问，尝试已签名清单镜像, primary={}, mirror={}", primaryUrl, mirrorUrl);
+                log.warn(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.46",
+                        primaryUrl,
+                        mirrorUrl));
                 root = fetchManifestFrom(mirrorUrl);
                 if (!root.transportFailure) {
                     break;
@@ -1017,7 +1104,8 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
             return new ManifestSnapshot(null, "更新地址未配置", checkedAt, now);
         }
         if (!isHttpsUrl(manifestUrl)) {
-            log.error("更新地址格式非法, manifestUrl={}", manifestUrl);
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.47", manifestUrl));
             return new ManifestSnapshot(null, "更新地址格式错误", checkedAt, now);
         }
         try (HttpResponse response = HttpRequest.get(manifestUrl)
@@ -1026,27 +1114,38 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                 .header("Accept", "application/json")
                 .execute()) {
             if (!response.isOk()) {
-                log.error("更新源响应异常, url={}, status={}", manifestUrl, response.getStatus());
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.48",
+                        manifestUrl,
+                        response.getStatus()));
                 return new ManifestSnapshot(
                         null, "更新源响应异常(" + response.getStatus() + ")", checkedAt, now, manifestUrl, true);
             }
             String body = response.body();
             if (StrUtil.isBlank(body) || body.length() > MAX_MANIFEST_BYTES) {
-                log.error("更新清单内容非法, url={}, length={}", manifestUrl, body == null ? 0 : body.length());
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.49",
+                        manifestUrl,
+                        body == null ? 0 : body.length()));
                 return new ManifestSnapshot(null, "更新清单内容非法", checkedAt, now);
             }
             if (!ManifestSignatureVerifier.verify(body, manifestPublicKey)) {
-                log.error("更新清单签名校验失败, url={}", manifestUrl);
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.50", manifestUrl));
                 return new ManifestSnapshot(null, "更新清单签名无效", checkedAt, now);
             }
             UpgradeManifest manifest = JSON.parseObject(body, UpgradeManifest.class);
             if (manifest == null || StrUtil.isBlank(manifest.getProductVersion())) {
-                log.error("更新清单缺少版本号, url={}", manifestUrl);
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.51", manifestUrl));
                 return new ManifestSnapshot(null, "更新清单缺少版本号", checkedAt, now);
             }
             return new ManifestSnapshot(manifest, null, checkedAt, now, manifestUrl, false);
         } catch (Exception e) {
-            log.error("访问更新源失败, url={}", manifestUrl, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.upgrade.service.impl.system_upgrade_service_impl.52", manifestUrl),
+                    e);
             return new ManifestSnapshot(null, "更新源访问失败", checkedAt, now, manifestUrl, true);
         }
     }

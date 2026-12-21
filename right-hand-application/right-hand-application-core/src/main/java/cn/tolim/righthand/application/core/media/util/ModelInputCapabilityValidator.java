@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
 import java.util.LinkedHashSet;
@@ -49,10 +50,18 @@ public final class ModelInputCapabilityValidator {
         }
         JsonNode capability = ModelCapabilityResolver.parseCapability(modelConfig.getCapabilityJson());
         if (Integer.valueOf(0).equals(configuredInteger(capability, "maxReferenceImages"))) {
-            reject(modelConfig, "raw", "模型禁止图片输入", "模型不支持图片");
+            reject(
+                    modelConfig,
+                    "raw",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.1"),
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10"));
         }
         if (Boolean.FALSE.equals(modelConfig.getSupportsImageInput())) {
-            reject(modelConfig, "raw", "模型禁止图片输入", "模型不支持图片");
+            reject(
+                    modelConfig,
+                    "raw",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.1"),
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10"));
         }
     }
 
@@ -64,19 +73,31 @@ public final class ModelInputCapabilityValidator {
         Map<String, Object> options = request.getOptions();
         boolean hasLastFrame = StrUtil.isNotBlank(firstText(options, LAST_FRAME_KEYS));
         if (hasLastFrame && Boolean.FALSE.equals(modelConfig.getSupportsLastFrame())) {
-            reject(modelConfig, "raw", "模型禁止尾帧", "模型不支持尾帧");
+            reject(
+                    modelConfig,
+                    "raw",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.2"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.3"));
         }
         boolean firstFrameSemantic = isFirstFrameSemantic(modelConfig, capability, hasLastFrame);
         if (firstFrameSemantic
                 && StrUtil.isNotBlank(request.getImageUrl())
                 && Boolean.FALSE.equals(modelConfig.getSupportsFirstFrame())) {
-            reject(modelConfig, "raw", "模型禁止首帧", "模型不支持首帧");
+            reject(
+                    modelConfig,
+                    "raw",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.4"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.5"));
         }
         boolean rawImages = hasRawVideoImageInput(request);
         if (rawImages
                 && (Integer.valueOf(0).equals(configuredInteger(capability, "maxReferenceImages"))
                         || Boolean.FALSE.equals(modelConfig.getSupportsImageInput()))) {
-            reject(modelConfig, "raw", "模型禁止图片输入", "模型不支持图片");
+            reject(
+                    modelConfig,
+                    "raw",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.1"),
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.10"));
         }
         boolean lipSync = isLipSyncRequest(modelConfig, request);
         boolean rawVideos = hasRawVideoInput(options, false);
@@ -86,7 +107,12 @@ public final class ModelInputCapabilityValidator {
         if ((rawVideos && videoForbidden)
                 || (rawReferenceVideos
                         && Integer.valueOf(0).equals(configuredInteger(capability, "maxReferenceVideos")))) {
-            reject(modelConfig, "raw", "模型禁止视频输入", "模型不支持视频");
+            reject(
+                    modelConfig,
+                    "raw",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.6"),
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_video_generation_service_impl.17"));
         }
     }
 
@@ -169,7 +195,11 @@ public final class ModelInputCapabilityValidator {
                 && inputs.audioCount() > 0
                 && inputs.imageCount() == 0
                 && inputs.videoCount() == 0) {
-            reject(modelConfig, "root", "参考音频缺少配套视觉素材", "参考音频必须与图片或视频同时提交");
+            reject(
+                    modelConfig,
+                    "root",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.7"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.8"));
         }
         ReferenceVideoCapabilityValidator.validate(request, capability, verifyMetadata);
         validateRule(modelConfig, inputs, capability, "root");
@@ -188,25 +218,39 @@ public final class ModelInputCapabilityValidator {
                 request.getOptions() == null ? null : request.getOptions().get("n");
         if (requested == null && optionCount != null) {
             requested = parseInteger(optionCount);
-            if (requested == null) throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "生成数量无效");
+            if (requested == null)
+                throw TaskErrorPresentation.fromCode(
+                        TaskErrorCode.USER_INPUT_INVALID,
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.9"));
         } else if (requested != null && optionCount != null && !requested.equals(parseInteger(optionCount))) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "生成数量配置冲突");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.10"));
         }
         if (requested != null && requested <= 0) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "生成数量无效");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.9"));
         }
         if (requested != null
                 && requested > 1
                 && request.getOptions() != null
                 && Boolean.TRUE.equals(request.getOptions().get("force_single"))) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "生成数量配置冲突");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.10"));
         }
         int normalized = ImageBillingCapabilityHelper.normalizeExpectedCount(
                 modelConfig.getModelCode(), requested, modelConfig.getMaxOutputCount());
         if (requested != null && requested > normalized) {
-            log.warn(
-                    "图片输出数量超过模型上限: modelCode={}, max={}, actual={}", modelConfig.getModelCode(), normalized, requested);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "生成数量超限");
+            log.warn(Messages.get(
+                    "log.application_core.media.util.model_input_capability_validator.1",
+                    modelConfig.getModelCode(),
+                    normalized,
+                    requested));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.11"));
         }
         request.setExpectedImageCount(normalized);
         if (request.getOptions() != null && request.getOptions().containsKey("n")) {
@@ -218,7 +262,11 @@ public final class ModelInputCapabilityValidator {
 
     private static void validateTextCapability(AiModelConfigVo modelConfig, boolean textPresent) {
         if (textPresent && Boolean.FALSE.equals(modelConfig.getSupportsTextInput())) {
-            reject(modelConfig, "parameter", "全局prompt必填但模型禁止文本", "模型能力配置冲突");
+            reject(
+                    modelConfig,
+                    "parameter",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.12"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.13"));
         }
     }
 
@@ -238,10 +286,18 @@ public final class ModelInputCapabilityValidator {
                 && "image_upscale".equals(normalizeMode(modelConfig.getGenerateMode()))
                 && size.trim().equals(optionSize);
         if (StrUtil.isNotBlank(optionSize) && !upscaleDimensions) {
-            reject(modelConfig, "parameter", "模型禁止规格档位", "模型不支持规格");
+            reject(
+                    modelConfig,
+                    "parameter",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.14"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.15"));
         }
         if (StrUtil.isNotBlank(size) && !customDimensions) {
-            reject(modelConfig, "parameter", "模型禁止规格档位", "模型不支持规格");
+            reject(
+                    modelConfig,
+                    "parameter",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.14"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.15"));
         }
     }
 
@@ -252,7 +308,11 @@ public final class ModelInputCapabilityValidator {
                 && Boolean.FALSE.equals(modelConfig.getSupportsDuration())
                 && request.getDurationSeconds() != null
                 && !isVerifiedSourceBillingDuration(modelConfig, request)) {
-            reject(modelConfig, "parameter", "模型禁止时长参数", "模型不支持时长");
+            reject(
+                    modelConfig,
+                    "parameter",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.16"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.17"));
         }
         if (lipSync && request.getDurationSeconds() != null) {
             JsonNode capability = ModelCapabilityResolver.parseCapability(modelConfig.getCapabilityJson());
@@ -260,19 +320,31 @@ public final class ModelInputCapabilityValidator {
             Integer min = configuredInteger(capability, "referenceVideoMinDurationSeconds");
             Integer max = configuredInteger(capability, "referenceVideoMaxDurationSeconds");
             if ((min != null && duration < min) || (max != null && duration > max)) {
-                reject(modelConfig, "parameter", "对口型素材时长超限", "视频或音频时长不符合要求");
+                reject(
+                        modelConfig,
+                        "parameter",
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.18"),
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.19"));
             }
         }
         if (Boolean.FALSE.equals(modelConfig.getSupportsAspectRatio())
                 && !ModelCapabilityResolver.isVideoAspectRatioFollowInput(modelConfig)
                 && StrUtil.isNotBlank(request.getAspectRatio())) {
-            reject(modelConfig, "parameter", "模型禁止画面比例参数", "画面比例不支持");
+            reject(
+                    modelConfig,
+                    "parameter",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.20"),
+                    Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
         }
         String size = firstText(request.getOptions(), "resolution", "size", "imageSize", "image_size");
         if (Boolean.FALSE.equals(modelConfig.getSupportsSizePreset())
                 && StrUtil.isNotBlank(size)
                 && !isVerifiedSourceProcessingResolution(modelConfig, request, size)) {
-            reject(modelConfig, "parameter", "模型禁止规格档位", "模型不支持规格");
+            reject(
+                    modelConfig,
+                    "parameter",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.14"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.15"));
         }
     }
 
@@ -324,16 +396,28 @@ public final class ModelInputCapabilityValidator {
                 "参考素材数量超限");
         if ((rule.has("enabled") && !rule.path("enabled").asBoolean(true))
                 || (rule.has("supported") && !rule.path("supported").asBoolean(true))) {
-            reject(modelConfig, source, "场景未开启", "输入组合不支持");
+            reject(
+                    modelConfig,
+                    source,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.21"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         }
         validateInputRequirement(modelConfig, inputs, rule, source);
         Set<String> allowed = readInputNames(rule.get(KEY_ALLOWED_INPUTS));
         if (!allowed.isEmpty() && inputs.actualTypes().stream().anyMatch(type -> !isAllowed(type, allowed))) {
-            reject(modelConfig, source, "存在禁止输入", "输入组合不支持");
+            reject(
+                    modelConfig,
+                    source,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.23"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         }
         for (String required : readInputNames(rule.get(KEY_REQUIRED_INPUTS))) {
             if (!inputs.has(required)) {
-                reject(modelConfig, source, "缺少" + required, missingMessage(required));
+                reject(
+                        modelConfig,
+                        source,
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.24", required),
+                        missingMessage(required));
             }
         }
         validateRequiredAnyOf(modelConfig, inputs, rule.get(KEY_REQUIRED_ANY_OF), source);
@@ -342,11 +426,19 @@ public final class ModelInputCapabilityValidator {
     private static void validateScene(AiModelConfigVo modelConfig, JsonNode capability, String scene) {
         Set<String> allowedScenes = readTextValues(capability.get(KEY_ALLOWED_SCENES));
         if (!allowedScenes.isEmpty() && allowedScenes.stream().noneMatch(value -> sameScene(value, scene))) {
-            reject(modelConfig, "scene", "场景不在allowedScenes", "输入组合不支持");
+            reject(
+                    modelConfig,
+                    "scene",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.25"),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         }
         JsonNode sceneRules = capability.path("sceneRules");
         if (capability.path("strictSceneRules").asBoolean(false) && sceneRules.isObject() && !sceneRules.has(scene)) {
-            reject(modelConfig, "scene", "严格场景未声明:" + scene, "输入组合不支持");
+            reject(
+                    modelConfig,
+                    "scene",
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.26", scene),
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         }
     }
 
@@ -361,14 +453,22 @@ public final class ModelInputCapabilityValidator {
                 nestedGroups = true;
                 Set<String> group = readInputNames(item);
                 if (!group.isEmpty() && group.stream().noneMatch(inputs::has)) {
-                    reject(modelConfig, source, "任一输入组未满足", "缺少必要输入");
+                    reject(
+                            modelConfig,
+                            source,
+                            Messages.get("error.application_core.media.util.model_input_capability_validator.27"),
+                            Messages.get("error.application_core.media.util.model_input_capability_validator.28"));
                 }
             }
         }
         if (!nestedGroups) {
             Set<String> group = readInputNames(node);
             if (!group.isEmpty() && group.stream().noneMatch(inputs::has)) {
-                reject(modelConfig, source, "任一输入未满足", "缺少必要输入");
+                reject(
+                        modelConfig,
+                        source,
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.29"),
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.28"));
             }
         }
     }
@@ -413,7 +513,11 @@ public final class ModelInputCapabilityValidator {
         switch (requirement) {
             case "text_only" -> {
                 if (inputs.has("image") || inputs.has("video") || inputs.has("audio")) {
-                    reject(modelConfig, source, "纯文本场景带媒体", "输入组合不支持");
+                    reject(
+                            modelConfig,
+                            source,
+                            Messages.get("error.application_core.media.util.model_input_capability_validator.30"),
+                            Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
                 }
             }
             case "image_required" -> requireInput(modelConfig, inputs, "image", source);
@@ -430,7 +534,11 @@ public final class ModelInputCapabilityValidator {
         if ("lip_sync".equals(normalizeMode(modelConfig == null ? null : modelConfig.getGenerateMode()))) {
             requireInput(modelConfig, inputs, "video", "generateMode");
             if (!inputs.has("audio") && !inputs.has("text")) {
-                reject(modelConfig, "generateMode", "缺少音频或文本驱动", "缺少必要输入");
+                reject(
+                        modelConfig,
+                        "generateMode",
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.31"),
+                        Messages.get("error.application_core.media.util.model_input_capability_validator.28"));
             }
             return;
         }
@@ -444,7 +552,11 @@ public final class ModelInputCapabilityValidator {
             case "videoToVideo" -> requireInput(modelConfig, inputs, "video", "generateMode");
             case "referenceToVideo" -> {
                 if (!inputs.has("image") && !inputs.has("video") && !inputs.has("audio")) {
-                    reject(modelConfig, "generateMode", "参考模式缺少媒体", "缺少必要输入");
+                    reject(
+                            modelConfig,
+                            "generateMode",
+                            Messages.get("error.application_core.media.util.model_input_capability_validator.32"),
+                            Messages.get("error.application_core.media.util.model_input_capability_validator.28"));
                 }
             }
             default -> {}
@@ -459,7 +571,11 @@ public final class ModelInputCapabilityValidator {
 
     private static void requireInput(AiModelConfigVo modelConfig, InputState inputs, String input, String source) {
         if (!inputs.has(input)) {
-            reject(modelConfig, source, "缺少" + input, missingMessage(input));
+            reject(
+                    modelConfig,
+                    source,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.24", input),
+                    missingMessage(input));
         }
     }
 
@@ -711,7 +827,11 @@ public final class ModelInputCapabilityValidator {
     }
 
     private static void reject(AiModelConfigVo modelConfig, String source, String reason, String clientMessage) {
-        log.info("模型输入能力校验拒绝: modelCode={}, source={}, reason={}", modelConfig.getModelCode(), source, reason);
+        log.info(Messages.get(
+                "log.application_core.media.util.model_input_capability_validator.2",
+                modelConfig.getModelCode(),
+                source,
+                reason));
         throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, clientMessage);
     }
 
@@ -719,7 +839,9 @@ public final class ModelInputCapabilityValidator {
         try {
             return value == null ? null : Integer.valueOf(String.valueOf(value));
         } catch (NumberFormatException ex) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "生成数量无效");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_INVALID,
+                    Messages.get("error.application_core.media.util.model_input_capability_validator.9"));
         }
     }
 

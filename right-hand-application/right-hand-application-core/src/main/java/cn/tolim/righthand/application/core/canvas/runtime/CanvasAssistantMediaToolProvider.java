@@ -25,6 +25,7 @@ import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolPreparedInvoc
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolProvider;
 import cn.tolim.righthand.application.core.runtime.tool.RuntimeToolResult;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -1038,7 +1039,9 @@ public class CanvasAssistantMediaToolProvider implements RuntimeToolProvider {
     }
 
     private static ServiceException failure(String code) {
-        return new ServiceException("画布媒体生成暂不可执行").setDetailMessage(code);
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_media_tool_provider.1"))
+                .setDetailMessage(code);
     }
 
     @jakarta.annotation.Resource
@@ -1143,7 +1146,7 @@ public class CanvasAssistantMediaToolProvider implements RuntimeToolProvider {
             snapshot.setWidth(metadata == null ? null : metadata.getInteger("width"));
             snapshot.setHeight(metadata == null ? null : metadata.getInteger("height"));
             snapshot.setResourceIdentityDigest(CanvasResourceRuntimeScopeAccess.identityHash(resource));
-            snapshot.requireValid(url, "参考图");
+            snapshot.requireValid(url, Messages.get("error.application_core.billing.util.frozen_video_quote_images.1"));
             if (result.putIfAbsent(url, snapshot) != null) throw failure("OPERATION_QUOTE_INPUT_CHANGED");
         }
         return result;

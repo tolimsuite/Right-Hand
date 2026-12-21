@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.provider;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.StringUtils;
@@ -77,7 +78,8 @@ public final class ProviderErrorSanitizer {
     }
 
     private static String truncate(String value) {
-        String safe = StringUtils.defaultIfBlank(value, "上游请求失败");
+        String safe = StringUtils.defaultIfBlank(
+                value, Messages.get("error.application_core.media.provider.provider_error_sanitizer.1"));
         return safe.length() <= MAX_ERROR_LENGTH ? safe : safe.substring(0, MAX_ERROR_LENGTH);
     }
 }

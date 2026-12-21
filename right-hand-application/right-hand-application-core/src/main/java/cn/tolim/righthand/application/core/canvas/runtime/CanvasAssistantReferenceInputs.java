@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.canvas.runtime;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.CanvasObject;
 import cn.tolim.righthand.application.core.canvas.mapper.CanvasMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -278,11 +279,14 @@ public class CanvasAssistantReferenceInputs {
     private record Edge(CanvasObject row, String source, String role, Integer order) {}
 
     private static ServiceException invalid() {
-        return new ServiceException("引用关系或来源已变化，请重新核对后报价").setDetailMessage("OPERATION_QUOTE_INPUT_CHANGED");
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_reference_inputs.1"))
+                .setDetailMessage("OPERATION_QUOTE_INPUT_CHANGED");
     }
 
     private static ServiceException notReady() {
-        return new ServiceException("来源节点尚无可用的已选素材，请先完成或选择来源结果")
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.runtime.canvas_assistant_reference_inputs.2"))
                 .setDetailMessage("OPERATION_QUOTE_REFERENCE_UNAVAILABLE");
     }
 }

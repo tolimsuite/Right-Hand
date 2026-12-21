@@ -13,13 +13,13 @@ public final class NotificationUserRequests {
 
     @Data
     public static class ListRequest {
-        @Min(value = 1, message = "页码不能小于1")
-        @NotNull(message = "页码不能为空")
+        @Min(value = 1, message = "{validation.application_core.notification.dto.notification_admin_requests.1}")
+        @NotNull(message = "{validation.application_core.notification.dto.notification_admin_requests.2}")
         private Integer pageNum = 1;
 
-        @Min(value = 1, message = "每页数量不能小于1")
-        @Max(value = 100, message = "每页数量不能超过100")
-        @NotNull(message = "每页数量不能为空")
+        @Min(value = 1, message = "{validation.application_core.notification.dto.notification_admin_requests.3}")
+        @Max(value = 100, message = "{validation.application_core.notification.dto.notification_admin_requests.4}")
+        @NotNull(message = "{validation.application_core.notification.dto.notification_admin_requests.5}")
         private Integer pageSize = 20;
 
         private Boolean isRead;
@@ -27,8 +27,10 @@ public final class NotificationUserRequests {
 
     @Data
     public static class IdRequest {
-        @NotBlank(message = "通知编号不能为空")
-        @Pattern(regexp = "^[1-9][0-9]{0,18}$", message = "通知编号无效")
+        @NotBlank(message = "{validation.application_core.notification.dto.notification_admin_requests.8}")
+        @Pattern(
+                regexp = "^[1-9][0-9]{0,18}$",
+                message = "{validation.application_core.notification.dto.notification_admin_requests.9}")
         private String id;
     }
 
@@ -37,8 +39,10 @@ public final class NotificationUserRequests {
 
     @Data
     public static class Ticket {
-        @Size(max = 64, message = "状态版本不能超过64字")
-        @Pattern(regexp = "^([0-9]+:[0-9]+)?$", message = "状态版本无效")
+        @Size(max = 64, message = "{validation.application_core.notification.dto.notification_user_requests.1}")
+        @Pattern(
+                regexp = "^([0-9]+:[0-9]+)?$",
+                message = "{validation.application_core.notification.dto.notification_user_requests.2}")
         private String knownStateVersion;
     }
 }

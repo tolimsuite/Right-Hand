@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.runtime.assistant.execution.Assistant
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.io.IOException;
 import java.util.*;
@@ -76,7 +77,9 @@ public final class PrevizSourceImportTool
         i.setUserId(actor);
         i.setRunId(run);
         i.setContextManifestJson(context);
-        if (actor == null || run == null) throw new ServiceException("缺少运行身份");
+        if (actor == null || run == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_source_import_tool.1"));
         String p = PrevizRuntimeToolProvider.bound(i).getString("previzProjectId");
         projects.requireWrite(actor, p);
         return p;
@@ -84,13 +87,18 @@ public final class PrevizSourceImportTool
 
     private Map<String, String> canonicalPaths(JSONObject arguments) {
         JSONObject raw = arguments == null ? null : arguments.getJSONObject("paths");
-        if (raw == null || raw.isEmpty() || raw.size() > 50) throw new IllegalArgumentException("缺少复制映射");
+        if (raw == null || raw.isEmpty() || raw.size() > 50)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_source_import_tool.2"));
         Map<String, String> paths = new TreeMap<>();
         for (var entry : raw.entrySet()) {
-            if (!(entry.getValue() instanceof String)) throw new IllegalArgumentException("目标必须是源码相对路径");
+            if (!(entry.getValue() instanceof String))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.service.previz_source_import_tool.3"));
             String canonical = PrevizWorkspaceFiles.canonicalFilePath(entry.getKey());
             if (paths.putIfAbsent(canonical, (String) entry.getValue()) != null)
-                throw new IllegalArgumentException("多个来源指向同一文件");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.service.previz_source_import_tool.4"));
         }
         return paths;
     }
@@ -106,7 +114,7 @@ public final class PrevizSourceImportTool
         result.setStatus("FAILED");
         result.setErrorCode("PREVIZ_SOURCE_IMPORT_INPUT_INVALID");
         result.setRetryable(false);
-        result.setSafeSummary("源码导入参数未通过校验，本次未写入；已保存的项目文件仍可继续使用。");
+        result.setSafeSummary(Messages.get("error.application_core.previz.service.previz_source_import_tool.5"));
         return result;
     }
 
@@ -125,10 +133,14 @@ public final class PrevizSourceImportTool
 
     private Map<String, byte[]> expected(Long actor, String p, JSONObject a) throws IOException {
         JSONObject raw = a.getJSONObject("paths");
-        if (raw == null) throw new IllegalArgumentException("缺少复制映射");
+        if (raw == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.service.previz_source_import_tool.2"));
         Map<String, String> paths = new TreeMap<>();
         for (var e : raw.entrySet()) {
-            if (!(e.getValue() instanceof String)) throw new IllegalArgumentException("目标必须是源码相对路径");
+            if (!(e.getValue() instanceof String))
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.service.previz_source_import_tool.3"));
             paths.put(e.getKey(), (String) e.getValue());
         }
         return PrevizSourceImport.prepare(
@@ -147,7 +159,9 @@ public final class PrevizSourceImportTool
             return rejectedBeforeWrite();
         } catch (IOException unavailable) {
             if ("WORKSPACE_FILE_NOT_FOUND".equals(unavailable.getMessage())) return rejectedBeforeWrite();
-            return RuntimeToolResult.unknown("SOURCE_IMPORT_PREPARATION_UNKNOWN", "源码读取结果待核对，未重复写入");
+            return RuntimeToolResult.unknown(
+                    "SOURCE_IMPORT_PREPARATION_UNKNOWN",
+                    Messages.get("error.application_core.previz.service.previz_source_import_tool.6"));
         }
         try {
             String v = sources.save(i.getUserId(), p, a.getString("expectedSourceVersion"), content);
@@ -167,7 +181,7 @@ public final class PrevizSourceImportTool
                 r.setStatus("FAILED");
                 r.setErrorCode("PREVIZ_SOURCE_QUOTA_EXCEEDED");
                 r.setRetryable(false);
-                r.setSafeSummary("工程源码容量已达上限，本次未复制；请联系管理员调整容量");
+                r.setSafeSummary(Messages.get("error.application_core.previz.service.previz_source_import_tool.7"));
                 return r;
             }
             if (Objects.toString(error.getMessage(), "").startsWith("SOURCE_VERSION_CONFLICT")) {
@@ -175,10 +189,12 @@ public final class PrevizSourceImportTool
                 r.setStatus("FAILED");
                 r.setErrorCode("SOURCE_VERSION_CONFLICT");
                 r.setRetryable(false);
-                r.setSafeSummary("源码版本已变化，本次未覆盖，请重新读取");
+                r.setSafeSummary(Messages.get("error.application_core.previz.service.previz_source_import_tool.8"));
                 return r;
             }
-            return RuntimeToolResult.unknown("SOURCE_IMPORT_RECEIPT_PENDING", "复制回执待核对，不重复写入源码");
+            return RuntimeToolResult.unknown(
+                    "SOURCE_IMPORT_RECEIPT_PENDING",
+                    Messages.get("error.application_core.previz.service.previz_source_import_tool.9"));
         }
     }
 
@@ -210,7 +226,9 @@ public final class PrevizSourceImportTool
                         .toJSONString());
         } catch (IOException | IllegalArgumentException ignored) {
         }
-        return RuntimeToolResult.unknown("SOURCE_IMPORT_RECEIPT_PENDING", "源码回执不可确认，不重复复制");
+        return RuntimeToolResult.unknown(
+                "SOURCE_IMPORT_RECEIPT_PENDING",
+                Messages.get("error.application_core.previz.service.previz_source_import_tool.10"));
     }
 
     @Override

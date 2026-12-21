@@ -32,6 +32,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMap
 import cn.tolim.righthand.application.core.voice.util.DialogueSubtitleFormatter;
 import cn.tolim.righthand.communal.integration.oss.config.OssConfigManager;
 import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
@@ -115,7 +116,8 @@ public class CoreComposeServiceImpl implements CoreComposeService {
     @Override
     public RightHandMediaTask prepare(ComposeCommand source, Long taskId) {
         if (source == null || source.getUserId() == null || source.getUserId() <= 0 || taskId == null || taskId <= 0) {
-            throw new cn.tolim.righthand.support.exception.ServiceException("合成准备身份不完整");
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.1"));
         }
         ComposeCommand command = JSON.parseObject(JSON.toJSONString(source), ComposeCommand.class);
         validate(command);
@@ -152,8 +154,12 @@ public class CoreComposeServiceImpl implements CoreComposeService {
         }
         long estimatedSeconds = estimateSeconds(command);
         if (estimatedSeconds > MAX_OUTPUT_SECONDS) {
-            log.error("合成估算时长超限, estimatedSeconds={}, max={}", estimatedSeconds, MAX_OUTPUT_SECONDS);
-            throw new RuntimeException("时长超限");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.core_compose_service_impl.1",
+                    estimatedSeconds,
+                    MAX_OUTPUT_SECONDS));
+            throw new RuntimeException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.reference_audio_business_service_impl.13"));
         }
         String resolution = resolveResolution(command.getResolution(), mediaConfig.getOutputResolution());
         ComposeTracks tracks = buildTracks(command);
@@ -172,16 +178,21 @@ public class CoreComposeServiceImpl implements CoreComposeService {
                 rightHandMediaTaskMapper.updateById(task);
             });
         } catch (Exception persistEx) {
-            log.error("合成任务落库失败,执行冻结退回, traceId={}, batchId={}", traceId, command.getComposeBatchId(), persistEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.core_compose_service_impl.2",
+                            traceId,
+                            command.getComposeBatchId()),
+                    persistEx);
             refundFrozenQuietly(command.getUserId(), snapshot, traceId);
             throw persistEx;
         }
-        log.info(
-                "合成任务已落库, taskId={}, batchId={}, estimatedSeconds={}, resolution={}",
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.core_compose_service_impl.3",
                 task.getId(),
                 command.getComposeBatchId(),
                 estimatedSeconds,
-                resolution);
+                resolution));
 
         mediaGenerationService.submitComposeTaskAsync(task.getId());
 
@@ -196,7 +207,10 @@ public class CoreComposeServiceImpl implements CoreComposeService {
         try {
             composeBillingService.refund(userId, snapshot, traceId);
         } catch (Exception refundEx) {
-            log.error("合成冻结退回失败,需人工核对, userId={}, traceId={}", userId, traceId, refundEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.compose.service.impl.core_compose_service_impl.4", userId, traceId),
+                    refundEx);
         }
     }
 
@@ -247,7 +261,9 @@ public class CoreComposeServiceImpl implements CoreComposeService {
                 if (durationsTrusted && gap > EPS) {
                     tracks.getAudioItems().add(emptyItem(gap));
                 } else if (!durationsTrusted) {
-                    log.warn("合成分组配音时长缺失,跳过该段静音补位,可能存在轻微音画偏差, batchId={}", command.getComposeBatchId());
+                    log.warn(Messages.get(
+                            "log.application_core.compose.service.impl.core_compose_service_impl.5",
+                            command.getComposeBatchId()));
                 }
             } else {
                 tracks.getAudioItems().add(emptyItem(segDur));
@@ -312,7 +328,8 @@ public class CoreComposeServiceImpl implements CoreComposeService {
             int clipIndex = loopIndex % videoUrls.size();
             Double clipDuration = durationAt(group.getVideoDurations(), clipIndex);
             if (Objects.isNull(clipDuration) || clipDuration <= EPS) {
-                log.warn("合成分组视频时长缺失,跳过画面循环补齐,该段尾部可能无画面, clipIndex={}", clipIndex);
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.core_compose_service_impl.6", clipIndex));
                 return;
             }
             String fileId = registerFile(fileInfos, fileIdByUrl, videoUrls.get(clipIndex));
@@ -331,7 +348,10 @@ public class CoreComposeServiceImpl implements CoreComposeService {
             loopIndex++;
         }
         if (remaining > EPS) {
-            log.warn("合成分组画面循环补齐达到上限,剩余缺口未补满, remaining={}, max={}", remaining, MAX_LOOP_FILL_ITEMS);
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.core_compose_service_impl.7",
+                    remaining,
+                    MAX_LOOP_FILL_ITEMS));
         }
     }
 
@@ -440,77 +460,91 @@ public class CoreComposeServiceImpl implements CoreComposeService {
 
     private void validate(ComposeCommand command) {
         if (Objects.isNull(command) || CollectionUtil.isEmpty(command.getGroups())) {
-            log.error("合成入参非法: groups 为空");
-            throw new RuntimeException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.8"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         for (ComposeGroup group : command.getGroups()) {
             if (Objects.isNull(group) || CollectionUtil.isEmpty(group.getVideoUrls())) {
-                log.error("合成入参非法: 某组视频为空");
-                throw new RuntimeException("参数有误");
+                log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.9"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
             }
         }
         String resolution = command.getResolution();
         if (StrUtil.isNotBlank(resolution)
                 && !VALID_RESOLUTIONS.contains(resolution.trim().toUpperCase())) {
-            log.error("合成入参非法: 分辨率档非法, resolution={}", resolution);
-            throw new RuntimeException("参数有误");
+            log.error(
+                    Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.10", resolution));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
     }
 
     private void validateRuntimeConfig(MpsProperties media, OssProperties storage) {
         if (media == null || !Boolean.TRUE.equals(media.getEnabled())) {
-            log.error("媒体处理未启用");
-            throw new RuntimeException("媒体处理未启用");
+            log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.11"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.3"));
         }
         if (storage == null || !Boolean.TRUE.equals(storage.getEnabled())) {
-            log.error("文件存储配置缺失");
-            throw new RuntimeException("存储未配置");
+            log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.12"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.4"));
         }
         String resourceDomain = storage.getResourceAccessDomain();
         if (StrUtil.isBlank(resourceDomain) || !StrUtil.startWithAnyIgnoreCase(resourceDomain, "http://", "https://")) {
-            log.error("资源访问地址未配置或格式错误");
-            throw new RuntimeException("资源地址未配置");
+            log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.13"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.5"));
         }
         String mode = media.getProcessMode();
         if (MpsConfigManager.MODE_TENCENT_MPS.equals(mode)) {
             if (StrUtil.hasBlank(media.getSecretId(), media.getSecretKey(), media.getRegion())) {
-                log.error("腾讯MPS访问凭证未配置");
-                throw new RuntimeException("媒体处理未配置");
+                log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.14"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.6"));
             }
             var processingCos = mediaCosConfigManager == null ? null : mediaCosConfigManager.forMps();
             if (processingCos == null
                     || !processingCos.configured()
                     || !StrUtil.equalsIgnoreCase(media.getRegion(), processingCos.region())) {
-                log.error("腾讯MPS处理COS未配置或地域不匹配, mpsRegion={}", media.getRegion());
-                throw new RuntimeException("存储不匹配");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.core_compose_service_impl.15", media.getRegion()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.7"));
             }
             return;
         }
         if (MpsConfigManager.MODE_ALIYUN_IMS.equals(mode)) {
             if (StrUtil.hasBlank(
                     media.getAliyunAccessKeyId(), media.getAliyunAccessKeySecret(), media.getAliyunRegion())) {
-                log.error("阿里IMS访问凭证未配置");
-                throw new RuntimeException("媒体处理未配置");
+                log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.16"));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.6"));
             }
             String ossRegion = resolveOssRegion(storage.getEndpoint());
             if (!"oss".equalsIgnoreCase(storage.getUploadMode())
                     || !StrUtil.equalsIgnoreCase(media.getAliyunRegion(), ossRegion)) {
-                log.error(
-                        "阿里IMS与OSS存储归属不一致, imsRegion={}, ossRegion={}, storageMode={}",
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.core_compose_service_impl.17",
                         media.getAliyunRegion(),
                         ossRegion,
-                        storage.getUploadMode());
-                throw new RuntimeException("存储不匹配");
+                        storage.getUploadMode()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.7"));
             }
             return;
         }
         if (!MpsConfigManager.MODE_LOCAL_FFMPEG.equals(mode)) {
-            log.error("媒体处理方式不支持, mode={}", mode);
-            throw new RuntimeException("方式错误");
+            log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.18", mode));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.8"));
         }
         if (StrUtil.hasBlank(media.getFfmpegPath(), media.getFfprobePath())) {
-            log.error("本地FFmpeg可执行文件未配置");
-            throw new RuntimeException("媒体处理未配置");
+            log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.19"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.6"));
         }
     }
 
@@ -550,8 +584,9 @@ public class CoreComposeServiceImpl implements CoreComposeService {
         }
         for (String url : urls) {
             if (!isOwnedOssResource(url, storage)) {
-                log.error("阿里IMS素材不属于当前OSS, url={}", url);
-                throw new RuntimeException("素材不在OSS");
+                log.error(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.20", url));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.9"));
             }
         }
     }
@@ -889,7 +924,7 @@ public class CoreComposeServiceImpl implements CoreComposeService {
                 return java.net.URI.create(url).getPath();
             }
         } catch (Exception e) {
-            log.warn("合成素材对象路径解析失败, url={}", url);
+            log.warn(Messages.get("log.application_core.compose.service.impl.core_compose_service_impl.21", url));
         }
         return null;
     }

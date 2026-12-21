@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.common.error.rule;
 
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandErrorLogMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -65,7 +66,8 @@ public class RightHandErrorLogService {
                     hash,
                     taskId);
         } catch (Exception e) {
-            log.warn("[RightHandErrorLog] 记录样本失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.common.error.rule.right_hand_error_log_service.1", e.getMessage()));
         }
     }
 

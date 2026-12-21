@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.model.probe.ProviderProbe;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiModel;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.communal.constant.HttpConstants;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -47,19 +48,25 @@ public abstract class AbstractReadOnlyProbe implements ProviderProbe {
         try {
             paths = resolvePaths(model, provider);
         } catch (IllegalArgumentException ex) {
-            log.error(
-                    "只读探测路径配置无效, providerCode={}, protocol={}, reason={}",
+            log.error(Messages.get(
+                    "log.application_core.model.probe.impl.abstract_read_only_probe.1",
                     provider.getProviderCode(),
                     protocol(),
+                    ex.getMessage()));
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.1"),
                     ex.getMessage());
-            return ProbeResult.fail("探测路径无效", ex.getMessage());
         }
         if (paths == null || paths.isEmpty()) {
-            return ProbeResult.fail("缺少探测路径", "只读查询路径为空");
+            return ProbeResult.fail(
+                    Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.2"),
+                    Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.3"));
         }
         for (String path : paths) {
             if (StrUtil.isBlank(path)) {
-                return ProbeResult.fail("缺少探测路径", "只读查询路径为空");
+                return ProbeResult.fail(
+                        Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.2"),
+                        Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.3"));
             }
             String url = ProbeHttpSupport.buildUrl(provider.getBaseUrl(), path);
             try {
@@ -69,11 +76,11 @@ public abstract class AbstractReadOnlyProbe implements ProviderProbe {
                 ProbeHttpResponse response = ProbeHttpSupport.execute(request);
                 ProbeResult commonFailure = ProbeHttpSupport.classifyCommonFailure(response);
                 if (Objects.nonNull(commonFailure)) {
-                    log.error(
-                            "只读探测失败, providerCode={}, protocol={}, status={}",
+                    log.error(Messages.get(
+                            "log.application_core.model.probe.impl.abstract_read_only_probe.2",
                             provider.getProviderCode(),
                             protocol(),
-                            response.status());
+                            response.status()));
                     return commonFailure;
                 }
                 ProbeResult interpreted = interpretPath(model, provider, path, response);
@@ -83,18 +90,20 @@ public abstract class AbstractReadOnlyProbe implements ProviderProbe {
                 if (!ProbeHttpSupport.isReadOnlyRouteUnavailable(response)) {
                     return interpreted;
                 }
-                log.info(
-                        "代理未开放只读探测接口, providerCode={}, protocol={}, status={}",
+                log.info(Messages.get(
+                        "log.application_core.model.probe.impl.abstract_read_only_probe.3",
                         provider.getProviderCode(),
                         protocol(),
-                        response.status());
+                        response.status()));
             } catch (Exception e) {
-                log.error(
-                        "只读探测网关不可达, providerCode={}, protocol={}, err={}",
+                log.error(Messages.get(
+                        "log.application_core.model.probe.impl.abstract_read_only_probe.4",
                         provider.getProviderCode(),
                         protocol(),
-                        e.getMessage());
-                return ProbeResult.fail("网关连接失败", e.getClass().getSimpleName() + ": " + e.getMessage());
+                        e.getMessage()));
+                return ProbeResult.fail(
+                        Messages.get("error.application_core.model.probe.impl.abstract_read_only_probe.4"),
+                        e.getClass().getSimpleName() + ": " + e.getMessage());
             }
         }
         return ProbeHttpSupport.gatewayOnlyForUnavailableReadOnlyRoute();

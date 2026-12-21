@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.previz.workspace.PrevizSourceStore;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.application.core.runtime.tool.*;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -232,14 +233,17 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
     public RuntimeToolPreparation prepare(RuntimeToolInvocation invocation) {
         String project = project(invocation);
         JSONObject args = JSON.parseObject(invocation.getArgumentsJson());
-        if (args == null) throw new ServiceException("三维工具参数无效");
+        if (args == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.1"));
         if (List.of(READ, READ_PAGE, LIST_FILES, GLOB_FILES, GREP_FILES).contains(invocation.getToolCode())
                 && args.getString("sourceVersion") == null) {
             try {
                 String version = sources.currentVersion(invocation.getUserId(), project);
                 if (version != null) args.put("sourceVersion", version);
             } catch (java.io.IOException unavailable) {
-                throw new ServiceException("源码目录读取未完成，请核对存储状态");
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.2"));
             }
         }
         if (EDIT.equals(invocation.getToolCode())) {
@@ -266,7 +270,8 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                                 .TOOL_PREPARATION_ARGUMENTS_INVALID,
                         invalid);
             } catch (java.io.IOException unavailable) {
-                throw new ServiceException("源码预检读取未完成，请核对文件与存储状态");
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.3"));
             }
         }
         if (isBuild(invocation.getToolCode())) {
@@ -329,7 +334,9 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
             if (TODO.equals(invocation.getToolCode())) {
                 result.putAll(cn.tolim.righthand.application.core.previz.workspace.PrevizProgressList.validate(args));
             } else if (PREVIEW.equals(invocation.getToolCode()) || RENDER_PREVIEW.equals(invocation.getToolCode())) {
-                if (previews == null) throw new ServiceException("预览节点尚未配置");
+                if (previews == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.4"));
                 result = previews.preview(
                         invocation.getUserId(),
                         project,
@@ -339,7 +346,9 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                 if ("QUEUED".equals(result.getString("state")))
                     return RuntimeToolResult.waitingResource(result.getLong("queuePosition"));
                 if ("UNKNOWN".equals(result.getString("state")))
-                    return RuntimeToolResult.unknown("PREVIEW_RECEIPT_PENDING", "预览回执待核对，不能重复提交");
+                    return RuntimeToolResult.unknown(
+                            "PREVIEW_RECEIPT_PENDING",
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.17"));
                 if ("FAILED".equals(result.getString("state"))) return previewFailure(result);
             } else if (INSPECT.equals(invocation.getToolCode())) {
                 String version = sources.currentVersion(invocation.getUserId(), project);
@@ -377,10 +386,14 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
             } else if (READ.equals(invocation.getToolCode()) || READ_PAGE.equals(invocation.getToolCode())) {
                 String version = args.getString("sourceVersion");
                 if (version == null) version = bound(invocation).getString("sourceVersion");
-                if (version == null) throw new ServiceException("工程尚无源码");
+                if (version == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.5"));
                 byte[] value =
                         sources.read(invocation.getUserId(), project, version).get(args.getString("path"));
-                if (value == null) throw new ServiceException("文件不存在");
+                if (value == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.6"));
                 result.put("sourceVersion", version);
                 result.put("path", args.getString("path"));
                 sourceVersionReceipt(result, invocation.getUserId(), project, version);
@@ -400,9 +413,13 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
             } else if (WRITE.equals(invocation.getToolCode())) {
                 Map<String, byte[]> files = new LinkedHashMap<>();
                 JSONObject content = args.getJSONObject("files");
-                if (content == null) throw new ServiceException("缺少源码文件");
+                if (content == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.7"));
                 content.forEach((name, value) -> {
-                    if (!(value instanceof String text)) throw new ServiceException("源码必须为文本");
+                    if (!(value instanceof String text))
+                        throw new ServiceException(
+                                Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.8"));
                     files.put(name, text.getBytes(StandardCharsets.UTF_8));
                 });
                 result.put(
@@ -421,23 +438,33 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                         args.getBooleanValue("keepBlend"));
                 if (!"result".equals(event.getString("type"))) return buildFailure(event);
                 result = event.getJSONObject("result");
-            } else throw new ServiceException("不支持的三维工具");
+            } else
+                throw new ServiceException(
+                        Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.9"));
             result.put("projectId", project);
             RuntimeToolResult completed = RuntimeToolResult.succeeded(
                     JSON.toJSONString(result, com.alibaba.fastjson2.JSONWriter.Feature.WriteMapNullValue));
             completed.setSafeSummary(
                     switch (invocation.getToolCode()) {
-                        case INSPECT -> "已读取当前三维工程目录";
-                        case READ, READ_PAGE, LIST_FILES, GLOB_FILES, GREP_FILES -> "已读取三维工程源码";
-                        case WRITE, EDIT -> "三维源码版本已保存";
-                        case BUILD, SCOPED_BUILD -> "三维场景构建已完成，等待载入";
-                        case PREVIEW, RENDER_PREVIEW -> "单帧预览已生成，等待视觉核对";
-                        default -> "三维工程操作已完成";
+                        case INSPECT ->
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.28");
+                        case READ, READ_PAGE, LIST_FILES, GLOB_FILES, GREP_FILES ->
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.29");
+                        case WRITE, EDIT ->
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.30");
+                        case BUILD, SCOPED_BUILD ->
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.31");
+                        case PREVIEW, RENDER_PREVIEW ->
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.32");
+                        default ->
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.33");
                     });
             return completed;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return RuntimeToolResult.unknown("PREVIZ_BUILD_INTERRUPTED", "构建回执待核对");
+            return RuntimeToolResult.unknown(
+                    "PREVIZ_BUILD_INTERRUPTED",
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.18"));
         } catch (PrevizSourceStore.SourceVersionConflictException conflict) {
             return readFailure("PREVIZ_SOURCE_VERSION_CONFLICT", "工程源码版本已变化，本次未写入；请先读取当前版本再明确修改");
         } catch (PrevizSourceStore.SourceQuotaExceededException full) {
@@ -447,8 +474,11 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
         } catch (java.io.IOException invalid) {
             if (readOnly(invocation.getToolCode())) return readFailure("PREVIZ_READ_UNAVAILABLE", "读取未完成，请核对文件版本与存储状态");
             if (PREVIEW.equals(invocation.getToolCode()) || RENDER_PREVIEW.equals(invocation.getToolCode()))
-                return RuntimeToolResult.unknown("PREVIEW_RECEIPT_UNAVAILABLE", "预览回执暂不可读取，不能重复提交");
-            throw new ServiceException("工程文件操作未完成，请核对源码版本与存储状态");
+                return RuntimeToolResult.unknown(
+                        "PREVIEW_RECEIPT_UNAVAILABLE",
+                        Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.19"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.10"));
         } catch (IllegalArgumentException | ServiceException invalid) {
             if (readOnly(invocation.getToolCode())) return readFailure("PREVIZ_READ_INVALID", "读取目标或参数无效，请核对路径与版本");
             throw invalid;
@@ -470,7 +500,10 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
         }
         try {
             if (PREVIEW.equals(prepared.getToolCode()) || RENDER_PREVIEW.equals(prepared.getToolCode())) {
-                if (previews == null) return RuntimeToolResult.unknown("PREVIEW_NODE_UNAVAILABLE", "预览节点不可用");
+                if (previews == null)
+                    return RuntimeToolResult.unknown(
+                            "PREVIEW_NODE_UNAVAILABLE",
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.20"));
                 JSONObject known = previews.lookup(
                         prepared.getUserId(),
                         project,
@@ -480,7 +513,9 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                 if (known != null && "QUEUED".equals(known.getString("state")))
                     return RuntimeToolResult.waitingResource(known.getLong("queuePosition"));
                 RuntimeToolResult restored = known == null
-                        ? RuntimeToolResult.unknown("PREVIEW_RECEIPT_PENDING", "预览回执待核对")
+                        ? RuntimeToolResult.unknown(
+                                "PREVIEW_RECEIPT_PENDING",
+                                Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.21"))
                         : "FAILED".equals(known.getString("state"))
                                 ? previewFailure(known)
                                 : RuntimeToolResult.succeeded(known.toJSONString());
@@ -497,7 +532,10 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                         args.getString("sceneId"),
                         args.getString("sourceVersion"),
                         args.getString("engine"));
-                if (event == null) return RuntimeToolResult.unknown("WORKER_RECEIPT_PENDING", "构建回执待核对");
+                if (event == null)
+                    return RuntimeToolResult.unknown(
+                            "WORKER_RECEIPT_PENDING",
+                            Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.18"));
                 return "result".equals(event.getString("type"))
                         ? buildArtifacts.archive(
                                 prepared,
@@ -547,11 +585,15 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                                     edited.replacements())
                             .toJSONString());
             }
-            return RuntimeToolResult.unknown("PREVIZ_RECEIPT_PENDING", "操作回执待核对");
+            return RuntimeToolResult.unknown(
+                    "PREVIZ_RECEIPT_PENDING",
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.22"));
         } catch (cn.tolim.righthand.application.core.compute.ComputeResourcesUnavailableException unavailable) {
             return resourcesUnavailable();
         } catch (java.io.IOException unavailable) {
-            return RuntimeToolResult.unknown("PREVIZ_RECEIPT_UNAVAILABLE", "回执暂不可读取");
+            return RuntimeToolResult.unknown(
+                    "PREVIZ_RECEIPT_UNAVAILABLE",
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.23"));
         }
     }
 
@@ -578,7 +620,8 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
                         args.getJSONObject("options") == null ? new JSONObject() : args.getJSONObject("options"),
                         prepared.getIdempotencyKey());
         } catch (java.io.IOException unavailable) {
-            throw new ServiceException("排队资源释放尚未核实", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.11"), 409);
         }
     }
 
@@ -586,7 +629,7 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
         RuntimeToolResult result = new RuntimeToolResult();
         result.setStatus("FAILED");
         result.setErrorCode(cn.tolim.righthand.application.core.compute.ComputeResourcesUnavailableException.CODE);
-        result.setSafeSummary("构建资源维护中，请稍后重试");
+        result.setSafeSummary(Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.24"));
         result.setSubmissionNotEntered(true);
         result.setRetryable(true);
         return result;
@@ -596,11 +639,13 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
         if ("QUEUED".equals(event.getString("state")))
             return RuntimeToolResult.waitingResource(event.getLong("queuePosition"));
         if ("UNKNOWN".equals(event.getString("state")) || "WORKER_RECEIPT_PENDING".equals(event.getString("code")))
-            return RuntimeToolResult.unknown(event.getString("code"), "构建回执待核对，不能重复提交");
+            return RuntimeToolResult.unknown(
+                    event.getString("code"),
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.25"));
         RuntimeToolResult result = new RuntimeToolResult();
         result.setStatus("FAILED");
         result.setErrorCode(event.getString("code"));
-        result.setSafeSummary("本地场景构建未完成，请查看执行诊断");
+        result.setSafeSummary(Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.26"));
         result.setRetryable(false);
         return result;
     }
@@ -632,7 +677,7 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
         result.setStatus("FAILED");
         result.setRetryable(false);
         result.setErrorCode("PREVIEW_" + receipt.getString("errorCode"));
-        result.setSafeSummary("预览未完成，已构建模型与手动编辑保持不变");
+        result.setSafeSummary(Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.27"));
         result.setOutputJson(receipt.toJSONString());
         return result;
     }
@@ -646,7 +691,8 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
 
     private String project(RuntimeToolInvocation invocation) {
         if (invocation == null || invocation.getUserId() == null || invocation.getRunId() == null)
-            throw new ServiceException("缺少三维工具运行身份");
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.12"));
         String id = bound(invocation).getString("previzProjectId");
         projects.requireWrite(invocation.getUserId(), id);
         return id;
@@ -660,16 +706,21 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
             for (Object raw : refs) {
                 if (raw instanceof JSONObject ref && "PREVIZ_PROJECT".equals(ref.getString("kind"))) {
                     if (found != null || !"WRITE".equals(ref.getString("access")))
-                        throw new ServiceException("必须绑定唯一可编辑三维工程");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.13"));
                     found = ref.getJSONObject("canonicalRef");
                 }
             }
-        if (found == null) throw new ServiceException("未绑定三维工程");
+        if (found == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.14"));
         return found;
     }
 
     private String jobId(String idempotencyKey) {
-        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new ServiceException("缺少构建幂等标识");
+        if (idempotencyKey == null || idempotencyKey.isBlank())
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.15"));
         return "runtime-" + SecureUtil.sha256(idempotencyKey);
     }
 
@@ -679,7 +730,9 @@ public final class PrevizRuntimeToolProvider implements RuntimeToolProvider {
         if (!(number instanceof Number)
                 || new java.math.BigDecimal(number.toString())
                                 .compareTo(java.math.BigDecimal.valueOf(((Number) number).intValue()))
-                        != 0) throw new ServiceException("工具数量参数必须为整数");
+                        != 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.previz.service.previz_runtime_tool_provider.16"));
         return ((Number) number).intValue();
     }
 }

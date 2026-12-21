@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaT
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.runtime.assistant.NativeAssistantVisibleTextPolicy;
 import cn.tolim.righthand.application.core.runtime.assistant.recovery.AssistantRuntimeTaskIdentityResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import jakarta.annotation.PreDestroy;
 import java.util.Date;
@@ -138,7 +139,8 @@ public class AssistantMainRealtimeBridge {
         signal.setOuterStepId(stepId);
         signal.setStepKind(stepKind);
         signal.setActivityKind("AGENT_RESPONDING");
-        signal.setSafeSummary("正在整理回复");
+        signal.setSafeSummary(
+                Messages.get("error.application_core.assistant.realtime.assistant_main_realtime_bridge.1"));
         signal.setMediaTaskId(taskId);
         signal.setCreateTime(new Date());
         eventHub.publish(signal);
@@ -340,7 +342,8 @@ public class AssistantMainRealtimeBridge {
             signal.setOuterStepId(stepId);
             signal.setStepKind(stepKind);
             signal.setActivityKind("AGENT_RESPONDING");
-            signal.setSafeSummary("正在整理回复");
+            signal.setSafeSummary(
+                    Messages.get("error.application_core.assistant.realtime.assistant_main_realtime_bridge.1"));
             signal.setMediaTaskId(mediaTaskId);
             signal.setEventType(eventType);
             signal.setStage("MAIN_AGENT");

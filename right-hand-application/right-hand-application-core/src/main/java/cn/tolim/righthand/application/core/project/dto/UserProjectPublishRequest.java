@@ -8,14 +8,14 @@ import lombok.Data;
 @Data
 public class UserProjectPublishRequest {
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long id;
 
-    @NotBlank(message = "请填写项目描述")
-    @Size(max = 500, message = "项目描述过长")
+    @NotBlank(message = "{validation.application_core.project.dto.user_project_publish_request.1}")
+    @Size(max = 500, message = "{validation.application_core.project.dto.user_project_publish_request.2}")
     private String projectDesc;
 
-    @NotBlank(message = "请上传封面图")
-    @Size(max = 500, message = "封面地址过长")
+    @NotBlank(message = "{validation.application_core.project.dto.user_project_publish_request.3}")
+    @Size(max = 500, message = "{validation.application_core.discovery.dto.user_discovery_submit_request.2}")
     private String coverUrl;
 }

@@ -16,6 +16,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeAgentT
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -214,20 +215,34 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
     public RuntimeToolResult execute(RuntimeToolInvocation invocation) {
         if (invocation != null && isScopedQuery(invocation.getToolCode())) return executeScoped(invocation);
         VerifiedRun verified = activeAssistantRun(invocation);
-        if (verified == null) return failed("MODEL_CATALOG_RUN_IDENTITY_INVALID", "模型目录运行身份无效");
+        if (verified == null)
+            return failed(
+                    "MODEL_CATALOG_RUN_IDENTITY_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.1"));
         JSONObject arguments = object(invocation.getArgumentsJson());
         String operation = DETAIL.equals(invocation.getToolCode()) ? "DETAIL" : arguments.getString("operation");
         if (!List.of("LIST", "DETAIL").contains(operation))
-            return failed("MODEL_CATALOG_OPERATION_INVALID", "模型目录查询操作无效");
+            return failed(
+                    "MODEL_CATALOG_OPERATION_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.2"));
 
         AiModelListRequest request = new AiModelListRequest();
         String modelType = trimToNull(arguments.getString("modelType"));
         String generateMode = trimToNull(arguments.getString("generateMode"));
         CatalogScope scope = catalogScope(verified.binding(), invocation.getToolCode());
-        if (scope.modelTypes().isEmpty()) return failed("MODEL_CATALOG_SCOPE_EMPTY", "当前固定Agent未开放可查询的模型范围");
+        if (scope.modelTypes().isEmpty())
+            return failed(
+                    "MODEL_CATALOG_SCOPE_EMPTY",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.3"));
         if (modelType != null
                 && (!MODEL_TYPES.contains(modelType) || !scope.modelTypes().contains(modelType)))
-            return failed("MODEL_CATALOG_FILTER_INVALID", "模型目录筛选条件无效");
+            return failed(
+                    "MODEL_CATALOG_FILTER_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.4"));
         if ("LIST".equals(operation) && modelType == null) {
             if (scope.modelTypes().size() == 1)
                 modelType = scope.modelTypes().iterator().next();
@@ -268,7 +283,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                         model.getBilling() != null && !capabilityCodes(model).isEmpty())
                 .toList();
         if (available.stream().anyMatch(model -> capabilityCodes(model).size() > MAX_CAPABILITY_CODES))
-            return failed("MODEL_CATALOG_CAPABILITIES_TOO_LARGE", "模型能力目录超过安全返回范围，请联系管理员校正目录");
+            return failed(
+                    "MODEL_CATALOG_CAPABILITIES_TOO_LARGE",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.5"));
 
         if ("DETAIL".equals(operation)) return detail(arguments, available);
         return list(arguments, available);
@@ -303,7 +321,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                 "capabilitySelectionNote",
                 "items.generateMode只是当前目录投影的模式，不代表用户已选择该模式。按用户需求和实际素材，从本页capabilityOptions选择真实capabilityCode与generateMode组合，再用对应模式定向DETAIL；不能把图生图详情套用于无参考图的文生图，也不能猜测能力编码与生成模式必然相同。详情仅证明所查询模式的参数与价格，不能据此配置其他模式。没有匹配组合时说明限制，不静默换模型或改参数。");
         if (selection.toJSONString().getBytes(StandardCharsets.UTF_8).length > MAX_DETAIL_UTF8_BYTES)
-            return failed("MODEL_CATALOG_DETAIL_TOO_LARGE", "本页能力元数据超过安全返回范围，请缩小查询页大小或筛选范围");
+            return failed(
+                    "MODEL_CATALOG_DETAIL_TOO_LARGE",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.6"));
         JSONObject output = envelope("LIST", items, filtered.size(), page, pageSize, end < filtered.size(), selection);
         return succeeded(output, "已查询可用模型目录");
     }
@@ -335,7 +356,11 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
         String providerCode = trimToNull(arguments.getString("providerCode"));
         String providerName = trimToNull(arguments.getString("providerName"));
         String generateMode = trimToNull(arguments.getString("generateMode"));
-        if (requested == null || providerCode == null) return failed("MODEL_CATALOG_MODEL_REQUIRED", "必须指定模型编码和供应商编码");
+        if (requested == null || providerCode == null)
+            return failed(
+                    "MODEL_CATALOG_MODEL_REQUIRED",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.7"));
         List<AiModelVO> matches = available.stream()
                 .filter(Objects::nonNull)
                 .filter(candidate -> Objects.equals(requested, candidate.getModelCode())
@@ -387,7 +412,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                     "MODEL_CATALOG_CAPABILITY_AMBIGUOUS",
                     "当前目录中的生成模式不能唯一确定可用能力；请重新查询目录，无法消除歧义时请管理员校正配置。");
         if (!complete(selected.get(0), selected.get(0).getBilling()))
-            return failed("MODEL_CATALOG_DETAIL_TOO_LARGE", "所选模型详情超过安全返回范围");
+            return failed(
+                    "MODEL_CATALOG_DETAIL_TOO_LARGE",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.8"));
         JSONObject detail = summary(model);
         detail.put("lookupStatus", "AVAILABLE");
         detail.put("capability", capability(selected.get(0)));
@@ -395,7 +423,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
         detail.put("quoteRequired", !"text".equals(model.getModelType()));
         detail.put("selectionMutable", !"text".equals(model.getModelType()));
         if (detail.toJSONString().getBytes(StandardCharsets.UTF_8).length > MAX_DETAIL_UTF8_BYTES)
-            return failed("MODEL_CATALOG_DETAIL_TOO_LARGE", "所选模型详情超过安全返回范围");
+            return failed(
+                    "MODEL_CATALOG_DETAIL_TOO_LARGE",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.8"));
         JSONObject output = envelope("DETAIL", new JSONArray(), 1, 1, 1, false, detail);
         return succeeded(output, "已读取所选模型详情");
     }
@@ -663,16 +694,27 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
 
     private RuntimeToolResult executeScoped(RuntimeToolInvocation invocation) {
         VerifiedRun verified = activeAssistantRun(invocation);
-        if (verified == null) return failed("MODEL_CATALOG_RUN_IDENTITY_INVALID", "模型目录运行身份无效");
+        if (verified == null)
+            return failed(
+                    "MODEL_CATALOG_RUN_IDENTITY_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.1"));
         JSONObject arguments = object(invocation.getArgumentsJson());
         String operation = arguments.getString("operation"), kind = arguments.getString("targetKind");
         if (operation == null
                 || kind == null
                 || !List.of("LIST", "DETAIL").contains(operation)
                 || !List.of("AGENT", "SKILL", "TOOL").contains(kind))
-            return failed("MODEL_CATALOG_TARGET_INVALID", "请先明确要查询当前智能体、指定Skill或媒体工具的模型");
+            return failed(
+                    "MODEL_CATALOG_TARGET_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.9"));
         CatalogScope scope = catalogScope(verified.binding(), invocation.getToolCode());
-        if (scope.modelTypes().isEmpty()) return failed("MODEL_CATALOG_SCOPE_EMPTY", "当前固定Agent未开放模型查询");
+        if (scope.modelTypes().isEmpty())
+            return failed(
+                    "MODEL_CATALOG_SCOPE_EMPTY",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.10"));
         String skillCode = trimToNull(arguments.getString("skillCode")),
                 toolCode = trimToNull(arguments.getString("toolCode"));
         String modelType = trimToNull(arguments.getString("modelType")), defaultCode = null, requiredCapability = null;
@@ -687,7 +729,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                 if (pinned
                         && (StrUtil.isBlank(selected.getString("versionId"))
                                 || StrUtil.isBlank(selected.getString("packageDigest"))))
-                    return failed("MODEL_CATALOG_TARGET_INVALID", "本轮Skill固定版本信息不完整");
+                    return failed(
+                            "MODEL_CATALOG_TARGET_INVALID",
+                            Messages.get(
+                                    "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.11"));
                 var resolved = skillModelScopes.resolve(
                         verified.binding().getAgentVersionId(),
                         invocation.getUserId(),
@@ -727,7 +772,11 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                                 target.put("modelType", entry.getValue());
                                 targets.add(target);
                             });
-                    if (targets.isEmpty()) return failed("MODEL_CATALOG_TARGET_UNAVAILABLE", "当前智能体未绑定所请求类型的媒体生成工具");
+                    if (targets.isEmpty())
+                        return failed(
+                                "MODEL_CATALOG_TARGET_UNAVAILABLE",
+                                Messages.get(
+                                        "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.12"));
                     JSONObject detail = new JSONObject();
                     detail.put("lookupStatus", "NEEDS_TARGET");
                     detail.put("reasonCode", "MODEL_CATALOG_TARGET_UNAVAILABLE");
@@ -744,11 +793,17 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                 expectedType = scope.generationTypes().get(toolCode);
             }
             if (modelType != null && !expectedType.equals(modelType))
-                return failed("MODEL_CATALOG_FILTER_INVALID", "模型类型与查询目标不一致");
+                return failed(
+                        "MODEL_CATALOG_FILTER_INVALID",
+                        Messages.get(
+                                "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.13"));
             modelType = expectedType;
         }
         if (modelType != null && !scope.modelTypes().contains(modelType))
-            return failed("MODEL_CATALOG_FILTER_INVALID", "当前目标未开放此类模型");
+            return failed(
+                    "MODEL_CATALOG_FILTER_INVALID",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.14"));
         if ("DETAIL".equals(operation)) {
             List<String> missing = List.of("modelCode", "providerCode").stream()
                     .filter(key -> StrUtil.isBlank(arguments.getString(key)))
@@ -805,7 +860,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
                         && !capabilityCodes(model).isEmpty())
                 .toList();
         if (available.stream().anyMatch(model -> capabilityCodes(model).size() > MAX_CAPABILITY_CODES))
-            return failed("MODEL_CATALOG_CAPABILITIES_TOO_LARGE", "模型能力目录超过安全返回范围");
+            return failed(
+                    "MODEL_CATALOG_CAPABILITIES_TOO_LARGE",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.15"));
         RuntimeToolResult result =
                 "DETAIL".equals(operation) ? detail(arguments, available) : list(arguments, available);
         if (!"SUCCEEDED".equals(result.getStatus())) return result;
@@ -855,7 +913,10 @@ public class AssistantModelCatalogRuntimeToolProvider implements RuntimeToolProv
             if (toolCode != null) next.put("toolCode", toolCode);
         }
         if (detail.toJSONString().getBytes(StandardCharsets.UTF_8).length > MAX_DETAIL_UTF8_BYTES)
-            return failed("MODEL_CATALOG_DETAIL_TOO_LARGE", "所选模型详情超过安全返回范围");
+            return failed(
+                    "MODEL_CATALOG_DETAIL_TOO_LARGE",
+                    Messages.get(
+                            "error.application_core.runtime.tool.assistant_model_catalog_runtime_tool_provider.8"));
         result.setOutputJson(output.toJSONString());
         return result;
     }

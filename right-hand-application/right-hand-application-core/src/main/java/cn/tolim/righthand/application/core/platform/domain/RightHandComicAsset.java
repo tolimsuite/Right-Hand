@@ -19,7 +19,7 @@ import lombok.ToString;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @TableName(value = "right_hand_comic_asset")
-@Schema(description = "官方素材")
+@Schema(description = "Official assets")
 public class RightHandComicAsset extends BaseEntity implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -45,22 +45,22 @@ public class RightHandComicAsset extends BaseEntity implements Serializable {
     @MediaUrl
     private String imageUrl;
 
-    @Schema(description = "是否推荐；仅风格素材可配置")
+    @Schema(description = "Whether recommended; configurable only for style assets")
     private Boolean isRecommended;
 
-    @Schema(description = "展示排序号，数值越小越靠前", example = "1000")
+    @Schema(description = "Display order number; lower values come first", example = "1000")
     private Integer sortOrder;
 
     @TableField(exist = false)
-    @Schema(description = "查询条件：风格分类代码；all或空表示全部")
+    @Schema(description = "Query filter: style category code; all or empty means all")
     private String categoryCode;
 
     @TableField(exist = false)
-    @Schema(description = "后台维护字段：风格分类代码列表")
+    @Schema(description = "Admin-maintained field: list of style category codes")
     private List<String> categoryCodes;
 
     @TableField(exist = false)
-    @Schema(description = "风格分类标签，按分类展示顺序返回")
+    @Schema(description = "Style category labels, returned in category display order")
     private List<StyleCategoryVO> categories;
 
     private String delFlag;

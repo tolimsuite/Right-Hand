@@ -38,6 +38,7 @@ import cn.tolim.righthand.application.core.skill.service.SkillPackageResourceLoa
 import cn.tolim.righthand.application.core.skill.service.SkillRuntimeEntrypointReadinessService;
 import cn.tolim.righthand.application.core.skill.vo.SkillAdminVO;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -180,15 +181,19 @@ public class RuntimeAgentAdminService {
     public RuntimeAgentViews.BuiltinImportView importBuiltin(
             RuntimeAgentRequests.BuiltinImport request, Long actorId, String actor) {
         BuiltinDefinition definition = BUILTINS.get(request.getAgentCode());
-        if (definition == null) throw new ServiceException("内置Agent不存在");
+        if (definition == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.1"));
         String builtinPackageVersionCode = builtinPackageVersionCode(definition);
         boolean replaceExistingDraft = Boolean.TRUE.equals(request.getReplaceExistingDraft());
         if (!replaceExistingDraft
                 && (request.getExpectedDraftId() != null || StrUtil.isNotBlank(request.getExpectedDraftDigest())))
-            throw new ServiceException("草稿更新参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.2"));
         if (replaceExistingDraft
                 && (request.getExpectedDraftId() == null || StrUtil.isBlank(request.getExpectedDraftDigest())))
-            throw new ServiceException("请先刷新并确认当前草稿", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.3"), 409);
         RightHandRuntimeAgent existing = agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
                 .eq(RightHandRuntimeAgent::getAgentCode, definition.agentCode())
                 .last("LIMIT 1"));
@@ -199,7 +204,8 @@ public class RuntimeAgentAdminService {
             if (replaceExistingDraft) {
                 existing = requireAgentForUpdate(existing.getId());
                 if (!Objects.equals(existing.getAgentCode(), definition.agentCode()))
-                    throw new ServiceException("内置Agent身份已变更，请刷新后重试", 409);
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.4"), 409);
             }
             RightHandRuntimeAgentDraft editing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
                     .eq(RightHandRuntimeAgentDraft::getAgentId, existing.getId())
@@ -211,7 +217,9 @@ public class RuntimeAgentAdminService {
                     return builtinImportView(existing, editing, "EXISTING_DRAFT", "已有编辑中草稿", builtinPackageVersionCode);
                 return replaceBuiltinDraft(definition, existing, editing, request, actor, builtinPackageVersionCode);
             }
-            if (replaceExistingDraft) throw new ServiceException("草稿已变更，请刷新后重试", 409);
+            if (replaceExistingDraft)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.5"), 409);
             BuiltinDraft builtin = builtinDraft(definition);
             RuntimeAgentRequests.DraftPayload body = builtin.payload();
             body.setAgentId(existing.getId());
@@ -244,7 +252,9 @@ public class RuntimeAgentAdminService {
             audit.record("builtin/refresh", existing.getId(), existing.getCurrentVersionId(), actor);
             return builtinImportView(existing, draft, "REFRESHED_DRAFT", "已从正式内置包创建升级草稿", builtinPackageVersionCode);
         }
-        if (replaceExistingDraft) throw new ServiceException("内置Agent身份已变更，请刷新后重试", 409);
+        if (replaceExistingDraft)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.4"), 409);
 
         BuiltinDraft builtin = builtinDraft(definition);
         RightHandRuntimeAgent agent = new RightHandRuntimeAgent();
@@ -269,7 +279,8 @@ public class RuntimeAgentAdminService {
                 if (!NORMAL.equals(raced.getDelFlag())) throw new ServiceException("Agent code already exists", 409);
                 return builtinImportView(raced, actorId, "EXISTS", "Agent已存在", builtinPackageVersionCode);
             }
-            throw new ServiceException("Agent导入冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.6"));
         }
 
         RuntimeAgentRequests.DraftPayload body = builtin.payload();
@@ -306,7 +317,8 @@ public class RuntimeAgentAdminService {
             String builtinPackageVersionCode) {
         if (!Objects.equals(editing.getId(), request.getExpectedDraftId())
                 || !Objects.equals(editing.getDraftDigest(), request.getExpectedDraftDigest()))
-            throw new ServiceException("草稿已变更，请刷新后重试", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.5"), 409);
 
         RuntimeAgentRequests.DraftPayload previous = parseDraft(editing.getDraftJson());
         RuntimeAgentRequests.DraftPayload body = builtinDraft(definition).payload();
@@ -336,7 +348,9 @@ public class RuntimeAgentAdminService {
                         .set(RightHandRuntimeAgentDraft::getDraftDigest, draftDigest)
                         .set(RightHandRuntimeAgentDraft::getUpdateBy, actor)
                         .set(RightHandRuntimeAgentDraft::getUpdateTime, updateTime));
-        if (changed != 1) throw new ServiceException("草稿已变更，请刷新后重试", 409);
+        if (changed != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.5"), 409);
 
         editing.setBaseVersionId(agent.getCurrentVersionId());
         editing.setDraftJson(draftJson);
@@ -367,15 +381,24 @@ public class RuntimeAgentAdminService {
             RuntimeAgentRequests.ModuleBindingActivate request, String actor) {
         String expectedAgentCode = expectedAgentCode(request.getModuleCode());
         RightHandRuntimeAgent agent = requireAgentForUpdate(request.getAgentId());
-        if (!NORMAL.equals(agent.getStatus())) throw new ServiceException("请先启用Agent");
-        if (!expectedAgentCode.equals(agent.getAgentCode())) throw new ServiceException("模块Agent不匹配");
+        if (!NORMAL.equals(agent.getStatus()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.7"));
+        if (!expectedAgentCode.equals(agent.getAgentCode()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.8"));
         RightHandRuntimeAgentVersion version = requireOwnedVersion(agent.getId(), request.getVersionId());
         requireNativeActiveVersion(version);
-        if (!Objects.equals(agent.getCurrentVersionId(), version.getId())) throw new ServiceException("版本不是当前版本");
+        if (!Objects.equals(agent.getCurrentVersionId(), version.getId()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.9"));
         if (!NORMAL.equals(version.getStatus()) || !FROZEN.equals(version.getPublishStatus()))
-            throw new ServiceException("版本不可绑定");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.10"));
         Availability runtime = availability(version);
-        if (!runtime.available()) throw new ServiceException("运行时不可用：" + runtime.reason());
+        if (!runtime.available())
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.11"));
 
         RightHandRuntimeModuleAgentBinding other =
                 moduleBindingMapper.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
@@ -384,7 +407,9 @@ public class RuntimeAgentAdminService {
                         .eq(RightHandRuntimeModuleAgentBinding::getStatus, ACTIVE)
                         .eq(RightHandRuntimeModuleAgentBinding::getDelFlag, NORMAL)
                         .last("LIMIT 1 FOR UPDATE"));
-        if (other != null) throw new ServiceException("Agent已绑定其他模块");
+        if (other != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.12"));
 
         RightHandRuntimeModuleAgentBinding binding =
                 moduleBindingMapper.selectOne(Wrappers.<RightHandRuntimeModuleAgentBinding>lambdaQuery()
@@ -392,7 +417,9 @@ public class RuntimeAgentAdminService {
                         .last("LIMIT 1 FOR UPDATE"));
         boolean active = binding != null && ACTIVE.equals(binding.getStatus()) && NORMAL.equals(binding.getDelFlag());
         long currentRevision = active && binding.getBindingRevision() != null ? binding.getBindingRevision() : 0L;
-        if (currentRevision != request.getExpectedBindingRevision()) throw new ServiceException("模块绑定已更新");
+        if (currentRevision != request.getExpectedBindingRevision())
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.13"));
         Date now = new Date();
         if (binding == null) {
             binding = new RightHandRuntimeModuleAgentBinding();
@@ -411,7 +438,8 @@ public class RuntimeAgentAdminService {
             if (binding.getId() == null) moduleBindingMapper.insert(binding);
             else moduleBindingMapper.updateById(binding);
         } catch (DuplicateKeyException conflict) {
-            throw new ServiceException("模块绑定已更新");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.13"));
         }
         audit.record("module-binding/activate", agent.getId(), version.getId(), actor);
         versionLoader.refreshAfterCommit(agent.getId());
@@ -499,11 +527,15 @@ public class RuntimeAgentAdminService {
     public RuntimeAgentViews.StatusView status(RuntimeAgentRequests.Status request, String actor) {
         RightHandRuntimeAgent agent = requireAgentForUpdate(request.getId());
         if (NORMAL.equals(request.getStatus())) {
-            if (agent.getCurrentVersionId() == null) throw new ServiceException("请先激活Agent版本");
+            if (agent.getCurrentVersionId() == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.14"));
             RightHandRuntimeAgentVersion version = requireVersion(agent.getCurrentVersionId());
             requireNativeActiveVersion(version);
             Availability availability = availability(version);
-            if (!availability.available()) throw new ServiceException("运行时不可用：" + availability.reason());
+            if (!availability.available())
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.11"));
         }
         agent.setStatus(request.getStatus());
         touch(agent, actor, false);
@@ -541,7 +573,9 @@ public class RuntimeAgentAdminService {
     @Transactional(rollbackFor = Exception.class)
     public RuntimeAgentViews.IdentityStateView restore(Long id, String actor) {
         RightHandRuntimeAgent agent = requireAgentIdentityForUpdate(id);
-        if (!DELETED.equals(agent.getDelFlag())) throw new ServiceException("Runtime Agent未删除", 409);
+        if (!DELETED.equals(agent.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.15"), 409);
         Date now = new Date();
         int changed = agents.update(
                 null,
@@ -600,9 +634,12 @@ public class RuntimeAgentAdminService {
                         .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
                         .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
                         .last("FOR UPDATE"));
-        if (request.getDraftId() != null && draft == null) throw new ServiceException("Agent草稿不存在或已发布");
+        if (request.getDraftId() != null && draft == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.16"));
         if (draft != null && !Objects.equals(draft.getDraftDigest(), request.getDraftDigest()))
-            throw new ServiceException("Agent草稿已更新，请刷新后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.17"));
         preserveNativeBindingSelector(request, draft);
         String body = canonicalDraft(request);
         String digest = SecureUtil.sha256(body);
@@ -617,7 +654,9 @@ public class RuntimeAgentAdminService {
                     .eq(RightHandRuntimeAgentDraft::getActiveKey, activeKey(request.getAgentId(), actorId))
                     .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
                     .last("FOR UPDATE"));
-            if (existing != null) throw new ServiceException("Agent草稿已存在，请刷新后重试");
+            if (existing != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.18"));
             draft = new RightHandRuntimeAgentDraft();
             draft.setAgentId(request.getAgentId());
             draft.setOwnerUserId(actorId);
@@ -644,7 +683,9 @@ public class RuntimeAgentAdminService {
 
     public RuntimeAgentViews.ValidationView validateForActor(RuntimeAgentRequests.DraftPayload request, Long actorId) {
         requireAgent(request == null ? null : request.getAgentId());
-        if (actorId == null || actorId <= 0) throw new ServiceException("Agent草稿身份无效");
+        if (actorId == null || actorId <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.19"));
         RightHandRuntimeAgentDraft editing = drafts.selectOne(Wrappers.<RightHandRuntimeAgentDraft>lambdaQuery()
                 .eq(RightHandRuntimeAgentDraft::getAgentId, request.getAgentId())
                 .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
@@ -660,7 +701,9 @@ public class RuntimeAgentAdminService {
         RuntimeAgentRequests.ResponsePolicy submitted = request.getResponsePolicy();
         if (submitted != null && submitted.getNativeToolBindingsSchemaVersion() != null) {
             String explicit = submitted.getNativeToolBindingsSchemaVersion();
-            if (!NativeAssistantBindingPolicy.supportedSelector(explicit)) throw new ServiceException("Agent原生绑定策略无效");
+            if (!NativeAssistantBindingPolicy.supportedSelector(explicit))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.20"));
             return;
         }
         RuntimeAgentRequests.DraftPayload trusted = editing == null ? null : parseDraft(editing.getDraftJson());
@@ -672,7 +715,9 @@ public class RuntimeAgentAdminService {
                 ? null
                 : trusted.getResponsePolicy().getNativeToolBindingsSchemaVersion();
         if (submitted == null) {
-            if (selector != null) throw new ServiceException("保留原生绑定策略时响应策略不能为空");
+            if (selector != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.21"));
             return;
         }
         submitted.setNativeToolBindingsSchemaVersion(selector);
@@ -713,27 +758,43 @@ public class RuntimeAgentAdminService {
                 .forEach(violation ->
                         errors.add(issue(violation.getPropertyPath().toString(), violation.getMessage())));
         if (!RuntimeAgentRequests.ASSISTANT_LOOP.equals(request.getExecutorType()))
-            errors.add(issue("executorType", "公共助手新版本只允许ASSISTANT_LOOP；旧类型仅保留读取兼容"));
+            errors.add(issue(
+                    "executorType",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.56")));
         validateProtocol(request.getProtocolVersion(), storedVersion, errors);
         if (!TEXT_CHAT.equals(request.getModelCapabilityCode()))
-            errors.add(issue("modelCapabilityCode", "当前公共协议只支持text.chat模型能力"));
+            errors.add(issue(
+                    "modelCapabilityCode",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.57")));
         List<String> selectableModelCodes = safe(request.getSelectableModelCodes());
-        if (request.getSelectableModelCodes() == null) errors.add(issue("selectableModelCodes", "候选模型不能为空"));
+        if (request.getSelectableModelCodes() == null)
+            errors.add(issue(
+                    "selectableModelCodes",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.58")));
         else if (selectableModelCodes.isEmpty() || selectableModelCodes.size() > 20)
-            errors.add(issue("selectableModelCodes", "候选模型数量必须为1到20个"));
+            errors.add(issue(
+                    "selectableModelCodes",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.59")));
         for (int index = 0; index < selectableModelCodes.size(); index++) {
             String modelCode = selectableModelCodes.get(index);
             if (StrUtil.isBlank(modelCode)
                     || modelCode.length() > 100
                     || !Objects.equals(modelCode, StrUtil.trim(modelCode)))
-                errors.add(issue("selectableModelCodes[" + index + "]", "候选模型编码无效"));
+                errors.add(issue(
+                        "selectableModelCodes[" + index + "]",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.60")));
         }
         Set<String> modelCodes =
                 selectableModelCodes.stream().filter(StrUtil::isNotBlank).collect(Collectors.toSet());
         if (modelCodes.size()
                 != selectableModelCodes.stream().filter(StrUtil::isNotBlank).count())
-            errors.add(issue("selectableModelCodes", "候选模型不能重复"));
-        if (!modelCodes.contains(request.getDefaultModelCode())) errors.add(issue("defaultModelCode", "默认模型必须在候选模型中"));
+            errors.add(issue(
+                    "selectableModelCodes",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.61")));
+        if (!modelCodes.contains(request.getDefaultModelCode()))
+            errors.add(issue(
+                    "defaultModelCode",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.62")));
         validateResponsePolicy(request, errors);
         RuntimeAgentRequests.ResponsePolicy responsePolicy = request.getResponsePolicy();
         AssistantAgentModelReadinessService.Verification modelVerification = preverifiedModel == null
@@ -751,11 +812,16 @@ public class RuntimeAgentAdminService {
         validateTools(request, errors, storedVersion ? agent : null);
         if (SpatialPrevisGuidancePolicy.appliesToAgent(agent.getAgentCode())
                 && !SpatialPrevisGuidancePolicy.validDraftBindings(request))
-            errors.add(issue("toolBindings", "空间预演方案助手只能固定 spatial_previs Skill 与只读包工具"));
+            errors.add(issue(
+                    "toolBindings",
+                    Messages.get("error.application_core.runtime.assistant.spatial_previs_guidance_policy.1")));
         result.setValid(errors.isEmpty());
         if (errors.isEmpty()) result.setDraftDigest(SecureUtil.sha256(canonicalDraft(request)));
         if (!loopExecutors.isAvailable(request.getProtocolVersion()))
-            result.getWarnings().add(issue("runtimeAvailability", "配置可冻结发布，但公共Assistant Loop执行器尚未唯一注册，运行时不可用"));
+            result.getWarnings()
+                    .add(issue(
+                            "runtimeAvailability",
+                            Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.63")));
         return result;
     }
 
@@ -769,9 +835,11 @@ public class RuntimeAgentAdminService {
                     throw new ServiceException(message);
                 });
         if (StrUtil.isNotBlank(request.getInputSchemaJson()) && !jsonObject(request.getInputSchemaJson()))
-            throw new ServiceException("输入Schema必须是JSON对象");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.22"));
         if (StrUtil.isNotBlank(request.getOutputSchemaJson()) && !jsonObject(request.getOutputSchemaJson()))
-            throw new ServiceException("输出Schema必须是JSON对象");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.23"));
     }
 
     private void requireDraftReferences(RuntimeAgentRequests.DraftPayload request) {
@@ -789,14 +857,18 @@ public class RuntimeAgentAdminService {
                 .eq(RightHandRuntimeAgentDraft::getOwnerUserId, actorId)
                 .eq(RightHandRuntimeAgentDraft::getStatus, EDITING)
                 .last("FOR UPDATE"));
-        if (draft == null) throw new ServiceException("Agent草稿不存在或已发布");
+        if (draft == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.16"));
         if (!Objects.equals(draft.getDraftDigest(), request.getDraftDigest()))
-            throw new ServiceException("Agent草稿已更新，请刷新后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.17"));
         RuntimeAgentRequests.DraftPayload body = parseDraft(draft.getDraftJson());
         ConversationAgentDefaults.requireForPublication(body, supportsContextPreparation(body));
         if (StrUtil.isNotBlank(body.getPackageVersionCode())
                 && !Objects.equals(body.getPackageVersionCode(), request.getVersionCode()))
-            throw new ServiceException("发布版本与正式包不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.24"));
         RuntimeAgentRequests.ResponsePolicy policy = body.getResponsePolicy();
         AssistantAgentModelReadinessService.Verification modelVerification = modelReadiness.verify(
                 body.getModelCapabilityCode(),
@@ -812,7 +884,8 @@ public class RuntimeAgentAdminService {
         try {
             versions.insert(version);
         } catch (DuplicateKeyException error) {
-            throw new ServiceException("Agent版本号或包摘要已存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.25"));
         }
         for (RuntimeAgentRequests.SkillBinding binding : safe(body.getSkillBindings())) {
             RightHandRuntimeAgentSkillRef ref = new RightHandRuntimeAgentSkillRef();
@@ -873,9 +946,11 @@ public class RuntimeAgentAdminService {
         RightHandRuntimeAgentVersion version = requireOwnedVersion(agent.getId(), request.getVersionId());
         requireNativeActiveVersion(version);
         if (!Objects.equals(agent.getCurrentVersionId(), request.getExpectedCurrentVersionId()))
-            throw new ServiceException("Agent当前版本已变化，请刷新后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.26"));
         if (!NORMAL.equals(version.getStatus()) || !FROZEN.equals(version.getPublishStatus()))
-            throw new ServiceException("Agent版本未冻结或已停用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.27"));
         Availability availability = availability(version);
         if (!availability.available())
             throw new ServiceException("Agent runtime unavailable: " + availability.reason(), 409);
@@ -887,8 +962,14 @@ public class RuntimeAgentAdminService {
     }
 
     private void validateSchemas(RuntimeAgentRequests.DraftPayload request, List<RuntimeAgentViews.Issue> errors) {
-        if (!jsonObject(request.getInputSchemaJson())) errors.add(issue("inputSchemaJson", "输入Schema必须是JSON对象"));
-        if (!jsonObject(request.getOutputSchemaJson())) errors.add(issue("outputSchemaJson", "输出Schema必须是JSON对象"));
+        if (!jsonObject(request.getInputSchemaJson()))
+            errors.add(issue(
+                    "inputSchemaJson",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.22")));
+        if (!jsonObject(request.getOutputSchemaJson()))
+            errors.add(issue(
+                    "outputSchemaJson",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.23")));
         for (String field : List.of("inputSchemaJson", "outputSchemaJson")) {
             try {
                 cn.tolim.righthand.application.core.skill.service.SkillContractExamples.validate(
@@ -902,13 +983,23 @@ public class RuntimeAgentAdminService {
 
     private void validateFormalPackage(
             RuntimeAgentRequests.DraftPayload request, List<RuntimeAgentViews.Issue> errors) {
-        if (StrUtil.isBlank(request.getMainMarkdown())) errors.add(issue("mainMarkdown", "Agent主文件不能为空"));
-        if (StrUtil.isBlank(request.getSystemPrompt())) errors.add(issue("systemPrompt", "Agent SP.md不能为空"));
+        if (StrUtil.isBlank(request.getMainMarkdown()))
+            errors.add(issue(
+                    "mainMarkdown",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.64")));
+        if (StrUtil.isBlank(request.getSystemPrompt()))
+            errors.add(issue(
+                    "systemPrompt",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.65")));
         if (!Objects.equals(request.getInstruction(), request.getSystemPrompt()))
-            errors.add(issue("instruction", "instruction必须与systemPrompt完全一致"));
+            errors.add(issue(
+                    "instruction",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.66")));
         if (RuntimeAgentRequests.ASSISTANT_LOOP_NATIVE_V1.equals(request.getProtocolVersion())
                 && !Objects.equals(request.getMainMarkdown(), request.getSystemPrompt()))
-            errors.add(issue("mainMarkdown", "原生Agent的mainMarkdown必须与SP.md完全一致"));
+            errors.add(issue(
+                    "mainMarkdown",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.67")));
         validatePackageResources(request, errors);
         List<RuntimeAgentRequests.PackageResource> resources = safe(request.getResources());
         Map<String, String> documents = new LinkedHashMap<>();
@@ -925,7 +1016,10 @@ public class RuntimeAgentAdminService {
         for (PackageDocumentReferences.MissingReference reference : PackageDocumentReferences.validate(documents)) {
             errors.add(issue(
                     fields.get(reference.sourcePath()),
-                    "第" + reference.line() + "行引用的包内文件不存在或路径越界：" + reference.targetPath()));
+                    Messages.get(
+                            "error.application_core.runtime.service.runtime_agent_admin_service.68",
+                            reference.line(),
+                            reference.targetPath())));
         }
     }
 
@@ -938,21 +1032,31 @@ public class RuntimeAgentAdminService {
             RuntimeAgentRequests.PackageResource resource = resources.get(index);
             String field = "resources[" + index + "]";
             if (resource == null) {
-                errors.add(issue(field, "Agent资源不能为空"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.69")));
                 continue;
             }
             if (StrUtil.isBlank(resource.getResourceKey())
                     || !resource.getResourceKey().matches("[a-z0-9][a-z0-9._-]{0,99}")
                     || !keys.add(resource.getResourceKey()))
-                errors.add(issue(field + ".resourceKey", "Agent资源标识无效或重复"));
+                errors.add(issue(
+                        field + ".resourceKey",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.70")));
             if (!safeAgentReferencePath(resource.getFilePath()) || !paths.add(resource.getFilePath()))
-                errors.add(issue(field + ".filePath", "Agent资源路径无效或重复"));
-            if (StrUtil.isBlank(resource.getContent())) errors.add(issue(field + ".content", "Agent资源内容不能为空"));
+                errors.add(issue(
+                        field + ".filePath",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.71")));
+            if (StrUtil.isBlank(resource.getContent()))
+                errors.add(issue(
+                        field + ".content",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.72")));
             try {
                 if (JSON.parseObject(StrUtil.blankToDefault(resource.getRouteJson(), "{}")) == null)
                     throw new IllegalArgumentException();
             } catch (RuntimeException invalid) {
-                errors.add(issue(field + ".routeJson", "Agent资源路由必须是JSON对象"));
+                errors.add(issue(
+                        field + ".routeJson",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.73")));
             }
         }
     }
@@ -961,28 +1065,41 @@ public class RuntimeAgentAdminService {
             RuntimeAgentRequests.DraftPayload request, List<RuntimeAgentViews.Issue> errors) {
         RuntimeAgentRequests.ResponsePolicy policy = request.getResponsePolicy();
         if (policy == null) {
-            errors.add(issue("responsePolicy", "响应策略不能为空"));
+            errors.add(issue(
+                    "responsePolicy",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.74")));
             return;
         }
         Integer repairs = policy.getMaxRepairAttempts();
         if (repairs == null || repairs < 0 || repairs > 2) {
-            errors.add(issue("responsePolicy.maxRepairAttempts", "修复次数无效"));
+            errors.add(issue(
+                    "responsePolicy.maxRepairAttempts",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.75")));
             return;
         }
-        if (repairs > 0) errors.add(issue("responsePolicy.maxRepairAttempts", "修复调用尚未授权"));
+        if (repairs > 0)
+            errors.add(issue(
+                    "responsePolicy.maxRepairAttempts",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.76")));
         boolean nativeProtocol = RuntimeAgentRequests.ASSISTANT_LOOP_NATIVE_V1.equals(request.getProtocolVersion());
         String nativeSelector = policy.getNativeToolBindingsSchemaVersion();
         if (nativeSelector != null
                 && (!nativeProtocol || !NativeAssistantBindingPolicy.supportedSelector(nativeSelector)))
-            errors.add(issue("responsePolicy.nativeToolBindingsSchemaVersion", "原生绑定策略只适用于原生循环协议且必须是已支持的版本"));
+            errors.add(issue(
+                    "responsePolicy.nativeToolBindingsSchemaVersion",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.77")));
         if (nativeProtocol) {
             if (RuntimeAgentRequests.NATIVE_TOOL_STREAM.equals(policy.getMode()) && repairs == 0) return;
-            errors.add(issue("responsePolicy.mode", "assistant-loop/native-v1必须使用NATIVE_TOOL_STREAM且修复次数为0"));
+            errors.add(issue(
+                    "responsePolicy.mode",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.78")));
             return;
         }
         if (RuntimeAgentRequests.STRICT_LOCAL_JSON.equals(policy.getMode())
                 || RuntimeAgentRequests.NATIVE_JSON_SCHEMA.equals(policy.getMode())) return;
-        errors.add(issue("responsePolicy.mode", "响应策略无效"));
+        errors.add(issue(
+                "responsePolicy.mode",
+                Messages.get("error.application_core.runtime.assistant.assistant_agent_model_readiness_service.4")));
     }
 
     private void addModelVerificationIssue(
@@ -1008,11 +1125,15 @@ public class RuntimeAgentAdminService {
             List<RuntimeAgentViews.Issue> errors,
             ListValidationContext context) {
         if (request.getSkillBindings() == null) {
-            errors.add(issue("skillBindings", "Skill绑定列表不能为空"));
+            errors.add(issue(
+                    "skillBindings",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.79")));
             return;
         }
         if (request.getSkillBindings().size() > RuntimeAgentRequests.MAX_SKILL_BINDINGS) {
-            errors.add(issue("skillBindings", "Skill绑定最多64项"));
+            errors.add(issue(
+                    "skillBindings",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.80")));
             return;
         }
         List<RuntimeAgentRequests.SkillBinding> bindings = request.getSkillBindings();
@@ -1047,40 +1168,52 @@ public class RuntimeAgentAdminService {
             RuntimeAgentRequests.SkillBinding binding = bindings.get(i);
             String field = "skillBindings[" + i + "]";
             if (binding == null) {
-                errors.add(issue(field, "Skill绑定不能为空"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.81")));
                 continue;
             }
             if (binding.getSkillId() == null || binding.getSkillId() <= 0) {
-                errors.add(issue(field + ".skillId", "Skill身份无效"));
+                errors.add(issue(
+                        field + ".skillId",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.82")));
                 continue;
             }
             if (binding.getSkillVersionId() == null || binding.getSkillVersionId() <= 0) {
-                errors.add(issue(field + ".skillVersionId", "Skill固定版本无效"));
+                errors.add(issue(
+                        field + ".skillVersionId",
+                        Messages.get("error.application_core.skill.service.skill_package_resource_loader.8")));
                 continue;
             }
             if (StrUtil.isBlank(binding.getSkillCode())
                     || binding.getSkillCode().length() > 64) {
-                errors.add(issue(field + ".skillCode", "Skill编码无效"));
+                errors.add(issue(
+                        field + ".skillCode",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.83")));
                 continue;
             }
             if (StrUtil.isBlank(binding.getPackageDigest())
                     || !binding.getPackageDigest().matches("[0-9a-f]{64}")) {
-                errors.add(issue(field + ".packageDigest", "Skill包摘要无效"));
+                errors.add(issue(
+                        field + ".packageDigest",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.84")));
                 continue;
             }
             if (!ids.add(binding.getSkillId())) {
-                errors.add(issue(field, "同一Skill不能重复绑定"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.85")));
                 continue;
             }
             RightHandSkill skill = skillById.get(binding.getSkillId());
             RightHandSkillVersion version = versionById.get(binding.getSkillVersionId());
             if (skill == null || version == null || !Objects.equals(version.getSkillId(), skill.getId())) {
-                errors.add(issue(field, "固定Skill版本不存在或不属于该Skill"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.86")));
                 continue;
             }
             if (!Objects.equals(binding.getSkillCode(), skill.getSkillCode())
                     || !Objects.equals(binding.getPackageDigest(), version.getPackageDigest())) {
-                errors.add(issue(field, "Skill编码或包摘要与固定版本不一致"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.87")));
                 continue;
             }
             if (!(context == null
@@ -1088,7 +1221,8 @@ public class RuntimeAgentAdminService {
                     : context.readySkills()
                             .contains(new SkillCoordinate(
                                     binding.getSkillId(), binding.getSkillVersionId(), binding.getPackageDigest()))))
-                errors.add(issue(field, "固定Skill版本必须是平台公开、正式发布且符合对应执行契约的包"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.88")));
         }
     }
 
@@ -1155,12 +1289,16 @@ public class RuntimeAgentAdminService {
             List<RuntimeAgentViews.Issue> errors,
             RightHandRuntimeAgent storedAgent) {
         if (request.getToolBindings() == null) {
-            errors.add(issue("toolBindings", "Tool绑定列表不能为空"));
+            errors.add(issue(
+                    "toolBindings",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.89")));
             return;
         }
         List<RuntimeAgentRequests.ToolBinding> bindings = request.getToolBindings();
         if (bindings.size() > RuntimeAgentRequests.MAX_TOOL_BINDINGS) {
-            errors.add(issue("toolBindings", "Tool绑定最多65项（含通用历史读取）"));
+            errors.add(issue(
+                    "toolBindings",
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.90")));
             return;
         }
         String moduleCode = storedAgent == null || moduleRegistry == null
@@ -1174,36 +1312,47 @@ public class RuntimeAgentAdminService {
             RuntimeAgentRequests.ToolBinding binding = bindings.get(i);
             String field = "toolBindings[" + i + "]";
             if (binding == null) {
-                errors.add(issue(field, "Tool绑定不能为空"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.91")));
                 continue;
             }
             if (StrUtil.isBlank(binding.getToolCode()) || binding.getToolCode().length() > 100) {
-                errors.add(issue(field + ".toolCode", "Tool编码无效"));
+                errors.add(issue(
+                        field + ".toolCode",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.92")));
                 continue;
             }
             if (StrUtil.isBlank(binding.getContractVersion())
                     || binding.getContractVersion().length() > 32) {
-                errors.add(issue(field + ".contractVersion", "Tool契约版本无效"));
+                errors.add(issue(
+                        field + ".contractVersion",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.93")));
                 continue;
             }
             if (StrUtil.isBlank(binding.getSchemaDigest())
                     || !binding.getSchemaDigest().matches("[0-9a-f]{64}")) {
-                errors.add(issue(field + ".schemaDigest", "Tool Schema摘要无效"));
+                errors.add(issue(
+                        field + ".schemaDigest",
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.94")));
                 continue;
             }
             if (!codes.add(binding.getToolCode())) {
-                errors.add(issue(field, "同一Tool不能重复绑定"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.95")));
                 continue;
             }
             if (!tools.supports(binding.getToolCode())) {
                 if (moduleCode == null || !moduleRegistry.isOptionalDiscoveryTool(moduleCode, binding.getToolCode()))
-                    errors.add(issue(field, "Tool未在服务端注册"));
+                    errors.add(issue(
+                            field,
+                            Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.96")));
                 continue;
             }
             RuntimeToolRegistry.Descriptor descriptor = tools.require(binding.getToolCode());
             if (!Objects.equals(binding.getContractVersion(), descriptor.contractVersion())
                     || !Objects.equals(binding.getSchemaDigest(), descriptor.schemaDigest()))
-                errors.add(issue(field, "Tool契约版本或Schema摘要已变化"));
+                errors.add(issue(
+                        field, Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.97")));
         }
     }
 
@@ -1259,7 +1408,8 @@ public class RuntimeAgentAdminService {
     private void requireNativeActiveVersion(RightHandRuntimeAgentVersion version) {
         RuntimeAgentRequests.DraftPayload body = rawDefinition(version);
         if (!supportsNewActivation(body.getProtocolVersion()))
-            throw new ServiceException("旧assistant-loop/v1版本仅保留既有运行恢复，不能重新启用或绑定");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.28"));
     }
 
     static boolean supportsNewActivation(String protocolVersion) {
@@ -1416,7 +1566,8 @@ public class RuntimeAgentAdminService {
             body.setTemperatureBasisPoints(model.getInteger("temperatureBasisPoints"));
             return body;
         } catch (RuntimeException error) {
-            throw new ServiceException("Agent版本定义不可读取");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.29"));
         }
     }
 
@@ -1450,7 +1601,8 @@ public class RuntimeAgentAdminService {
                 ? null
                 : body.getResponsePolicy().getMode();
         if (verification == null || !verification.ready() || !Objects.equals(mode, verification.responseMode()))
-            throw new ServiceException("Agent模型能力验证已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.30"));
         return modelConfig(body);
     }
 
@@ -1509,7 +1661,8 @@ public class RuntimeAgentAdminService {
             JSONObject value = StrUtil.isBlank(raw) ? new JSONObject() : JSON.parseObject(raw);
             return value == null ? new JSONObject() : value;
         } catch (RuntimeException invalid) {
-            throw new ServiceException("Agent基础版本配置不可读取");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.31"));
         }
     }
 
@@ -1517,7 +1670,8 @@ public class RuntimeAgentAdminService {
         if (body == null || body.getBaseVersionId() == null) return null;
         RightHandRuntimeAgentVersion base = versions.selectById(body.getBaseVersionId());
         if (base == null || !Objects.equals(base.getAgentId(), body.getAgentId()))
-            throw new ServiceException("Agent基础版本不存在或不属于当前Agent");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.32"));
         return base;
     }
 
@@ -1583,7 +1737,8 @@ public class RuntimeAgentAdminService {
             if (!raw.containsKey("responsePolicy")) body.setResponsePolicy(null);
             return body;
         } catch (RuntimeException error) {
-            throw new ServiceException("Agent草稿定义不可读取");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.33"));
         }
     }
 
@@ -1641,7 +1796,9 @@ public class RuntimeAgentAdminService {
 
     private RightHandRuntimeAgent requireAgent(Long id) {
         RightHandRuntimeAgent agent = id == null ? null : agents.selectById(id);
-        if (agent == null || !NORMAL.equals(agent.getDelFlag())) throw new ServiceException("Runtime Agent不存在");
+        if (agent == null || !NORMAL.equals(agent.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.34"));
         requireAssistantFamily(agent);
         return agent;
     }
@@ -1651,7 +1808,9 @@ public class RuntimeAgentAdminService {
                 .eq(RightHandRuntimeAgent::getId, id)
                 .eq(RightHandRuntimeAgent::getDelFlag, NORMAL)
                 .last("FOR UPDATE"));
-        if (agent == null) throw new ServiceException("Runtime Agent不存在");
+        if (agent == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.34"));
         requireAssistantFamily(agent);
         return agent;
     }
@@ -1662,7 +1821,9 @@ public class RuntimeAgentAdminService {
                 : agents.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
                         .eq(RightHandRuntimeAgent::getId, id)
                         .last("FOR UPDATE"));
-        if (agent == null) throw new ServiceException("Runtime Agent不存在");
+        if (agent == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.34"));
         requireAssistantFamily(agent);
         return agent;
     }
@@ -1675,7 +1836,9 @@ public class RuntimeAgentAdminService {
                         .eq(RightHandRuntimeModuleAgentBinding::getStatus, ACTIVE)
                         .eq(RightHandRuntimeModuleAgentBinding::getDelFlag, NORMAL)
                         .last("LIMIT 1 FOR UPDATE"));
-        if (activeBinding != null) throw new ServiceException("Agent仍被助手模块启用，不能删除", 409);
+        if (activeBinding != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.35"), 409);
 
         List<Long> versionIds = versions
                 .selectList(Wrappers.<RightHandRuntimeAgentVersion>lambdaQuery()
@@ -1695,7 +1858,9 @@ public class RuntimeAgentAdminService {
                         .or()
                         .notIn(RightHandRuntimeRun::getStatus, TERMINAL_RUN_STATUSES))
                 .last("LIMIT 1 FOR UPDATE"));
-        if (unclosed != null) throw new ServiceException("Agent仍有未收口运行，不能删除", 409);
+        if (unclosed != null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.36"), 409);
 
         List<Long> runIds = runs
                 .selectList(Wrappers.<RightHandRuntimeRun>lambdaQuery()
@@ -1723,12 +1888,16 @@ public class RuntimeAgentAdminService {
                                             .or()
                                             .notIn(RightHandRuntimeRunStep::getStatus, TERMINAL_STEP_STATUSES))))
                     .last("LIMIT 1 FOR UPDATE"));
-            if (unsettled != null) throw new ServiceException("Agent仍有已受理或状态未知的任务，不能删除", 409);
+            if (unsettled != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.37"), 409);
         }
     }
 
     private void ensureIdentityChanged(int changed) {
-        if (changed != 1) throw new ServiceException("Runtime Agent身份已并发变更", 409);
+        if (changed != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.38"), 409);
     }
 
     private RuntimeAgentViews.IdentityStateView identityState(Long id, String status, String delFlag, Date updateTime) {
@@ -1742,7 +1911,9 @@ public class RuntimeAgentAdminService {
 
     private RightHandRuntimeAgentVersion requireVersion(Long id) {
         RightHandRuntimeAgentVersion version = id == null ? null : versions.selectById(id);
-        if (version == null || !NORMAL.equals(version.getDelFlag())) throw new ServiceException("Agent版本不存在");
+        if (version == null || !NORMAL.equals(version.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.39"));
         requireAgent(version.getAgentId());
         return version;
     }
@@ -1765,7 +1936,9 @@ public class RuntimeAgentAdminService {
 
     private RightHandRuntimeAgentVersion requireOwnedVersion(Long agentId, Long versionId) {
         RightHandRuntimeAgentVersion version = requireVersion(versionId);
-        if (!Objects.equals(agentId, version.getAgentId())) throw new ServiceException("Agent版本归属不一致");
+        if (!Objects.equals(agentId, version.getAgentId()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.40"));
         return version;
     }
 
@@ -2047,12 +2220,15 @@ public class RuntimeAgentAdminService {
             String version = manifest == null ? null : manifest.getString("version");
             if (manifest == null
                     || !definition.agentCode().equals(manifest.getString("code"))
-                    || !validVersion(version)) throw new ServiceException("内置Agent资源不匹配");
+                    || !validVersion(version))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.41"));
             return version;
         } catch (ServiceException error) {
             throw error;
         } catch (RuntimeException error) {
-            throw new ServiceException("内置Agent资源无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.42"));
         }
     }
 
@@ -2061,7 +2237,8 @@ public class RuntimeAgentAdminService {
         try {
             manifest = JSON.parseObject(readResource(definition.manifestResource()));
         } catch (RuntimeException error) {
-            throw new ServiceException("内置Agent资源无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.42"));
         }
         if (manifest == null
                 || !Objects.equals(1, manifest.getInteger("formatVersion"))
@@ -2069,36 +2246,49 @@ public class RuntimeAgentAdminService {
                 || !validVersion(manifest.getString("version"))
                 || !RuntimeAgentRequests.ASSISTANT_LOOP.equals(manifest.getString("executorType"))
                 || !RuntimeAgentRequests.ASSISTANT_LOOP_NATIVE_V1.equals(manifest.getString("protocolVersion")))
-            throw new ServiceException("内置Agent资源不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.41"));
         String base = definition
                 .manifestResource()
                 .substring(0, definition.manifestResource().length() - "manifest.json".length());
         JSONObject entry = manifest.getJSONObject("entry");
-        if (entry == null || !"SP.md".equals(entry.getString("path"))) throw new ServiceException("内置Agent入口无效");
+        if (entry == null || !"SP.md".equals(entry.getString("path")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.43"));
         String systemPrompt = verifiedBuiltinFile(base, entry, "内置Agent SP.md 摘要无效");
         JSONObject manifestPolicy = manifest.getJSONObject("responsePolicy");
         if (manifestPolicy == null
                 || !RuntimeAgentRequests.NATIVE_TOOL_STREAM.equals(manifestPolicy.getString("mode"))
                 || !Objects.equals(0, manifestPolicy.getInteger("maxRepairAttempts")))
-            throw new ServiceException("内置Agent响应策略无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.44"));
         JSONObject schemas = manifest.getJSONObject("schemas");
-        if (schemas == null) throw new ServiceException("内置Agent Schema缺失");
+        if (schemas == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.45"));
         String inputSchema = verifiedBuiltinFile(base, schemas.getJSONObject("input"), "内置Agent输入Schema摘要无效");
         String outputSchema = verifiedBuiltinFile(base, schemas.getJSONObject("output"), "内置Agent输出Schema摘要无效");
-        if (!jsonObject(inputSchema) || !jsonObject(outputSchema)) throw new ServiceException("内置Agent Schema无效");
+        if (!jsonObject(inputSchema) || !jsonObject(outputSchema))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.46"));
 
         List<String> modelCodes = nativeToolModelCodes();
-        if (modelCodes.isEmpty()) throw new ServiceException("没有可用的原生流式工具文本模型");
+        if (modelCodes.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.47"));
         RuntimeAgentRequests.DraftPayload body = new RuntimeAgentRequests.DraftPayload();
         body.setMainMarkdown(systemPrompt);
         body.setSystemPrompt(systemPrompt);
         body.setInstruction(systemPrompt);
         List<RuntimeAgentRequests.PackageResource> packageResources = new ArrayList<>();
         JSONArray manifestResources = manifest.getJSONArray("resources");
-        if (manifestResources == null || manifestResources.size() > 64) throw new ServiceException("内置Agent参考资源无效");
+        if (manifestResources == null || manifestResources.size() > 64)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.48"));
         for (Object raw : manifestResources) {
             if (!(raw instanceof JSONObject item) || !safeAgentReferencePath(item.getString("path")))
-                throw new ServiceException("内置Agent参考资源无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.48"));
             String content = verifiedBuiltinFile(base, item, "内置Agent参考资源摘要无效");
             RuntimeAgentRequests.PackageResource resource = new RuntimeAgentRequests.PackageResource();
             resource.setResourceKey(item.getString("key"));
@@ -2141,7 +2331,9 @@ public class RuntimeAgentAdminService {
                 .eq(RightHandSkill::getDelFlag, NORMAL));
         Map<String, RightHandSkill> byCode = identities.stream()
                 .collect(Collectors.toMap(RightHandSkill::getSkillCode, Function.identity(), (left, right) -> left));
-        if (byCode.size() != requiredCodes.size()) throw new ServiceException("内置Skill尚未准备完成");
+        if (byCode.size() != requiredCodes.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.49"));
         List<Long> currentVersionIds = identities.stream()
                 .map(RightHandSkill::getCurrentVersionId)
                 .filter(Objects::nonNull)
@@ -2160,9 +2352,12 @@ public class RuntimeAgentAdminService {
             if (version == null
                     || !Objects.equals(version.getSkillId(), skill.getId())
                     || !Objects.equals(currentVersionId, version.getId())
-                    || StrUtil.isBlank(version.getPackageDigest())) throw new ServiceException("内置Skill固定版本缺失");
+                    || StrUtil.isBlank(version.getPackageDigest()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.50"));
             if (!publicAgentSkillBindingReady(skill, version, version.getPackageDigest()))
-                throw new ServiceException("内置Skill固定版本未达到公共Agent绑定条件");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.51"));
             RuntimeAgentRequests.SkillBinding binding = new RuntimeAgentRequests.SkillBinding();
             binding.setSkillId(skill.getId());
             binding.setSkillVersionId(version.getId());
@@ -2183,7 +2378,9 @@ public class RuntimeAgentAdminService {
         List<RuntimeAgentRequests.ToolBinding> result = new ArrayList<>();
         for (String code : requiredCodes) {
             RuntimeToolRegistry.Descriptor descriptor = registered.get(code);
-            if (descriptor == null) throw new ServiceException("内置Agent Tool尚未注册: " + code);
+            if (descriptor == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.52"));
             RuntimeAgentRequests.ToolBinding binding = new RuntimeAgentRequests.ToolBinding();
             binding.setToolCode(descriptor.code());
             binding.setContractVersion(descriptor.contractVersion());
@@ -2214,13 +2411,16 @@ public class RuntimeAgentAdminService {
 
     private List<String> manifestCodes(JSONObject manifest, String field, int maximum) {
         JSONArray raw = manifest == null ? null : manifest.getJSONArray(field);
-        if (raw == null || raw.isEmpty() || raw.size() > maximum) throw new ServiceException("内置Agent绑定清单无效: " + field);
+        if (raw == null || raw.isEmpty() || raw.size() > maximum)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.53"));
         List<String> result = new ArrayList<>(raw.size());
         Set<String> unique = new HashSet<>();
         for (int index = 0; index < raw.size(); index++) {
             Object value = raw.get(index);
             if (!(value instanceof String code) || !code.matches("[a-z][a-z0-9._-]{1,99}") || !unique.add(code))
-                throw new ServiceException("内置Agent绑定清单无效: " + field);
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.53"));
             result.add(code);
         }
         return List.copyOf(result);
@@ -2329,14 +2529,16 @@ public class RuntimeAgentAdminService {
         if (UNIVERSAL.equals(moduleCode)) return UNIVERSAL_AGENT;
         if (SCREENWRITER.equals(moduleCode)) return SCREENWRITER_AGENT;
         if (SPATIAL_PREVIS.equals(moduleCode)) return SPATIAL_PREVIS_AGENT;
-        throw new ServiceException("模块不存在");
+        throw new ServiceException(
+                Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.54"));
     }
 
     private String readResource(String path) {
         try (var input = new ClassPathResource(path).getInputStream()) {
             return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException error) {
-            throw new ServiceException("内置Agent资源缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.service.runtime_agent_admin_service.55"));
         }
     }
 

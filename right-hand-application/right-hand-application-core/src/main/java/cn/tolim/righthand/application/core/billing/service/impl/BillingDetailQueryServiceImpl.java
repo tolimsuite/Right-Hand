@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.application.core.platform.service.support.ModelBillingRuleValidator;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
@@ -100,7 +101,7 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
                         RightHandAiProvider::getId,
                         p -> BuiltInBrandIcons.resolve(p.getProviderCode(), p.getLogoUrl())));
         if (CollectionUtil.isEmpty(availableProviderIds)) {
-            log.info("计费详情查询：无可用供应商");
+            log.info(Messages.get("log.application_core.billing.service.impl.billing_detail_query_service_impl.1"));
             return group;
         }
 
@@ -135,7 +136,10 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
         modelWrapper.orderByDesc(RightHandAiModel::getPriority);
         List<RightHandAiModel> models = aiModelService.list(modelWrapper);
         if (CollectionUtil.isEmpty(models)) {
-            log.info("计费详情查询：无匹配模型, modelType={}, modelName={}", modelType, modelName);
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_detail_query_service_impl.2",
+                    modelType,
+                    modelName));
             return group;
         }
 
@@ -155,18 +159,21 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
             } else if (Objects.equals(MODEL_TYPE_AUDIO, type)) {
                 group.getVoice().add(vo);
             } else {
-                log.info("计费详情查询：未知模型大类, modelId={}, modelType={}", model.getId(), type);
+                log.info(Messages.get(
+                        "log.application_core.billing.service.impl.billing_detail_query_service_impl.3",
+                        model.getId(),
+                        type));
             }
         }
 
-        log.info(
-                "计费详情查询完成: modelType={}, modelName={}, LLM={}, 图片={}, 视频={}, 配音={}",
+        log.info(Messages.get(
+                "log.application_core.billing.service.impl.billing_detail_query_service_impl.4",
                 modelType,
                 modelName,
                 group.getLlm().size(),
                 group.getImage().size(),
                 group.getVideo().size(),
-                group.getVoice().size());
+                group.getVoice().size()));
         return group;
     }
 
@@ -231,7 +238,8 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
                 vo.setInputPricing(buildInputPricingVo(model, rule, priceMultiplier));
                 return vo;
             }
-            log.info("计费详情：SKU规则解析失败降级为固定价展示, modelId={}", model.getId());
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_detail_query_service_impl.5", model.getId()));
         }
 
         buildFixedRule(vo, model, priceMultiplier);
@@ -311,7 +319,8 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
             Integer maxVideos = obj.getInt("maxReferenceVideos");
             return Objects.nonNull(maxVideos) && maxVideos > 0;
         } catch (Exception e) {
-            log.info("计费详情：解析 capability_json 视频输入标记失败，按不支持处理, err={}", e.getMessage());
+            log.info(Messages.get(
+                    "log.application_core.billing.service.impl.billing_detail_query_service_impl.6", e.getMessage()));
             return false;
         }
     }
@@ -705,7 +714,10 @@ public class BillingDetailQueryServiceImpl implements IBillingDetailQueryService
         try {
             return JSONUtil.toBean(model.getBillingRuleJson(), BillingRule.class);
         } catch (Exception e) {
-            log.error("计费详情：解析 billing_rule_json 失败, modelId={}, err={}", model.getId(), e.getMessage());
+            log.error(Messages.get(
+                    "log.application_core.billing.service.impl.billing_detail_query_service_impl.7",
+                    model.getId(),
+                    e.getMessage()));
             return null;
         }
     }

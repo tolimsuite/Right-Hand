@@ -22,6 +22,7 @@ import cn.tolim.righthand.application.core.voice.dto.VoiceLibraryUpsertRequest;
 import cn.tolim.righthand.application.core.voice.dto.VoiceWorkbenchPublishRequest;
 import cn.tolim.righthand.application.core.voice.dto.VoiceWorkbenchRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -167,9 +168,12 @@ public class VoiceWorkbenchService {
 
     public Map<String, Object> create(VoiceWorkbenchRequest request, Long adminId) {
         requireAdmin(adminId);
-        if (!request.isChargeConfirmed() || !request.isRightsConfirmed()) throw new ServiceException("请确认授权与费用");
+        if (!request.isChargeConfirmed() || !request.isRightsConfirmed())
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.1"));
         if (request.getIdempotencyKey() == null || !request.getIdempotencyKey().matches("[A-Za-z0-9_-]{16,128}")) {
-            throw new ServiceException("请求标识无效");
+            throw new ServiceException(
+                    Messages.get(
+                            "error.application_core.runtime.assistant.correction.assistant_decision_correction_command_namespace.1"));
         }
         String actionKey = PREFIX + "create:" + adminId + ":" + request.getIdempotencyKey();
         String fingerprint = hashRequest(request);
@@ -184,9 +188,11 @@ public class VoiceWorkbenchService {
                 || quote.path("modelId").asLong() != model.getId()
                 || quote.path("configVersion").asLong(-1)
                         != (model.getConfigVersion() == null ? 0 : model.getConfigVersion())
-                || !hash(audio).equals(quote.path("requestHash").asText())) throw new ServiceException("请重新确认报价");
+                || !hash(audio).equals(quote.path("requestHash").asText()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.2"));
         if (!configurationHash(prepared.modelConfig())
-                .equals(quote.path("configHash").asText())) throw new ServiceException("配置已变请重报价");
+                .equals(quote.path("configHash").asText()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.3"));
         audio.setExpectedModelConfigurationHash(quote.path("configHash").asText());
         ObjectNode state =
                 JSON.createObjectNode().put("fingerprint", fingerprint).put("state", "STARTED");
@@ -195,7 +201,7 @@ public class VoiceWorkbenchService {
         }
         if (!Boolean.TRUE.equals(redis.opsForValue()
                 .setIfAbsent(PREFIX + "consumed:" + request.getQuoteRef(), actionKey, Duration.ofDays(7)))) {
-            throw new ServiceException("报价已使用");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.4"));
         }
         MediaTaskResponse task = media.generateOperatorAudio(audio, adminId);
         state.put("state", "CREATED").put("taskId", task.getTaskId());
@@ -245,16 +251,20 @@ public class VoiceWorkbenchService {
         RightHandAiModel model = requireModel(modelId, true);
         if (!modelDefinitions.definitions(model.getId()).isEmpty()) model = operationModel(model);
         boolean mimo = MIMO_PROTOCOL.equals(model.getProtocol()) && MIMO_CLONE.equals(model.getRealModelCode());
-        if (!rightsConfirmed) throw new ServiceException("请确认样本授权");
-        if (!mimo) throw new ServiceException("音色操作未接通");
+        if (!rightsConfirmed)
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.5"));
+        if (!mimo)
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.6"));
         if (file == null || file.isEmpty() || file.getSize() > VoiceReferenceSampleService.MAX_SAMPLE_BYTES)
-            throw new ServiceException("样本大小超限");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.7"));
         try {
             byte[] bytes = file.getBytes();
             TrustedMediaProbe.Metadata metadata = probe.audio(bytes);
             String format = metadata.format();
             String extension = format.contains("mp3") ? "mp3" : format.equals("wav") ? "wav" : null;
-            if (extension == null) throw new ServiceException("样本规格不支持");
+            if (extension == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_workbench_service.8"));
             AiModelConfigVo config = configs.selectByModelId(modelId);
             String storedUrl = cn.tolim.righthand.communal.oss.factory.OssFactory.instance()
                     .uploadSuffix(bytes, "." + extension, "audio/" + extension)
@@ -286,8 +296,11 @@ public class VoiceWorkbenchService {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.info("后台音色样本上传失败: modelId={}, cause={}", modelId, ex.getClass().getSimpleName());
-            throw new ServiceException("样本上传失败");
+            log.info(Messages.get(
+                    "log.application_core.voice.service.voice_workbench_service.1",
+                    modelId,
+                    ex.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.9"));
         }
     }
 
@@ -295,23 +308,26 @@ public class VoiceWorkbenchService {
     public Map<String, Object> publish(VoiceWorkbenchPublishRequest request, Long adminId) {
         RightHandMediaTask task = requireTask(request.getTaskId(), adminId);
         if (!"SUCCEEDED".equals(task.getStatus()) || StrUtil.isBlank(task.getOssUrl()))
-            throw new ServiceException("请等待样本持久化");
-        if (!Set.of("DRAFT", "PUBLISHED").contains(request.getPublishStatus())) throw new ServiceException("发布状态无效");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.10"));
+        if (!Set.of("DRAFT", "PUBLISHED").contains(request.getPublishStatus()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.11"));
         JsonNode route = read(task.getProviderRouteSnapshotJson());
         if (!route.hasNonNull("providerId") || !route.hasNonNull("realModelCode") || !route.hasNonNull("protocol"))
-            throw new ServiceException("任务路由不可用");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.12"));
         RightHandAiModel source = new RightHandAiModel();
         source.setProviderId(route.path("providerId").longValue());
         source.setRealModelCode(route.path("realModelCode").asText());
         source.setProtocol(route.path("protocol").asText());
         boolean referenceResult = MIMO_PROTOCOL.equals(source.getProtocol())
                 && (MIMO_DESIGN.equals(source.getRealModelCode()) || MIMO_CLONE.equals(source.getRealModelCode()));
-        if (!referenceResult) throw new ServiceException("配音试听不能发布为新音色");
+        if (!referenceResult)
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.13"));
         String targetRealModel = MIMO_CLONE;
         Set<String> targetProtocols = Set.of(MIMO_PROTOCOL);
         var sample = referenceSamples.fetch(task.getOssUrl());
         var metadata = probe.audio(sample.bytes());
-        if (!Set.of("wav", "mp3").contains(metadata.format())) throw new ServiceException("请使用可复用格式");
+        if (!Set.of("wav", "mp3").contains(metadata.format()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.14"));
         RightHandAiModel target;
         if (request.getTargetModelId() != null) target = requireModel(request.getTargetModelId(), true);
         else {
@@ -321,12 +337,15 @@ public class VoiceWorkbenchService {
                     .in(RightHandAiModel::getProtocol, targetProtocols)
                     .eq(RightHandAiModel::getStatus, "0")
                     .eq(RightHandAiModel::getDelFlag, "0"));
-            if (candidates.size() != 1) throw new ServiceException("请选择配音模型");
+            if (candidates.size() != 1)
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_workbench_service.15"));
             target = candidates.get(0);
         }
         if (!targetProtocols.contains(target.getProtocol())
                 || !Objects.equals(target.getProviderId(), source.getProviderId())
-                || !Objects.equals(target.getRealModelCode(), targetRealModel)) throw new ServiceException("音色模型不匹配");
+                || !Objects.equals(target.getRealModelCode(), targetRealModel))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.16"));
         target = models.getOne(
                 Wrappers.<RightHandAiModel>lambdaQuery()
                         .eq(RightHandAiModel::getId, target.getId())
@@ -338,7 +357,8 @@ public class VoiceWorkbenchService {
                 || !"audio".equalsIgnoreCase(target.getModelType())
                 || !targetProtocols.contains(target.getProtocol())
                 || !Objects.equals(target.getProviderId(), source.getProviderId())
-                || !Objects.equals(target.getRealModelCode(), targetRealModel)) throw new ServiceException("音色模型配置已变化");
+                || !Objects.equals(target.getRealModelCode(), targetRealModel))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.17"));
         JsonNode input = read(task.getRequestJson());
         String voiceCode = input.path("voiceCode").asText();
         RightHandAiVoiceLibrary existing = voices.getOne(
@@ -349,7 +369,7 @@ public class VoiceWorkbenchService {
                 false);
         if (existing != null
                 && (!Objects.equals(existing.getSampleUrl(), task.getOssUrl()) || !"0".equals(existing.getDelFlag()))) {
-            throw new ServiceException("音色编码已存在");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.18"));
         }
         VoiceLibraryUpsertRequest upsert = new VoiceLibraryUpsertRequest();
         upsert.setModelId(target.getId());
@@ -386,7 +406,8 @@ public class VoiceWorkbenchService {
     private MediaAudioGenerateRequest audio(VoiceWorkbenchRequest request, RightHandAiModel model, Long adminId) {
         requireAdmin(adminId);
         model = operationModel(model);
-        if (!request.isRightsConfirmed()) throw new ServiceException("请确认音色授权");
+        if (!request.isRightsConfirmed())
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.19"));
         boolean mimo = MIMO_PROTOCOL.equals(model.getProtocol());
         boolean reference =
                 "REFERENCE_CLONE".equals(request.getOperation()) && mimo && MIMO_CLONE.equals(model.getRealModelCode());
@@ -394,12 +415,15 @@ public class VoiceWorkbenchService {
                 "DESIGN".equals(request.getOperation()) && mimo && MIMO_DESIGN.equals(model.getRealModelCode());
         boolean synth = "SYNTHESIZE".equals(request.getOperation())
                 && (TTS.contains(model.getProtocol()) || mimo && "mimo-v2.5-tts".equals(model.getRealModelCode()));
-        if (!synth && !reference && !design) throw new ServiceException("音色操作未接通");
+        if (!synth && !reference && !design)
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.6"));
         if (!mimo && StrUtil.isNotBlank(request.getDescription())
                 || (synth || design) && StrUtil.isNotBlank(request.getSourceFileId()))
-            throw new ServiceException("音色参数不支持");
-        if (design && StrUtil.isBlank(request.getDescription())) throw new ServiceException("请填写音色描述");
-        if (!design && Boolean.TRUE.equals(request.getOptimizeTextPreview())) throw new ServiceException("文本优化不支持");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.20"));
+        if (design && StrUtil.isBlank(request.getDescription()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.21"));
+        if (!design && Boolean.TRUE.equals(request.getOptimizeTextPreview()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.22"));
         MediaAudioGenerateRequest audio = new MediaAudioGenerateRequest();
         audio.setModelName(model.getModelCode());
         audio.setCapabilityCode(model.getSelectedCapabilityCode());
@@ -434,7 +458,8 @@ public class VoiceWorkbenchService {
             if (sample.path("adminId").asLong() != adminId
                     || sample.path("modelId").asLong() != model.getId()
                     || sample.path("credentialVersion").asInt(-1) != config.getCredentialVersion())
-                throw new ServiceException("请重新上传样本");
+                throw new ServiceException(
+                        Messages.get("error.application_core.voice.service.voice_workbench_service.23"));
             audio.setTrustedReferenceSampleUrl(sample.path("sampleUrl").asText());
         }
         return audio;
@@ -443,7 +468,8 @@ public class VoiceWorkbenchService {
     private RightHandAiModel operationModel(RightHandAiModel model) {
         if (modelDefinitions.definitions(model.getId()).isEmpty()) return model;
         RightHandAiModel selected = modelDefinitions.project(model, "audio");
-        if (selected == null) throw new ServiceException("模型未启用此音色能力");
+        if (selected == null)
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.24"));
         return selected;
     }
 
@@ -452,10 +478,11 @@ public class VoiceWorkbenchService {
         if (model == null
                 || !"0".equals(model.getDelFlag())
                 || !"audio".equalsIgnoreCase(model.getModelType())
-                || (enabled && !"0".equals(model.getStatus()))) throw new ServiceException("配音模型不可用");
+                || (enabled && !"0".equals(model.getStatus())))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.25"));
         var provider = providers.getById(model.getProviderId());
         if (provider == null || !"tokendance".equalsIgnoreCase(provider.getProviderCode()))
-            throw new ServiceException("音色协议尚未接通");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.26"));
         return model;
     }
 
@@ -468,15 +495,17 @@ public class VoiceWorkbenchService {
                 || !"PROVIDER"
                         .equals(read(task.getBillingSnapshotJson())
                                 .path("payerType")
-                                .asText())) throw new ServiceException("音色任务不存在");
+                                .asText()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.27"));
         return task;
     }
 
     private Map<String, Object> existingCreate(String json, String fingerprint, Long adminId) {
         JsonNode state = read(json);
-        if (!fingerprint.equals(state.path("fingerprint").asText())) throw new ServiceException("请求标识已被使用");
+        if (!fingerprint.equals(state.path("fingerprint").asText()))
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.28"));
         if (state.hasNonNull("taskId")) return task(state.path("taskId").longValue(), adminId);
-        throw new ServiceException("任务提交待确认");
+        throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.29"));
     }
 
     private Map<String, Object> operation(String value, boolean enabled, int textLimit, boolean sample, boolean mimo) {
@@ -532,14 +561,16 @@ public class VoiceWorkbenchService {
     }
 
     private static void requireAdmin(Long id) {
-        if (id == null || id <= 0) throw new ServiceException("管理员身份无效");
+        if (id == null || id <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.impl.media_generation_service_impl.9"));
     }
 
     private static JsonNode read(String json) {
         try {
             return StrUtil.isBlank(json) ? JSON.createObjectNode() : JSON.readTree(json);
         } catch (Exception ex) {
-            throw new ServiceException("音色配置无效");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.30"));
         }
     }
 
@@ -547,7 +578,7 @@ public class VoiceWorkbenchService {
         try {
             return SecureUtil.sha256(JSON.writeValueAsString(value));
         } catch (Exception ex) {
-            throw new ServiceException("音色参数无效");
+            throw new ServiceException(Messages.get("error.application_core.voice.service.voice_workbench_service.31"));
         }
     }
 

@@ -8,14 +8,14 @@ import lombok.Data;
 @Data
 public class UserProjectCreateRequest {
 
-    @NotBlank(message = "项目名称不能为空")
-    @Size(max = 100, message = "项目名称不能超过100个字符")
+    @NotBlank(message = "{validation.application_core.project.dto.user_project_create_request.1}")
+    @Size(max = 100, message = "{validation.application_core.project.dto.user_project_create_request.2}")
     private String projectName;
 
-    @Size(max = 500, message = "项目描述不能超过500个字符")
+    @Size(max = 500, message = "{validation.application_core.project.dto.user_project_create_request.3}")
     private String projectDesc;
 
-    @NotBlank(message = "项目类型不能为空")
+    @NotBlank(message = "{validation.application_core.project.dto.user_project_create_request.4}")
     private String projectType;
 
     @MediaUrl
@@ -25,12 +25,12 @@ public class UserProjectCreateRequest {
 
     private String scriptType;
 
-    @Size(max = 100, message = "风格名称过长")
+    @Size(max = 100, message = "{validation.application_core.project.dto.user_project_create_request.5}")
     private String videoStyleType;
 
     private String videoStyleValue;
 
-    @Size(max = 20, message = "风格来源过长")
+    @Size(max = 20, message = "{validation.application_core.project.dto.user_project_create_request.6}")
     private String styleSource;
 
     private Long styleAssetId;

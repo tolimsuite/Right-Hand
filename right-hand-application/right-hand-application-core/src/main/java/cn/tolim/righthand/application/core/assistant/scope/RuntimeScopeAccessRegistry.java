@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.assistant.scope;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.tolim.righthand.application.core.assistant.dto.AssistantRequests;
 import cn.tolim.righthand.application.core.assistant.error.AssistantServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -53,11 +54,15 @@ public class RuntimeScopeAccessRegistry {
                     .filter(item -> item.supports(contextRef.getKind()))
                     .collect(Collectors.toList());
             if (matching.size() != 1) {
-                log.info("助手范围适配器数量异常, userId={}, kind={}, count={}", userId, contextRef.getKind(), matching.size());
+                log.info(Messages.get(
+                        "log.application_core.assistant.scope.runtime_scope_access_registry.1",
+                        userId,
+                        contextRef.getKind(),
+                        matching.size()));
                 throw new AssistantServiceException(
                         HttpStatus.UNPROCESSABLE_ENTITY.value(),
                         "ASSISTANT_SCOPE_UNAVAILABLE",
-                        "当前范围不可用",
+                        Messages.get("error.application_core.assistant.scope.runtime_scope_access_registry.1"),
                         contextRef.getKind());
             }
             ResolvedContextRef resolved = pinned

@@ -29,7 +29,7 @@ public final class MediaTaskAnomalyRequests {
 
     @Data
     public static class ConfirmFailure {
-        @AssertTrue(message = "请确认人工失败")
+        @AssertTrue(message = "{validation.application_core.media.dto.media_task_anomaly_requests.1}")
         private boolean confirmed;
 
         @NotBlank

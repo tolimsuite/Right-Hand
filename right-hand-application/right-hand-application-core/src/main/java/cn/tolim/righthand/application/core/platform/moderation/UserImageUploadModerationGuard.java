@@ -15,6 +15,7 @@ import cn.tolim.righthand.communal.moderation.fetch.ImageBytesFetcher;
 import cn.tolim.righthand.communal.moderation.properties.ImageModerationProperties;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -124,11 +125,11 @@ public class UserImageUploadModerationGuard {
                 asyncDeleteWithRetry(fileUrl);
             }
             recordLog(result, ModerationDecision.BLOCK.name(), fileUrl, bizSource, userId, elapsed, null);
-            log.error(
-                    "图片审查命中拦截, bizSource={}, userId={}, label={}",
+            log.error(Messages.get(
+                    "log.application_core.platform.moderation.user_image_upload_moderation_guard.1",
                     bizSource,
                     userId,
-                    Objects.isNull(result) ? null : result.getLabel());
+                    Objects.isNull(result) ? null : result.getLabel()));
             throw new ServiceException(MSG_BLOCK);
         }
 
@@ -143,7 +144,13 @@ public class UserImageUploadModerationGuard {
     private void handleModerationError(
             ImageModerationProperties props, String fileUrl, String bizSource, Long userId, long start, Exception e) {
         long elapsed = System.currentTimeMillis() - start;
-        log.error("图片审查异常, bizSource={}, userId={}, error={}", bizSource, userId, e.getMessage(), e);
+        log.error(
+                Messages.get(
+                        "log.application_core.platform.moderation.user_image_upload_moderation_guard.2",
+                        bizSource,
+                        userId,
+                        e.getMessage()),
+                e);
 
         String errorMsg = e.getMessage();
         boolean isImageFault = StrUtil.equalsAnyIgnoreCase(errorMsg, "图片格式异常", "图片下载失败", "图片内容为空", "图片过大", "缺少图片来源");
@@ -188,7 +195,13 @@ public class UserImageUploadModerationGuard {
             }
             rightHandImageModerationLogService.record(logEntity);
         } catch (Exception ex) {
-            log.error("提交图片审查日志失败, status={}, userId={}, error={}", status, userId, ex.getMessage(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.platform.moderation.user_image_upload_moderation_guard.3",
+                            status,
+                            userId,
+                            ex.getMessage()),
+                    ex);
         }
     }
 
@@ -203,12 +216,22 @@ public class UserImageUploadModerationGuard {
                     if (deleted) {
                         return;
                     }
-                    log.warn("删除违规图片返回失败, 第{}次, url={}", i, fileUrl);
+                    log.warn(Messages.get(
+                            "log.application_core.platform.moderation.user_image_upload_moderation_guard.4",
+                            i,
+                            fileUrl));
                 } catch (Exception e) {
-                    log.error("删除违规图片异常, 第{}次, url={}, error={}", i, fileUrl, e.getMessage(), e);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.platform.moderation.user_image_upload_moderation_guard.5",
+                                    i,
+                                    fileUrl,
+                                    e.getMessage()),
+                            e);
                 }
             }
-            log.error("删除违规图片最终失败, url={}", fileUrl);
+            log.error(Messages.get(
+                    "log.application_core.platform.moderation.user_image_upload_moderation_guard.6", fileUrl));
         });
     }
 

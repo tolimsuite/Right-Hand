@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.canvas.mapper.CanvasMapper;
 import cn.tolim.righthand.application.core.canvas.service.CanvasAccessService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,16 +33,22 @@ public class CanvasAccessServiceImpl implements CanvasAccessService {
 
     @Override
     public RightHandComicProject requireProject(Long projectId, Long userId) {
-        if (projectId == null || userId == null) throw new ServiceException("项目参数不完整");
+        if (projectId == null || userId == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.1"));
         RightHandComicProject project = canvasMapper.selectAccessibleCanvasProject(projectId, userId);
-        if (project == null) throw new ServiceException("项目不存在或无权访问");
+        if (project == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.2"));
         return project;
     }
 
     @Override
     public RightHandComicProject requireOwner(Long projectId, Long userId) {
         RightHandComicProject project = requireProject(projectId, userId);
-        if (!Objects.equals(project.getUserId(), userId)) throw new ServiceException("仅项目所有者可以执行该操作");
+        if (!Objects.equals(project.getUserId(), userId))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.3"));
         return project;
     }
 
@@ -57,7 +64,8 @@ public class CanvasAccessServiceImpl implements CanvasAccessService {
         }
         Set<String> allowed = Arrays.stream(allowedRoles).collect(Collectors.toSet());
         if (role == null || (!allowed.isEmpty() && !allowed.contains(role))) {
-            throw new ServiceException("当前项目角色无权执行该操作");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.4"));
         }
         return role;
     }
@@ -65,7 +73,9 @@ public class CanvasAccessServiceImpl implements CanvasAccessService {
     @Override
     public Workspace requireWorkspace(Long workspaceId, Long userId, String... allowedRoles) {
         Workspace workspace = canvasMapper.selectWorkspace(workspaceId);
-        if (workspace == null) throw new ServiceException("工作区不存在");
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.5"));
         requireRole(workspace.getProjectId(), userId, allowedRoles);
         return workspace;
     }
@@ -76,7 +86,9 @@ public class CanvasAccessServiceImpl implements CanvasAccessService {
         long now = System.currentTimeMillis();
         if (current != null && now - cachedAt < CONFIG_CACHE_MILLIS) return new LinkedHashMap<>(current);
         Map<String, Object> loaded = canvasMapper.selectCanvasConfig();
-        if (loaded == null) throw new ServiceException("画布系统配置未初始化");
+        if (loaded == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.6"));
         cachedConfig = new LinkedHashMap<>(loaded);
         cachedAt = now;
         return new LinkedHashMap<>(loaded);
@@ -192,7 +204,8 @@ public class CanvasAccessServiceImpl implements CanvasAccessService {
     public void requireFeature(Long userId, Long projectId, String entitlementCode) {
         EntitlementValue value = resolve(userId, projectId, entitlementCode);
         if (value == null || !value.enabled || !asBoolean(value.value)) {
-            throw new ServiceException("当前账号未获得该画布功能权益");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_access_service_impl.7"));
         }
     }
 

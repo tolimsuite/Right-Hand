@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.media.provider.TextReasoningOptionsRe
 import cn.tolim.righthand.application.core.media.provider.TextStreamCallbacks;
 import cn.tolim.righthand.communal.constant.HttpConstants;
 import cn.tolim.righthand.communal.utils.ProviderEndpointUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -66,7 +67,7 @@ public class GeminiTextProviderClient implements TextProviderClient {
     @Override
     public void validateProviderConfiguration(AiModelConfigVo modelConfig, MediaTextGenerateRequest request) {
         if (modelConfig == null) {
-            throw TextFailureBillingPolicy.notSent("模型未配置");
+            throw TextFailureBillingPolicy.notSent(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         if (StringUtils.isBlank(modelConfig.getApiKey())) {
             throw TextFailureBillingPolicy.notSent(GeminiConstants.ERROR_API_KEY_EMPTY);
@@ -81,7 +82,8 @@ public class GeminiTextProviderClient implements TextProviderClient {
                     .POST(HttpRequest.BodyPublishers.ofString("{}", StandardCharsets.UTF_8))
                     .build();
         } catch (IllegalArgumentException invalidUrl) {
-            throw TextFailureBillingPolicy.notSent("模型服务地址配置错误");
+            throw TextFailureBillingPolicy.notSent(
+                    Messages.get("error.application_core.media.provider.impl.gemini_text_provider_client.1"));
         }
     }
 
@@ -111,11 +113,11 @@ public class GeminiTextProviderClient implements TextProviderClient {
                 MAPPER.writeValueAsString(cn.tolim.righthand.application.core.model.definition
                         .ModelConfiguredRequestBody.applyAfterRuntimeNormalization(
                         modelConfig, body, request, TextReasoningOptionsResolver.RuntimeNormalization.GEMINI));
-        log.info(
-                "Gemini 文本流式提交, url={}, model={}, contentsSize={}",
+        log.info(Messages.get(
+                "log.application_core.media.provider.impl.gemini_text_provider_client.1",
                 url,
                 model,
-                ((List<?>) body.getOrDefault("contents", List.of())).size());
+                ((List<?>) body.getOrDefault("contents", List.of())).size()));
         HttpClient client = SHARED_HTTP_CLIENT;
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(url))
@@ -135,7 +137,8 @@ public class GeminiTextProviderClient implements TextProviderClient {
                             MAX_ERROR_BODY_BYTES));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            callbacks.onError("请求被中断", e);
+            callbacks.onError(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.2"), e);
             return;
         }
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
@@ -143,7 +146,11 @@ public class GeminiTextProviderClient implements TextProviderClient {
                     cn.tolim.righthand.application.core.media.provider.BoundedResponseBody.requireRead(resp.body());
             captureBoundedDiagnostic(resp, errorBody);
             String response = errorBody.body();
-            log.error("Gemini 文本流式 HTTP 失败, url={}, status={}, bodyLen={}", url, resp.statusCode(), response.length());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.2",
+                    url,
+                    resp.statusCode(),
+                    response.length()));
             String safeMessage =
                     errorBody.complete() ? ProviderErrorSanitizer.fromHttp(resp.statusCode(), response) : "上游错误响应过大";
             Map<String, Object> usage = errorBody.complete()
@@ -187,7 +194,9 @@ public class GeminiTextProviderClient implements TextProviderClient {
                 String finishReason = resolveFinishReason(root);
                 if (StringUtils.isNotBlank(finishReason)) {
                     if (!TextFinishReasonSupport.isRecognizedGeminiFinish(finishReason)) {
-                        callbacks.onError("上游终止异常", null);
+                        callbacks.onError(
+                                Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.6"),
+                                null);
                         return;
                     }
                     modelCompleted = true;
@@ -204,15 +213,18 @@ public class GeminiTextProviderClient implements TextProviderClient {
                 if (terminalFailure == null) emitStreamText(root, callbacks);
             }
         } catch (cn.tolim.righthand.application.core.media.provider.BoundedResponseBody.LimitExceededException limit) {
-            log.error("Gemini 文本流式响应超过大小上限, model={}, message={}", model, limit.getMessage());
-            callbacks.onError("响应超限", null);
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.3",
+                    model,
+                    limit.getMessage()));
+            callbacks.onError(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.4"), null);
             return;
         } catch (Exception e) {
-            log.error(
-                    "Gemini 文本流式解析失败, model={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.4",
                     model,
-                    e.getClass().getSimpleName());
-            callbacks.onError("解析响应失败", null);
+                    e.getClass().getSimpleName()));
+            callbacks.onError(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.7"), null);
             return;
         }
         if (modelCompleted && terminalFailure != null)
@@ -221,7 +233,7 @@ public class GeminiTextProviderClient implements TextProviderClient {
                             ? TextFailureBillingPolicy.completedInvalidResponse(terminalFailure, null, observedUsage)
                             : TextFailureBillingPolicy.completedResponseFailure(terminalFailure, observedUsage));
         else if (modelCompleted) callbacks.onComplete();
-        else callbacks.onError("上游响应未完整结束", null);
+        else callbacks.onError(Messages.get("error.application_core.media.provider.text_provider_client.3"), null);
     }
 
     @Override
@@ -257,9 +269,11 @@ public class GeminiTextProviderClient implements TextProviderClient {
                     .ModelConfiguredRequestBody.applyAfterRuntimeNormalization(
                     modelConfig, body, request, TextReasoningOptionsResolver.RuntimeNormalization.GEMINI));
         } catch (Exception e) {
-            return TextFailureBillingPolicy.notSentEvidence("JSON序列化失败").toSubmitResult();
+            return TextFailureBillingPolicy.notSentEvidence(
+                            Messages.get("error.application_core.media.provider.impl.gemini_text_provider_client.2"))
+                    .toSubmitResult();
         }
-        log.info("Gemini 非流式文本(NON_STREAM), url={}, model={}", url, model);
+        log.info(Messages.get("log.application_core.media.provider.impl.gemini_text_provider_client.5", url, model));
         HttpClient client = SHARED_HTTP_CLIENT;
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create(url))
@@ -279,7 +293,10 @@ public class GeminiTextProviderClient implements TextProviderClient {
                             MAX_SYNC_BODY_BYTES, MAX_ERROR_BODY_BYTES));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return ProviderSubmitResult.builder().rawResponse("请求被中断").build();
+            return ProviderSubmitResult.builder()
+                    .rawResponse(
+                            Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.2"))
+                    .build();
         } catch (IOException e) {
             return ProviderSubmitResult.builder().rawResponse(e.getMessage()).build();
         }
@@ -287,7 +304,10 @@ public class GeminiTextProviderClient implements TextProviderClient {
         captureBoundedDiagnostic(resp, responseBody);
         String respBody = responseBody.body();
         if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            log.error("Gemini chatSync HTTP 失败, status={}, bodyLen={}", resp.statusCode(), respBody.length());
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.6",
+                    resp.statusCode(),
+                    respBody.length()));
             String safeMessage =
                     responseBody.complete() ? ProviderErrorSanitizer.fromHttp(resp.statusCode(), respBody) : "上游错误响应过大";
             Map<String, Object> usage = responseBody.complete()
@@ -298,8 +318,13 @@ public class GeminiTextProviderClient implements TextProviderClient {
                     .toSubmitResult();
         }
         if (!responseBody.complete()) {
-            log.error("Gemini chatSync 响应超过大小上限, bodyLen={}, limit={}", respBody.length(), MAX_SYNC_BODY_BYTES);
-            return ProviderSubmitResult.builder().rawResponse("响应超限").build();
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.7",
+                    respBody.length(),
+                    MAX_SYNC_BODY_BYTES));
+            return ProviderSubmitResult.builder()
+                    .rawResponse(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.4"))
+                    .build();
         }
         Map<String, Object> usage = Map.of();
         try {
@@ -307,7 +332,10 @@ public class GeminiTextProviderClient implements TextProviderClient {
             usage = normalizeUsage(root.path("usageMetadata"), isReasoningProvablyDisabled(modelConfig, body));
             String finishError = containsUnsupportedPart(root) ? "生成方式不支持" : resolveFinishError(root);
             if (finishError != null) {
-                log.info("Gemini chatSync 未完整终止: finishReason={}, usage={}", resolveFinishReason(root), usage);
+                log.info(Messages.get(
+                        "log.application_core.media.provider.impl.gemini_text_provider_client.8",
+                        resolveFinishReason(root),
+                        usage));
                 if (TextFinishReasonSupport.isRecognizedGeminiFinish(resolveFinishReason(root)))
                     return (TextFinishReasonSupport.isRecoverableGeminiOutputFailure(resolveFinishReason(root))
                                     ? TextFailureBillingPolicy.completedInvalidResponse(finishError, null, usage)
@@ -337,13 +365,16 @@ public class GeminiTextProviderClient implements TextProviderClient {
                     }
                 }
             }
-            log.info("Gemini chatSync 响应解析: hasText={}, usage={}", StringUtils.isNotBlank(fullText.toString()), usage);
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.9",
+                    StringUtils.isNotBlank(fullText.toString()),
+                    usage));
             if (StringUtils.isBlank(fullText.toString())) {
                 if ("STOP".equalsIgnoreCase(StringUtils.trimToEmpty(resolveFinishReason(root))))
                     return TextFailureBillingPolicy.completedEmptyResponse(usage)
                             .toSubmitResult();
                 return ProviderSubmitResult.builder()
-                        .rawResponse("响应内容为空")
+                        .rawResponse(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.5"))
                         .usage(usage.isEmpty() ? null : usage)
                         .build();
             }
@@ -358,12 +389,12 @@ public class GeminiTextProviderClient implements TextProviderClient {
                     .usage(usage.isEmpty() ? null : usage)
                     .build();
         } catch (Exception e) {
-            log.error(
-                    "Gemini chatSync 响应解析失败, bodyLen={}, errorType={}",
+            log.error(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.10",
                     respBody.length(),
-                    e.getClass().getSimpleName());
+                    e.getClass().getSimpleName()));
             return ProviderSubmitResult.builder()
-                    .rawResponse("解析响应失败")
+                    .rawResponse(Messages.get("error.application_core.media.provider.open_ai_style_chat_stream.7"))
                     .usage(usage.isEmpty() ? null : usage)
                     .build();
         }
@@ -373,7 +404,7 @@ public class GeminiTextProviderClient implements TextProviderClient {
     public ProviderTaskResult query(AiModelConfigVo modelConfig, String providerTaskId) {
         return ProviderTaskResult.builder()
                 .status("PROCESSING")
-                .errorMessage("同步模型无上游查询状态")
+                .errorMessage(Messages.get("error.application_core.media.provider.impl.agnes_image_provider_client.3"))
                 .querySuccessful(Boolean.FALSE)
                 .terminalConfirmed(Boolean.FALSE)
                 .build();
@@ -391,7 +422,9 @@ public class GeminiTextProviderClient implements TextProviderClient {
         }
         String finishError = containsUnsupportedPart(root) ? "生成方式不支持" : resolveFinishError(root);
         if (finishError != null) {
-            log.info("Gemini 文本未完整终止: finishReason={}", resolveFinishReason(root));
+            log.info(Messages.get(
+                    "log.application_core.media.provider.impl.gemini_text_provider_client.11",
+                    resolveFinishReason(root)));
             callbacks.onError(finishError, null);
             return false;
         }
@@ -492,7 +525,7 @@ public class GeminiTextProviderClient implements TextProviderClient {
         if (contents.isEmpty() && systemBuf.length() > 0) {
             contents.add(geminiContent("user", systemBuf.toString()));
             systemDemoted = true;
-            log.info("Gemini contents 为空且仅含 system，降级为 user content 避免 400 contents is not specified");
+            log.info(Messages.get("log.application_core.media.provider.impl.gemini_text_provider_client.12"));
         }
         body.put("contents", contents);
         if (systemBuf.length() > 0 && !systemDemoted) {
@@ -855,12 +888,14 @@ public class GeminiTextProviderClient implements TextProviderClient {
 
     static String buildGenerateContentUrl(String baseUrl, String apiSuffix, String model) {
         if (StringUtils.isBlank(baseUrl)) {
-            log.error("gemini text model baseUrl 为空，请在 right_hand_ai_provider 表配置 base_url");
-            throw new IllegalArgumentException("配置缺失");
+            log.error(Messages.get("log.application_core.media.provider.impl.gemini_text_provider_client.13"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.3"));
         }
         if (StringUtils.isBlank(apiSuffix)) {
-            log.error("gemini text model apiSuffix 为空，请在 right_hand_ai_model 表配置 api_suffix");
-            throw new IllegalArgumentException("配置缺失");
+            log.error(Messages.get("log.application_core.media.provider.impl.gemini_text_provider_client.14"));
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.media.provider.impl.gemini_image_provider_client.3"));
         }
         String suffix = apiSuffix.trim();
         if (!suffix.contains("{model}")) {

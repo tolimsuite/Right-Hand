@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelAlias
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelFuncConfigMapper;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -84,9 +85,16 @@ public class ConfiguredModelReferences implements ModelReferenceContributor {
                 try {
                     ids = JSON.parseArray(pool.getModelIds(), Long.class);
                 } catch (RuntimeException exception) {
-                    throw new ServiceException("模型池配置异常，请修复", 409);
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.platform.service.support.configured_model_references.1"),
+                            409);
                 }
-                if (ids == null) throw new ServiceException("模型池配置异常，请修复", 409);
+                if (ids == null)
+                    throw new ServiceException(
+                            Messages.get(
+                                    "error.application_core.platform.service.support.configured_model_references.1"),
+                            409);
                 for (Long id : ids.stream().distinct().toList()) {
                     if (!selected.containsKey(id)
                             || linked.stream()

@@ -42,6 +42,7 @@ import cn.tolim.righthand.application.core.skill.service.SkillAuthoringStorageSe
 import cn.tolim.righthand.application.core.skill.service.SkillPackageResourceLoader;
 import cn.tolim.righthand.application.core.skill.service.SkillRuntimeEntrypointReadinessService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -232,7 +233,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
     @Override
     public RuntimeToolResult execute(RuntimeToolInvocation invocation) {
         if (invocation == null || invocation.getUserId() == null || invocation.getUserId() <= 0) {
-            throw new ServiceException("Skill工具调用身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.1"));
         }
         JSONObject input = object(invocation.getArgumentsJson());
         return switch (invocation.getToolCode()) {
@@ -325,7 +327,10 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                         invocation.getRunId(), invocation.getUserId(), invocation.getPlanRevision());
         JSONObject definition = object(approved.plan().getDefinitionJson());
         if (!NativeAssistantDiscoveryPlanService.isDiscovery(definition)) return requestedVersionId;
-        if (StrUtil.isBlank(skillCode)) throw rejectedResolve("SKILL_RESOLUTION_UNAUTHORIZED", "当前运行未授权该Skill");
+        if (StrUtil.isBlank(skillCode))
+            throw rejectedResolve(
+                    "SKILL_RESOLUTION_UNAUTHORIZED",
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.36"));
 
         List<RightHandRuntimeAgentSkillRef> fixed =
                 agentSkillRefs.selectList(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
@@ -348,10 +353,14 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                     || ref.getSkillVersionId() <= 0
                     || StrUtil.isBlank(ref.getPackageDigest())
                     || !ref.getPackageDigest().matches("^[0-9a-f]{64}$"))
-                throw rejectedResolve("SKILL_RESOLUTION_UNAUTHORIZED", "当前运行的Skill固定身份无效");
+                throw rejectedResolve(
+                        "SKILL_RESOLUTION_UNAUTHORIZED",
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.37"));
             String existing = candidates.putIfAbsent(ref.getSkillVersionId(), ref.getPackageDigest());
             if (existing != null && !Objects.equals(existing, ref.getPackageDigest()))
-                throw rejectedResolve("SKILL_RESOLUTION_AMBIGUOUS", "当前运行的Skill固定版本不唯一");
+                throw rejectedResolve(
+                        "SKILL_RESOLUTION_AMBIGUOUS",
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.38"));
         }
 
         if (selected != null
@@ -363,16 +372,26 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                     || selectedVersionId <= 0
                     || StrUtil.isBlank(selectedDigest)
                     || !selectedDigest.matches("^[0-9a-f]{64}$"))
-                throw rejectedResolve("SKILL_RESOLUTION_UNAUTHORIZED", "当前运行所选Skill身份无效");
+                throw rejectedResolve(
+                        "SKILL_RESOLUTION_UNAUTHORIZED",
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.39"));
             String existing = candidates.putIfAbsent(selectedVersionId, selectedDigest);
             if (existing != null && !Objects.equals(existing, selectedDigest))
-                throw rejectedResolve("SKILL_RESOLUTION_AMBIGUOUS", "当前运行的Skill固定版本不唯一");
+                throw rejectedResolve(
+                        "SKILL_RESOLUTION_AMBIGUOUS",
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.38"));
         }
 
         if (requestedVersionId != null)
             candidates.entrySet().removeIf(entry -> !Objects.equals(entry.getKey(), requestedVersionId));
-        if (candidates.isEmpty()) throw rejectedResolve("SKILL_RESOLUTION_UNAUTHORIZED", "当前运行未授权该Skill固定版本");
-        if (candidates.size() != 1) throw rejectedResolve("SKILL_RESOLUTION_AMBIGUOUS", "当前运行的Skill固定版本不唯一");
+        if (candidates.isEmpty())
+            throw rejectedResolve(
+                    "SKILL_RESOLUTION_UNAUTHORIZED",
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.40"));
+        if (candidates.size() != 1)
+            throw rejectedResolve(
+                    "SKILL_RESOLUTION_AMBIGUOUS",
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.38"));
         return candidates.keySet().iterator().next();
     }
 
@@ -385,12 +404,16 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         Long versionId = input.getLong("versionId");
         String path = input.getString("path");
         if (path == null || !READABLE_PATHS.contains(path) && !safeReference(path)) {
-            return failed("TOOL_PREPARATION_SKILL_RESOURCE_PATH_INVALID", "Skill资源路径无效");
+            return failed(
+                    "TOOL_PREPARATION_SKILL_RESOURCE_PATH_INVALID",
+                    Messages.get("error.application_core.skill.service.skill_package_disk_mirror.3"));
         }
         AuthorizedAccess access = authorizedAccess(invocation, skillCode, versionId);
         SkillPackageResourceLoader.AuthorizedPackage authorized = access.packages();
         RightHandSkillVersion version = authorized.version();
-        if (!Objects.equals(versionId, version.getId())) throw new ServiceException("Skill版本已变化");
+        if (!Objects.equals(versionId, version.getId()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.2"));
         String master = packages.readAuthorizedResource(
                 skillCode, versionId, "SKILL.md", invocation.getUserId(), access.admittedRun());
         String masterDigest = SecureUtil.sha256(master);
@@ -400,9 +423,14 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 masterRead = hasVerifiedMasterRead(
                         invocation, access, skillCode, versionId, version.getPackageDigest(), master, masterDigest);
             } catch (AssistantPackageReadReceiptService.InvalidReceiptException invalid) {
-                return failed("PACKAGE_READ_RECEIPT_INVALID", "固定包读取回执无效，请重新开始本次任务");
+                return failed(
+                        "PACKAGE_READ_RECEIPT_INVALID",
+                        Messages.get("error.application_core.runtime.tool.agent_package_runtime_tool_provider.9"));
             }
-            if (!masterRead) return failed("SKILL_MASTER_READ_REQUIRED", "读取Skill子文件前必须先读取同一固定版本的主文件");
+            if (!masterRead)
+                return failed(
+                        "SKILL_MASTER_READ_REQUIRED",
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.41"));
         }
         String content = "SKILL.md".equals(path)
                 ? master
@@ -457,7 +485,9 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                         invocation.getRunId(), invocation.getUserId(), invocation.getPlanRevision());
         JSONObject approvedDefinition = object(approved.plan().getDefinitionJson());
         if (NativeAssistantDiscoveryPlanService.isDiscovery(approvedDefinition)) {
-            if (versionId == null) throw new ServiceException("按需读取必须指定当前Agent固定Skill版本");
+            if (versionId == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.3"));
             RightHandRuntimeAgentSkillRef fixed =
                     agentSkillRefs.selectOne(Wrappers.<RightHandRuntimeAgentSkillRef>lambdaQuery()
                             .eq(
@@ -474,7 +504,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             if (!Objects.equals(authorized.skill().getSkillCode(), skillCode)
                     || !Objects.equals(authorized.version().getId(), versionId)
                     || !Objects.equals(authorized.version().getPackageDigest(), fixed.getPackageDigest()))
-                throw new ServiceException("Skill固定版本运行证明无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.4"));
             return new AuthorizedAccess(authorized, true, approved.run());
         }
         try {
@@ -490,7 +521,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             if (!Objects.equals(authorized.skill().getSkillCode(), skillCode)
                     || !Objects.equals(authorized.version().getId(), versionId)
                     || !Objects.equals(authorized.version().getPackageDigest(), approvedDigest)) {
-                throw new ServiceException("Skill固定版本运行证明无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.4"));
             }
             return new AuthorizedAccess(authorized, true, approved.run());
         }
@@ -520,7 +552,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 || StrUtil.isBlank(selectedDigest)
                 || !selectedDigest.matches("^[0-9a-f]{64}$")
                 || !supportedSelectedRoute(selected)) {
-            throw new ServiceException("所选Skill固定版本无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.assistant.native_assistant_loop_executor.1"));
         }
         SkillPackageResourceLoader.AuthorizedPackage authorized =
                 packages.loadAuthorizedVersion(skillCode, versionId, invocation.getUserId(), true);
@@ -549,13 +582,16 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 && "PROMPT".equals(version.getExecutorType())
                 && "0".equals(version.getStatus())
                 && "0".equals(version.getDelFlag());
-        if (!liveOwnedEntrypoint) throw new ServiceException("所选Skill当前不可用");
+        if (!liveOwnedEntrypoint)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.5"));
         if ("IMAGE".equals(selected.getString("outputKind"))) {
             if (!cn.tolim.righthand.application.core.skill.service.SkillImageExecutionContract.supportsDefinition(
                             version.getDefinitionJson())
                     || !cn.tolim.righthand.application.core.skill.service.SkillImageExecutionContract.supportsSchemas(
                             version.getInputSchemaJson(), version.getOutputSchemaJson()))
-                throw new ServiceException("所选Skill图片执行契约无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.6"));
         } else {
             skillReadiness.requireReadyMethod(identity, versionId, selectedDigest, invocation.getUserId(), true);
         }
@@ -577,21 +613,24 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         if (fixed != null && StrUtil.isNotBlank(fixed.getPackageDigest())) return fixed.getPackageDigest();
         String packageDigest = approved.proof().packageDigest(skillCode, versionId);
         if (StrUtil.isBlank(packageDigest)) {
-            throw new ServiceException("Skill固定版本未被当前批准计划接纳");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.7"));
         }
         return packageDigest;
     }
 
     private String propose(RuntimeToolInvocation invocation, JSONObject input) {
         if (!isUniversalRun(invocation)) {
-            throw new ServiceException("技能编制仅允许全能助手调用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.8"));
         }
         RightHandRuntimeRun creatorRun = runs.selectById(invocation.getRunId());
         if (creatorRun == null
                 || !Objects.equals(creatorRun.getUserId(), invocation.getUserId())
                 || creatorRun.getWorkspaceId() == null
                 || creatorRun.getWorkspaceId() <= 0) {
-            throw new ServiceException("技能编制仅允许从画布创建");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.9"));
         }
         String sourceMode = input.getString("sourceMode");
         JSONArray sourceRefs = input.getJSONArray("sourceRefs");
@@ -619,7 +658,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         if ("CONVERSATION".equals(sourceMode)) {
             RightHandRuntimeRun sourceRun = runs.selectById(invocation.getRunId());
             if (sourceRun == null || !Objects.equals(sourceRun.getUserId(), invocation.getUserId()))
-                throw new ServiceException("对话来源运行不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.10"));
             JSONObject canonical = new JSONObject();
             canonical.put("runtimeRunId", invocation.getRunId());
             canonical.put("planRevision", invocation.getPlanRevision());
@@ -662,8 +702,11 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 JSONObject outputContract = JSON.parseObject(draft.getOutputSchemaJson());
                 JSONObject fields = inputContract.getJSONObject("properties");
                 if (fields != null && !fields.isEmpty() && !inputContract.containsKey("examples"))
-                    throw new ServiceException("生成的 Skill 缺少输入样例");
-                if (!outputContract.containsKey("examples")) throw new ServiceException("生成的 Skill 缺少输出样例");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.11"));
+                if (!outputContract.containsKey("examples"))
+                    throw new ServiceException(
+                            Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.12"));
             }
         }
         draft.setMaxOutputTokens(orDefault(input.getInteger("maxOutputTokens"), 8192));
@@ -692,12 +735,14 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         JSONObject definition = input.getJSONObject("definition");
         if (definition == null
                 || !Set.of("TEXT", "IMAGE").contains(StrUtil.blankToDefault(definition.getString("outputKind"), ""))) {
-            throw new ServiceException("definition.outputKind必须明确为TEXT或IMAGE，不能通过提示词推断执行类型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.13"));
         }
         if ("IMAGE".equals(definition.getString("outputKind"))) {
             if (!cn.tolim.righthand.application.core.skill.service.SkillImageExecutionContract.supportsDefinition(
                     definition.toJSONString())) {
-                throw new ServiceException("definition.capabilityCode必须为text_to_image或image_to_image");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.14"));
             }
             draft.setInputSchemaJson(
                     cn.tolim.righthand.application.core.skill.service.SkillImageExecutionContract.withExamples(
@@ -723,7 +768,9 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         SkillAuthoringStorageService.AuthoringDraftReceipt receipt = authoringStorage.findPrivateDraftReceipt(
                 requestKey, invocation.getUserId(), invocation.getRunId(), invocation.getRuntimeStepId());
         if (receipt == null) {
-            return RuntimeToolResult.unknown("SKILL_DRAFT_RECEIPT_NOT_FOUND", "Skill草稿回执待核实");
+            return RuntimeToolResult.unknown(
+                    "SKILL_DRAFT_RECEIPT_NOT_FOUND",
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.42"));
         }
         return RuntimeToolResult.succeeded(
                 proposalOutput(receipt, invocation, input).toJSONString());
@@ -809,7 +856,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 || !Objects.equals(current.getPlanRevision(), invocation.getPlanRevision())
                 || !NativeSkillAuthoringContract.isProposalTool(current.getToolCode())
                 || !Objects.equals(current.getToolCode(), invocation.getToolCode())) {
-            throw new ServiceException("技能编制步骤身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.15"));
         }
         AssistantApprovedSkillBindingProofService.PersistedApprovedPlan approved =
                 approvedSkillBindings.requirePersistedApproved(
@@ -829,7 +877,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
         }
         JSONArray dependsOn = planned == null ? null : planned.getJSONArray("dependsOn");
         if (dependsOn == null || dependsOn.isEmpty()) {
-            throw new ServiceException("保存草稿前必须执行技能编制助手");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.16"));
         }
         List<String> dependencyIds = dependsOn.toJavaList(String.class);
         RightHandRuntimeRun sourceRun = runs.selectById(invocation.getRunId());
@@ -840,7 +889,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                 || !Objects.equals(sourceRun.getUserId(), invocation.getUserId())
                 || sourceAgentVersion == null
                 || !Objects.equals(sourceRun.getVersionDigest(), sourceAgentVersion.getPackageDigest())) {
-            throw new ServiceException("技能编制Agent版本无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.17"));
         }
         if (NativeAssistantLoopExecutor.PROTOCOL_VERSION.equals(agentDefinition.getString("protocolVersion"))) {
             List<String> nativeDependencies =
@@ -913,7 +963,7 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             } catch (RuntimeException unavailable) {
             }
         }
-        throw new ServiceException("保存草稿前必须完成固定版本的技能编制助手");
+        throw new ServiceException(Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.18"));
     }
 
     private CreatorEvidence requireNativeCreatorEvidence(
@@ -923,7 +973,9 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             AssistantApprovedSkillBindingProofService.PersistedApprovedPlan approved,
             RightHandRuntimeRun run) {
         String branchPath = AUTHORING_BRANCHES.get(sourceMode);
-        if (branchPath == null) throw new ServiceException("技能编制来源模式无效");
+        if (branchPath == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.19"));
         List<RightHandRuntimeRunStep> completed =
                 runtimeSteps.selectList(Wrappers.<RightHandRuntimeRunStep>lambdaQuery()
                         .eq(RightHandRuntimeRunStep::getRunId, invocation.getRunId())
@@ -952,13 +1004,15 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                     || StrUtil.isBlank(output.getString("content"))
                     || !Objects.equals(
                             output.getString("resourceDigest"), SecureUtil.sha256(output.getString("content")))) {
-                throw new ServiceException("技能编制资源回执无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.20"));
             }
             Map<String, VerifiedRead> versionReads = reads.computeIfAbsent(versionId, ignored -> new LinkedHashMap<>());
             VerifiedRead value = new VerifiedRead(dependency.getId(), arguments, output);
             VerifiedRead previous = versionReads.putIfAbsent(path, value);
             if (previous != null && !Objects.equals(previous.output().toJSONString(), output.toJSONString())) {
-                throw new ServiceException("技能编制资源回执冲突");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.21"));
             }
         }
         for (Map.Entry<Long, Map<String, VerifiedRead>> candidate : reads.entrySet()) {
@@ -1002,7 +1056,7 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             } catch (RuntimeException unavailable) {
             }
         }
-        throw new ServiceException("保存草稿前必须读取固定版本技能编制主文件和当前来源分支");
+        throw new ServiceException(Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.22"));
     }
 
     private boolean isUniversalRun(RuntimeToolInvocation invocation) {
@@ -1023,25 +1077,37 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
     private List<SkillAuthoringStorageService.AuthoringSourceSnapshot> authorizeSources(
             String manifestJson, String sourceMode, JSONArray requested, int creatorSnapshotCount) {
         if (!Set.of("SCRATCH", "CONVERSATION", "CANVAS").contains(sourceMode)) {
-            throw new ServiceException("Skill编制来源模式无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.23"));
         }
         JSONArray values = requested == null ? new JSONArray() : requested;
         int maximumDeclaredSources = 32 - creatorSnapshotCount - ("CONVERSATION".equals(sourceMode) ? 1 : 0);
-        if (values.size() > maximumDeclaredSources) throw new ServiceException("Skill编制来源引用过多");
-        if ("SCRATCH".equals(sourceMode) && !values.isEmpty()) throw new ServiceException("从零编制不能声明已有来源");
+        if (values.size() > maximumDeclaredSources)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.24"));
+        if ("SCRATCH".equals(sourceMode) && !values.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.25"));
         JSONObject manifest = object(manifestJson);
         if (!MANIFEST_SCHEMA.equals(manifest.getString("schemaVersion"))) {
-            throw new ServiceException("Skill编制上下文清单无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.26"));
         }
         JSONArray available = manifest.getJSONArray("refs");
-        if (available == null) throw new ServiceException("Skill编制上下文缺少来源授权");
+        if (available == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.27"));
         List<SkillAuthoringStorageService.AuthoringSourceSnapshot> result = new ArrayList<>();
         boolean canvas = false;
         for (Object raw : values) {
-            if (!(raw instanceof JSONObject requestedRef)) throw new ServiceException("Skill编制来源引用无效");
+            if (!(raw instanceof JSONObject requestedRef))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.28"));
             String kind = requestedRef.getString("kind");
             JSONObject canonical = requestedRef.getJSONObject("canonicalRef");
-            if (StrUtil.isBlank(kind) || canonical == null) throw new ServiceException("Skill编制来源引用无效");
+            if (StrUtil.isBlank(kind) || canonical == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.28"));
             JSONObject match = null;
             for (Object candidateRaw : available) {
                 if (candidateRaw instanceof JSONObject candidate
@@ -1053,12 +1119,16 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
                     break;
                 }
             }
-            if (match == null) throw new ServiceException("Skill编制来源未获授权");
+            if (match == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.29"));
             canvas |= Set.of("FREE_CANVAS", "CANVAS_RESOURCE").contains(kind);
             result.add(new SkillAuthoringStorageService.AuthoringSourceSnapshot(
                     kind, canonical.toJSONString(), SecureUtil.sha256(match.getString("contentRef"))));
         }
-        if ("CANVAS".equals(sourceMode) && !canvas) throw new ServiceException("画布转Skill需要已授权画布来源");
+        if ("CANVAS".equals(sourceMode) && !canvas)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.30"));
         return List.copyOf(result);
     }
 
@@ -1067,16 +1137,21 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
     }
 
     private List<SkillPackageAdminRequests.ResourceItem> resources(JSONArray values) {
-        if (values == null || values.size() > 64) throw new ServiceException("Skill参考资源无效");
+        if (values == null || values.size() > 64)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.31"));
         Set<String> keys = new LinkedHashSet<>();
         Set<String> paths = new LinkedHashSet<>();
         List<SkillPackageAdminRequests.ResourceItem> result = new ArrayList<>();
         for (Object raw : values) {
-            if (!(raw instanceof JSONObject source)) throw new ServiceException("Skill参考资源无效");
+            if (!(raw instanceof JSONObject source))
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.31"));
             String key = source.getString("key");
             String path = source.getString("path");
             if (StrUtil.isBlank(key) || !keys.add(key) || !safeReference(path) || !paths.add(path)) {
-                throw new ServiceException("Skill参考资源重复或路径无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.32"));
             }
             SkillPackageAdminRequests.ResourceItem item = new SkillPackageAdminRequests.ResourceItem();
             item.setResourceKey(key);
@@ -1092,12 +1167,15 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
     }
 
     private List<String> strings(JSONArray values, int max) {
-        if (values == null || values.isEmpty() || values.size() > max) throw new ServiceException("Skill模型配置无效");
+        if (values == null || values.isEmpty() || values.size() > max)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.33"));
         LinkedHashSet<String> result = new LinkedHashSet<>();
         for (Object raw : values) {
             String value = raw instanceof String ? ((String) raw).trim() : null;
             if (StrUtil.isBlank(value) || value.length() > 100 || !result.add(value)) {
-                throw new ServiceException("Skill模型配置无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.33"));
             }
         }
         return List.copyOf(result);
@@ -1105,7 +1183,9 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
 
     private static JSONObject requireObject(JSONObject source, String field) {
         JSONObject value = source.getJSONObject(field);
-        if (value == null) throw new ServiceException("Skill结构定义无效");
+        if (value == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.34"));
         return value;
     }
 
@@ -1115,7 +1195,8 @@ public class SkillRuntimeToolProvider implements RuntimeToolProvider {
             if (result == null) throw new IllegalArgumentException();
             return result;
         } catch (RuntimeException invalid) {
-            throw new ServiceException("Skill工具数据无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.runtime.tool.skill_runtime_tool_provider.35"));
         }
     }
 

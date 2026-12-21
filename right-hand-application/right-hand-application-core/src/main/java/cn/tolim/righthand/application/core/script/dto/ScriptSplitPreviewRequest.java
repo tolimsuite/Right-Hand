@@ -9,13 +9,13 @@ import lombok.Data;
 public class ScriptSplitPreviewRequest {
     private Long firstEpisodeNo;
 
-    @NotNull(message = "项目ID不能为空")
+    @NotNull(message = "{validation.application_core.episode.dto.user_episode_create_request.1}")
     private Long projectId;
 
-    @NotBlank(message = "剧本内容不能为空")
-    @Size(max = 4_000_000, message = "剧本文本过大")
+    @NotBlank(message = "{validation.application_core.script.dto.script_split_preview_request.1}")
+    @Size(max = 4_000_000, message = "{validation.application_core.script.dto.script_split_preview_request.2}")
     private String scriptText;
 
-    @Size(max = 100, message = "分集词过长")
+    @Size(max = 100, message = "{validation.application_core.script.dto.script_split_preview_request.3}")
     private String episodeKeyword;
 }

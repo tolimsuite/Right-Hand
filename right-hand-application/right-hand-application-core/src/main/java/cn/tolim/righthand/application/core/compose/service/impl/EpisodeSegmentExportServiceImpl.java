@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.voice.util.DialogueSubtitleFormatter;
 import cn.tolim.righthand.application.core.voice.util.DialogueTextSanitizer;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.ArrayList;
@@ -52,14 +53,18 @@ public class EpisodeSegmentExportServiceImpl implements EpisodeSegmentExportServ
         if (Objects.isNull(request)
                 || Objects.isNull(request.getProjectId())
                 || Objects.isNull(request.getEpisodeId())) {
-            log.error("分段素材清单入参非法: projectId/episodeId 为空");
-            throw new ServiceException("参数有误");
+            log.error(Messages.get("log.application_core.compose.service.impl.episode_segment_export_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         Long userId = SecurityUtils.getUserId();
         RightHandComicProject project = rightHandComicProjectService.getById(request.getProjectId());
         if (Objects.isNull(project) || !Objects.equals(project.getUserId(), userId)) {
-            log.error("分段素材清单项目缺失或越权, projectId={}, userId={}", request.getProjectId(), userId);
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.episode_segment_export_service_impl.2",
+                    request.getProjectId(),
+                    userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         List<RightHandStoryboard> storyboards =

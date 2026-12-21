@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.common.error.rule.RightHandErrorLogSe
 import cn.tolim.righthand.application.core.platform.domain.RightHandProviderErrorRule;
 import cn.tolim.righthand.application.core.providerbalance.service.ProviderBalanceService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.util.UserFacingErrorMessage;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -35,7 +36,7 @@ public class ErrorNormalizer {
     @PostConstruct
     public void init() {
         INSTANCE = this;
-        log.info("[ErrorNormalizer] 静态门面已就绪");
+        log.info(Messages.get("log.application_core.common.error.error_normalizer.1"));
     }
 
     public static TaskErrorResult normalize(Throwable ex) {
@@ -115,7 +116,7 @@ public class ErrorNormalizer {
         }
         ErrorNormalizer self = INSTANCE;
         if (Objects.isNull(self)) {
-            log.warn("[ErrorNormalizer] 静态门面尚未初始化，临时返回兜底错误码");
+            log.warn(Messages.get("log.application_core.common.error.error_normalizer.2"));
             return classifyFallback(httpStatus, rawMessage);
         }
         return self.doNormalize(taskId, providerCode, modelCode, httpStatus, rawMessage, true);
@@ -147,7 +148,8 @@ public class ErrorNormalizer {
             if (errorRuleEngine.matches(rule, httpStatus, rawMessage)) {
                 TaskErrorCode code = parseErrorCode(rule.getErrorCode());
                 if (Objects.isNull(code)) {
-                    log.warn("[ErrorNormalizer] 规则错误码无效, ruleId={}, errorCode={}", rule.getId(), rule.getErrorCode());
+                    log.warn(Messages.get(
+                            "log.application_core.common.error.error_normalizer.3", rule.getId(), rule.getErrorCode()));
                     continue;
                 }
                 if (contractResult != null && !code.name().equals(contractResult.getErrorCode())) {
@@ -175,10 +177,10 @@ public class ErrorNormalizer {
             }
         }
         if (recordSample) {
-            log.info(
-                    "[ErrorNormalizer] 未识别错误样本, providerCode={}, messageLen={}",
+            log.info(Messages.get(
+                    "log.application_core.common.error.error_normalizer.4",
                     effectiveProviderCode,
-                    rawMessage.length());
+                    rawMessage.length()));
             errorLogService.recordMiss(
                     effectiveProviderCode, modelCode, taskId, httpStatus, rawMessage, fallbackResult.getErrorCode());
             notifyProviderBalanceIfNeeded(
@@ -209,7 +211,10 @@ public class ErrorNormalizer {
                 "prompt is too long",
                 "prompt length exceeds",
                 "prompt exceeds")) {
-            return withUserMessage(TaskErrorCode.USER_INPUT_TOO_LONG, rawMessage, "提示词过长，请精简");
+            return withUserMessage(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    rawMessage,
+                    Messages.get("error.application_core.common.error.error_normalizer.1"));
         }
         if (containsAny(
                 lower,
@@ -232,10 +237,16 @@ public class ErrorNormalizer {
             return TaskErrorResult.of(TaskErrorCode.USER_INPUT_TOO_LONG, rawMessage);
         }
         if (containsAny(lower, "提示词不合规", "提示词违规", "提示词审核未通过", "提示词未通过", "提示词包含敏感", "文本审核未通过")) {
-            return withUserMessage(TaskErrorCode.UPSTREAM_CONTENT_FILTERED, rawMessage, "提示词审核未通过，请修改");
+            return withUserMessage(
+                    TaskErrorCode.UPSTREAM_CONTENT_FILTERED,
+                    rawMessage,
+                    Messages.get("error.application_core.common.error.error_normalizer.2"));
         }
         if (containsAny(lower, "参考图不合规", "参考图违规", "参考图审核未通过", "参考图未通过")) {
-            return withUserMessage(TaskErrorCode.UPSTREAM_CONTENT_FILTERED, rawMessage, "参考图审核未通过，请更换");
+            return withUserMessage(
+                    TaskErrorCode.UPSTREAM_CONTENT_FILTERED,
+                    rawMessage,
+                    Messages.get("error.application_core.common.error.error_normalizer.3"));
         }
         if (containsAny(lower, "提示词为空", "输入内容为空", "文本不能为空", "prompt is required", "empty prompt")) {
             return TaskErrorResult.of(TaskErrorCode.USER_INPUT_EMPTY, rawMessage);
@@ -252,7 +263,10 @@ public class ErrorNormalizer {
                         "content filter",
                         "moderation",
                         "audit illegal")) {
-            return withUserMessage(TaskErrorCode.UPSTREAM_CONTENT_FILTERED, rawMessage, "参考图未通过内容审核，请更换后重试");
+            return withUserMessage(
+                    TaskErrorCode.UPSTREAM_CONTENT_FILTERED,
+                    rawMessage,
+                    Messages.get("error.application_core.common.error.error_normalizer.4"));
         }
         if (containsAny(lower, "prompt", "input text", "text input")
                 && containsAny(
@@ -264,7 +278,10 @@ public class ErrorNormalizer {
                         "content filter",
                         "moderation",
                         "audit illegal")) {
-            return withUserMessage(TaskErrorCode.UPSTREAM_CONTENT_FILTERED, rawMessage, "提示词未通过内容审核，请修改后重试");
+            return withUserMessage(
+                    TaskErrorCode.UPSTREAM_CONTENT_FILTERED,
+                    rawMessage,
+                    Messages.get("error.application_core.common.error.error_normalizer.5"));
         }
         if (containsAny(lower, "auditsubmitillegal", "audit submit illegal")) {
             return TaskErrorResult.of(TaskErrorCode.UPSTREAM_CONTENT_FILTERED, rawMessage);
@@ -630,7 +647,7 @@ public class ErrorNormalizer {
             ProviderBalanceService service = providerBalanceServiceProvider.getIfAvailable();
             if (service != null) service.handleBalanceError(providerCode, modelCode, taskId);
         } catch (Exception ex) {
-            log.error("[ErrorNormalizer] 供应商余额提醒旁路处理失败, providerCode={}, taskId={}", providerCode, taskId, ex);
+            log.error(Messages.get("log.application_core.common.error.error_normalizer.5", providerCode, taskId), ex);
         }
     }
 }

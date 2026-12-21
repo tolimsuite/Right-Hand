@@ -8,10 +8,10 @@ import lombok.Data;
 
 @Data
 public class RpsFormImageUpdateRequest {
-    @NotNull(message = "图片ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.form_card_image_generate_request.1}")
     private Long imageId;
 
-    @Size(max = 120, message = "图片名称不能超过120个字符")
+    @Size(max = 120, message = "{validation.application_core.rps.dto.rps_form_image_create_request.2}")
     private String name;
 
     @MediaUrl

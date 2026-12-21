@@ -5,6 +5,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.tokendance.config.TokenDanceAccountProperties;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
@@ -37,8 +38,11 @@ public class TokenDancePortalClient {
                 "OAUTH_EXCHANGE");
         String key = root.path("key").asText("").trim();
         if (StrUtil.isBlank(key) || key.length() > 4096) {
-            log.error("TokenDance OAuth 响应未包含有效 Key");
-            throw new TokenDancePortalException("授权响应异常", "INVALID_KEY_RESPONSE", true);
+            log.error(Messages.get("log.application_core.tokendance.client.token_dance_portal_client.1"));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.1"),
+                    "INVALID_KEY_RESPONSE",
+                    true);
         }
         return key;
     }
@@ -47,8 +51,11 @@ public class TokenDancePortalClient {
         JsonNode root = get(endpoint(BALANCE_PATH), apiKey, "BALANCE_QUERY");
         JsonNode balance = root.path("balance");
         if (!balance.isObject()) {
-            log.error("TokenDance 余额响应缺少 balance 对象");
-            throw new TokenDancePortalException("余额响应异常", "INVALID_BALANCE_RESPONSE", false);
+            log.error(Messages.get("log.application_core.tokendance.client.token_dance_portal_client.2"));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"),
+                    "INVALID_BALANCE_RESPONSE",
+                    false);
         }
         TokenDancePortalModels.Balance result = new TokenDancePortalModels.Balance();
         result.setCreditsMicros(requireMicroAmount(balance.get("credits"), "credits", false));
@@ -72,11 +79,14 @@ public class TokenDancePortalClient {
         } catch (TokenDancePortalException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn(
-                    "TokenDance 账户接口不可用，operation={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.tokendance.client.token_dance_portal_client.3",
                     operation,
-                    ex.getClass().getSimpleName());
-            throw new TokenDancePortalException("上游服务不可用", operation + "_UNAVAILABLE", true);
+                    ex.getClass().getSimpleName()));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.3"),
+                    operation + "_UNAVAILABLE",
+                    true);
         }
     }
 
@@ -97,11 +107,14 @@ public class TokenDancePortalClient {
         } catch (TokenDancePortalException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn(
-                    "TokenDance 账户接口不可用，operation={}, error={}",
+            log.warn(Messages.get(
+                    "log.application_core.tokendance.client.token_dance_portal_client.3",
                     operation,
-                    ex.getClass().getSimpleName());
-            throw new TokenDancePortalException("上游服务不可用", operation + "_UNAVAILABLE", true);
+                    ex.getClass().getSimpleName()));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.3"),
+                    operation + "_UNAVAILABLE",
+                    true);
         }
     }
 
@@ -109,12 +122,15 @@ public class TokenDancePortalClient {
         String raw = response.body();
         int status = response.getStatus();
         if (StrUtil.length(raw) > MAX_RESPONSE_LENGTH) {
-            log.warn(
-                    "TokenDance 账户响应过大，operation={}, httpStatus={}, responseLength={}",
+            log.warn(Messages.get(
+                    "log.application_core.tokendance.client.token_dance_portal_client.4",
                     operation,
                     status,
-                    StrUtil.length(raw));
-            throw new TokenDancePortalException("上游响应异常", operation + "_OVERSIZED", true);
+                    StrUtil.length(raw)));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.4"),
+                    operation + "_OVERSIZED",
+                    true);
         }
         JsonNode root = null;
         try {
@@ -125,11 +141,11 @@ public class TokenDancePortalClient {
             root = null;
         }
         if (status < 200 || status >= 300 || root == null || !root.isObject()) {
-            log.warn(
-                    "TokenDance 账户请求失败，operation={}, httpStatus={}, responseLength={}",
+            log.warn(Messages.get(
+                    "log.application_core.tokendance.client.token_dance_portal_client.5",
                     operation,
                     status,
-                    StrUtil.length(raw));
+                    StrUtil.length(raw)));
             String code = root == null
                     ? "HTTP_" + status
                     : StrUtil.blankToDefault(root.path("error").path("code").asText(), "HTTP_" + status);
@@ -144,19 +160,29 @@ public class TokenDancePortalClient {
 
     private BigDecimal requireMicroAmount(JsonNode node, String field, boolean allowNegative) {
         if (node == null || node.isNull()) {
-            log.error("TokenDance 余额响应字段缺失，field={}", field);
-            throw new TokenDancePortalException("余额响应异常", "INVALID_BALANCE_RESPONSE", false);
+            log.error(Messages.get("log.application_core.tokendance.client.token_dance_portal_client.6", field));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"),
+                    "INVALID_BALANCE_RESPONSE",
+                    false);
         }
         String text = node.asText("").trim();
         if (!text.matches(allowNegative ? "-?\\d+" : "\\d+")) {
-            log.error("TokenDance 余额响应字段整数格式无效，field={}, allowNegative={}", field, allowNegative);
-            throw new TokenDancePortalException("余额响应异常", "INVALID_BALANCE_RESPONSE", false);
+            log.error(Messages.get(
+                    "log.application_core.tokendance.client.token_dance_portal_client.7", field, allowNegative));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"),
+                    "INVALID_BALANCE_RESPONSE",
+                    false);
         }
         try {
             return new BigDecimal(text);
         } catch (NumberFormatException ex) {
-            log.error("TokenDance 余额响应字段超出范围，field={}", field);
-            throw new TokenDancePortalException("余额响应异常", "INVALID_BALANCE_RESPONSE", false);
+            log.error(Messages.get("log.application_core.tokendance.client.token_dance_portal_client.8", field));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.2"),
+                    "INVALID_BALANCE_RESPONSE",
+                    false);
         }
     }
 
@@ -187,7 +213,10 @@ public class TokenDancePortalClient {
             return null;
         }
         if (value.length() > maxLength) {
-            throw new TokenDancePortalException("上游响应异常", "FIELD_TOO_LONG", false);
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.4"),
+                    "FIELD_TOO_LONG",
+                    false);
         }
         return value;
     }
@@ -213,8 +242,11 @@ public class TokenDancePortalClient {
             }
             return uri;
         } catch (Exception ex) {
-            log.error("TokenDance 官方账户地址配置无效");
-            throw new TokenDancePortalException("账户地址无效", "INVALID_PORTAL_URL", false);
+            log.error(Messages.get("log.application_core.tokendance.client.token_dance_portal_client.9"));
+            throw new TokenDancePortalException(
+                    Messages.get("error.application_core.tokendance.client.token_dance_portal_client.5"),
+                    "INVALID_PORTAL_URL",
+                    false);
         }
     }
 

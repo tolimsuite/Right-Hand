@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.rps.helper.StoryboardSceneEnvelopePar
 import cn.tolim.righthand.application.core.rps.helper.StoryboardScriptCoveragePlanner.CoverageBatch;
 import cn.tolim.righthand.application.core.rps.helper.StoryboardScriptCoveragePlanner.VisualDirective;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -42,19 +43,17 @@ public final class StoryboardVisualDirectiveValidator {
         String source = StoryboardScriptCoveragePlanner.normalizeCoverageText(expectedNarrative);
         CoverageAssessment coverage = assessCoverage(shots, expectedNarrative, source, allowPartialCoverage);
         if (coverage.decision() == CoverageDecision.EMPTY) {
-            log.error(
-                    "分镜内容质量告警: issue={}, blocking=true, selective={}, shotCount={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_visual_directive_validator.1",
                     coverage.issue(),
                     allowPartialCoverage,
-                    shots.size());
-            throw new ServiceException("剧本内容缺失");
+                    shots.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.4"));
         }
         if (coverage.decision() == CoverageDecision.CATASTROPHIC_TRUNCATION) {
-            log.error(
-                    "分镜内容质量告警: issue={}, blocking=true, selective=false, expectedLength={}, "
-                            + "actualLength={}, unitCount={}, evidencedUnits={}, firstEvidenceUnit={}, "
-                            + "lastEvidenceUnit={}, "
-                            + "minimumInformationLength={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.helper.storyboard_visual_directive_validator.2",
                     coverage.issue(),
                     coverage.expectedLength(),
                     coverage.actualLength(),
@@ -62,15 +61,13 @@ public final class StoryboardVisualDirectiveValidator {
                     coverage.evidencedUnits(),
                     coverage.firstEvidenceUnit(),
                     coverage.lastEvidenceUnit(),
-                    coverage.minimumInformationLength());
-            throw new ServiceException("剧本内容覆盖不完整");
+                    coverage.minimumInformationLength()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_visual_directive_validator.1"));
         }
         if (coverage.decision() == CoverageDecision.WARNING) {
-            log.warn(
-                    "分镜内容质量告警: issue={}, blocking=false, selective={}, expectedLength={}, "
-                            + "actualLength={}, unitCount={}, evidencedUnits={}, firstEvidenceUnit={}, "
-                            + "lastEvidenceUnit={}, "
-                            + "emptyShotCount={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.helper.storyboard_visual_directive_validator.3",
                     coverage.issue(),
                     allowPartialCoverage,
                     coverage.expectedLength(),
@@ -79,14 +76,13 @@ public final class StoryboardVisualDirectiveValidator {
                     coverage.evidencedUnits(),
                     coverage.firstEvidenceUnit(),
                     coverage.lastEvidenceUnit(),
-                    coverage.emptyShotCount());
+                    coverage.emptyShotCount()));
         } else if (coverage.emptyShotCount() > 0) {
-            log.warn(
-                    "分镜内容质量告警: issue=EMPTY_SHOT_CONTENT, blocking=false, selective={}, "
-                            + "shotCount={}, emptyShotCount={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.helper.storyboard_visual_directive_validator.4",
                     allowPartialCoverage,
                     shots.size(),
-                    coverage.emptyShotCount());
+                    coverage.emptyShotCount()));
         }
         if (Objects.isNull(expectedBatch) || expectedBatch.directives().isEmpty()) {
             return;
@@ -94,25 +90,23 @@ public final class StoryboardVisualDirectiveValidator {
         for (VisualDirective directive : expectedBatch.directives()) {
             ShotSpan target = findTargetSpan(coverage.spans(), directive.targetOffset());
             if (Objects.isNull(target)) {
-                log.warn(
-                        "分镜内容质量告警: issue=DIRECTIVE_ANCHOR_MISSING, blocking=false, "
-                                + "selective={}, type={}, value={}, offset={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.helper.storyboard_visual_directive_validator.5",
                         allowPartialCoverage,
                         directive.type(),
                         directive.value(),
-                        directive.targetOffset());
+                        directive.targetOffset()));
                 continue;
             }
             if (!matchesDirective(target.shot(), directive, writerOutput)) {
-                log.warn(
-                        "分镜内容质量告警: issue=DIRECTIVE_VALUE_DIFFERENCE, blocking=false, "
-                                + "selective={}, type={}, value={}, anchorBefore={}, anchorAfter={}, shotIndex={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.helper.storyboard_visual_directive_validator.6",
                         allowPartialCoverage,
                         directive.type(),
                         directive.value(),
                         directive.anchorBefore(),
                         directive.anchorAfter(),
-                        target.shot().index());
+                        target.shot().index()));
             }
         }
     }

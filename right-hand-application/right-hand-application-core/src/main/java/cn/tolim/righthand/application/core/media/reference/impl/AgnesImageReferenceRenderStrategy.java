@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.media.constants.AgnesConstants;
 import cn.tolim.righthand.application.core.media.reference.ImageReferenceRenderContext;
 import cn.tolim.righthand.application.core.media.reference.ImageReferenceRenderPlan;
 import cn.tolim.righthand.application.core.rps.resolver.StoryboardImageReferenceResolver.ResolvedImageReference;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -58,12 +59,12 @@ public class AgnesImageReferenceRenderStrategy extends AbstractImageReferenceRen
         }
 
         int descCount = ctx.getReferences().size() - retainCount;
-        log.info(
-                "Agnes 参考渲染: refTotal={}, 引用图={}, 描述型素材={}, referenceUrls={}",
+        log.info(Messages.get(
+                "log.application_core.media.reference.impl.agnes_image_reference_render_strategy.1",
                 ctx.getReferences().size(),
                 retainCount,
                 descCount,
-                referenceUrls.size());
+                referenceUrls.size()));
         return ImageReferenceRenderPlan.of(prompt, referenceUrls);
     }
 }

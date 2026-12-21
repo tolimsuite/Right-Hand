@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.previz.workspace;
 
 import cn.tolim.righthand.application.core.assistant.source.service.SourceDocumentParserRegistry;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.io.*;
 import java.nio.*;
@@ -22,8 +23,11 @@ public final class PrevizResourceTextExtractor {
 
     public JSONObject extract(byte[] bytes, String type) throws IOException {
         if (bytes == null || bytes.length == 0 || bytes.length > MAX_INPUT)
-            throw new IllegalArgumentException("资源大小无效");
-        if (type == null) throw new IllegalArgumentException("必须指定已识别的文本格式");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.1"));
+        if (type == null)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.2"));
         JSONArray parts = new JSONArray();
         boolean truncated = false;
         int remaining = MAX_OUTPUT - 1024;
@@ -54,11 +58,15 @@ public final class PrevizResourceTextExtractor {
                 }
                 case "pptx" -> powerpointXml(bytes);
                 case "ppt" -> powerpointLegacy(bytes);
-                default -> throw new IllegalArgumentException("此分支仅处理文本类资源");
+                default ->
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.3"));
             };
         int index = 0;
         for (String value : text) {
-            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("资源解析已取消");
+            if (Thread.currentThread().isInterrupted())
+                throw new InterruptedIOException(
+                        Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.4"));
             if (index >= MAX_PARTS) {
                 truncated = true;
                 break;
@@ -117,7 +125,9 @@ public final class PrevizResourceTextExtractor {
     private static List<String> powerpointXml(byte[] bytes) throws IOException {
         auditPresentationArchive(bytes);
         try (var show = new XMLSlideShow(new ByteArrayInputStream(bytes))) {
-            if (show.getSlides().size() > MAX_PARTS) throw new IllegalArgumentException("幻灯片超过解析上限");
+            if (show.getSlides().size() > MAX_PARTS)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.5"));
             List<String> result = new ArrayList<>();
             int total = 0;
             for (var slide : show.getSlides()) {
@@ -125,7 +135,9 @@ public final class PrevizResourceTextExtractor {
                 appendXml(slide.getShapes(), text, 0);
                 if (slide.getNotes() != null) appendXml(slide.getNotes().getShapes(), text, 0);
                 total += text.length();
-                if (total > 5_000_000) throw new IOException("文档文本超限");
+                if (total > 5_000_000)
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.6"));
                 result.add(text.toString());
             }
             return result;
@@ -133,7 +145,9 @@ public final class PrevizResourceTextExtractor {
     }
 
     private static void appendXml(List<XSLFShape> shapes, StringBuilder text, int depth) throws IOException {
-        if (depth > 16 || shapes.size() > 10000) throw new IOException("幻灯片结构超限");
+        if (depth > 16 || shapes.size() > 10000)
+            throw new IOException(
+                    Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.7"));
         for (var shape : shapes) {
             if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
             if (shape instanceof XSLFTextShape value)
@@ -142,13 +156,17 @@ public final class PrevizResourceTextExtractor {
                 for (var row : table.getRows())
                     for (var cell : row.getCells()) text.append(cell.getText()).append('\t');
             else if (shape instanceof XSLFGroupShape group) appendXml(group.getShapes(), text, depth + 1);
-            if (text.length() > 1_000_000) throw new IOException("幻灯片文本超限");
+            if (text.length() > 1_000_000)
+                throw new IOException(
+                        Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.8"));
         }
     }
 
     private static List<String> powerpointLegacy(byte[] bytes) throws IOException {
         try (var show = new HSLFSlideShow(new ByteArrayInputStream(bytes))) {
-            if (show.getSlides().size() > MAX_PARTS) throw new IllegalArgumentException("幻灯片超过解析上限");
+            if (show.getSlides().size() > MAX_PARTS)
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.5"));
             List<String> result = new ArrayList<>();
             int total = 0;
             for (var slide : show.getSlides()) {
@@ -156,15 +174,21 @@ public final class PrevizResourceTextExtractor {
                 for (var paragraphs : slide.getTextParagraphs()) {
                     if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
                     text.append(HSLFTextParagraph.getText(paragraphs)).append('\n');
-                    if (text.length() > 1_000_000) throw new IOException("幻灯片文本超限");
+                    if (text.length() > 1_000_000)
+                        throw new IOException(Messages.get(
+                                "error.application_core.previz.workspace.previz_resource_text_extractor.8"));
                 }
                 if (slide.getNotes() != null)
                     for (var paragraphs : slide.getNotes().getTextParagraphs()) {
                         text.append(HSLFTextParagraph.getText(paragraphs)).append('\n');
-                        if (text.length() > 1_000_000) throw new IOException("幻灯片文本超限");
+                        if (text.length() > 1_000_000)
+                            throw new IOException(Messages.get(
+                                    "error.application_core.previz.workspace.previz_resource_text_extractor.8"));
                     }
                 total += text.length();
-                if (total > 5_000_000) throw new IOException("文档文本超限");
+                if (total > 5_000_000)
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.6"));
                 result.add(text.toString());
             }
             return result;
@@ -183,14 +207,20 @@ public final class PrevizResourceTextExtractor {
                         || name.startsWith("/")
                         || name.contains("\\")
                         || name.contains(":")
-                        || Arrays.asList(name.split("/")).contains("..")) throw new IOException("压缩文档目录无效");
+                        || Arrays.asList(name.split("/")).contains(".."))
+                    throw new IOException(
+                            Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.9"));
                 for (int count; (count = input.read(buffer)) >= 0; ) {
                     if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
                     expanded += count;
-                    if (expanded > 100L * 1024 * 1024) throw new IOException("压缩文档解包容量超限");
+                    if (expanded > 100L * 1024 * 1024)
+                        throw new IOException(Messages.get(
+                                "error.application_core.previz.workspace.previz_resource_text_extractor.10"));
                 }
             }
         }
-        if (!paths.contains("ppt/presentation.xml")) throw new IOException("PPTX内容标识缺失");
+        if (!paths.contains("ppt/presentation.xml"))
+            throw new IOException(
+                    Messages.get("error.application_core.previz.workspace.previz_resource_text_extractor.11"));
     }
 }

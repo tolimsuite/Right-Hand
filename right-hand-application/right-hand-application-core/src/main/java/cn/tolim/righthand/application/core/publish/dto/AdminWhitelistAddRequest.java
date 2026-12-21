@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 public class AdminWhitelistAddRequest {
 
-    @NotNull(message = "用户ID不能为空")
+    @NotNull(message = "{validation.application_core.publish.dto.admin_publish_permission_request.1}")
     private Long userId;
 
     private String remark;

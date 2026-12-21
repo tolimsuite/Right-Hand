@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.common.error;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import org.apache.commons.lang3.StringUtils;
 
 public final class TaskSuccessValidator {
@@ -30,7 +31,7 @@ public final class TaskSuccessValidator {
         if (StringUtils.isBlank(textContent)) {
             TaskErrorResult error =
                     TaskErrorResult.of(TaskErrorCode.RESULT_INVALID, "SUCCEEDED but text content is empty");
-            error.setUserMessage("模型未返回正文");
+            error.setUserMessage(Messages.get("error.application_core.common.error.task_success_validator.1"));
             return error;
         }
         return null;

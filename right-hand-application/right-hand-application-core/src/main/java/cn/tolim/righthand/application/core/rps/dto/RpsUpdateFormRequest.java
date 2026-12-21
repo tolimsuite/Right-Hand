@@ -8,13 +8,13 @@ import lombok.Data;
 @Data
 public class RpsUpdateFormRequest {
 
-    @NotNull(message = "形态ID不能为空")
+    @NotNull(message = "{validation.application_core.rps.dto.form_image_generate_request.1}")
     private Long id;
 
-    @Size(max = 100, message = "形态名称不能超过100个字符")
+    @Size(max = 100, message = "{validation.application_core.rps.dto.rps_form_create_request.2}")
     private String name;
 
-    @Size(max = 200, message = "形象变更原因不能超过200个字符")
+    @Size(max = 200, message = "{validation.application_core.rps.dto.rps_form_create_request.3}")
     private String changeReason;
 
     private String promptText;

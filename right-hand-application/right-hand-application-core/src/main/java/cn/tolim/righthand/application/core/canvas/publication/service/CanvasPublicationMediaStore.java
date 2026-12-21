@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.canvas.publication.service;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.*;
 import java.io.*;
 import java.net.*;
@@ -50,7 +51,8 @@ public class CanvasPublicationMediaStore {
     public record PreparedCopy(String json, List<String> uploaded) {}
 
     public PreparedCopy prepareCopy(String snapshotJson) {
-        throw new ServiceException("复制须通过持久化任务执行");
+        throw new ServiceException(
+                Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.1"));
     }
 
     public PreparedCopy prepareCopy(String snapshotJson, String scope, CanvasPublicationCopyJobs.Progress progress) {
@@ -98,7 +100,8 @@ public class CanvasPublicationMediaStore {
             return new PreparedCopy(snapshot.toJSONString(), List.copyOf(created));
         } catch (Exception ex) {
             files.abandon(scope);
-            throw new ServiceException("复制素材准备失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.2"));
         }
     }
 
@@ -115,7 +118,9 @@ public class CanvasPublicationMediaStore {
     }
 
     private <T> T limited(java.util.function.Supplier<T> task) {
-        if (!slots.tryAcquire()) throw new ServiceException("发布素材准备繁忙，请稍后重试");
+        if (!slots.tryAcquire())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.3"));
         try {
             return task.get();
         } finally {
@@ -170,16 +175,20 @@ public class CanvasPublicationMediaStore {
             return new Frozen(snapshot.toJSONString(), batch);
         } catch (Exception ex) {
             discard(batch);
-            throw new ServiceException("发布资源冻结失败，请检查文件完整性和容量后重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.4"));
         }
     }
 
     public Path file(String token) {
         if (token == null || !token.matches("publication-file:[a-f0-9]{32}/[a-f0-9]{64}"))
-            throw new ServiceException("发布资源不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.5"));
         Path file =
                 root().resolve(token.substring("publication-file:".length())).normalize();
-        if (!file.startsWith(root()) || !Files.isRegularFile(file)) throw new ServiceException("发布资源不可用");
+        if (!file.startsWith(root()) || !Files.isRegularFile(file))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.5"));
         return file;
     }
 
@@ -199,11 +208,15 @@ public class CanvasPublicationMediaStore {
     }
 
     private Path root() {
-        if (!ready()) throw new ServiceException("当前环境未配置发布私有资源目录");
+        if (!ready())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.6"));
         Path result = Path.of(storageRoot).toAbsolutePath().normalize();
         Path publicPath =
                 Path.of(RightHandAppConfig.getProfile()).toAbsolutePath().normalize();
-        if (result.startsWith(publicPath)) throw new ServiceException("发布资源目录必须位于公开上传目录之外");
+        if (result.startsWith(publicPath))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.publication.service.canvas_publication_media_store.7"));
         return result;
     }
 

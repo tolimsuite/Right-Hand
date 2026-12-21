@@ -4,6 +4,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.tolim.righthand.application.core.platform.domain.RightHandDiagnosticDelivery;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.PostConstruct;
@@ -70,9 +71,10 @@ public class DiagnosticService {
 
     public JSONObject save(JSONObject request) {
         if (request == null || !request.containsKey("enabled") || !(request.get("enabled") instanceof Boolean))
-            throw new ServiceException("采集开关参数错误");
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.1"));
         if (request.size() == 1) return settings.updateEnabled(request.getBooleanValue("enabled"));
-        if (request.size() != 2 || !request.containsKey("aesKey")) throw new ServiceException("诊断配置参数错误");
+        if (request.size() != 2 || !request.containsKey("aesKey"))
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.2"));
         requireApproved();
         return settings.update(request.getBooleanValue("enabled"), request.getString("aesKey"));
     }
@@ -100,18 +102,22 @@ public class DiagnosticService {
         requireApproved();
         requireEnabled();
         Map<String, Object> event = mapper.detail(eventId);
-        if (event == null) throw new ServiceException("错误记录不存在或已按保留期限清理");
+        if (event == null)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.3"));
         event.put("diagnostic", JSON.parse(String.valueOf(event.remove("diagnosticJson"))));
         return event;
     }
 
     public synchronized JSONObject apply(JSONObject input) {
         JSONObject currentAccess = access(true);
-        if ("unavailable".equals(currentAccess.getString("status"))) throw new ServiceException("授权状态暂不可用", 403);
+        if ("unavailable".equals(currentAccess.getString("status")))
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.4"), 403);
         if (currentAccess.getBooleanValue("canOperate") || "pending".equals(currentAccess.getString("status")))
             return currentAccess;
-        if (!currentAccess.getBooleanValue("canApply")) throw new ServiceException("当前不可重新申请", 403);
-        if (input == null) throw new ServiceException("请填写申请资料");
+        if (!currentAccess.getBooleanValue("canApply"))
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.5"), 403);
+        if (input == null)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.6"));
         JSONObject request = new JSONObject();
         request.put("instanceId", settings.instanceId());
         request.put("applicationId", UUID.randomUUID().toString());
@@ -121,7 +127,8 @@ public class DiagnosticService {
         JSONObject result = remote("POST", metadata.get().getString("whitelistApplicationUrl"), request, null);
         String queryToken = result.getString("queryToken");
         result.remove("queryToken");
-        if (queryToken == null || queryToken.isBlank()) throw new ServiceException("申请查询凭证缺失");
+        if (queryToken == null || queryToken.isBlank())
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.7"));
         settings.mutate(current -> {
             archiveApplication(current);
             current.put("applicationQueryToken", queryToken);
@@ -262,21 +269,25 @@ public class DiagnosticService {
 
     private void requireApproved() {
         JSONObject access = access();
-        if (!access.getBooleanValue("canOperate")) throw new ServiceException("当前出口 IP 未获授权", 403);
+        if (!access.getBooleanValue("canOperate"))
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.8"), 403);
     }
 
     public synchronized JSONObject verify(JSONObject request) {
         requireApproved();
         requireEnabled();
-        if (!request.getBooleanValue("consent")) throw new ServiceException("请确认本次远程只读排查授权");
+        if (!request.getBooleanValue("consent"))
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.9"));
         JSONObject server = request.getJSONObject("server");
-        if (server == null) throw new ServiceException("请填写服务器连接资料");
+        if (server == null)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.10"));
         JSONObject verifiedServer = new JSONObject();
         verifiedServer.put("host", required(server, "host", 253));
         verifiedServer.put("username", required(server, "username", 100));
         verifiedServer.put("password", required(server, "password", 1024));
         int port = server.getIntValue("port");
-        if (port < 1 || port > 65535) throw new ServiceException("端口须为 1 至 65535");
+        if (port < 1 || port > 65535)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.11"));
         verifiedServer.put("port", port);
         JSONObject payload = new JSONObject();
         payload.put("server", verifiedServer);
@@ -306,7 +317,8 @@ public class DiagnosticService {
         String id = state.getString("verificationId");
         if (id == null
                 || System.currentTimeMillis() - state.getLongValue("verificationStartedAt")
-                        > DiagnosticRetention.VERIFICATION_USE_MILLIS) throw new ServiceException("连接验证已过期，请重新验证");
+                        > DiagnosticRetention.VERIFICATION_USE_MILLIS)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.12"));
         JSONObject result = remote(
                 "GET",
                 metadata.get().getString("supportVerificationUrl") + "/" + DiagnosticCapture.validId(id),
@@ -323,7 +335,8 @@ public class DiagnosticService {
     }
 
     public Map<String, Object> send(JSONObject input) {
-        if (input == null) throw new ServiceException("请选择一个错误事件");
+        if (input == null)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.13"));
         requireApproved();
         requireEnabled();
         JSONObject state = settings.read();
@@ -331,11 +344,12 @@ public class DiagnosticService {
         if (!(selected instanceof List<?> eventIds)
                 || eventIds.size() != 1
                 || !(eventIds.get(0) instanceof String eventId)
-                || !canonicalId(eventId)) throw new ServiceException("每次只能提交一个有效错误事件");
+                || !canonicalId(eventId))
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.14"));
         String selectedRequestId = null;
         if (input.containsKey("requestId")) {
             if (!(input.get("requestId") instanceof String requestId) || !canonicalId(requestId))
-                throw new ServiceException("请求 ID 格式无效");
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.15"));
             selectedRequestId = requestId;
         }
         JSONObject options = new JSONObject();
@@ -346,9 +360,11 @@ public class DiagnosticService {
             if (verificationToken == null
                     || verificationToken.isBlank()
                     || System.currentTimeMillis() - state.getLongValue("verificationStartedAt")
-                            > DiagnosticRetention.VERIFICATION_USE_MILLIS) throw new ServiceException("请先验证当前服务器资料");
+                            > DiagnosticRetention.VERIFICATION_USE_MILLIS)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.16"));
             JSONObject server = state.getJSONObject("supportServer");
-            if (server == null) throw new ServiceException("已验证服务器资料不可用，请重新验证");
+            if (server == null)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.17"));
             JSONObject attached = new JSONObject(server);
             attached.put("consent", true);
             attached.put("verified", true);
@@ -363,20 +379,22 @@ public class DiagnosticService {
             mapper.lockAdmission();
             settings.ensureKey();
             Map<String, Object> event = mapper.reservationInfo(eventId);
-            if (event == null) throw new ServiceException("所选错误已不存在，请刷新列表");
+            if (event == null)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.18"));
             String actualRequestId = Objects.toString(event.get("requestId"), "");
             if (actualRequestId.isBlank() || expectedRequestId != null && !expectedRequestId.equals(actualRequestId))
-                throw new ServiceException("请求 ID 与所选错误不一致，请刷新列表");
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.19"));
             if (event.get("reportId") != null) {
                 reportIds.add(String.valueOf(event.get("reportId")));
                 return;
             }
-            if (mapper.pending() >= 500) throw new ServiceException("发送队列已满，请稍后再试");
+            if (mapper.pending() >= 500)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.20"));
             String reportId = UUID.randomUUID().toString();
             if (mapper.reserve(eventId, reportId) == 1) {
                 mapper.enqueue(reportId, eventId, secrets.seal(options.toJSONString()));
                 reportIds.add(reportId);
-            } else throw new ServiceException("错误记录已变更，请刷新列表");
+            } else throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.21"));
         });
         return Map.of("reportIds", reportIds, "message", "已提交发送，无需重复操作");
     }
@@ -451,7 +469,9 @@ public class DiagnosticService {
             JSONObject config = metadata.get();
             if (packet == null) {
                 Map<String, Object> event = mapper.detail(String.valueOf(row.get("eventId")));
-                if (event == null) throw new ServiceException("错误原文已不可用");
+                if (event == null)
+                    throw new ServiceException(
+                            Messages.get("error.application_core.diagnostics.diagnostic_service.22"));
                 JSONObject item = new JSONObject();
                 item.put("eventId", event.get("eventId"));
                 item.put("requestId", event.get("requestId"));
@@ -472,7 +492,8 @@ public class DiagnosticService {
                 mapper.envelope(id, packet);
             }
             JSONObject receipt = remote("POST", config.getString("reportUrl"), JSON.parseObject(packet), null);
-            if (receipt.getString("queryToken") == null) throw new ServiceException("官方接收回执缺少查询凭证");
+            if (receipt.getString("queryToken") == null)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.23"));
             mapper.receipt(id, secrets.seal(receipt.getString("queryToken")));
         } catch (Exception error) {
             String message = error instanceof IllegalArgumentException ? error.getMessage() : "发送未完成，未自动重发";
@@ -484,19 +505,23 @@ public class DiagnosticService {
         requireApproved();
         requireEnabled();
         RightHandDiagnosticDelivery delivery = mapper.delivery(id);
-        if (delivery == null) throw new ServiceException("报告不存在或已清理");
+        if (delivery == null)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.24"));
         if (DiagnosticRetention.expired(delivery.getCreateTime().getTime(), System.currentTimeMillis())
-                || mapper.detail(delivery.getEventId()) == null) throw new ServiceException("报告已超过本地 7 天保留期");
+                || mapper.detail(delivery.getEventId()) == null)
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.25"));
         boolean queryOnly = delivery.getProtectedReceipt() != null;
         if (!queryOnly && delivery.getEnvelopeJson() != null) {
             long createdAt = JSON.parseObject(delivery.getEnvelopeJson()).getLongValue("createdAt");
             if (DiagnosticRetention.expired(createdAt, System.currentTimeMillis()))
-                throw new ServiceException("原发送包已超过 7 天准入期限，不能继续重发旧包");
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.26"));
         }
         transactions.executeWithoutResult(transaction -> {
             mapper.lockAdmission();
-            if (mapper.pending() >= 500) throw new ServiceException("发送队列已满，请稍后再试");
-            if (mapper.retry(id, queryOnly) != 1) throw new ServiceException("报告状态已变更或已过期");
+            if (mapper.pending() >= 500)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.20"));
+            if (mapper.retry(id, queryOnly) != 1)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.27"));
         });
     }
 
@@ -531,9 +556,11 @@ public class DiagnosticService {
         if (token != null) request.header("Authorization", "Bearer " + token);
         if (body != null) request.body(JSON.toJSONString(body), "application/json");
         try (HttpResponse response = request.execute()) {
-            if (response.getStatus() >= 300 && response.getStatus() < 400) throw new ServiceException("官方接口重定向已拒绝");
+            if (response.getStatus() >= 300 && response.getStatus() < 400)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.28"));
             String text = response.body();
-            if (text == null || text.length() > 1024 * 1024) throw new ServiceException("官方接口响应格式错误");
+            if (text == null || text.length() > 1024 * 1024)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.29"));
             JSONObject result = JSON.parseObject(text);
             if (!response.isOk() || result.getIntValue("code") != 0) throw new RemoteFailure(response.getStatus());
             JSONObject data = result.getJSONObject("data");
@@ -543,7 +570,7 @@ public class DiagnosticService {
         } catch (ServiceException known) {
             throw known;
         } catch (Exception unavailable) {
-            throw new ServiceException("暂时无法连接官方诊断服务");
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.30"));
         }
     }
 
@@ -556,7 +583,8 @@ public class DiagnosticService {
     }
 
     private void requireEnabled() {
-        if (!settings.enabled()) throw new ServiceException("请先开启错误采集");
+        if (!settings.enabled())
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.31"));
     }
 
     private JSONObject optionalSupport(JSONObject input) {
@@ -569,7 +597,8 @@ public class DiagnosticService {
                     String value = account.getString(field);
                     if (value != null && !value.isBlank()) {
                         if (value.length() > ("username".equals(field) ? 100 : 1024))
-                            throw new ServiceException("选填账号资料过长");
+                            throw new ServiceException(
+                                    Messages.get("error.application_core.diagnostics.diagnostic_service.32"));
                         safe.put(field, value);
                     }
                 }
@@ -578,7 +607,8 @@ public class DiagnosticService {
         }
         String notes = input.getString("notes");
         if (notes != null && !notes.isBlank()) {
-            if (notes.length() > 4000) throw new ServiceException("问题补充说明过长");
+            if (notes.length() > 4000)
+                throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.33"));
             result.put("notes", notes);
         }
         return result;
@@ -587,7 +617,7 @@ public class DiagnosticService {
     private String required(JSONObject input, String key, int max) {
         String value = input.getString(key);
         if (value == null || value.isBlank() || value.length() > max)
-            throw new ServiceException("请检查字段 " + key + " 的内容与长度");
+            throw new ServiceException(Messages.get("error.application_core.diagnostics.diagnostic_service.34"));
         return value.trim();
     }
 

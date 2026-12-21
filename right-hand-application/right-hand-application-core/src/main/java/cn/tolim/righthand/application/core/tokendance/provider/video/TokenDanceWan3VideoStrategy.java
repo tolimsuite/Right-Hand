@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceEndpoints;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDancePayloadSupport;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -94,22 +95,30 @@ final class TokenDanceWan3VideoStrategy implements TokenDanceVideoProtocolStrate
         TokenDanceVideoInputs inputs = TokenDanceVideoInputs.from(modelConfig, request);
         String file = referenceOption(inputs.options, "file", "fileUrl");
         String link = referenceOption(inputs.options, "link", "linkUrl");
-        TokenDanceVideoBodySupport.reject(StrUtil.isNotBlank(file) && StrUtil.isNotBlank(link), "文件链接不能同时用");
+        TokenDanceVideoBodySupport.reject(
+                StrUtil.isNotBlank(file) && StrUtil.isNotBlank(link),
+                Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.1"));
         boolean hasExternalReference = StrUtil.isNotBlank(file) || StrUtil.isNotBlank(link);
         if (hasExternalReference) {
             validateReferenceUrl(StrUtil.isNotBlank(file) ? file : link);
             TokenDanceVideoBodySupport.require(
-                    Boolean.TRUE.equals(TokenDancePayloadSupport.bool(inputs.options, "prompt_extend")), "请开启提示词改写");
+                    Boolean.TRUE.equals(TokenDancePayloadSupport.bool(inputs.options, "prompt_extend")),
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.2"));
         }
 
         boolean hasReferences = TokenDanceVideoBodySupport.hasAny(
                         inputs.referenceImages, inputs.referenceVideos, inputs.referenceAudios)
                 || hasExternalReference;
         boolean hasFrames = StrUtil.isNotBlank(inputs.firstFrame) || StrUtil.isNotBlank(inputs.lastFrame);
-        TokenDanceVideoBodySupport.reject(hasFrames && hasReferences, "输入组合不支持");
+        TokenDanceVideoBodySupport.reject(
+                hasFrames && hasReferences,
+                Messages.get("error.application_core.media.util.model_input_capability_validator.22"));
         TokenDanceVideoBodySupport.require(
-                StrUtil.isBlank(inputs.lastFrame) || StrUtil.isNotBlank(inputs.firstFrame), "缺少首帧");
-        TokenDanceVideoBodySupport.require(StrUtil.isNotBlank(inputs.prompt) || hasFrames || hasReferences, "缺少生成内容");
+                StrUtil.isBlank(inputs.lastFrame) || StrUtil.isNotBlank(inputs.firstFrame),
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.5"));
+        TokenDanceVideoBodySupport.require(
+                StrUtil.isNotBlank(inputs.prompt) || hasFrames || hasReferences,
+                Messages.get("error.application_core.media.provider.impl.wan3_video_request_builder.6"));
         validateParameters(request, inputs);
 
         List<Map<String, Object>> media = new ArrayList<>();
@@ -152,21 +161,30 @@ final class TokenDanceWan3VideoStrategy implements TokenDanceVideoProtocolStrate
     }
 
     private void validateParameters(MediaVideoGenerateRequest request, TokenDanceVideoInputs inputs) {
-        TokenDanceVideoBodySupport.require(inputs.referenceImages.size() <= 10, "参考图片数量超限");
-        TokenDanceVideoBodySupport.require(inputs.referenceVideos.size() <= 5, "参考视频数量超限");
-        TokenDanceVideoBodySupport.require(inputs.referenceAudios.size() <= 5, "参考音频数量超限");
+        TokenDanceVideoBodySupport.require(
+                inputs.referenceImages.size() <= 10,
+                Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_image_generation_service_impl.4"));
+        TokenDanceVideoBodySupport.require(
+                inputs.referenceVideos.size() <= 5,
+                Messages.get("error.application_core.media.provider.impl.configurable_async_video_provider_client.2"));
+        TokenDanceVideoBodySupport.require(
+                inputs.referenceAudios.size() <= 5,
+                Messages.get("error.application_core.media.provider.reference_audio_limiter.1"));
         TokenDanceVideoBodySupport.require(
                 inputs.resolution == null
                         || Set.of("480P", "720P", "1080P")
                                 .contains(TokenDanceVideoBodySupport.upperResolution(inputs.resolution)),
-                "分辨率不支持");
+                Messages.get("error.application_core.media.provider.dmc_h3_video_request_builder.7"));
         TokenDanceVideoBodySupport.require(
                 inputs.ratio == null
                         || Set.of("adaptive", "16:9", "4:3", "1:1", "3:4", "9:16")
                                 .contains(inputs.ratio.toLowerCase(java.util.Locale.ROOT)),
-                "画面比例不支持");
+                Messages.get("error.application_core.media.service.video_input_aspect_ratio_normalizer.2"));
         int duration = inputs.duration == null ? 5 : inputs.duration;
-        TokenDanceVideoBodySupport.require(duration == -1 || duration >= 2 && duration <= 30, "视频时长不支持");
+        TokenDanceVideoBodySupport.require(
+                duration == -1 || duration >= 2 && duration <= 30,
+                Messages.get("error.application_core.storyboard.support.storyboard_duration_resolver.2"));
         BigDecimal inputSeconds = BigDecimal.ZERO;
         if (request.getResolvedReferenceVideos() != null) {
             for (var video : request.getResolvedReferenceVideos()) {
@@ -174,25 +192,30 @@ final class TokenDanceWan3VideoStrategy implements TokenDanceVideoProtocolStrate
                 BigDecimal seconds = BigDecimal.valueOf(video.getDurationMs()).movePointLeft(3);
                 TokenDanceVideoBodySupport.require(
                         seconds.compareTo(BigDecimal.ONE) >= 0 && seconds.compareTo(BigDecimal.valueOf(15)) <= 0,
-                        "参考视频时长超限");
+                        Messages.get(
+                                "error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.3"));
                 inputSeconds = inputSeconds.add(seconds);
             }
         }
-        TokenDanceVideoBodySupport.require(inputSeconds.compareTo(BigDecimal.valueOf(15)) <= 0, "参考视频总时长超限");
+        TokenDanceVideoBodySupport.require(
+                inputSeconds.compareTo(BigDecimal.valueOf(15)) <= 0,
+                Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.4"));
         TokenDanceVideoBodySupport.require(
                 duration < 0 || inputSeconds.add(BigDecimal.valueOf(duration)).compareTo(BigDecimal.valueOf(30)) <= 0,
-                "输入输出总时长超限");
+                Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.5"));
         TokenDancePayloadSupport.bool(inputs.options, "prompt_extend");
         TokenDancePayloadSupport.bool(inputs.options, "watermark");
         Object seed = inputs.options.get("seed");
         if (seed != null) {
-            TokenDanceVideoBodySupport.require(seed instanceof Number, "种子参数无效");
+            TokenDanceVideoBodySupport.require(
+                    seed instanceof Number,
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.6"));
             BigDecimal number = new BigDecimal(seed.toString());
             TokenDanceVideoBodySupport.require(
                     number.stripTrailingZeros().scale() <= 0
                             && number.compareTo(BigDecimal.valueOf(-1)) >= 0
                             && number.compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) <= 0,
-                    "种子参数无效");
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.6"));
         }
     }
 
@@ -204,16 +227,20 @@ final class TokenDanceWan3VideoStrategy implements TokenDanceVideoProtocolStrate
                             && uri.getHost() != null
                             && uri.getUserInfo() == null
                             && uri.getFragment() == null,
-                    "参考地址无效");
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.7"));
         } catch (IllegalArgumentException exception) {
-            TokenDanceVideoBodySupport.require(false, "参考地址无效");
+            TokenDanceVideoBodySupport.require(
+                    false,
+                    Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.7"));
         }
     }
 
     private String referenceOption(Map<String, Object> options, String name, String alias) {
         String value = TokenDancePayloadSupport.text(options, name);
         String alternate = TokenDancePayloadSupport.text(options, alias);
-        TokenDanceVideoBodySupport.require(value == null || alternate == null || value.equals(alternate), "参考地址参数冲突");
+        TokenDanceVideoBodySupport.require(
+                value == null || alternate == null || value.equals(alternate),
+                Messages.get("error.application_core.tokendance.provider.video.token_dance_wan3_video_strategy.8"));
         return value == null ? alternate : value;
     }
 }

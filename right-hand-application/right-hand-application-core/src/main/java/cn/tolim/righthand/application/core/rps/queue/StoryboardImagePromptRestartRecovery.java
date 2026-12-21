@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMap
 import cn.tolim.righthand.application.core.platform.service.IRightHandExtractTaskService;
 import cn.tolim.righthand.application.core.rps.service.IExtractBillingService;
 import cn.tolim.righthand.communal.utils.DateUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Objects;
@@ -66,7 +67,9 @@ public class StoryboardImagePromptRestartRecovery implements BatchTaskRestartRec
         try {
             refunded = extractBillingService.refundBilling(taskId, userId, task.getBillingTraceId());
         } catch (Exception billingEx) {
-            log.error("分镜图脚本任务回收计费异常: taskId={}", taskId, billingEx);
+            log.error(
+                    Messages.get("log.application_core.rps.queue.storyboard_image_prompt_restart_recovery.1", taskId),
+                    billingEx);
         }
 
         if (!refunded) {
@@ -80,17 +83,27 @@ public class StoryboardImagePromptRestartRecovery implements BatchTaskRestartRec
         if (produced) {
             taskUpd.set(RightHandExtractTask::getStatus, TASK_STATUS_PARTIAL_FAILED);
             taskUpd.set(RightHandExtractTask::getErrorMessage, "服务重启中断，部分已完成，可继续生成")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("服务重启中断，部分已完成，可继续生成"));
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(Messages.get(
+                                    "error.application_core.rps.queue.storyboard_image_prompt_restart_recovery.1")));
         } else {
             taskUpd.set(RightHandExtractTask::getStatus, TASK_STATUS_FAILED);
             taskUpd.set(RightHandExtractTask::getErrorMessage, "服务重启中断，已退回")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("服务重启中断，已退回"));
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(Messages.get(
+                                    "error.application_core.rps.queue.storyboard_image_prompt_restart_recovery.2")));
         }
         taskUpd.set(RightHandExtractTask::getRemark, null);
         taskUpd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         boolean updated = extractTaskService.update(taskUpd);
 
-        log.warn("分镜图脚本任务重启回收完成: taskId={}, produced={}, updated={}", taskId, produced, updated);
+        log.warn(Messages.get(
+                "log.application_core.rps.queue.storyboard_image_prompt_restart_recovery.2",
+                taskId,
+                produced,
+                updated));
         return updated;
     }
 

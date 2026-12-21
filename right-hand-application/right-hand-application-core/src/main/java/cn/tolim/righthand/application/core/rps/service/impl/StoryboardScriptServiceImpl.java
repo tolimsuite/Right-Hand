@@ -78,6 +78,7 @@ import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -352,19 +353,22 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             String requestedMode,
             Boolean overwrite) {
         if (projectId == null || episodeId == null || userId == null) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (requestSceneIds != null && requestSceneIds.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         String mode = StrUtil.isBlank(requestedMode) ? DEFAULT_MODE : requestedMode;
         if (!VALID_MODES.contains(mode)) {
-            throw new ServiceException("镜头密度有误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.1"));
         }
         boolean overwriteFlag = Boolean.TRUE.equals(overwrite);
         RightHandComicProject project = projectService.selectRightHandComicProjectById(projectId);
         if (project == null || !Objects.equals(userId, project.getUserId())) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         cn.tolim.righthand.application.core.projectgenconfig.service.ResolvedSceneConfig resolved =
                 projectGenConfigResolver.resolve(
@@ -423,31 +427,38 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .orderByAsc(RightHandRolePropScene::getCreateTime)
                     .orderByAsc(RightHandRolePropScene::getId));
             if (uniqueIds.isEmpty() || sceneList.size() != uniqueIds.size()) {
-                throw new ServiceException("场景ID列表存在不可用项");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.2"));
             }
             for (RightHandRolePropScene scene : sceneList) {
                 if ("manual".equalsIgnoreCase(scene.getCreateSource())
                         && !assetIdsWithValidForm.contains(scene.getId())) {
-                    throw new ServiceException("场景缺少分镜生成所需的提示词");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.3"));
                 }
             }
         }
         if (CollectionUtil.isEmpty(sceneList)) {
-            throw new ServiceException("请先完成场景提取");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.4"));
         }
         if (sceneList.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         if (validForms.isEmpty()) {
-            throw new ServiceException("视觉资产库为空，请先生成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.3"));
         }
         String currentScript = helper.loadScriptContent(projectId, episodeId, userId);
         if (StrUtil.isBlank(currentScript)) {
-            throw new ServiceException("请先完成剧本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.5"));
         }
         CoveragePlan coveragePlan = coveragePlanner.plan(currentScript, STORYBOARD_SCRIPT_CHUNK_SIZE);
         if (CollectionUtil.isEmpty(coveragePlan.batches())) {
-            throw new ServiceException("暂无剧情可拆");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.6"));
         }
         DirectScriptBillingPlan billingPlan = buildDirectScriptBillingPlan(
                 sceneList, coveragePlan, agentCode, modelCode, mode, projectId, episodeId, userId, selective);
@@ -492,14 +503,16 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .eq(RightHandStoryboard::getUserId, userId)
                     .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL));
             if (existingShotCount > 0) {
-                throw new ServiceException("已存在分镜脚本，请确认覆盖");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.7"));
             }
         }
         List<BillingQuoteVO> items =
                 new ArrayList<>(submission.billingPlan().items().size());
         for (DirectScriptBillingItem item : submission.billingPlan().items()) {
             if (item.billingResult() == null || !item.billingResult().isMatched()) {
-                throw new ServiceException("计费规则缺失");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4"));
             }
             items.add(billingQuoteAssembler.single(
                     "STORYBOARD_SCRIPT", submission.billingPlan().modelConfig(), item.billingResult(), 1));
@@ -534,7 +547,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         ProjectGenerateLockGuard.AcquireResult lockResult = projectLockGuard.tryAcquireWithStaleClean(
                 lockKey, lockTtlSeconds, TASK_TYPE_STORYBOARD_SCRIPT_BATCH, projectId, episodeId);
         if (!lockResult.isAcquired()) {
-            throw new ServiceException("任务执行中，请先停止");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.14"));
         }
         BatchTaskSlotReservation slotReservation;
         try {
@@ -560,7 +574,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         if (existingShotCount > 0 && !overwriteFlag) {
             projectLockGuard.releaseIfMatch(lockKey, lockResult.getToken());
             batchTaskSlotService.release(slotReservation);
-            throw new ServiceException("已存在分镜脚本，请确认覆盖");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.7"));
         }
 
         RightHandExtractTask task = null;
@@ -607,7 +622,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
             if (useShotGroupSplit) {
                 sendMqMessage(task.getId(), projectId, episodeId, userId, resolvedModelCode);
-                log.info("分镜脚本批量任务创建(镜头组拆分模式): taskId={}, sceneCount={}", task.getId(), sceneList.size());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.1",
+                        task.getId(),
+                        sceneList.size()));
                 return AssetExtractTaskVO.builder()
                         .taskId(task.getId())
                         .status(TASK_STATUS_PENDING)
@@ -637,8 +655,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .eq(RightHandScenePlot::getDelFlag, DEL_FLAG_NORMAL)
                     .in(RightHandScenePlot::getSceneId, sceneIds));
             if (CollectionUtil.isEmpty(plots)) {
-                log.error("分镜脚本拒绝：该 episode 下无任何 plot 行, projectId={}, episodeId={}", projectId, episodeId);
-                throw new ServiceException("暂无剧情可拆");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.2",
+                        projectId,
+                        episodeId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.6"));
             }
 
             Map<Long, RightHandRolePropScene> sceneIndexById =
@@ -651,9 +673,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
             List<BatchPlanItem> batchPlans = batchPlanner.planBatches(plots, sceneIndexById);
             if (CollectionUtil.isEmpty(batchPlans)) {
-                throw new ServiceException("暂无剧情可拆");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.6"));
             }
-            log.info("分镜脚本拆批(普通模式): plotCount={}, batchCount={}", plots.size(), batchPlans.size());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.3",
+                    plots.size(),
+                    batchPlans.size()));
 
             task.setTotalCount(batchPlans.size());
             extractTaskService.updateById(task);
@@ -661,7 +687,7 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             AiModelConfigVo modelConfig = aiModelConfigService.selectForBusiness(
                     resolvedModelCode, helper.businessFunctionForAgent(agentCode), null);
             if (Objects.isNull(modelConfig)) {
-                throw new ServiceException("模型未配置");
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
             }
 
             BigDecimal totalFrozen = BigDecimal.ZERO;
@@ -711,7 +737,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             storyboardBatchService.saveBatch(batchEntities);
 
             if (!settlePricingCompatible) {
-                log.warn("分镜脚本批量计费快照存在不同计价口径，降级按预冻结结算: taskId={}", task.getId());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.4", task.getId()));
             }
             String batchSnapshotJson = buildSlimBatchBillingSnapshotJson(
                     TASK_TYPE_STORYBOARD_SCRIPT_BATCH,
@@ -722,22 +749,22 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     itemSnapshots,
                     null);
             extractBillingService.prepareBilling(task.getId(), userId, totalFrozen, batchSnapshotJson);
-            log.info(
-                    "分镜脚本批量预冻结: taskId={}, sceneCount={}, plotCount={}, batchCount={}, frozen={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.5",
                     task.getId(),
                     sceneList.size(),
                     plots.size(),
                     batchEntities.size(),
-                    totalFrozen);
+                    totalFrozen));
 
             sendMqMessage(task.getId(), projectId, episodeId, userId, resolvedModelCode);
 
-            log.info(
-                    "分镜脚本批量任务创建: taskId={}, sceneCount={}, plotCount={}, batchCount={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.6",
                     task.getId(),
                     sceneList.size(),
                     plots.size(),
-                    batchEntities.size());
+                    batchEntities.size()));
             return AssetExtractTaskVO.builder()
                     .taskId(task.getId())
                     .status(TASK_STATUS_PENDING)
@@ -746,7 +773,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .warning(buildShotFloorWarning(batchPlans, agentCode, mode))
                     .build();
         } catch (Exception e) {
-            log.error("分镜脚本批量任务创建失败: userId={}", userId, e);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.7", userId), e);
             projectLockGuard.releaseIfMatch(lockKey, lockResult.getToken());
             String origMsg = StrUtil.nullToEmpty(e.getMessage());
             if (task != null && task.getId() != null) {
@@ -769,14 +797,20 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     update.set(RightHandExtractTask::getErrorMessage, "提交失败: " + StrUtil.sub(origMsg, 0, 80))
                             .set(
                                     RightHandExtractTask::getErrorDetailJson,
-                                    TaskErrorSnapshot.fromMessage("提交失败: " + StrUtil.sub(origMsg, 0, 80)));
+                                    TaskErrorSnapshot.fromMessage(Messages.get(
+                                            "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.14",
+                                            StrUtil.sub(origMsg, 0, 80))));
                     update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                     int failedRows = extractTaskService.getBaseMapper().update(null, update);
                     if (failedRows > 0) {
                         extractBillingService.refundBilling(task.getId(), userId, expectedTraceId);
                     }
                 } catch (Exception cleanupEx) {
-                    log.warn("分镜脚本任务清理半态记录异常: taskId={}", task.getId(), cleanupEx);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.8",
+                                    task.getId()),
+                            cleanupEx);
                 }
             }
             if (task != null && task.getId() != null) {
@@ -790,7 +824,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             if (isUserVisibleSubmitError(origMsg)) {
                 throw new ServiceException(origMsg);
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -811,12 +846,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .eq(RightHandStoryboardShotGroupPlan::getEpisodeId, episodeId)
                     .eq(RightHandStoryboardShotGroupPlan::getUserId, userId)
                     .ne(RightHandStoryboardShotGroupPlan::getTaskId, taskId));
-            log.info(
-                    "镜头组拆分：重新生成已硬删除旧计划, projectId={}, episodeId={}, userId={}, removed={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.9",
                     projectId,
                     episodeId,
                     userId,
-                    removed);
+                    removed));
         }
 
         List<BatchPlanItem> result = new ArrayList<>();
@@ -845,7 +880,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             List<RightHandStoryboardShotGroupPlan> plans;
             if (CollectionUtil.isNotEmpty(existingPlans)) {
                 plans = existingPlans;
-                log.info("镜头组拆分：复用已有计划, taskId={}, scenePlotId={}, planCount={}", taskId, plot.getId(), plans.size());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.10",
+                        taskId,
+                        plot.getId(),
+                        plans.size()));
             } else {
                 String splitSystemPrompt = shotGroupSplitPromptBuilder.getSystemPrompt();
                 String splitUserContent = shotGroupSplitPromptBuilder.buildUserContent(plot);
@@ -859,12 +898,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         splitChars,
                         executionTraceId);
                 if (CollectionUtil.isEmpty(plans)) {
-                    log.error(
-                            "镜头组拆分失败：解析结果为空, taskId={}, scenePlotId={}, sceneCode={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.11",
                             taskId,
                             plot.getId(),
-                            plot.getSceneCode());
-                    throw new ServiceException("镜头组拆分失败");
+                            plot.getSceneCode()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.8"));
                 }
 
                 for (RightHandStoryboardShotGroupPlan plan : plans) {
@@ -880,23 +920,24 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     for (RightHandStoryboardShotGroupPlan plan : plans) {
                         boolean saved = shotGroupPlanService.save(plan);
                         if (!saved || Objects.isNull(plan.getId())) {
-                            log.error(
-                                    "镜头组拆分计划保存失败: taskId={}, scenePlotId={}, sceneCode={}, groupCode={}",
+                            log.error(Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.12",
                                     taskId,
                                     plot.getId(),
                                     plot.getSceneCode(),
-                                    plan.getGroupCode());
-                            throw new ServiceException("拆分保存失败");
+                                    plan.getGroupCode()));
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.9"));
                         }
                     }
                 });
                 touchExtractTask(taskId, executionTraceId);
-                log.info(
-                        "镜头组拆分完成: taskId={}, scenePlotId={}, sceneCode={}, groupCount={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.13",
                         taskId,
                         plot.getId(),
                         plot.getSceneCode(),
-                        plans.size());
+                        plans.size()));
             }
 
             for (RightHandStoryboardShotGroupPlan plan : plans) {
@@ -912,7 +953,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     "storyboard_script",
                     progress,
                     "shot_group_split_" + plot.getSceneCode(),
-                    "正在拆分镜头组 " + splitDone + "/" + splitTotal,
+                    Messages.get(
+                            "error.application_core.rps.service.impl.storyboard_script_service_impl.34",
+                            splitDone,
+                            splitTotal),
                     splitDone,
                     splitTotal);
         }
@@ -968,25 +1012,28 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 if (attempt >= SHOT_GROUP_SPLIT_RETRY_COUNT) {
                     throw e;
                 }
-                log.warn(
-                        "镜头组拆分解析失败，准备纠偏重试: taskId={}, scenePlotId={}, sceneCode={}, attempt={}, err={}, outputHead={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.14",
                         taskId,
                         plot.getId(),
                         plot.getSceneCode(),
                         attempt + 1,
                         StrUtil.sub(StrUtil.nullToEmpty(e.getMessage()), 0, 80),
-                        StrUtil.sub(StrUtil.nullToEmpty(splitOutput), 0, 300));
+                        StrUtil.sub(StrUtil.nullToEmpty(splitOutput), 0, 300)));
                 sseManager.sendStepProgress(
                         taskId,
                         "storyboard_script",
                         8,
                         "shot_group_split_retry_" + plot.getSceneCode(),
-                        "镜头组格式纠偏重试",
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.35"),
                         1,
                         1);
             }
         }
-        throw lastError == null ? new ServiceException("拆分格式异常") : lastError;
+        throw lastError == null
+                ? new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_shot_group_plan_parser.2"))
+                : lastError;
     }
 
     private boolean isShotGroupSplitReplayValid(String output, Long taskId, RightHandScenePlot plot, Long userId) {
@@ -1096,7 +1143,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             upd.set(RightHandStoryboardShotGroupPlan::getUpdateTime, DateUtils.getNowDate());
             shotGroupPlanService.update(upd);
         } catch (Exception ex) {
-            log.warn("updatePlanStatus 异常: planId={}, status={}, err={}", shotGroupPlanId, status, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.15",
+                    shotGroupPlanId,
+                    status,
+                    ex.getMessage()));
         }
     }
 
@@ -1128,15 +1179,17 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 coverageBatches.stream().map(CoverageBatch::narrativeText).collect(Collectors.toList());
         List<BatchPlanItem> batchPlans = batchPlanner.planCoverageBatches(coverageBatches);
         if (CollectionUtil.isEmpty(batchPlans)) {
-            throw new ServiceException("暂无剧情可拆");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.6"));
         }
         if (batchPlans.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, helper.businessFunctionForAgent(agentCode), null);
         if (Objects.isNull(modelConfig)) {
-            throw new ServiceException("模型未配置");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         String promptTemplate = helper.loadPromptByNameReadOnly(agentCode);
         String assetDictionary = buildDirectAssetDictionary(projectId, episodeId, userId, sceneList);
@@ -1218,13 +1271,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 .eq(RightHandStoryboardBatch::getParentTaskId, task.getId())
                 .eq(RightHandStoryboardBatch::getDelFlag, DEL_FLAG_NORMAL));
         if (!batchesSaved || persistedBatchCount != batches.size()) {
-            log.error(
-                    "分镜剧本切片批次保存异常: taskId={}, expected={}, actual={}, saved={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.16",
                     task.getId(),
                     batches.size(),
                     persistedBatchCount,
-                    batchesSaved);
-            throw new ServiceException("批次保存失败");
+                    batchesSaved));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.10"));
         }
         String snapshotJson = buildSlimBatchBillingSnapshotJson(
                 TASK_TYPE_STORYBOARD_SCRIPT_BATCH,
@@ -1236,11 +1290,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 null);
         extractBillingService.prepareBilling(task.getId(), userId, plan.preHoldAmount(), snapshotJson);
         sendMqMessage(task.getId(), projectId, episodeId, userId, modelCode);
-        log.info(
-                "分镜脚本按最新剧本建批完成: taskId={}, scriptBatchCount={}, sceneAssetCount={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.17",
                 task.getId(),
                 batches.size(),
-                plan.sceneAssetCount());
+                plan.sceneAssetCount()));
         return AssetExtractTaskVO.builder()
                 .taskId(task.getId())
                 .status(TASK_STATUS_PENDING)
@@ -1301,7 +1355,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 .eq(RightHandScenePlot::getDelFlag, DEL_FLAG_NORMAL)
                 .in(RightHandScenePlot::getSceneId, sceneIds));
         if (CollectionUtil.isEmpty(plots)) {
-            throw new ServiceException("暂无剧情可拆");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.6"));
         }
         plots.sort((p1, p2) -> {
             String pc1 = StrUtil.blankToDefault(p1.getSceneCode(), "999");
@@ -1311,7 +1366,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
         int splitTotal = Math.max(plots.size(), 1);
         sseManager.sendStepProgress(
-                taskId, "storyboard_script", 5, "shot_group_split", "正在拆分镜头组 0/" + splitTotal, 0, splitTotal);
+                taskId,
+                "storyboard_script",
+                5,
+                "shot_group_split",
+                Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.36", splitTotal),
+                0,
+                splitTotal);
 
         List<BatchPlanItem> batchPlans = splitScenesIntoShotGroups(
                 taskId,
@@ -1325,14 +1386,18 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 splitChars,
                 executionTraceId);
         if (CollectionUtil.isEmpty(batchPlans)) {
-            throw new ServiceException("暂无剧情可拆");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.6"));
         }
         sseManager.sendStepProgress(
                 taskId,
                 "storyboard_script",
                 10,
                 "shot_group_split_done",
-                "镜头组拆分完成 " + splitTotal + "/" + splitTotal,
+                Messages.get(
+                        "error.application_core.rps.service.impl.storyboard_script_service_impl.37",
+                        splitTotal,
+                        splitTotal),
                 splitTotal,
                 splitTotal);
 
@@ -1349,7 +1414,7 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, helper.businessFunctionForAgent(agentCode), null);
         if (Objects.isNull(modelConfig)) {
-            throw new ServiceException("模型未配置");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         BigDecimal totalFrozen = BigDecimal.ZERO;
         List<RightHandStoryboardBatch> batchEntities = new ArrayList<>();
@@ -1398,8 +1463,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             try {
                 batch.setShotCodes(OBJECT_MAPPER.writeValueAsString(plan.getSceneCodes()));
             } catch (Exception e) {
-                log.error("镜头组批次编码序列化失败: taskId={}, batchIndex={}", taskId, plan.getBatchIndex(), e);
-                throw new ServiceException("批次数据异常");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.18",
+                                taskId,
+                                plan.getBatchIndex()),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.11"));
             }
             batch.setShotGroupPlanId(plan.getShotGroupPlanId());
             batch.setStatus(BATCH_STATUS_PENDING);
@@ -1428,19 +1499,21 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         .eq(RightHandStoryboardBatch::getDelFlag, DEL_FLAG_NORMAL)
                         .orderByAsc(RightHandStoryboardBatch::getBatchIndex));
         if (!batchSaved || savedBatches.size() != batchEntities.size()) {
-            log.error(
-                    "镜头组拆分批次保存异常: taskId={}, expected={}, actual={}, saved={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.19",
                     taskId,
                     batchEntities.size(),
                     savedBatches.size(),
-                    batchSaved);
-            throw new ServiceException("批次保存失败");
+                    batchSaved));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.10"));
         }
 
         String batchSnapshotJson;
         try {
             if (!settlePricingCompatible) {
-                log.warn("镜头组拆分计费快照存在不同计价口径，降级按预冻结结算: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.20", taskId));
             }
             batchSnapshotJson = buildSlimBatchBillingSnapshotJson(
                     TASK_TYPE_STORYBOARD_SCRIPT_BATCH,
@@ -1451,11 +1524,17 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     itemSnapshots,
                     splitSummary);
         } catch (Exception e) {
-            log.error("镜头组计费快照序列化失败: taskId={}", taskId, e);
-            throw new ServiceException("计费数据异常");
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.21", taskId), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.12"));
         }
         extractBillingService.prepareBilling(taskId, userId, totalFrozen, batchSnapshotJson);
-        log.info("分镜脚本镜头组拆分模式建批次完成: taskId={}, batchCount={}, frozen={}", taskId, savedBatches.size(), totalFrozen);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.22",
+                taskId,
+                savedBatches.size(),
+                totalFrozen));
 
         return savedBatches;
     }
@@ -1487,7 +1566,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 StoryboardDirectTaskSnapshotValidator.validateScript(
                         currentScript, expectedHash, sha256Hex(currentScript));
             } catch (ServiceException e) {
-                log.error("分镜任务剧本已变化: taskId={}, projectId={}, episodeId={}", task.getId(), projectId, episodeId);
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.23",
+                        task.getId(),
+                        projectId,
+                        episodeId));
                 throw e;
             }
             int chunkSize = Convert.toInt(input.get("scriptChunkSize"), STORYBOARD_SCRIPT_CHUNK_SIZE);
@@ -1497,11 +1580,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 semanticCoverage = StoryboardDirectTaskSnapshotValidator.usesSemanticCoverage(
                         snapshotCoverageVersion, StoryboardScriptCoveragePlanner.PLAN_VERSION);
             } catch (ServiceException e) {
-                log.error(
-                        "分镜任务覆盖计划版本不兼容: taskId={}, snapshotVersion={}, currentVersion={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.24",
                         task.getId(),
                         snapshotCoverageVersion,
-                        StoryboardScriptCoveragePlanner.PLAN_VERSION);
+                        StoryboardScriptCoveragePlanner.PLAN_VERSION));
                 throw e;
             }
             List<CoverageBatch> coverageBatches;
@@ -1513,12 +1596,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 int expectedBatchCount = Convert.toInt(input.get(COVERAGE_BATCH_COUNT), -1);
                 if (!Objects.equals(expectedCoverageHash, actualCoverageHash)
                         || expectedBatchCount != currentCoveragePlan.batches().size()) {
-                    log.error(
-                            "分镜覆盖计划已变化: taskId={}, expectedCount={}, actualCount={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.25",
                             task.getId(),
                             expectedBatchCount,
-                            currentCoveragePlan.batches().size());
-                    throw new ServiceException("剧本切片已变化");
+                            currentCoveragePlan.batches().size()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.13"));
                 }
                 coverageBatches = currentCoveragePlan.batches();
                 scriptChunks = coverageBatches.stream()
@@ -1540,7 +1624,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .distinct()
                     .collect(Collectors.toList());
             if (CollectionUtil.isEmpty(sceneIds)) {
-                throw new ServiceException("场景数据为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.14"));
             }
             List<RightHandRolePropScene> sceneList = rpsService.list(Wrappers.<RightHandRolePropScene>lambdaQuery()
                     .in(RightHandRolePropScene::getId, sceneIds)
@@ -1553,11 +1638,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         sceneIds,
                         sceneList.stream().map(RightHandRolePropScene::getId).collect(Collectors.toList()));
             } catch (ServiceException e) {
-                log.error(
-                        "分镜任务场景资产发生变化: taskId={}, expected={}, actual={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.26",
                         task.getId(),
                         sceneIds.size(),
-                        sceneList.size());
+                        sceneList.size()));
                 throw e;
             }
             Map<Long, Integer> sceneOrder = new HashMap<>();
@@ -1572,12 +1657,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             .eq(RightHandStoryboardBatch::getDelFlag, DEL_FLAG_NORMAL)
                             .orderByAsc(RightHandStoryboardBatch::getBatchIndex));
             if (CollectionUtil.isEmpty(allBatches) || allBatches.size() != scriptChunks.size()) {
-                log.error(
-                        "分镜任务切片不一致: taskId={}, batchCount={}, chunkCount={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.27",
                         task.getId(),
                         allBatches.size(),
-                        scriptChunks.size());
-                throw new ServiceException("剧本切片已变化");
+                        scriptChunks.size()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.13"));
             }
             List<RightHandStoryboardBatch> pendingBatches = allBatches.stream()
                     .filter(batch -> BATCH_STATUS_PENDING.equalsIgnoreCase(batch.getStatus()))
@@ -1614,8 +1700,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             ? loadSelectiveTimelinePlan(projectId, episodeId, userId, sceneIds)
                             : null;
             if (Objects.nonNull(selectiveTimelinePlan) && selectiveTimelinePlan.hasDisjointSelectedSegments()) {
-                log.warn("选择性覆盖拒绝分散时间线区段: taskId={}, sceneIds={}", task.getId(), sceneIds);
-                throw new ServiceException("场景分散，请全量生成");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.28",
+                        task.getId(),
+                        sceneIds));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.15"));
             }
             long globalSortOrder;
             if (firstWritePolicy.resetSortOrder()) {
@@ -1665,7 +1755,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 try {
                     Integer batchIndex = batch.getBatchIndex();
                     if (Objects.isNull(batchIndex) || batchIndex < 0 || batchIndex >= scriptChunks.size()) {
-                        throw new ServiceException("批次数据异常");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.11"));
                     }
                     LambdaUpdateWrapper<RightHandStoryboardBatch> processing = Wrappers.lambdaUpdate();
                     processing.eq(RightHandStoryboardBatch::getId, batch.getId());
@@ -1677,7 +1768,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     transactionTemplate.executeWithoutResult(status -> {
                         extractBillingService.assertTextTaskBusinessCommit(task.getId(), userId, executionTraceId);
                         if (!storyboardBatchService.update(processing)) {
-                            throw new ServiceException("批次执行权已变更");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.16"));
                         }
                     });
 
@@ -1746,7 +1838,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             completed.set(RightHandStoryboardBatch::getShotCount, 0);
                             completed.set(RightHandStoryboardBatch::getUpdateTime, DateUtils.getNowDate());
                             if (!storyboardBatchService.update(completed)) {
-                                throw new ServiceException("批次保存失败");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.rps.service.impl.storyboard_script_service_impl.10"));
                             }
                         });
                         successCount++;
@@ -1825,11 +1918,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         }
                     }
                     if (CollectionUtil.isEmpty(batchShots)) {
-                        throw new ServiceException("请先生成分镜");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.17"));
                     }
                     if (StoryboardDirectWritePolicy.exceedsShotLimit(
                             persistedTaskShotCount, generatedShotCount, batchShots.size(), MAX_BATCH_SHOTS)) {
-                        throw new ServiceException("分镜数量过多");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.18"));
                     }
 
                     final String resultData = llmOutput;
@@ -1852,14 +1947,17 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         }
                         if (Objects.nonNull(plotToUpdate)) {
                             if (!scenePlotService.updateById(plotToUpdate)) {
-                                throw new ServiceException("场次保存失败");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.rps.service.impl.storyboard_script_service_impl.19"));
                             }
                         }
                         if (CollectionUtil.isNotEmpty(derivedPlots) && !scenePlotService.saveBatch(derivedPlots, 100)) {
-                            throw new ServiceException("场次保存失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.19"));
                         }
                         if (!storyboardService.saveBatch(batchShots, 200)) {
-                            throw new ServiceException("分镜保存失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.20"));
                         }
                         LambdaUpdateWrapper<RightHandStoryboardBatch> completed = Wrappers.lambdaUpdate();
                         completed.eq(RightHandStoryboardBatch::getId, batch.getId());
@@ -1874,7 +1972,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         completed.set(RightHandStoryboardBatch::getShotCount, batchShots.size());
                         completed.set(RightHandStoryboardBatch::getUpdateTime, DateUtils.getNowDate());
                         if (!storyboardBatchService.update(completed)) {
-                            throw new ServiceException("批次保存失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.10"));
                         }
                     });
 
@@ -1907,16 +2006,30 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         throw new TextTaskExecutionRejectedException();
                     }
                     log.error(
-                            "分镜剧本片段生成失败: taskId={}, batchId={}, batchIndex={}",
-                            task.getId(),
-                            batch.getId(),
-                            batch.getBatchIndex(),
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.29",
+                                    task.getId(),
+                                    batch.getId(),
+                                    batch.getBatchIndex()),
                             e);
-                    String errorMessage = StrUtil.sub(StrUtil.blankToDefault(e.getMessage(), "分镜脚本生成异常"), 0, 500);
+                    String errorMessage = StrUtil.sub(
+                            StrUtil.blankToDefault(
+                                    e.getMessage(),
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.storyboard_script_service_impl.38")),
+                            0,
+                            500);
                     firstFailureMessage = errorMessage;
                     failBatchAndRefund(task.getId(), executionTraceId, batch, userId, errorMessage);
-                    failedItems.add(buildDirectBatchResultItem(
-                            batch, 0, TaskErrorPresentation.toUserMessage(modelCode, errorMessage, "分镜脚本生成失败")));
+                    failedItems.add(
+                            buildDirectBatchResultItem(
+                                    batch,
+                                    0,
+                                    TaskErrorPresentation.toUserMessage(
+                                            modelCode,
+                                            errorMessage,
+                                            Messages.get(
+                                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.39"))));
                     failCount++;
                     processedBatchPos = batchPosition;
                     hasFailure = true;
@@ -1931,11 +2044,15 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             }
 
             if (selective && !hasPersistedTaskShots && generatedShotCount == 0 && !hasFailure) {
-                log.warn("分镜选择性生成无命中：全部剧本片段均未返回所选场景, taskId={}, sceneIds={}", task.getId(), sceneIds);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.30",
+                        task.getId(),
+                        sceneIds));
                 refundEmptySelectiveDirectTask(task.getId(), userId, executionTraceId, allBatches);
                 billingHandled = true;
                 releaseProjectLockQuietly(projectId, episodeId, projectLockToken);
-                throw new ServiceException("新剧本无所选场景");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.21"));
             }
 
             if (selective && overwrite && !hasFailure && (hasPersistedTaskShots || generatedShotCount > 0)) {
@@ -1943,10 +2060,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     normalizeStoryboardTimeline(projectId, episodeId, userId);
                 } catch (RuntimeException normalizeError) {
                     log.error(
-                            "分镜时间线归一失败: taskId={}, projectId={}, episodeId={}",
-                            task.getId(),
-                            projectId,
-                            episodeId,
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.31",
+                                    task.getId(),
+                                    projectId,
+                                    episodeId),
                             normalizeError);
                     hasFailure = true;
                     failCount++;
@@ -1976,17 +2094,24 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             releaseProjectLockQuietly(projectId, episodeId, projectLockToken);
 
             if (hasFailure && successCount > 0) {
-                markTaskPartialFailed(task.getId(), executionTraceId, "部分批次失败");
+                markTaskPartialFailed(
+                        task.getId(),
+                        executionTraceId,
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.40"));
                 return buildBatchResultJson(pendingBatches.size(), successCount, failCount, successItems, failedItems);
             }
             if (successCount == 0 && failCount > 0) {
-                String reason = StrUtil.blankToDefault(firstFailureMessage, "分镜脚本生成失败");
+                String reason = StrUtil.blankToDefault(
+                        firstFailureMessage,
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.39"));
                 if (isResumeMode) {
                     markTaskPartialFailed(task.getId(), executionTraceId, reason);
                     return buildBatchResultJson(
                             pendingBatches.size(), successCount, failCount, successItems, failedItems);
                 }
-                throw TaskErrorPresentation.toServiceException(reason, "分镜脚本失败");
+                throw TaskErrorPresentation.toServiceException(
+                        reason,
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.41"));
             }
             return buildBatchResultJson(pendingBatches.size(), successCount, failCount, successItems, failedItems);
         } catch (TextTaskExecutionRejectedException e) {
@@ -1994,7 +2119,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             throw e;
         } catch (RuntimeException e) {
             if (!billingHandled) {
-                String reason = StrUtil.blankToDefault(e.getMessage(), "分镜任务校验失败");
+                String reason = StrUtil.blankToDefault(
+                        e.getMessage(),
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.42"));
                 if (batchExecutionStarted) {
                     markDirectInterruptedBatches(task.getId(), userId, executionTraceId, reason);
                 } else {
@@ -2011,7 +2138,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
     public String doStoryboardScriptBatch(Long taskId, Long userId, String dispatchToken) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task) || StrUtil.isBlank(task.getInputSnapshot())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         String executionTraceId = task.getBillingTraceId();
         if (StrUtil.isBlank(dispatchToken)
@@ -2024,14 +2152,15 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         try {
             input = OBJECT_MAPPER.readValue(task.getInputSnapshot(), Map.class);
         } catch (Exception e) {
-            throw new ServiceException("解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.49"));
         }
 
         Long projectId = Convert.toLong(input.get("projectId"));
         Long episodeId = Convert.toLong(input.get("episodeId"));
         String projectLockToken = str(input, "projectLockToken");
         if (projectId == null || episodeId == null) {
-            throw new ServiceException("参数缺失");
+            throw new ServiceException(Messages.get("error.application_core.common.error.rule.error_rule_service.1"));
         }
 
         if (Boolean.TRUE.equals(input.get(DIRECT_SCRIPT_SCENE_FLOW))) {
@@ -2060,13 +2189,15 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     || hasResumeMarker;
             boolean effectiveOverwrite = overwriteFlag && !isResumeMode;
             if (isResumeMode) {
-                log.info("分镜脚本续生模式: taskId={}, 已有 SUCCEEDED 批次，本次落库不删除旧分镜", taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.32", taskId));
             }
             List<Number> rawIds = (List<Number>) input.getOrDefault("sceneIds", new ArrayList<>());
             List<Long> sceneIds = rawIds.stream().map(Number::longValue).collect(Collectors.toList());
             int total = sceneIds.size();
             if (total == 0) {
-                throw new ServiceException("场景数据为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.14"));
             }
 
             String promptTemplate = helper.loadPromptByName(agentCode);
@@ -2136,7 +2267,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             .orderByAsc(RightHandStoryboardBatch::getBatchIndex));
             if (CollectionUtil.isEmpty(allBatches)) {
                 if (useShotGroupSplit) {
-                    log.info("分镜脚本镜头组拆分模式首次执行: taskId={}, 开始拆分", taskId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.33", taskId));
                     long[] splitChars = new long[3];
                     allBatches = prepareShotGroupBatches(
                             taskId,
@@ -2154,7 +2286,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     totalInputChars += splitChars[0];
                     totalOutputChars += splitChars[1];
                 } else {
-                    log.warn("分镜脚本任务无 batch 记录: taskId={}", taskId);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.34", taskId));
                 }
             }
             List<RightHandStoryboardBatch> pendingBatches = allBatches.stream()
@@ -2211,11 +2344,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 for (RightHandStoryboardShotGroupPlan p : allPlans) {
                     planById.put(p.getId(), p);
                 }
-                log.info(
-                        "分镜脚本镜头组计划加载: taskId={}, planCount={}, batchCount={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.35",
                         taskId,
                         allPlans.size(),
-                        allBatches.size());
+                        allBatches.size()));
             }
 
             List<Map<String, Object>> successItems = new ArrayList<>();
@@ -2246,12 +2379,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     .map(o -> ((Number) o).longValue())
                     .orElse(0L);
             int globalSortOrder = maxSort.intValue();
-            log.info(
-                    "分镜脚本落库起始 sortOrder: taskId={}, startSort={}, overwrite={}, selective={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.36",
                     taskId,
                     globalSortOrder,
                     effectiveOverwrite,
-                    selective);
+                    selective));
 
             final List<String> referenceWhitelist = mergeReferenceWhitelists(
                     loadReferenceableAssetNames(projectId, userId), videoReferenceNames, audioReferenceNames);
@@ -2262,7 +2395,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 touchExtractTask(taskId, executionTraceId);
 
                 if (assetExtractService.isTaskCancelled(taskId)) {
-                    log.info("分镜脚本批量被取消: taskId={}, done={}/{}", taskId, b, batchTotal);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.37",
+                            taskId,
+                            b,
+                            batchTotal));
                     for (int j = b; j < batchTotal; j++) {
                         RightHandStoryboardBatch leftover = pendingBatches.get(j);
                         cancelBatchAndRefund(taskId, executionTraceId, leftover, userId, "用户取消");
@@ -2282,7 +2419,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         "storyboard_script",
                         progress,
                         "batch_" + batch.getId(),
-                        "正在生成分镜脚本批次 " + (b + 1) + "/" + batchTotal,
+                        Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.43",
+                                b + 1,
+                                batchTotal),
                         b + 1,
                         batchTotal);
 
@@ -2290,7 +2430,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     long batchStart = System.currentTimeMillis();
                     RightHandRolePropScene scene = sceneIdx.get(batch.getSceneId());
                     if (Objects.isNull(scene)) {
-                        throw new ServiceException("场景不存在: " + batch.getSceneId());
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.22"));
                     }
 
                     LambdaUpdateWrapper<RightHandStoryboardBatch> proc = Wrappers.lambdaUpdate();
@@ -2303,28 +2444,31 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     transactionTemplate.executeWithoutResult(status -> {
                         extractBillingService.assertTextTaskBusinessCommit(taskId, userId, executionTraceId);
                         if (!storyboardBatchService.update(proc)) {
-                            throw new ServiceException("批次执行权已变更");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.16"));
                         }
                     });
 
                     RightHandStoryboardShotGroupPlan currentPlan = null;
                     if (useShotGroupSplit) {
                         if (Objects.isNull(batch.getShotGroupPlanId())) {
-                            log.error(
-                                    "镜头组拆分批次缺少 planId: taskId={}, batchId={}, batchIndex={}",
+                            log.error(Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.38",
                                     taskId,
                                     batch.getId(),
-                                    batch.getBatchIndex());
-                            throw new ServiceException("批次数据异常");
+                                    batch.getBatchIndex()));
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.11"));
                         }
                         currentPlan = planById.get(batch.getShotGroupPlanId());
                         if (Objects.isNull(currentPlan)) {
-                            log.error(
-                                    "镜头组拆分批次找不到 plan: taskId={}, batchId={}, planId={}",
+                            log.error(Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.39",
                                     taskId,
                                     batch.getId(),
-                                    batch.getShotGroupPlanId());
-                            throw new ServiceException("批次数据异常");
+                                    batch.getShotGroupPlanId()));
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.11"));
                         }
                     }
                     updatePlanStatus(batch.getShotGroupPlanId(), PLAN_STATUS_PROCESSING, null);
@@ -2339,12 +2483,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                                 OBJECT_MAPPER.getTypeFactory().constructCollectionType(List.class, String.class));
                     } catch (Exception parseEx) {
                         log.error(
-                                "解析 batch.shotCodes 失败: taskId={}, batchId={}, shotCodes={}",
-                                taskId,
-                                batch.getId(),
-                                batch.getShotCodes(),
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.storyboard_script_service_impl.40",
+                                        taskId,
+                                        batch.getId(),
+                                        batch.getShotCodes()),
                                 parseEx);
-                        throw new ServiceException("批次数据异常");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.11"));
                     }
 
                     BatchPlanItem batchPlan;
@@ -2352,13 +2498,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         String sceneCode = currentPlan.getSourceSceneCode();
                         RightHandScenePlot plotForContext = plotByCode.get(sceneCode);
                         if (Objects.isNull(plotForContext)) {
-                            log.error(
-                                    "镜头组计划对应的 plot 不存在: taskId={}, batchId={}, planId={}, sceneCode={}",
+                            log.error(Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.41",
                                     taskId,
                                     batch.getId(),
                                     currentPlan.getId(),
-                                    sceneCode);
-                            throw new ServiceException("剧情数据缺失");
+                                    sceneCode));
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.23"));
                         }
                         batchPlan = convertPlanToBatchItem(currentPlan, plotForContext, sceneIdx);
                         batchPlan.setSceneName(scene.getName());
@@ -2373,15 +2520,16 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             if (Objects.nonNull(p)) {
                                 batchPlan.appendPlot(p);
                             } else {
-                                log.warn(
-                                        "batch sceneCode 在 plot 表查不到对应行（数据可能被清理）: taskId={}, batchId={}, sceneCode={}",
+                                log.warn(Messages.get(
+                                        "log.application_core.rps.service.impl.storyboard_script_service_impl.42",
                                         taskId,
                                         batch.getId(),
-                                        code);
+                                        code));
                             }
                         }
                         if (CollectionUtil.isEmpty(batchPlan.getPlotIds())) {
-                            throw new ServiceException("剧情数据缺失");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.23"));
                         }
                     }
 
@@ -2445,7 +2593,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     long llmCostMs = System.currentTimeMillis() - llmStart;
 
                     if (StrUtil.isBlank(llmOutput)) {
-                        throw new ServiceException("模型返回为空");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.7"));
                     }
 
                     List<RightHandStoryboard> batchShots = AGENT_CODE_STORYBOARD_WRITER.equals(agentCode)
@@ -2477,29 +2626,30 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                                     0);
 
                     if (CollectionUtil.isEmpty(batchShots)) {
-                        log.error(
-                                "分镜脚本批次未产出分镜: taskId={}, batchId={}, sceneId={}, sceneCode={}",
+                        log.error(Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.43",
                                 taskId,
                                 batch.getId(),
                                 batch.getSceneId(),
-                                canonicalSceneCode);
-                        throw new ServiceException("请先生成分镜");
+                                canonicalSceneCode));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.17"));
                     }
 
                     if (Objects.nonNull(minShotFloor) && batchShots.size() < minShotFloor) {
-                        log.warn(
-                                "分镜脚本批次实际镜头数低于注入下限: taskId={}, batchId={}, mode={}, "
-                                        + "charCount={}, minShotFloor={}, actualShots={}",
+                        log.warn(Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.44",
                                 taskId,
                                 batch.getId(),
                                 mode,
                                 batchPlan.getCharCount(),
                                 minShotFloor,
-                                batchShots.size());
+                                batchShots.size()));
                     }
 
                     if (totalShotCount + batchShots.size() > MAX_BATCH_SHOTS) {
-                        throw new ServiceException("分镜数量超过单批上限 " + MAX_BATCH_SHOTS + "，请减少场景数后重试");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.24"));
                     }
 
                     final List<RightHandStoryboard> shotsToPersist = batchShots;
@@ -2509,7 +2659,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     transactionTemplate.executeWithoutResult(status -> {
                         extractBillingService.assertTextTaskBusinessCommit(taskId, userId, executionTraceId);
                         if (!storyboardService.saveBatch(shotsToPersist, 200)) {
-                            throw new ServiceException("分镜保存失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.20"));
                         }
                         LambdaUpdateWrapper<RightHandStoryboardBatch> doneUpd = Wrappers.lambdaUpdate();
                         doneUpd.eq(RightHandStoryboardBatch::getId, currentBatch.getId());
@@ -2523,7 +2674,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         doneUpd.set(RightHandStoryboardBatch::getShotCount, shotsToPersist.size());
                         doneUpd.set(RightHandStoryboardBatch::getUpdateTime, DateUtils.getNowDate());
                         if (!storyboardBatchService.update(doneUpd)) {
-                            throw new ServiceException("批次保存失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.10"));
                         }
 
                         if (Objects.nonNull(planToUpdate) && CollectionUtil.isNotEmpty(shotsToPersist)) {
@@ -2541,7 +2693,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             planDone.set(RightHandStoryboardShotGroupPlan::getErrorMsg, null);
                             planDone.set(RightHandStoryboardShotGroupPlan::getUpdateTime, DateUtils.getNowDate());
                             if (!shotGroupPlanService.update(planDone)) {
-                                throw new ServiceException("拆分状态保存失败");
+                                throw new ServiceException(Messages.get(
+                                        "error.application_core.rps.service.impl.storyboard_script_service_impl.25"));
                             }
                         }
                     });
@@ -2564,14 +2717,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     processedBatchPos = b;
 
                     long batchCostMs = System.currentTimeMillis() - batchStart;
-                    log.info(
-                            "分镜脚本批次完成: taskId={}, batchId={}, sceneId={}, shots={}, llmCostMs={}, totalCostMs={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.45",
                             taskId,
                             batch.getId(),
                             batch.getSceneId(),
                             batchShots.size(),
                             llmCostMs,
-                            batchCostMs);
+                            batchCostMs));
                 } catch (TextTaskExecutionRejectedException e) {
                     throw e;
                 } catch (Exception e) {
@@ -2579,13 +2732,20 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         throw new TextTaskExecutionRejectedException();
                     }
                     log.error(
-                            "分镜脚本批次失败: taskId={}, batchId={}, sceneId={}",
-                            taskId,
-                            batch.getId(),
-                            batch.getSceneId(),
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.46",
+                                    taskId,
+                                    batch.getId(),
+                                    batch.getSceneId()),
                             e);
 
-                    String errMsg = StrUtil.sub(StrUtil.blankToDefault(e.getMessage(), "分镜脚本生成异常"), 0, 500);
+                    String errMsg = StrUtil.sub(
+                            StrUtil.blankToDefault(
+                                    e.getMessage(),
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.storyboard_script_service_impl.38")),
+                            0,
+                            500);
                     if (StrUtil.isBlank(firstFailureMessage)) {
                         firstFailureMessage = errMsg;
                     }
@@ -2596,7 +2756,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     item.put("batchId", batch.getId());
                     item.put("sceneId", batch.getSceneId());
                     item.put("batchIndex", batch.getBatchIndex());
-                    item.put("message", TaskErrorPresentation.toUserMessage(modelCode, errMsg, "分镜脚本生成失败"));
+                    item.put(
+                            "message",
+                            TaskErrorPresentation.toUserMessage(
+                                    modelCode,
+                                    errMsg,
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.storyboard_script_service_impl.39")));
                     failedItems.add(item);
                     failCount++;
                     processedBatchPos = b;
@@ -2617,7 +2783,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             }
 
             if (totalShotCount == 0) {
-                log.info("分镜脚本批量无成功结果，保留用户原数据: taskId={}, fail={}", taskId, failCount);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.47", taskId, failCount));
             }
 
             releaseProjectLockQuietly(projectId, episodeId, projectLockToken);
@@ -2628,7 +2795,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 try {
                     if (isResumeMode) {
                         if (!settleResumeBatches(taskId, userId, executionTraceId)) {
-                            throw new ServiceException("计费处理中");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.26"));
                         }
                     } else if (successCount > 0) {
                         Map<String, Object> usageData = new HashMap<>();
@@ -2640,22 +2808,30 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                                 Math.min(totalOutputChars, Integer.MAX_VALUE)));
                         usageData.put("total_chars_estimate", totalInputChars + totalOutputChars);
                         extractBillingService.settleBilling(taskId, userId, usageData, executionTraceId);
-                        log.info(
-                                "分镜脚本批量结算: taskId={}, attempt={}, successBatch={}, failBatch={}",
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.48",
                                 taskId,
                                 billingAttempt + 1,
                                 successCount,
-                                failCount);
+                                failCount));
                     } else {
                         extractBillingService.refundBilling(taskId, userId, executionTraceId);
-                        log.info("分镜脚本批量全部失败已退款: taskId={}, attempt={}", taskId, billingAttempt + 1);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.49",
+                                taskId,
+                                billingAttempt + 1));
                     }
                     billingHandled = true;
                 } catch (TextTaskExecutionRejectedException e) {
                     throw e;
                 } catch (Exception billingEx) {
                     lastBillingEx = billingEx;
-                    log.error("分镜脚本批量计费异常 attempt={}: taskId={}", billingAttempt + 1, taskId, billingEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.50",
+                                    billingAttempt + 1,
+                                    taskId),
+                            billingEx);
                     if (billingAttempt == 0) {
                         try {
                             Thread.sleep(500L);
@@ -2667,10 +2843,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 }
             }
             if (!billingHandled) {
-                log.error(
-                        "[BG-ALERT] 分镜脚本计费两次重试均失败，等待 ExtractBillingTask 兜底: taskId={}, lastErr={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.51",
                         taskId,
-                        lastBillingEx == null ? null : lastBillingEx.getMessage());
+                        lastBillingEx == null ? null : lastBillingEx.getMessage()));
                 try {
                     LambdaUpdateWrapper<RightHandExtractTask> alertUpd = Wrappers.lambdaUpdate();
                     alertUpd.eq(RightHandExtractTask::getId, taskId);
@@ -2678,38 +2854,52 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     alertUpd.set(RightHandExtractTask::getErrorMessage, "退款处理中，请稍后查看余额")
                             .set(
                                     RightHandExtractTask::getErrorDetailJson,
-                                    TaskErrorSnapshot.fromMessage("退款处理中，请稍后查看余额"));
+                                    TaskErrorSnapshot.fromMessage(
+                                            Messages.get(
+                                                    "error.application_core.rps.service.impl.storyboard_script_service_impl.44")));
                     alertUpd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                     extractTaskService.update(alertUpd);
                 } catch (Exception ignore) {
                 }
             }
 
-            log.info(
-                    "分镜脚本批量执行完成: taskId={}, successBatch={}, failBatch={}, totalShots={}, midwayFailure={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.52",
                     taskId,
                     successCount,
                     failCount,
                     totalShotCount,
-                    hasFailureMidway);
+                    hasFailureMidway));
 
             if (hasFailureMidway && successCount > 0) {
                 String reason = "部分批次失败 (" + successCount + " success / " + failCount + " fail)";
-                log.warn("分镜脚本批量部分失败: taskId={}, {}", taskId, reason);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.53", taskId, reason));
                 markTaskPartialFailed(taskId, executionTraceId, reason);
                 return buildBatchResultJson(batchTotal, successCount, failCount, successItems, failedItems);
             }
             if (successCount == 0 && failCount > 0) {
-                String reason =
-                        StrUtil.blankToDefault(firstFailureMessage, "全部批次失败 (" + failCount + "/" + batchTotal + ")");
-                String userReason = TaskErrorPresentation.toUserMessage(modelCode, reason, "分镜脚本生成失败");
+                String reason = StrUtil.blankToDefault(
+                        firstFailureMessage,
+                        Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.45",
+                                failCount,
+                                batchTotal));
+                String userReason = TaskErrorPresentation.toUserMessage(
+                        modelCode,
+                        reason,
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.39"));
                 if (isResumeMode) {
-                    log.warn("分镜脚本续生本轮全部失败: taskId={}, {}", taskId, reason);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.54", taskId, reason));
                     markTaskPartialFailed(taskId, executionTraceId, userReason);
                     return buildBatchResultJson(batchTotal, successCount, failCount, successItems, failedItems);
                 }
-                log.warn("分镜脚本批量全部失败: taskId={}, {}", taskId, reason);
-                throw TaskErrorPresentation.toServiceException(reason, "分镜脚本失败");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.55", taskId, reason));
+                throw TaskErrorPresentation.toServiceException(
+                        reason,
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.41"));
             }
 
             return buildBatchResultJson(batchTotal, successCount, failCount, successItems, failedItems);
@@ -2758,33 +2948,40 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
     private RightHandExtractTask requireStoryboardScriptResumeTask(Long taskId, Long userId) {
         if (taskId == null) {
-            throw new ServiceException("任务不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.17"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null || !DEL_FLAG_NORMAL.equals(task.getDelFlag()) || !Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!TASK_TYPE_STORYBOARD_SCRIPT_BATCH.equals(task.getTaskType())) {
-            throw new ServiceException("任务类型不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.18"));
         }
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            throw new ServiceException("任务状态不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.19"));
         }
         if (task.getCreateTime() != null
                 && System.currentTimeMillis() - task.getCreateTime().getTime() > RESUME_WINDOW_HOURS * 3600_000L) {
-            throw new ServiceException("任务已过期，请重新发起");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.20"));
         }
         if (StoryboardResumeBillingExecutor.isPrimaryBillingPending(task.getBillingStatus())) {
-            throw new ServiceException("计费处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.26"));
         }
         return task;
     }
 
     private ScriptResumePlan prepareStoryboardScriptResumePlan(RightHandExtractTask task, Long userId) {
         if (!Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         List<RightHandStoryboardBatch> retryBatches =
                 storyboardBatchService.list(Wrappers.<RightHandStoryboardBatch>lambdaQuery()
@@ -2800,12 +2997,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 .eq(RightHandStoryboardBatch::getDelFlag, DEL_FLAG_NORMAL));
         boolean splitStageOnly = retryBatches.isEmpty() && batchCount == 0 && isShotGroupSplitTask(task);
         if (retryBatches.isEmpty() && !splitStageOnly) {
-            throw new ServiceException("无可续生批次");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.27"));
         }
         AiModelConfigVo modelConfig =
                 splitStageOnly ? null : aiModelConfigService.selectByModelCode(task.getModelCode());
         if (!splitStageOnly && modelConfig == null) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         BigDecimal total = retryBatches.stream()
                 .map(RightHandStoryboardBatch::getFrozenAmount)
@@ -2823,7 +3022,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 }
             }
         } catch (Exception e) {
-            log.warn("分镜脚本续生历史快照解析失败: taskId={}", task.getId(), e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.56", task.getId()),
+                    e);
         }
         return new ScriptResumePlan(
                 task, List.copyOf(retryBatches), total, modelConfig, pricingSnapshot, splitStageOnly);
@@ -2832,31 +3034,41 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
     @Override
     public AssetExtractTaskVO resumeStoryboardScript(Long taskId, Long userId) {
         if (Objects.isNull(taskId)) {
-            throw new ServiceException("任务不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.17"));
         }
 
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task) || !DEL_FLAG_NORMAL.equals(task.getDelFlag())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            log.warn("分镜脚本续生：任务不属于当前用户: taskId={}, taskUserId={}, userId={}", taskId, task.getUserId(), userId);
-            throw new ServiceException("任务不存在");
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.57",
+                    taskId,
+                    task.getUserId(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!TASK_TYPE_STORYBOARD_SCRIPT_BATCH.equals(task.getTaskType())) {
-            throw new ServiceException("任务类型不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.18"));
         }
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_FAILED.equals(task.getStatus())
                 && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            throw new ServiceException("任务状态不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.19"));
         }
 
         if (Objects.nonNull(task.getCreateTime())) {
             long ageMs = System.currentTimeMillis() - task.getCreateTime().getTime();
             long ageHours = ageMs / 3600_000L;
             if (ageHours > RESUME_WINDOW_HOURS) {
-                throw new ServiceException("任务已过期，请重新发起");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.20"));
             }
         }
 
@@ -2869,7 +3081,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         String originalStatus = task.getStatus();
         String originalRemark = task.getRemark();
         if (resumeLocked == null || !resumeLocked) {
-            throw new ServiceException("任务处理中，请勿重复");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.28"));
         }
 
         try {
@@ -2879,8 +3092,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             boolean mediaTaskBilling =
                     extractBillingService.resolveTextCallBillingContext(taskId).mediaTaskBilling();
             if (StoryboardResumeBillingExecutor.isPrimaryBillingPending(task.getBillingStatus())) {
-                log.warn("分镜脚本续生拒绝：旧计费周期未收口, taskId={}, billingStatus={}", taskId, task.getBillingStatus());
-                throw new ServiceException("计费处理中");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.58",
+                        taskId,
+                        task.getBillingStatus()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.26"));
             }
             ScriptResumePlan preparedResume = prepareStoryboardScriptResumePlan(task, userId);
             String projectLockKey = buildLockKey(task.getProjectId(), task.getEpisodeId());
@@ -2891,7 +3108,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     task.getProjectId(),
                     task.getEpisodeId());
             if (!resumeLockResult.isAcquired()) {
-                throw new ServiceException("项目任务执行中，请稍候");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.29"));
             }
             try {
                 persistProjectLockToken(taskId, resumeLockResult.getToken());
@@ -2943,10 +3161,19 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             });
                         } catch (RuntimeException submitEx) {
                             projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
-                            log.error("分镜脚本拆分阶段滚动续生提交失败: taskId={}", taskId, submitEx);
-                            throw submitEx instanceof ServiceException ? submitEx : new ServiceException("续生失败，请重试");
+                            log.error(
+                                    Messages.get(
+                                            "log.application_core.rps.service.impl.storyboard_script_service_impl.59",
+                                            taskId),
+                                    submitEx);
+                            throw submitEx instanceof ServiceException
+                                    ? submitEx
+                                    : new ServiceException(
+                                            Messages.get(
+                                                    "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11"));
                         }
-                        log.info("分镜脚本拆分阶段滚动续生提交: taskId={}", taskId);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.60", taskId));
                         return AssetExtractTaskVO.builder()
                                 .taskId(taskId)
                                 .status(TASK_STATUS_PENDING)
@@ -2971,7 +3198,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     boolean parentUpdated = extractTaskService.update(taskUpd);
                     if (!parentUpdated) {
                         projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
-                        throw new ServiceException("状态不支持");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
                     }
                     try {
                         sendMqMessage(taskId, task.getProjectId(), task.getEpisodeId(), userId, task.getModelCode());
@@ -2979,10 +3207,19 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         rollbackStoryboardScriptResumeTask(
                                 taskId, originalStatus, originalRemark, "提交失败", userId, task.getBillingTraceId());
                         projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
-                        log.error("分镜脚本拆分阶段续生提交失败: taskId={}", taskId, submitEx);
-                        throw (submitEx instanceof ServiceException) ? submitEx : new ServiceException("续生失败，请重试");
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.storyboard_script_service_impl.61",
+                                        taskId),
+                                submitEx);
+                        throw (submitEx instanceof ServiceException)
+                                ? submitEx
+                                : new ServiceException(
+                                        Messages.get(
+                                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11"));
                     }
-                    log.info("分镜脚本拆分阶段续生提交: taskId={}", taskId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.62", taskId));
                     return AssetExtractTaskVO.builder()
                             .taskId(taskId)
                             .status(TASK_STATUS_PENDING)
@@ -2990,7 +3227,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             .build();
                 }
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
-                throw new ServiceException("无可续生批次");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.27"));
             }
 
             List<StoryboardBatchResumeSnapshot> batchSnapshots = snapshotStoryboardBatches(retryBatches);
@@ -3043,14 +3281,20 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     });
                 } catch (RuntimeException submitEx) {
                     projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
-                    log.error("分镜脚本滚动续生提交失败: taskId={}", taskId, submitEx);
-                    throw submitEx instanceof ServiceException ? submitEx : new ServiceException("续生失败，请重试");
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.storyboard_script_service_impl.63", taskId),
+                            submitEx);
+                    throw submitEx instanceof ServiceException
+                            ? submitEx
+                            : new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11"));
                 }
-                log.info(
-                        "分镜脚本滚动续生提交: taskId={}, retryBatchCount={}, retryRound={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.64",
                         taskId,
                         retryBatches.size(),
-                        nextRound);
+                        nextRound));
                 return AssetExtractTaskVO.builder()
                         .taskId(taskId)
                         .status(TASK_STATUS_PENDING)
@@ -3068,11 +3312,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         billingRecordMetadataService.resolveExtractModelCodes(task));
             } catch (Exception e) {
                 log.error(
-                        "分镜脚本续生预冻结失败: taskId={}, retryBatches={}, totalRetryFrozen={}, traceId={}",
-                        taskId,
-                        retryBatches.size(),
-                        totalRetryFrozen,
-                        resumeTraceId,
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.65",
+                                taskId,
+                                retryBatches.size(),
+                                totalRetryFrozen,
+                                resumeTraceId),
                         e);
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
                 throw TaskErrorPresentation.fromThrowable(e, "预冻结失败");
@@ -3110,7 +3355,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 taskUpd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                 boolean parentUpdated = extractTaskService.update(taskUpd);
                 if (!parentUpdated) {
-                    throw new ServiceException("状态不支持");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
                 }
 
                 sendMqMessage(taskId, task.getProjectId(), task.getEpisodeId(), userId, task.getModelCode());
@@ -3130,17 +3376,25 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             task.getBillingTraceId());
                 }
                 projectLockGuard.releaseIfMatch(projectLockKey, resumeLockResult.getToken());
-                log.error("分镜脚本续生提交失败: taskId={}, traceId={}", taskId, resumeTraceId, submitEx);
-                throw (submitEx instanceof ServiceException) ? submitEx : new ServiceException("续生失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.66",
+                                taskId,
+                                resumeTraceId),
+                        submitEx);
+                throw (submitEx instanceof ServiceException)
+                        ? submitEx
+                        : new ServiceException(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.11"));
             }
 
-            log.info(
-                    "分镜脚本续生提交: taskId={}, retryBatchCount={}, totalRetryFrozen={}, retryRound={}, traceId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.67",
                     taskId,
                     retryBatches.size(),
                     totalRetryFrozen,
                     nextRound,
-                    resumeTraceId);
+                    resumeTraceId));
             return AssetExtractTaskVO.builder()
                     .taskId(taskId)
                     .status(TASK_STATUS_PENDING)
@@ -3163,8 +3417,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         .last("LIMIT 1"),
                 false);
         if (current == null || StrUtil.isBlank(current.getInputSnapshot())) {
-            log.error("分镜脚本任务快照缺失: taskId={}", taskId);
-            throw new ServiceException("任务数据异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.68", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         try {
             Map<String, Object> input = OBJECT_MAPPER.readValue(current.getInputSnapshot(), Map.class);
@@ -3175,13 +3430,16 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             update.set(RightHandExtractTask::getInputSnapshot, OBJECT_MAPPER.writeValueAsString(input));
             update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             if (!extractTaskService.update(update)) {
-                throw new ServiceException("任务数据异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
             }
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("保存项目锁令牌失败: taskId={}", taskId, e);
-            throw new ServiceException("任务数据异常");
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.69", taskId), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
     }
 
@@ -3197,7 +3455,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     : PROMPT_NAME_STORYBOARD_SCRIPT;
             return AGENT_CODE_STORYBOARD_WRITER.equals(agentCode);
         } catch (Exception e) {
-            log.warn("分镜脚本续生判断拆分模式失败: taskId={}, err={}", task.getId(), e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.70",
+                    task.getId(),
+                    e.getMessage()));
             return false;
         }
     }
@@ -3249,7 +3510,7 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             ResumeBillingContext billingContext,
             List<StoryboardBatchResumeSnapshot> snapshots) {
         if (!extractBillingService.requestResumeBillingRollback(taskId, userId, billingContext)) {
-            log.error("分镜脚本滚动续生未能抢回任务，跳过周期回滚: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.71", taskId));
             return;
         }
         taskQueueService.releaseSlots(taskId, billingContext.resumeTraceId());
@@ -3258,7 +3519,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 restoreStoryboardScriptResumeBatches(snapshots);
             }
         } catch (Exception rollbackEx) {
-            log.error("分镜脚本滚动续生周期回滚失败: taskId={}", taskId, rollbackEx);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.72", taskId),
+                    rollbackEx);
         }
         taskQueueService.clearCancelRequested(taskId, billingContext.resumeTraceId());
         assetExtractService.clearCancelFlag(taskId, billingContext.resumeTraceId());
@@ -3273,7 +3536,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             accountUpdateService.refund(userId, frozenAmount, resumeTraceId, BIZ_TYPE_CREATE, "分镜脚本续生退款");
             return true;
         } catch (Exception e) {
-            log.error("分镜脚本续生退款失败: taskId={}, traceId={}, amount={}", taskId, resumeTraceId, frozenAmount, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.73",
+                            taskId,
+                            resumeTraceId,
+                            frozenAmount),
+                    e);
             return false;
         }
     }
@@ -3579,8 +3848,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         try {
             return OBJECT_MAPPER.writeValueAsString(root);
         } catch (Exception e) {
-            log.error("批量计费快照序列化失败: batchType={}", batchType, e);
-            throw new ServiceException("计费数据异常");
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.74", batchType),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.12"));
         }
     }
 
@@ -3641,13 +3913,18 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
     private void releaseProjectLockQuietly(Long projectId, Long episodeId, String lockToken) {
         if (Objects.isNull(projectId) || Objects.isNull(episodeId) || StrUtil.isBlank(lockToken)) {
-            log.warn("分镜脚本项目锁缺少释放凭证: projectId={}, episodeId={}", projectId, episodeId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.75", projectId, episodeId));
             return;
         }
         try {
             projectLockGuard.releaseIfMatch(buildLockKey(projectId, episodeId), lockToken);
         } catch (Exception e) {
-            log.warn("分镜脚本项目锁释放异常: projectId={}, episodeId={}, err={}", projectId, episodeId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.76",
+                    projectId,
+                    episodeId,
+                    e.getMessage()));
         }
     }
 
@@ -3662,7 +3939,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             extractTaskService.update(upd);
         } catch (Exception e) {
-            log.warn("分镜脚本任务心跳更新异常: taskId={}, err={}", taskId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.77", taskId, e.getMessage()));
         }
     }
 
@@ -3723,14 +4001,18 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 upd.set(RightHandStoryboardBatch::getErrorMessage, StrUtil.sub(errMsg, 0, 500));
                 upd.set(RightHandStoryboardBatch::getUpdateTime, DateUtils.getNowDate());
                 if (!storyboardBatchService.update(upd)) {
-                    throw new ServiceException("批次状态已变化");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.30"));
                 }
                 updatePlanStatus(batch.getShotGroupPlanId(), PLAN_STATUS_FAILED, StrUtil.sub(errMsg, 0, 500));
             });
         } catch (TextTaskExecutionRejectedException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn("failBatchAndRefund 状态推进异常: batchId={}, err={}", batch.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.78",
+                    batch.getId(),
+                    ex.getMessage()));
         }
     }
 
@@ -3752,14 +4034,18 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 upd.set(RightHandStoryboardBatch::getErrorMessage, StrUtil.sub(reason, 0, 500));
                 upd.set(RightHandStoryboardBatch::getUpdateTime, DateUtils.getNowDate());
                 if (!storyboardBatchService.update(upd)) {
-                    throw new ServiceException("批次状态已变化");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.30"));
                 }
                 updatePlanStatus(batch.getShotGroupPlanId(), PLAN_STATUS_CANCELLED, StrUtil.sub(reason, 0, 500));
             });
         } catch (TextTaskExecutionRejectedException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn("cancelBatchAndRefund 状态推进异常: batchId={}, err={}", batch.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.79",
+                    batch.getId(),
+                    ex.getMessage()));
         }
     }
 
@@ -3776,27 +4062,31 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             upd.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             extractTaskService.update(upd);
         } catch (Exception ex) {
-            log.warn("markTaskPartialFailed 异常: taskId={}, err={}", taskId, ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.80",
+                    taskId,
+                    ex.getMessage()));
         }
     }
 
     private boolean settleResumeBatches(Long taskId, Long userId, String expectedTraceId) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task) || !Objects.equals(expectedTraceId, task.getBillingTraceId())) {
-            log.info("续生结算跳过，执行周期已变化: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.81", taskId));
             throw new TextTaskExecutionRejectedException();
         }
         if (Objects.nonNull(task)
                 && extractBillingService.resolveTextCallBillingContext(taskId).mediaTaskBilling()) {
             Map<String, Object> usageData = extractBillingService.aggregateTokenUsage(taskId);
             if (!Boolean.TRUE.equals(usageData.get("aggregation_complete"))) {
-                log.warn("分镜脚本滚动续生用量尚未收敛: taskId={}", taskId);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.82", taskId));
                 return false;
             }
             return extractBillingService.settleBilling(taskId, userId, usageData, expectedTraceId);
         }
         if (Objects.isNull(task) || !hasResumeMarker(task.getRemark())) {
-            log.warn("settleResumeBatches 找不到 RESUME_TRACE 标记，跳过结算: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.83", taskId));
             return false;
         }
         boolean finalized = finalizeMarkedResumeRound(task, userId);
@@ -3811,11 +4101,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             return task;
         }
         if (!finalizeMarkedResumeRound(task, userId)) {
-            throw new ServiceException("计费处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.26"));
         }
         RightHandExtractTask refreshed = extractTaskService.selectRightHandExtractTaskById(task.getId());
         if (Objects.isNull(refreshed) || hasResumeMarker(refreshed.getRemark())) {
-            throw new ServiceException("计费处理中");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.26"));
         }
         return refreshed;
     }
@@ -3825,7 +4117,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         try {
             marker = StoryboardResumeBillingExecutor.parseMarker(task.getRemark());
         } catch (RuntimeException e) {
-            log.error("分镜脚本续生计费标记解析失败: taskId={}, remark={}", task.getId(), task.getRemark(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.84",
+                            task.getId(),
+                            task.getRemark()),
+                    e);
             return false;
         }
         List<RightHandStoryboardBatch> roundBatches =
@@ -3854,7 +4151,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     }
                 });
         if (!result.succeeded()) {
-            log.error("分镜脚本续生结算异常: taskId={}, traceId={}", task.getId(), marker.traceId(), result.error());
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.85",
+                            task.getId(),
+                            marker.traceId()),
+                    result.error());
             return false;
         }
         for (RightHandStoryboardBatch batch : roundBatches) {
@@ -3867,13 +4169,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             billing.set(RightHandStoryboardBatch::getUpdateTime, DateUtils.getNowDate());
             storyboardBatchService.update(billing);
         }
-        log.info(
-                "分镜脚本续生结算完成: taskId={}, traceId={}, round={}, settled={}, refunded={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.86",
                 task.getId(),
                 marker.traceId(),
                 marker.retryRound(),
                 succeededAmount,
-                refundAmount);
+                refundAmount));
         return clearResumeMarker(task.getId(), task.getBillingTraceId(), task.getRemark());
     }
 
@@ -3886,7 +4188,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         pending.eq(RightHandExtractTask::getId, taskId);
         pending.eq(RightHandExtractTask::getBillingTraceId, expectedTraceId);
         pending.set(RightHandExtractTask::getErrorMessage, "续生计费处理中")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("续生计费处理中"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.46")));
         pending.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         extractTaskService.update(pending);
     }
@@ -3903,7 +4208,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             clearUpd.set(RightHandExtractTask::getRemark, null);
             return extractTaskService.update(clearUpd);
         } catch (Exception e) {
-            log.error("清理分镜续生计费标记失败: taskId={}", taskId, e);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.87", taskId), e);
             return false;
         }
     }
@@ -3927,8 +4233,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                                 TASK_TYPE_STORYBOARD_SCRIPT_BATCH,
                                 taskQueueService.currentLocalDispatchToken(taskId))));
         if (!enqueued) {
-            log.error("分镜脚本批量入队失败: taskId={}", taskId);
-            throw new ServiceException("提交失败，请重试");
+            log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.88", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -3973,8 +4280,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 dispatchMode,
                 dispatchToken);
         if (!enqueued) {
-            log.error("分镜脚本续生立即入队失败: taskId={}", taskId);
-            throw new ServiceException("提交失败，请重试");
+            log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.89", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -4025,10 +4333,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 }
             }
         } catch (Exception e) {
-            log.warn("镜头数下限配置解析失败，使用默认值: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.90", e.getMessage()));
         }
         if (detailedRatio <= standardRatio) {
-            log.warn("镜头数下限配置比例倒挂，回退默认比例: standardRatio={}, detailedRatio={}", standardRatio, detailedRatio);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.91",
+                    standardRatio,
+                    detailedRatio));
             standardRatio = DEFAULT_STANDARD_RATIO;
             detailedRatio = DEFAULT_DETAILED_RATIO;
         }
@@ -4049,12 +4361,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
     private int calcMinShotFloor(int charCount, String mode, ShotDensityFloorConfig cfg) {
         int floor = calcUncappedShotFloor(charCount, mode, cfg);
         if (floor > cfg.maxFloor) {
-            log.warn(
-                    "镜头数下限超过单次调用封顶，按封顶执行: charCount={}, mode={}, floor={}, maxFloor={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.92",
                     charCount,
                     mode,
                     floor,
-                    cfg.maxFloor);
+                    cfg.maxFloor));
             floor = cfg.maxFloor;
         }
         return floor;
@@ -4082,7 +4394,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         }
         String sample = overlongItems.stream().limit(3).collect(Collectors.joining("、"));
         String head = overlongItems.size() > 3 ? sample + " 等 " + overlongItems.size() + " 个片段" : sample;
-        log.info("分镜脚本提交检测到超长片段: mode={}, maxFloor={}, overlongItems={}", mode, cfg.maxFloor, overlongItems);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.93",
+                mode,
+                cfg.maxFloor,
+                overlongItems));
         return head + "内容较长，AI 单次强制的最低镜头数已按 " + cfg.maxFloor + " 镜封顶（AI 仍会按内容自行多拆，不受此限制）；如需更高拆分密度，建议缩短单集剧本或改用专业版";
     }
 
@@ -4150,7 +4466,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             dictionary.append("\n【资产形态视觉约束】\n");
             for (RightHandRolePropSceneForm form : forms) {
                 String assetName = assetNames.getOrDefault(form.getAssetId(), "未命名资产");
-                String formName = StrUtil.blankToDefault(form.getName(), "默认形态");
+                String formName = StrUtil.blankToDefault(
+                        form.getName(),
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.47"));
                 dictionary.append("- ").append(buildAssetReferenceName(assetName, formName));
                 if (StrUtil.isNotBlank(form.getChangeReason())) {
                     dictionary.append("；变化原因：").append(form.getChangeReason());
@@ -4367,8 +4685,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             Map<Long, List<RightHandRolePropSceneFormImage>> preloadedCharacterImages,
             Map<Long, List<RightHandRolePropSceneFormImage>> preloadedPropImages) {
         if (Objects.isNull(batch)) {
-            log.error("分镜脚本任务异常: batch 为空");
-            throw new ServiceException("批次数据异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.94"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.11"));
         }
 
         StringBuilder sb = new StringBuilder();
@@ -4439,7 +4758,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 appendField(sb, profileNode, "spatial_zone_division", "空间区域划分");
                 appendField(sb, profileNode, "scene_feature_description", "场景特征描述");
             } catch (Exception e) {
-                log.warn("场景 profileData 解析失败: sceneId={}", Objects.isNull(scene) ? null : scene.getId(), e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.95",
+                                Objects.isNull(scene) ? null : scene.getId()),
+                        e);
             }
         }
         if (StrUtil.isBlank(batch.getMergedPlotContent()) && Objects.nonNull(scene)) {
@@ -4469,15 +4792,15 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             Map<Long, List<RightHandRolePropSceneFormImage>> propImagesByAsset = Objects.nonNull(preloadedPropImages)
                     ? preloadedPropImages
                     : loadInUseFormImagesByAssets(propAssetIds, userId);
-            log.info(
-                    "分镜脚本字典-道具图入参: episodeId={}, userId={}, propFormCount={}, propAssetIds={}, " + "imgCountByAsset={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.96",
                     episodeId,
                     userId,
                     propForms.size(),
                     propAssetIds,
                     propImagesByAsset.entrySet().stream()
                             .collect(Collectors.toMap(
-                                    Map.Entry::getKey, e -> e.getValue().size())));
+                                    Map.Entry::getKey, e -> e.getValue().size()))));
             for (Long assetId : propAssetIds) {
                 RightHandRolePropScene parent = propIdx.get(assetId);
                 if (Objects.isNull(parent)) {
@@ -4518,9 +4841,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                             id -> Objects.nonNull(characterIdx.get(id))
                                     ? StrUtil.nullToEmpty(characterIdx.get(id).getName())
                                     : ""));
-            log.info(
-                    "分镜脚本字典-角色图入参: episodeId={}, userId={}, sceneCharacterNames={}, "
-                            + "characterFormCount={}, charAssetIdToName={}, imgCountByAsset={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.97",
                     episodeId,
                     userId,
                     sceneCharacterNames,
@@ -4528,7 +4850,7 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                     charAssetIdToName,
                     charImagesByAsset.entrySet().stream()
                             .collect(Collectors.toMap(
-                                    Map.Entry::getKey, e -> e.getValue().size())));
+                                    Map.Entry::getKey, e -> e.getValue().size()))));
             List<String> matchedNames = new ArrayList<>();
             for (Long assetId : charAssetIds) {
                 RightHandRolePropScene parent = characterIdx.get(assetId);
@@ -4537,26 +4859,28 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 }
                 if (!sceneCharacterNames.isEmpty()
                         && !looselyMatchCharacterName(parent.getName(), sceneCharacterNames)) {
-                    log.info(
-                            "分镜脚本字典-角色图被过滤: assetId={}, assetName={}, sceneCharacterNames={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.98",
                             assetId,
                             parent.getName(),
-                            sceneCharacterNames);
+                            sceneCharacterNames));
                     continue;
                 }
                 List<RightHandRolePropSceneFormImage> assetImgs = charImagesByAsset.get(assetId);
                 int beforeSize = matchedNames.size();
                 appendCharacterDictEntries(parent, assetImgs, matchedNames);
                 if (matchedNames.size() == beforeSize) {
-                    log.warn(
-                            "分镜脚本字典-角色图命中但无 form_image 条目: assetId={}, assetName={}, " + "imgCount={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.99",
                             assetId,
                             parent.getName(),
-                            CollectionUtil.isEmpty(assetImgs) ? 0 : assetImgs.size());
+                            CollectionUtil.isEmpty(assetImgs) ? 0 : assetImgs.size()));
                 }
             }
             if (matchedNames.isEmpty() && !sceneCharacterNames.isEmpty() && !charAssetIds.isEmpty()) {
-                log.info("分镜脚本字典：出场人物过滤后角色为空，启用兜底（全部角色资产入字典）；sceneCharacterNames={}", sceneCharacterNames);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.100",
+                        sceneCharacterNames));
                 for (Long assetId : charAssetIds) {
                     RightHandRolePropScene parent = characterIdx.get(assetId);
                     if (Objects.isNull(parent)) {
@@ -4566,12 +4890,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 }
             }
             names.addAll(matchedNames);
-            log.info(
-                    "分镜脚本字典-角色图出参: episodeId={}, userId={}, finalEntryCount={}, finalEntries={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.101",
                     episodeId,
                     userId,
                     names.size(),
-                    names);
+                    names));
             sb.append(names.isEmpty() ? "无" : String.join("、", names));
         } else {
             sb.append("无");
@@ -4589,11 +4913,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 String imgName = scene.getName() + "_" + label;
                 sb.append("  • [").append(imgName).append("]\n");
             }
-            log.info(
-                    "分镜脚本字典-场景图(已拆分): sceneId={}, sceneName={}, availableLabels={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.102",
                     sceneAssetId,
                     scene.getName(),
-                    availableLabels);
+                    availableLabels));
         } else {
             List<RightHandRolePropSceneFormImage> unsplitImgs = loadInUseUnsplitSceneImages(sceneAssetId, userId);
             if (Objects.nonNull(scene) && CollectionUtil.isNotEmpty(unsplitImgs)) {
@@ -4603,22 +4927,22 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         .append("]")
                         .append(buildUnsplitSceneEntry(entryName))
                         .append("\n");
-                log.info(
-                        "分镜脚本字典-场景图(未拆分整图兜底): sceneId={}, sceneName={}, entryName={}, " + "imgCount={}, imgIds={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.103",
                         sceneAssetId,
                         scene.getName(),
                         entryName,
                         unsplitImgs.size(),
                         unsplitImgs.stream()
                                 .map(RightHandRolePropSceneFormImage::getId)
-                                .collect(Collectors.toList()));
+                                .collect(Collectors.toList())));
             } else {
                 sb.append("  无可引用方位图，背景仅可用纯文字描述\n");
-                log.info(
-                        "分镜脚本字典-场景图(空): sceneId={}, sceneName={}, hasScene={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.104",
                         sceneAssetId,
                         Objects.isNull(scene) ? null : scene.getName(),
-                        Objects.nonNull(scene));
+                        Objects.nonNull(scene)));
             }
         }
 
@@ -4636,15 +4960,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         sb.append("\n");
 
         String vocabPreview = StrUtil.sub(sb.toString(), 0, VOCAB_LOG_PREVIEW_LIMIT);
-        log.info(
-                "分镜脚本字典构造完成: episodeId={}, userId={}, sceneId={}, "
-                        + "sceneCharacterNames={}, totalLength={}, preview={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.105",
                 episodeId,
                 userId,
                 sceneAssetId,
                 sceneCharacterNames,
                 sb.length(),
-                vocabPreview);
+                vocabPreview));
 
         return sb.toString();
     }
@@ -5038,19 +5361,23 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
 
     private String extractJsonObject(String llmOutput) {
         if (StrUtil.isBlank(llmOutput)) {
-            throw new ServiceException("模型格式异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         String trimmed = llmOutput.trim();
         if (trimmed.startsWith("```") || trimmed.startsWith("[")) {
-            log.error("专业版分镜脚本输出含代码块或数组根: outputLen={}", trimmed.length());
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.106", trimmed.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         if (trimmed.charAt(0) != '{' || trimmed.charAt(trimmed.length() - 1) != '}') {
-            log.error(
-                    "专业版分镜脚本输出首尾不是大括号: head={}, tail={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.107",
                     StrUtil.sub(trimmed, 0, 30),
-                    StrUtil.sub(trimmed, -30, trimmed.length()));
-            throw new ServiceException("模型格式异常");
+                    StrUtil.sub(trimmed, -30, trimmed.length())));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         return normalizeKnownWriterJsonTail(trimmed);
     }
@@ -5072,9 +5399,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         String candidate = json.substring(0, extraObjectEnd) + json.substring(extraObjectEnd + 1);
         try {
             OBJECT_MAPPER.readTree(candidate);
-            log.warn(
-                    "专业版分镜脚本输出尾部多余对象闭合符，已按确定性规则纠正: tail={}",
-                    StrUtil.sub(json, Math.max(0, json.length() - 60), json.length()));
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.108",
+                    StrUtil.sub(json, Math.max(0, json.length() - 60), json.length())));
             return candidate;
         } catch (Exception e) {
             return json;
@@ -5167,8 +5494,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             shots = OBJECT_MAPPER.readValue(
                     jsonStr, OBJECT_MAPPER.getTypeFactory().constructCollectionType(List.class, Map.class));
         } catch (Exception e) {
-            log.error("分镜脚本JSON解析失败: outputLen={}", jsonStr.length(), e);
-            throw new ServiceException("模型返回异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.109",
+                            jsonStr.length()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_image_prompt_service_impl.8"));
         }
 
         if (CollectionUtil.isEmpty(shots)) {
@@ -5196,11 +5528,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             if (StrUtil.isNotBlank(canonicalSceneCode)
                     && StrUtil.isNotBlank(llmSceneCode)
                     && !Objects.equals(canonicalSceneCode, llmSceneCode)) {
-                log.warn(
-                        "LLM 输出 sceneCode 与本批不符，已强制归一: batchId={}, expected={}, got={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.110",
                         batchId,
                         canonicalSceneCode,
-                        llmSceneCode);
+                        llmSceneCode));
             }
             if (StrUtil.isNotBlank(effectiveSceneCode)) {
                 sb.setSourceSceneCode(effectiveSceneCode);
@@ -5232,11 +5564,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             if (StrUtil.isNotBlank(refStr)) {
                 ReferenceAssetSanitizer.Result refResult = ReferenceAssetSanitizer.sanitize(refStr, referenceWhitelist);
                 if (refResult.hasRemoval()) {
-                    log.warn(
-                            "分镜脚本引用信息清洗：剔除字典外杜撰引用 batchId={}, sortOrder={}, removed={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.111",
                             batchId,
                             sortOrder,
-                            refResult.getRemoved());
+                            refResult.getRemoved()));
                 }
                 sanitizedReferenceInfo = refResult.getText();
             }
@@ -5295,16 +5627,28 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             group = OBJECT_MAPPER.readValue(
                     jsonStr, OBJECT_MAPPER.getTypeFactory().constructMapType(Map.class, String.class, Object.class));
         } catch (Exception e) {
-            log.error("分镜镜头组JSON解析失败: outputLen={}", jsonStr.length(), e);
-            throw new ServiceException("模型格式异常");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.112",
+                            jsonStr.length()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         if (CollectionUtil.isEmpty(group)) {
-            log.error("分镜镜头组JSON为空: outputLen={}", jsonStr.length());
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.113", jsonStr.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         if (group.size() != 1 || !group.containsKey("content")) {
-            log.error("分镜镜头组根字段异常: batchId={}, fieldCount={}, keys={}", batchId, group.size(), group.keySet());
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.114",
+                    batchId,
+                    group.size(),
+                    group.keySet()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
 
         List<RightHandStoryboard> result = new ArrayList<>(1);
@@ -5314,18 +5658,24 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         JsonNode contentNode = OBJECT_MAPPER.valueToTree(contentObj);
         Map<String, String> fields = StoryboardWriterContentParser.parse(contentNode);
         if (fields.size() != StoryboardWriterContentParser.requiredFields().size()) {
-            log.error("镜头组 content 结构异常: batchId={}, outputLen={}", batchId, jsonStr.length());
-            throw new ServiceException("模型格式异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.115",
+                    batchId,
+                    jsonStr.length()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
         }
         for (String required : StoryboardWriterContentParser.requiredFields()) {
             if (StrUtil.isBlank(fields.get(required))) {
-                log.error(
-                        "镜头组缺少必填字段: batchId={}, missingField={}, 镜头组={}, contentSize={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.116",
                         batchId,
                         required,
-                        fields.get("镜头组"),
-                        contentNode.size());
-                throw new ServiceException("模型格式异常");
+                        fields.get(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.49")),
+                        contentNode.size()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_scene_envelope_parser.2"));
             }
         }
 
@@ -5367,7 +5717,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         if (StrUtil.isNotBlank(refGroup)) {
             ReferenceAssetSanitizer.Result refResult = ReferenceAssetSanitizer.sanitize(refGroup, referenceWhitelist);
             if (refResult.hasRemoval()) {
-                log.warn("分镜脚本引用信息清洗(专业版/宫格)：剔除字典外杜撰引用 batchId={}, removed={}", batchId, refResult.getRemoved());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.117",
+                        batchId,
+                        refResult.getRemoved()));
             }
             sanitizedReferenceInfo = refResult.getText();
         }
@@ -5436,13 +5789,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             }
             storyboardService.saveBatch(shots, 200);
         });
-        log.info(
-                "分镜脚本批量落库完成: projectId={}, episodeId={}, count={}, overwrite={}, selective={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.118",
                 projectId,
                 episodeId,
                 shots.size(),
                 overwrite,
-                selective);
+                selective));
     }
 
     private void synchronizeGeneratedStoryboardNumber(RightHandStoryboard storyboard, long sortOrder) {
@@ -5463,12 +5816,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             deleteWrapper.in(RightHandStoryboard::getSourceSceneId, sceneIds);
         }
         boolean removed = storyboardService.remove(deleteWrapper);
-        log.info(
-                "分镜脚本覆盖硬删除旧分镜完成: projectId={}, episodeId={}, selective={}, removed={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.storyboard_script_service_impl.119",
                 projectId,
                 episodeId,
                 selective,
-                removed);
+                removed));
     }
 
     private void deleteDerivedScenePlotsForOverwrite(
@@ -5614,7 +5967,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                 .in(RightHandStoryboard::getBatchId, batchIds));
         if (count > MAX_BATCH_SHOTS) {
-            throw new ServiceException("分镜数量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.18"));
         }
         return Math.toIntExact(count);
     }
@@ -5653,7 +6007,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 nextSortOrder++;
             }
             if (CollectionUtil.isNotEmpty(updates) && !storyboardService.updateBatchById(updates, 200)) {
-                throw new ServiceException("分镜排序失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.31"));
             }
         });
     }
@@ -5801,7 +6156,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 boolean resumeBilling = StrUtil.startWith(latestTask.getRemark(), "RESUME_TRACE:");
                 DirectRefundAttempt attempt;
                 if (hasSettledBatch && !resumeBilling) {
-                    log.warn("直驱分镜预执行失败存在已成功批次，保留冻结态等待统一计费补偿: taskId={}, refundable={}", taskId, refundable.size());
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.120",
+                            taskId,
+                            refundable.size()));
                     attempt = new DirectRefundAttempt(false, false, null);
                 } else {
                     attempt = executeDirectFrozenRefund(taskId, userId, latestTask, expectedTraceId);
@@ -5831,7 +6189,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         } catch (TextTaskExecutionRejectedException rejected) {
             throw rejected;
         } catch (Exception refundError) {
-            log.error("直驱分镜预执行失败退款异常: taskId={}", taskId, refundError);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.121", taskId),
+                    refundError);
         }
     }
 
@@ -5856,14 +6216,19 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 pendingRefund.eq(RightHandExtractTask::getBillingTraceId, expectedTraceId);
                 pendingRefund
                         .set(RightHandExtractTask::getErrorMessage, "退款处理中，请稍后查看余额")
-                        .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("退款处理中，请稍后查看余额"));
+                        .set(
+                                RightHandExtractTask::getErrorDetailJson,
+                                TaskErrorSnapshot.fromMessage(Messages.get(
+                                        "error.application_core.rps.service.impl.storyboard_script_service_impl.44")));
                 pendingRefund.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
                 extractTaskService.update(pendingRefund);
             });
         } catch (TextTaskExecutionRejectedException rejected) {
             throw rejected;
         } catch (RuntimeException compensationError) {
-            log.error("直驱分镜执行中断状态收口失败: taskId={}", taskId, compensationError);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.122", taskId),
+                    compensationError);
         }
     }
 
@@ -5872,7 +6237,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         if (Objects.isNull(task)
                 || StrUtil.isBlank(expectedTraceId)
                 || !Objects.equals(expectedTraceId, task.getBillingTraceId())) {
-            log.info("直跑分镜退款拒绝过期执行周期: taskId={}, expectedTraceId={}", taskId, expectedTraceId);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.123",
+                    taskId,
+                    expectedTraceId));
             throw new TextTaskExecutionRejectedException();
         }
         String marker = Objects.nonNull(task) ? task.getRemark() : null;
@@ -5881,7 +6249,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             try {
                 resumeMarker = StoryboardResumeBillingExecutor.parseMarker(marker);
             } catch (RuntimeException e) {
-                log.error("直驱分镜续生退款标记无效: taskId={}, marker={}", taskId, marker, e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.storyboard_script_service_impl.124",
+                                taskId,
+                                marker),
+                        e);
                 return new DirectRefundAttempt(false, true, marker);
             }
             StoryboardDirectRefundExecutor.RefundResult result = StoryboardDirectRefundExecutor.execute(() -> {
@@ -5915,7 +6288,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         pendingRefund.eq(RightHandExtractTask::getBillingTraceId, expectedTraceId);
         pendingRefund
                 .set(RightHandExtractTask::getErrorMessage, "退款处理中，请稍后查看余额")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("退款处理中，请稍后查看余额"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.44")));
         pendingRefund.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         extractTaskService.update(pendingRefund);
     }
@@ -5925,9 +6301,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             return;
         }
         if (Objects.nonNull(result.error())) {
-            log.error("直驱分镜退款执行失败: taskId={}", taskId, result.error());
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.125", taskId),
+                    result.error());
         } else {
-            log.warn("直驱分镜退款未取得终态: taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.126", taskId));
         }
     }
 
@@ -5947,8 +6325,13 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                         .last("LIMIT 1"),
                 false);
         if (Objects.isNull(plot)) {
-            log.error("分镜边界场次不存在: projectId={}, episodeId={}, sceneCode={}", projectId, episodeId, sceneCode);
-            throw new ServiceException("场次数据缺失");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.127",
+                    projectId,
+                    episodeId,
+                    sceneCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.32"));
         }
         String mergedContent = StrUtil.isBlank(plot.getPlotContent())
                 ? additionalContent
@@ -6030,7 +6413,12 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         } catch (TextTaskExecutionRejectedException e) {
             throw e;
         } catch (Exception e) {
-            log.error("分镜脚本计费处理失败: taskId={}, modelCode={}", taskId, modelCode, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.storyboard_script_service_impl.128",
+                            taskId,
+                            modelCode),
+                    e);
         }
         if (!billingSucceeded) {
             markDirectBillingPending(taskId, executionTraceId);
@@ -6042,7 +6430,10 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
         update.eq(RightHandExtractTask::getId, taskId)
                 .eq(RightHandExtractTask::getBillingTraceId, expectedTraceId)
                 .set(RightHandExtractTask::getErrorMessage, "计费处理中，请稍后查看余额")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("计费处理中，请稍后查看余额"))
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(Messages.get(
+                                "error.application_core.rps.service.impl.storyboard_script_service_impl.48")))
                 .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         extractTaskService.update(update);
     }
@@ -6053,8 +6444,9 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             return HexFormat.of()
                     .formatHex(digest.digest(StrUtil.blankToDefault(value, "").getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
-            log.error("剧本摘要生成失败", e);
-            throw new ServiceException("剧本校验失败");
+            log.error(Messages.get("log.application_core.rps.service.impl.storyboard_script_service_impl.129"), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.storyboard_script_service_impl.33"));
         }
     }
 
@@ -6066,22 +6458,22 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
     private void appendCharacterDictEntries(
             RightHandRolePropScene parent, List<RightHandRolePropSceneFormImage> imgs, List<String> names) {
         if (Objects.isNull(parent) || CollectionUtil.isEmpty(imgs)) {
-            log.info(
-                    "分镜脚本字典-角色 form_image 为空: assetId={}, assetName={}, imgsNull={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.130",
                     Objects.isNull(parent) ? null : parent.getId(),
                     Objects.isNull(parent) ? null : parent.getName(),
-                    CollectionUtil.isEmpty(imgs));
+                    CollectionUtil.isEmpty(imgs)));
             return;
         }
         for (RightHandRolePropSceneFormImage img : imgs) {
             String refName = buildAssetReferenceName(parent.getName(), img.getName());
             if (StrUtil.isBlank(refName)) {
-                log.warn(
-                        "分镜脚本字典-角色 form_image refName 为空: assetId={}, assetName={}, imgId={}, imgName={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.storyboard_script_service_impl.131",
                         parent.getId(),
                         parent.getName(),
                         img.getId(),
-                        img.getName());
+                        img.getName()));
                 continue;
             }
             String entry = "[" + refName + "]";
@@ -6090,14 +6482,14 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
                 entry += "（多方位设定卡，可作为角色多角度参考图）";
             }
             names.add(entry);
-            log.info(
-                    "分镜脚本字典-角色条目命中: assetId={}, assetName={}, imgId={}, imgName={}, sourceType={}, entry={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.132",
                     parent.getId(),
                     parent.getName(),
                     img.getId(),
                     img.getName(),
                     img.getSourceType(),
-                    entry);
+                    entry));
         }
     }
 
@@ -6164,11 +6556,11 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             prevScript = currentScript;
         }
         if (mergedCount > 0) {
-            log.info(
-                    "分镜脚本兜底合并: 检测到 {} 个相邻 scriptContent 复读镜，已合并到首镜并保留台词；原镜数={}, 合并后镜数={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.storyboard_script_service_impl.133",
                     mergedCount,
                     shots.size(),
-                    merged.size());
+                    merged.size()));
         }
         return merged;
     }

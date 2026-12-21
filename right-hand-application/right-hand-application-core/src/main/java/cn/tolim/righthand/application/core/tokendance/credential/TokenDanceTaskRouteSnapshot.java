@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.tokendance.credential;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
@@ -13,7 +14,8 @@ public final class TokenDanceTaskRouteSnapshot {
     public static String capture(AiModelConfigVo config) {
         if (config == null || !"tokendance".equalsIgnoreCase(config.getProviderCode())) return null;
         if (config.getProviderId() == null || config.getCredentialVersion() == null) {
-            throw new ServiceException("凭证版本无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_credential_store.2"));
         }
         ObjectNode snapshot = MAPPER.valueToTree(config);
         if (config.getResolvedDefinition() != null)
@@ -24,7 +26,9 @@ public final class TokenDanceTaskRouteSnapshot {
             if (snapshot.hasNonNull(field)) extensions.set(field, snapshot.get(field));
         }
         if (!extensions.isEmpty()) {
-            if (extensions.toString().length() > 100000) throw new ServiceException("模型扩展配置过大");
+            if (extensions.toString().length() > 100000)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.credential.token_dance_task_route_snapshot.1"));
             snapshot.set("routeExtensions", extensions);
         }
         snapshot.remove(java.util.List.of(
@@ -44,7 +48,9 @@ public final class TokenDanceTaskRouteSnapshot {
                         cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition.class));
             if (!"tokendance".equalsIgnoreCase(config.getProviderCode())
                     || config.getProviderId() == null
-                    || config.getCredentialVersion() == null) throw new ServiceException("任务路由快照无效");
+                    || config.getCredentialVersion() == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.credential.token_dance_task_route_snapshot.2"));
             if (extensions != null && !extensions.isNull()) {
                 config.setExtraHeadersJson(extensions.path("extraHeadersJson").asText(null));
                 config.setExtraBodyJson(extensions.path("extraBodyJson").asText(null));
@@ -60,7 +66,8 @@ public final class TokenDanceTaskRouteSnapshot {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("任务路由快照无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.credential.token_dance_task_route_snapshot.2"));
         }
     }
 }

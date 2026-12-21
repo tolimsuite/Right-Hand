@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkill;
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
 import cn.tolim.righthand.communal.integration.oss.core.OssTemplate;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -44,27 +45,31 @@ public class SkillCoverPolicy {
 
     public UploadEvidence inspect(MultipartFile file) {
         if (file == null || file.isEmpty() || file.getSize() <= 0 || file.getSize() > MAX_COVER_BYTES) {
-            throw new ServiceException("Skill封面文件无效");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_cover_policy.1"));
         }
         String extension = extension(file.getOriginalFilename());
-        if (!IMAGE_EXTENSIONS.contains(extension)) throw new ServiceException("Skill封面格式无效");
+        if (!IMAGE_EXTENSIONS.contains(extension))
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_cover_policy.2"));
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException error) {
-            throw new ServiceException("Skill封面读取失败");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_cover_policy.3"));
         }
         try (ImageInputStream input = ManagedImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-            if (input == null) throw new ServiceException("Skill封面无法解码");
+            if (input == null)
+                throw new ServiceException(Messages.get("error.application_core.skill.service.skill_cover_policy.4"));
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new ServiceException("Skill封面无法解码");
+            if (!readers.hasNext())
+                throw new ServiceException(Messages.get("error.application_core.skill.service.skill_cover_policy.4"));
             ImageReader reader = readers.next();
             try {
                 reader.setInput(input, true, true);
                 String format = reader.getFormatName().toLowerCase(Locale.ROOT);
                 String mimeType = MIME_BY_FORMAT.get(format);
                 if (mimeType == null || !extensionMatches(extension, format)) {
-                    throw new ServiceException("Skill封面格式与内容不一致");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_cover_policy.5"));
                 }
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
@@ -74,7 +79,8 @@ public class SkillCoverPolicy {
                         || height > MAX_DIMENSION
                         || (long) width * height > MAX_PIXELS
                         || reader.read(0) == null) {
-                    throw new ServiceException("Skill封面尺寸或内容无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.skill.service.skill_cover_policy.6"));
                 }
                 return new UploadEvidence(SecureUtil.sha256(new ByteArrayInputStream(bytes)), mimeType, width, height);
             } finally {
@@ -83,7 +89,7 @@ public class SkillCoverPolicy {
         } catch (ServiceException error) {
             throw error;
         } catch (IOException | RuntimeException error) {
-            throw new ServiceException("Skill封面无法解码");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.skill_cover_policy.4"));
         }
     }
 

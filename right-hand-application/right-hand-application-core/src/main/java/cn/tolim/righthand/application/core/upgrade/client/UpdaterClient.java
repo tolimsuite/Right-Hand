@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.upgrade.dto.UpdaterLogVo;
 import cn.tolim.righthand.application.core.upgrade.dto.UpdaterStatusVo;
 import cn.tolim.righthand.communal.integration.core.service.ConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSONObject;
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -73,12 +74,12 @@ public class UpdaterClient {
         File healthFile = new File(resolveHealthFilePath());
         if (!healthFile.exists() || !healthFile.isFile()) {
             vo.setStatus(STATUS_NOT_INSTALLED);
-            vo.setMessage("未安装自动升级组件，无法使用页面一键升级，仍可手动升级。");
+            vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.9"));
             return vo;
         }
         if (healthFile.length() > MAX_HEALTH_FILE_BYTES) {
             vo.setStatus(STATUS_UNKNOWN);
-            vo.setMessage("升级器状态文件异常，请检查 right-hand-updater 安装。");
+            vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.10"));
             return vo;
         }
         try {
@@ -93,23 +94,23 @@ public class UpdaterClient {
             vo.setDeploymentConfig(parseDeploymentConfig(health));
             if (Objects.equals("RUNNING", status) && isHeartbeatStale(health, healthFile)) {
                 vo.setStatus(STATUS_STOPPED);
-                vo.setMessage("升级器心跳超时，请检查 right-hand-updater 服务是否存活。");
+                vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.11"));
             } else if (Objects.equals("RUNNING", status)
                     && Objects.equals(protocolVersion, SUPPORTED_PROTOCOL_VERSION)) {
                 vo.setStatus(STATUS_AVAILABLE);
                 vo.setReady(true);
-                vo.setMessage("升级器运行正常，可使用页面一键升级。");
+                vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.12"));
             } else if (Objects.equals("RUNNING", status)) {
                 vo.setStatus(STATUS_INCOMPATIBLE);
-                vo.setMessage("升级器协议版本不兼容，请先更新 right-hand-updater。");
+                vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.13"));
             } else {
                 vo.setStatus(STATUS_STOPPED);
-                vo.setMessage("升级器已安装但未运行，请启动 right-hand-updater 服务。");
+                vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.14"));
             }
         } catch (Exception e) {
-            log.warn("解析升级器健康文件失败, path={}", healthFile.getPath(), e);
+            log.warn(Messages.get("log.application_core.upgrade.client.updater_client.1", healthFile.getPath()), e);
             vo.setStatus(STATUS_UNKNOWN);
-            vo.setMessage("升级器状态文件解析失败，请检查 right-hand-updater 安装。");
+            vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.15"));
         }
         return vo;
     }
@@ -143,7 +144,7 @@ public class UpdaterClient {
                 return JSONObject.parseObject(Files.readString(file));
             }
         } catch (Exception e) {
-            log.warn("读取本机备份列表失败", e);
+            log.warn(Messages.get("log.application_core.upgrade.client.updater_client.2"), e);
         }
         return new JSONObject();
     }
@@ -165,20 +166,23 @@ public class UpdaterClient {
             UpdaterStatusVo currentStatus = detect();
             UpdaterLastTaskVo runningTask = currentStatus.getLastTask();
             if (Objects.nonNull(runningTask) && Objects.equals("RUNNING", runningTask.getState())) {
-                log.error("提交升级任务失败, 已有运行任务, taskId={}, action={}", runningTask.getTaskId(), runningTask.getAction());
-                throw new ServiceException("已有任务处理中");
+                log.error(Messages.get(
+                        "log.application_core.upgrade.client.updater_client.3",
+                        runningTask.getTaskId(),
+                        runningTask.getAction()));
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.1"));
             }
             Path target = Path.of(taskFilePath).toAbsolutePath().normalize();
             Path parent = target.getParent();
             if (Objects.isNull(parent)) {
-                log.error("提交升级任务失败, 任务路径无父目录, path={}", target);
-                throw new ServiceException("任务路径错误");
+                log.error(Messages.get("log.application_core.upgrade.client.updater_client.4", target));
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.2"));
             }
             Files.createDirectories(parent);
             Path runningMarker = target.resolveSibling(target.getFileName() + ".running");
             if (Files.exists(target) || Files.exists(runningMarker)) {
-                log.error("提交升级任务失败, 已有任务待处理, path={}", target);
-                throw new ServiceException("已有任务处理中");
+                log.error(Messages.get("log.application_core.upgrade.client.updater_client.5", target));
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.1"));
             }
             temporary = Files.createTempFile(parent, "upgrade-task-", ".tmp");
             Files.writeString(temporary, task.toJSONString(), StandardCharsets.UTF_8);
@@ -189,13 +193,14 @@ public class UpdaterClient {
             }
             temporary = null;
         } catch (FileAlreadyExistsException e) {
-            log.error("提交升级任务失败, 已有任务待处理, path={}", taskFilePath);
-            throw new ServiceException("已有任务处理中");
+            log.error(Messages.get("log.application_core.upgrade.client.updater_client.5", taskFilePath));
+            throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.1"));
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("提交升级任务失败, path={}", taskFilePath, e);
-            throw new ServiceException("任务提交失败");
+            log.error(Messages.get("log.application_core.upgrade.client.updater_client.6", taskFilePath), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
         } finally {
             if (Objects.nonNull(temporary)) {
                 FileUtil.del(temporary.toFile());
@@ -212,18 +217,21 @@ public class UpdaterClient {
                     && (Objects.equals("UPGRADE", runningTask.getAction())
                             || Objects.equals("ROLLBACK", runningTask.getAction()));
             if (!versionTask || !Objects.equals("RUNNING", runningTask.getState())) {
-                log.error("取消升级被拒绝, 当前没有运行中的系统版本任务");
-                throw new ServiceException("无可取消任务");
+                log.error(Messages.get("log.application_core.upgrade.client.updater_client.7"));
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.3"));
             }
             if (!runningTask.isCancellable()) {
-                log.error("取消升级被拒绝, 任务已进入不可取消阶段, taskId={}, phase={}", runningTask.getTaskId(), runningTask.getPhase());
-                throw new ServiceException("当前阶段不可取消");
+                log.error(Messages.get(
+                        "log.application_core.upgrade.client.updater_client.8",
+                        runningTask.getTaskId(),
+                        runningTask.getPhase()));
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.4"));
             }
             Path taskFile = Path.of(resolveTaskFilePath()).toAbsolutePath().normalize();
             Path parent = taskFile.getParent();
             if (Objects.isNull(parent) || StrUtil.isBlank(runningTask.getTaskId())) {
-                log.error("取消升级失败, 任务路径或任务ID无效, path={}", taskFile);
-                throw new ServiceException("取消请求失败");
+                log.error(Messages.get("log.application_core.upgrade.client.updater_client.9", taskFile));
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.5"));
             }
             Files.createDirectories(parent);
             Path target = taskFile.resolveSibling(taskFile.getFileName() + ".cancel");
@@ -239,12 +247,15 @@ public class UpdaterClient {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
             }
             temporary = null;
-            log.info("升级取消请求已提交, taskId={}, phase={}", runningTask.getTaskId(), runningTask.getPhase());
+            log.info(Messages.get(
+                    "log.application_core.upgrade.client.updater_client.10",
+                    runningTask.getTaskId(),
+                    runningTask.getPhase()));
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("提交升级取消请求失败", e);
-            throw new ServiceException("取消请求失败");
+            log.error(Messages.get("log.application_core.upgrade.client.updater_client.11"), e);
+            throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.5"));
         } finally {
             deleteQuietly(temporary);
         }
@@ -271,8 +282,8 @@ public class UpdaterClient {
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("暂存 HTTPS 证书失败", e);
-            throw new ServiceException("证书上传失败");
+            log.error(Messages.get("log.application_core.upgrade.client.updater_client.12"), e);
+            throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.6"));
         } finally {
             deleteQuietly(certificateFile);
             deleteQuietly(privateKeyFile);
@@ -287,11 +298,14 @@ public class UpdaterClient {
                 || file.isEmpty()
                 || file.getSize() <= 0
                 || file.getSize() > MAX_CERTIFICATE_FILE_BYTES) {
-            throw new ServiceException(privateKey ? "私钥大小不合规" : "证书大小不合规");
+            throw new ServiceException(
+                    privateKey
+                            ? Messages.get("error.application_core.upgrade.client.updater_client.18")
+                            : Messages.get("error.application_core.upgrade.client.updater_client.19"));
         }
         String filename = StrUtil.blankToDefault(file.getOriginalFilename(), "").toLowerCase();
         if (!filename.endsWith(".pem")) {
-            throw new ServiceException("仅支持PEM文件");
+            throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.7"));
         }
         byte[] content = file.getBytes();
         boolean markerFound = privateKey
@@ -300,7 +314,10 @@ public class UpdaterClient {
                         || containsAscii(content, "-----BEGIN EC PRIVATE KEY-----")
                 : containsAscii(content, "-----BEGIN CERTIFICATE-----");
         if (!markerFound) {
-            throw new ServiceException(privateKey ? "私钥格式错误" : "证书格式错误");
+            throw new ServiceException(
+                    privateKey
+                            ? Messages.get("error.application_core.upgrade.client.updater_client.20")
+                            : Messages.get("error.application_core.upgrade.client.updater_client.21"));
         }
         return content;
     }
@@ -326,7 +343,7 @@ public class UpdaterClient {
         Path taskFile = Path.of(resolveTaskFilePath()).toAbsolutePath().normalize();
         Path parent = taskFile.getParent();
         if (Objects.isNull(parent)) {
-            throw new ServiceException("任务路径错误");
+            throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.2"));
         }
         return parent.resolve("cert-staging").normalize();
     }
@@ -366,7 +383,7 @@ public class UpdaterClient {
                     })
                     .forEach(this::deleteQuietly);
         } catch (Exception e) {
-            log.warn("清理过期证书暂存文件失败");
+            log.warn(Messages.get("log.application_core.upgrade.client.updater_client.13"));
         }
     }
 
@@ -374,7 +391,7 @@ public class UpdaterClient {
         Path current = requested.toAbsolutePath().normalize();
         while (Objects.nonNull(current)) {
             if (Files.isSymbolicLink(current)) {
-                throw new ServiceException("证书目录不安全");
+                throw new ServiceException(Messages.get("error.application_core.upgrade.client.updater_client.8"));
             }
             current = current.getParent();
         }
@@ -400,7 +417,7 @@ public class UpdaterClient {
         try {
             Files.deleteIfExists(path);
         } catch (Exception e) {
-            log.warn("清理证书暂存文件失败");
+            log.warn(Messages.get("log.application_core.upgrade.client.updater_client.14"));
         }
     }
 
@@ -411,14 +428,14 @@ public class UpdaterClient {
                 Path.of(resolveHealthFilePath()).toAbsolutePath().normalize().resolveSibling(UPDATER_LOG_FILE_NAME);
         vo.setLogFile(logFile.toString());
         if (!Files.isRegularFile(logFile)) {
-            vo.setMessage("暂无升级器日志（升级器尚未运行过）");
+            vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.16"));
             return vo;
         }
         try {
             vo.setLines(readTailLines(logFile));
         } catch (Exception e) {
-            log.error("读取升级器日志失败, path={}", logFile, e);
-            vo.setMessage("日志读取失败");
+            log.error(Messages.get("log.application_core.upgrade.client.updater_client.15", logFile), e);
+            vo.setMessage(Messages.get("error.application_core.upgrade.client.updater_client.17"));
         }
         return vo;
     }

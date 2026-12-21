@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.storyboard.service.IStoryboardEditIma
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardImageUpscaleService;
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardMultiViewGridImageService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -85,7 +86,9 @@ public class ImageOperationBillingQuoteAdapter implements BusinessBillingQuoteAd
             case "FORM_CARD_IMAGE" ->
                 assetExtractService.quoteCardImage(
                         convertAndValidate(payload, FormCardImageGenerateRequest.class), userId);
-            default -> throw new ServiceException("报价类型不支持");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.5"));
         };
     }
 
@@ -95,7 +98,8 @@ public class ImageOperationBillingQuoteAdapter implements BusinessBillingQuoteAd
         int count = request.getAngles() == null ? 0 : request.getAngles().size();
         if (("STORYBOARD_MULTI_VIEW_IMAGE".equals(quoteType) && count != 1)
                 || ("STORYBOARD_MULTI_GRID_IMAGE".equals(quoteType) && count != 9)) {
-            throw new ServiceException("报价类型不匹配");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.billing.service.impl.image_operation_billing_quote_adapter.1"));
         }
         return storyboardMultiViewGridImageService.quoteMultiViewGridImage(request, userId);
     }
@@ -113,7 +117,8 @@ public class ImageOperationBillingQuoteAdapter implements BusinessBillingQuoteAd
             }
             return value;
         } catch (JsonProcessingException e) {
-            throw new ServiceException("报价参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.asset_extract_billing_quote_adapter.1"));
         }
     }
 }

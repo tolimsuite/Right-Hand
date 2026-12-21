@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.List;
 import java.util.Objects;
@@ -38,21 +39,21 @@ public class ConcurrencyConfigValidator {
         }
         int globalLimit = concurrencyLimiter.getGlobalLimit();
         if (modelLimit > globalLimit) {
-            log.error(
-                    "模型并发超全局上限: modelCode={}, modelLimit={}, globalLimit={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.concurrency_config_validator.1",
                     model.getModelCode(),
                     modelLimit,
-                    globalLimit);
+                    globalLimit));
             throw new ServiceException(ERR_OVER_GLOBAL);
         }
         int providerLimit = resolveProviderLimit(model.getProviderId());
         if (providerLimit != MediaConcurrencyLimiter.UNLIMITED && modelLimit > providerLimit) {
-            log.error(
-                    "模型并发超供应商上限: modelCode={}, providerId={}, modelLimit={}, providerLimit={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.concurrency_config_validator.2",
                     model.getModelCode(),
                     model.getProviderId(),
                     modelLimit,
-                    providerLimit);
+                    providerLimit));
             throw new ServiceException(ERR_MODEL_OVER_PROVIDER);
         }
     }
@@ -67,11 +68,11 @@ public class ConcurrencyConfigValidator {
         }
         int globalLimit = concurrencyLimiter.getGlobalLimit();
         if (providerLimit > globalLimit) {
-            log.error(
-                    "供应商并发超全局上限: providerId={}, providerLimit={}, globalLimit={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.concurrency_config_validator.3",
                     provider.getId(),
                     providerLimit,
-                    globalLimit);
+                    globalLimit));
             throw new ServiceException(ERR_OVER_GLOBAL);
         }
         if (Objects.isNull(provider.getId())) {
@@ -79,11 +80,11 @@ public class ConcurrencyConfigValidator {
         }
         String conflictModelCode = findModelExceeding(provider.getId(), providerLimit);
         if (StrUtil.isNotBlank(conflictModelCode)) {
-            log.error(
-                    "供应商并发小于其下模型上限: providerId={}, providerLimit={}, conflictModel={}",
+            log.error(Messages.get(
+                    "log.application_core.media.service.concurrency_config_validator.4",
                     provider.getId(),
                     providerLimit,
-                    conflictModelCode);
+                    conflictModelCode));
             throw new ServiceException(ERR_PROVIDER_UNDER_MODEL);
         }
     }

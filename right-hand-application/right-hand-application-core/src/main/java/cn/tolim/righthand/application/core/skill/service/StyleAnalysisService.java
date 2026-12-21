@@ -15,6 +15,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillMapper;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillVersionMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -53,16 +54,17 @@ public class StyleAnalysisService {
 
     public AnalysisStatus submit(String imageUrl, String requestId, Long userId) {
         if (!metadata.isConfiguredStorageUrl(imageUrl)) {
-            throw new ServiceException("请上传本站风格图片");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.style_analysis_service.1"));
         }
         RLock lock = redissonClient.getLock("style-analysis:submit:" + userId);
         try {
             if (!lock.tryLock(5, TimeUnit.SECONDS)) {
-                throw new ServiceException("风格解析正在提交，请稍后查看进度", 409);
+                throw new ServiceException(
+                        Messages.get("error.application_core.skill.service.style_analysis_service.2"), 409);
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new ServiceException("风格解析提交已中断，请稍后重试");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.style_analysis_service.3"));
         }
         try {
             return submitForUser(imageUrl, requestId, userId);
@@ -85,11 +87,12 @@ public class StyleAnalysisService {
             return status(previous.getId(), userId);
         }
         if (findActiveTask(userId) != null) {
-            throw new ServiceException("已有风格正在解析，请等待完成", 409);
+            throw new ServiceException(
+                    Messages.get("error.application_core.skill.service.style_analysis_service.4"), 409);
         }
         var image = metadata.inspect(imageUrl, "image");
         if (image.sizeBytes() > MAX_IMAGE_BYTES || !Set.of("jpg", "jpeg", "png").contains(image.format())) {
-            throw new ServiceException("请上传不超过10MB的JPG或PNG图片");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.style_analysis_service.5"));
         }
         RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
                 .eq(RightHandSkill::getSkillCode, SKILL_CODE)
@@ -101,7 +104,7 @@ public class StyleAnalysisService {
         String prompt = version == null ? (skill == null ? null : skill.getSystemPrompt()) : version.getSystemPrompt();
         String model = version == null ? (skill == null ? null : skill.getModelCode()) : version.getModelCode();
         if (prompt == null || prompt.isBlank() || model == null || model.isBlank()) {
-            throw new ServiceException("风格解析暂未配置，请手动填写");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.style_analysis_service.6"));
         }
 
         MediaTextGenerateRequest.TextContentPart text = new MediaTextGenerateRequest.TextContentPart();
@@ -172,14 +175,14 @@ public class StyleAnalysisService {
                 .eq(RightHandMediaTask::getUserId, userId)
                 .eq(RightHandMediaTask::getBizTaskType, TASK_TYPE));
         if (task == null) {
-            throw new ServiceException("风格解析任务不存在");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.style_analysis_service.7"));
         }
         return toStatus(mediaGenerationService.queryTaskLocal(taskId));
     }
 
     private AnalysisStatus toStatus(MediaTaskResponse task) {
         if (task == null) {
-            throw new ServiceException("风格解析任务不存在");
+            throw new ServiceException(Messages.get("error.application_core.skill.service.style_analysis_service.7"));
         }
         String id = task.getTaskId().toString();
         return switch (task.getStatus()) {
@@ -194,7 +197,8 @@ public class StyleAnalysisService {
     private AnalysisStatus completed(String taskId, String text) {
         try {
             if (text == null || text.length() > 32_000) {
-                throw new IllegalArgumentException("无效的模型输出");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.style_analysis_service.8"));
             }
             String body = text.strip();
             if (body.matches("(?is)^" + (char) 96 + "{3}json\\s+.*\\s+" + (char) 96 + "{3}$")) {
@@ -202,13 +206,15 @@ public class StyleAnalysisService {
             }
             JSONObject fields = JSON.parseObject(body);
             if (fields == null || !fields.keySet().equals(FIELD_LIMITS.keySet())) {
-                throw new IllegalArgumentException("风格字段不完整");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.skill.service.style_analysis_service.9"));
             }
             FIELD_LIMITS.forEach((name, limit) -> {
                 if (!(fields.get(name) instanceof String value)
                         || value.isBlank()
                         || value.strip().length() > limit) {
-                    throw new IllegalArgumentException("风格字段无效");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.skill.service.style_analysis_service.10"));
                 }
                 fields.put(name, value.strip());
             });

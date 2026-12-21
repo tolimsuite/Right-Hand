@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandStoryboard
 import cn.tolim.righthand.application.core.rps.cleanup.AssetCleanupProperties;
 import cn.tolim.righthand.application.core.rps.cleanup.IAssetTombstoneCleanupService;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -79,19 +80,20 @@ public class AssetTombstoneCleanupServiceImpl implements IAssetTombstoneCleanupS
     @Override
     public int cleanExpired() {
         if (!properties.isEnabled()) {
-            log.debug("自动覆盖资产墓碑清理已关闭");
+            log.debug(Messages.get("log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.1"));
             return 0;
         }
         String lockToken = IdUtil.fastSimpleUUID();
         if (!redisCache.setCacheObjectIfAbsent(LOCK_KEY, lockToken, LOCK_TTL_HOURS, TimeUnit.HOURS)) {
-            log.debug("其它实例正在清理自动覆盖资产墓碑，本轮跳过");
+            log.debug(Messages.get("log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.2"));
             return 0;
         }
         try {
             return doCleanExpired();
         } finally {
             if (!redisCache.deleteObjectIfValueEquals(LOCK_KEY, lockToken)) {
-                log.warn("自动覆盖资产清理锁已过期或被重新获取，跳过释放: token={}", lockToken);
+                log.warn(Messages.get(
+                        "log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.3", lockToken));
             }
         }
     }
@@ -121,7 +123,11 @@ public class AssetTombstoneCleanupServiceImpl implements IAssetTombstoneCleanupS
                     plans.add(plan);
                 }
             } catch (Exception e) {
-                log.error("自动覆盖资产墓碑清理计划加载失败，保留数据待下次重试: assetId={}", candidate.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.4",
+                                candidate.getId()),
+                        e);
             }
         }
 
@@ -142,10 +148,17 @@ public class AssetTombstoneCleanupServiceImpl implements IAssetTombstoneCleanupS
                     cleaned++;
                 }
             } catch (Exception e) {
-                log.error("自动覆盖资产墓碑清理失败，保留数据待下次重试: assetId={}", plan.assetId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.5",
+                                plan.assetId()),
+                        e);
             }
         }
-        log.info("自动覆盖资产墓碑清理完成: candidates={}, cleaned={}", candidates.size(), cleaned);
+        log.info(Messages.get(
+                "log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.6",
+                candidates.size(),
+                cleaned));
         return cleaned;
     }
 
@@ -174,7 +187,8 @@ public class AssetTombstoneCleanupServiceImpl implements IAssetTombstoneCleanupS
             return false;
         }
         if (hasProtectedAssociation(root)) {
-            log.warn("资产墓碑在物理删除前出现有效或人工关联，保留待核查: assetId={}", assetId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.7", assetId));
             return false;
         }
 
@@ -202,7 +216,8 @@ public class AssetTombstoneCleanupServiceImpl implements IAssetTombstoneCleanupS
                 .lt(RightHandRolePropScene::getDeletedAt, cutoff)
                 .lt(RightHandRolePropScene::getUpdateTime, cutoff));
         if (!removed) {
-            throw new IllegalStateException("资产墓碑状态已变化");
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.rps.cleanup.impl.asset_tombstone_cleanup_service_impl.1"));
         }
         return true;
     }

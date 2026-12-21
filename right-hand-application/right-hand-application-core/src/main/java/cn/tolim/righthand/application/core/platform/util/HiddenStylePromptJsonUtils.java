@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.platform.util;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
@@ -28,11 +29,13 @@ public final class HiddenStylePromptJsonUtils {
         try {
             JsonNode root = OBJECT_MAPPER.readTree(json);
             if (Objects.isNull(root) || !root.isObject()) {
-                throw new IllegalArgumentException("隐藏风格必须是对象");
+                throw new IllegalArgumentException(
+                        Messages.get("error.application_core.platform.util.hidden_style_prompt_json_utils.1"));
             }
             root.fieldNames().forEachRemaining(key -> {
                 if (!ALLOWED_KEYS.contains(key)) {
-                    throw new IllegalArgumentException("隐藏风格包含未知字段");
+                    throw new IllegalArgumentException(
+                            Messages.get("error.application_core.platform.util.hidden_style_prompt_json_utils.2"));
                 }
             });
             Map<String, String> normalized = new LinkedHashMap<>();
@@ -43,7 +46,9 @@ public final class HiddenStylePromptJsonUtils {
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalArgumentException("隐藏风格格式错误", e);
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6"),
+                    e);
         }
     }
 
@@ -61,7 +66,10 @@ public final class HiddenStylePromptJsonUtils {
                 scenePrompt = readTextValue(root, KEY_SCENE);
                 propPrompt = readTextValue(root, KEY_PROP);
             } catch (Exception e) {
-                throw new IllegalArgumentException("隐藏风格格式错误", e);
+                throw new IllegalArgumentException(
+                        Messages.get(
+                                "error.application_core.platform.service.impl.right_hand_comic_asset_service_impl.6"),
+                        e);
             }
         }
         Map<String, String> promptMap = new LinkedHashMap<>();
@@ -71,7 +79,8 @@ public final class HiddenStylePromptJsonUtils {
         try {
             return OBJECT_MAPPER.writeValueAsString(promptMap);
         } catch (Exception e) {
-            throw new IllegalStateException("隐藏风格生成失败", e);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.platform.util.hidden_style_prompt_json_utils.3"), e);
         }
     }
 
@@ -100,7 +109,8 @@ public final class HiddenStylePromptJsonUtils {
             return "";
         }
         if (!value.isTextual()) {
-            throw new IllegalArgumentException("隐藏风格值必须是字符串");
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.platform.util.hidden_style_prompt_json_utils.4"));
         }
         return value.asText();
     }

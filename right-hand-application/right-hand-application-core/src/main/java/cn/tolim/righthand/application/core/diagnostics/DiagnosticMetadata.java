@@ -4,6 +4,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.tolim.righthand.application.core.upgrade.constant.UpgradeConfigKeys;
 import cn.tolim.righthand.application.core.upgrade.util.ManifestSignatureVerifier;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.annotation.PostConstruct;
@@ -58,7 +59,8 @@ public class DiagnosticMetadata {
     public synchronized JSONObject get(boolean force) {
         long now = System.currentTimeMillis();
         if (!force && cache != null && now - checkedAt < 12 * 60 * 60 * 1000L && valid(cache)) return active(cache);
-        if (!force && checkedAt > 0 && now - checkedAt < 60000) throw new IllegalStateException("官方诊断配置暂不可用，请稍后刷新");
+        if (!force && checkedAt > 0 && now - checkedAt < 60000)
+            throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_metadata.1"));
         JSONObject newest = null;
         String newestRaw = null;
         for (String url :
@@ -93,11 +95,12 @@ public class DiagnosticMetadata {
             persist(newestRaw);
         }
         if ((newest != null || !force) && valid(cache)) return active(cache);
-        throw new IllegalStateException("官方诊断配置暂不可用或已过期，请稍后刷新");
+        throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_metadata.2"));
     }
 
     private JSONObject active(JSONObject value) {
-        if (!value.getBooleanValue("enabled")) throw new IllegalStateException("官方已暂停诊断服务，本地错误采集不受影响");
+        if (!value.getBooleanValue("enabled"))
+            throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_metadata.3"));
         return JSON.parseObject(value.toJSONString());
     }
 

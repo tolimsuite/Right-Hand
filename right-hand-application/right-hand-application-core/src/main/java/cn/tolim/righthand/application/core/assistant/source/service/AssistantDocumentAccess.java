@@ -7,6 +7,7 @@ import cn.tolim.righthand.application.core.assistant.error.AssistantServiceExcep
 import cn.tolim.righthand.application.core.assistant.service.AssistantCoreService;
 import cn.tolim.righthand.application.core.assistant.source.domain.RightHandAssistantSourceImport;
 import cn.tolim.righthand.application.core.assistant.source.mapper.RightHandAssistantSourceImportMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import java.util.Objects;
@@ -62,7 +63,11 @@ public class AssistantDocumentAccess {
     }
 
     private AssistantServiceException invalid() {
-        return new AssistantServiceException(409, "DOCUMENT_SOURCE_UNAVAILABLE", "文档来源不可用", null);
+        return new AssistantServiceException(
+                409,
+                "DOCUMENT_SOURCE_UNAVAILABLE",
+                Messages.get("error.application_core.assistant.source.service.assistant_document_access.1"),
+                null);
     }
 
     public record Snapshot(RightHandAssistantSourceImport document, RightHandRuntimeSourceRevision revision) {}

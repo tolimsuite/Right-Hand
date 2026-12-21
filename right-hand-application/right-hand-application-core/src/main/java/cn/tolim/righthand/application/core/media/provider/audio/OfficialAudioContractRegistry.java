@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.heart.HeartRouteView;
 import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.model.definition.ModelConfiguredRequestBody;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -43,13 +44,16 @@ public final class OfficialAudioContractRegistry {
         try (var stream = new ClassPathResource("provider/audio/official-audio-contracts.json").getInputStream()) {
             contracts = JSON.readTree(stream);
         } catch (Exception ex) {
-            throw new IllegalStateException("官方音频契约无法加载", ex);
+            throw new IllegalStateException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.1"), ex);
         }
     }
 
     public JsonNode contract(String code) {
         JsonNode result = code == null ? null : contracts.get(code);
-        if (result == null || !result.isObject()) throw new ServiceException("音频操作未实现");
+        if (result == null || !result.isObject())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.2"));
         return result.deepCopy();
     }
 
@@ -78,7 +82,8 @@ public final class OfficialAudioContractRegistry {
     public JsonNode template(String model) {
         for (JsonNode item : allTemplates())
             if (item.path("realModelCode").asText().equals(model)) return item.deepCopy();
-        throw new ServiceException("当前真实模型尚无官方音频模板");
+        throw new ServiceException(
+                Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.3"));
     }
 
     private List<JsonNode> allTemplates() {
@@ -111,13 +116,16 @@ public final class OfficialAudioContractRegistry {
         } catch (Exception ignored) {
         }
         if ("minimax-music".equalsIgnoreCase(config.getProtocol())) return "minimax.post.music_generation";
-        throw new ServiceException("请配置音频操作");
+        throw new ServiceException(
+                Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.4"));
     }
 
     public Plan prepare(String vendor, AiModelConfigVo config, MediaAudioGenerateRequest request) {
         String code = operation(config);
         JsonNode contract = contract(code);
-        if (!vendor.equals(contract.path("vendor").asText())) throw new ServiceException("音频操作与供应商不匹配");
+        if (!vendor.equals(contract.path("vendor").asText()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.5"));
         Map<String, Object> values = request.getOptions() == null
                 ? new LinkedHashMap<>()
                 : JSON.convertValue(request.getOptions(), LinkedHashMap.class);
@@ -132,7 +140,8 @@ public final class OfficialAudioContractRegistry {
                     : new LinkedHashMap<>();
             Object selected = query.get("model_id");
             if (selected != null && !config.getRealModelCode().equals(selected))
-                throw new ServiceException("上游模型参数与所选模型不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.6"));
             query.put("model_id", config.getRealModelCode());
             values.put("queryParameters", query);
         }
@@ -140,7 +149,8 @@ public final class OfficialAudioContractRegistry {
         if (!field.isBlank()) {
             Object supplied = values.get(field);
             if (supplied != null && !config.getRealModelCode().equals(supplied))
-                throw new ServiceException("上游模型参数与所选模型不一致");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.6"));
             if (!SeedAudioArkRequest.VENDOR.equals(vendor)) values.put(field, config.getRealModelCode());
         }
         if (SeedAudioArkRequest.VENDOR.equals(vendor)) {
@@ -161,7 +171,8 @@ public final class OfficialAudioContractRegistry {
             if (!allowed)
                 throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode
                         .MODEL_CAPABILITY_INVALID
-                        .reject("所选版本不支持此音频能力");
+                        .reject(Messages.get(
+                        "error.application_core.media.provider.audio.official_audio_contract_registry.11"));
         }
         ObjectNode body = JSON.valueToTree(values);
         validate(code, contract.path("requestSchema"), body);
@@ -189,7 +200,8 @@ public final class OfficialAudioContractRegistry {
                     .map(error -> error.getInstanceLocation() + " (" + error.getKeyword() + ")")
                     .collect(java.util.stream.Collectors.joining("、"));
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID
-                    .reject("音频参数不符合官方契约：" + locations);
+                    .reject(Messages.get(
+                    "error.application_core.media.provider.audio.official_audio_contract_registry.12", locations));
         }
     }
 
@@ -212,13 +224,17 @@ public final class OfficialAudioContractRegistry {
             case "sonilo" -> model != null && !model.isBlank();
             default -> false;
         };
-        if (!valid) throw new ServiceException("音频模型版本未支持");
+        if (!valid)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.7"));
         String path = contract.path("path").asText();
         if ("mureka-o2".equals(model)
                 && (path.contains("instrumental") || path.contains("soundtrack") || path.contains("vocal-clone")))
-            throw new ServiceException("O2不支持此音频操作");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.8"));
         if ("elevenlabs".equals(vendor) && ("music_v2_5".equals(model) != path.startsWith("/v1/music")))
-            throw new ServiceException("音乐与语音模型能力不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_contract_registry.9"));
     }
 
     private static Map<String, Object> legacyMinimax(MediaAudioGenerateRequest request, Map<String, Object> values) {
@@ -231,7 +247,8 @@ public final class OfficialAudioContractRegistry {
             if (values.containsKey(alias[0])) {
                 Object value = values.remove(alias[0]);
                 if (values.containsKey(alias[1]) && !java.util.Objects.equals(values.get(alias[1]), value))
-                    throw new ServiceException("音乐参数别名冲突");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.media.provider.audio.official_audio_contract_registry.10"));
                 values.put(alias[1], value);
             }
         }

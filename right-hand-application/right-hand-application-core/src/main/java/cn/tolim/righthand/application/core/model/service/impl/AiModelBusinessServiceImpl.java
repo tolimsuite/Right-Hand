@@ -27,6 +27,7 @@ import cn.tolim.righthand.application.core.platform.service.IRightHandAiProvider
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicEpisodeService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicProjectService;
 import cn.tolim.righthand.application.core.platform.support.ModelInputRequirementResolver;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.math.BigDecimal;
@@ -111,7 +112,9 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 .distinct()
                 .toList();
         if (codes.isEmpty()) return List.of();
-        if (codes.size() > 200) throw new IllegalArgumentException("模型查询范围过大");
+        if (codes.size() > 200)
+            throw new IllegalArgumentException(
+                    Messages.get("error.application_core.model.service.impl.ai_model_business_service_impl.1"));
         return listAvailableModelsInScope(request, codes);
     }
 
@@ -187,7 +190,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                         p -> BuiltInBrandIcons.resolve(p.getProviderCode(), p.getLogoUrl())));
 
         if (availableProviderIds.isEmpty() && relayModelIds.isEmpty()) {
-            log.info("无可用供应商");
+            log.info(Messages.get("log.application_core.model.service.impl.ai_model_business_service_impl.1"));
             return new ArrayList<>();
         }
 
@@ -198,7 +201,10 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         modelDefinitions.preload(models);
 
         if (CollectionUtil.isEmpty(models)) {
-            log.info("无可用模型, modelType={}, generateMode={}", modelType, generateMode);
+            log.info(Messages.get(
+                    "log.application_core.model.service.impl.ai_model_business_service_impl.2",
+                    modelType,
+                    generateMode));
             return new ArrayList<>();
         }
 
@@ -225,25 +231,31 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
             result.add(item);
         }
 
-        log.info("查询可用模型列表: modelType={}, generateMode={}, 返回{}条", modelType, generateMode, result.size());
+        log.info(Messages.get(
+                "log.application_core.model.service.impl.ai_model_business_service_impl.3",
+                modelType,
+                generateMode,
+                result.size()));
         return result;
     }
 
     @Override
     public List<AiModelVO> listAvailableModelsByFuncCode(String funcCode) {
         if (StrUtil.isBlank(funcCode)) {
-            log.info("按功能编码查模型失败：funcCode 为空");
+            log.info(Messages.get("log.application_core.model.service.impl.ai_model_business_service_impl.4"));
             return new ArrayList<>();
         }
 
         RightHandAiModelFuncConfig funcConfig = queryEnabledFuncConfig(funcCode);
         if (Objects.isNull(funcConfig)) {
-            log.info("未找到启用的功能配置: funcCode={}", funcCode);
+            log.info(
+                    Messages.get("log.application_core.model.service.impl.ai_model_business_service_impl.5", funcCode));
             return new ArrayList<>();
         }
 
         List<AiModelVO> result = resolveModelsByFuncConfig(funcConfig);
-        log.info("按功能编码查询可用模型: funcCode={}, 返回={}条", funcCode, result.size());
+        log.info(Messages.get(
+                "log.application_core.model.service.impl.ai_model_business_service_impl.6", funcCode, result.size()));
         return result;
     }
 
@@ -270,7 +282,8 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
 
         List<Long> orderedModelIds = parseModelIdsJson(funcConfig.getModelIds(), funcCode);
         if (CollectionUtil.isEmpty(orderedModelIds)) {
-            log.info("功能配置的 modelIds 为空: funcCode={}", funcCode);
+            log.info(
+                    Messages.get("log.application_core.model.service.impl.ai_model_business_service_impl.7", funcCode));
             return new ArrayList<>();
         }
 
@@ -301,7 +314,10 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         List<RightHandAiModel> models = aiModelService.list(modelWrapper);
         modelDefinitions.preload(models);
         if (CollectionUtil.isEmpty(models)) {
-            log.info("功能配置匹配到的模型全部无效: funcCode={}, modelIds={}", funcCode, orderedModelIds);
+            log.info(Messages.get(
+                    "log.application_core.model.service.impl.ai_model_business_service_impl.8",
+                    funcCode,
+                    orderedModelIds));
             return new ArrayList<>();
         }
 
@@ -686,7 +702,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
     @Override
     public List<AiModelVO> listAvailableModelsByFuncCodes(List<String> funcCodes) {
         if (CollectionUtil.isEmpty(funcCodes)) {
-            log.info("按功能编码查模型失败：funcCodes 为空");
+            log.info(Messages.get("log.application_core.model.service.impl.ai_model_business_service_impl.9"));
             return new ArrayList<>();
         }
 
@@ -704,7 +720,8 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         }
 
         List<AiModelVO> result = new ArrayList<>(mergedById.values());
-        log.info("按多功能编码查询可用模型: funcCodes={}, 去重后返回={}条", funcCodes, result.size());
+        log.info(Messages.get(
+                "log.application_core.model.service.impl.ai_model_business_service_impl.10", funcCodes, result.size()));
         return result;
     }
 
@@ -717,7 +734,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
     public List<AiModelFuncGroupVO> listAvailableModelsGroupedByFuncCodes(
             List<String> funcCodes, Long projectId, Long episodeId, Long userId) {
         if (CollectionUtil.isEmpty(funcCodes)) {
-            log.info("按功能编码分组查模型失败：funcCodes 为空");
+            log.info(Messages.get("log.application_core.model.service.impl.ai_model_business_service_impl.11"));
             return new ArrayList<>();
         }
 
@@ -733,7 +750,8 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
 
             RightHandAiModelFuncConfig funcConfig = queryEnabledFuncConfig(funcCode);
             if (Objects.isNull(funcConfig)) {
-                log.info("分组查模型：未找到启用的功能配置, funcCode={}", funcCode);
+                log.info(Messages.get(
+                        "log.application_core.model.service.impl.ai_model_business_service_impl.12", funcCode));
                 groups.add(group);
                 continue;
             }
@@ -748,7 +766,11 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
             groups.add(group);
         }
 
-        log.info("按功能编码分组查询可用模型: funcCodes={}, resolved={}, 返回分组={}个", funcCodes, resolvedCodes, groups.size());
+        log.info(Messages.get(
+                "log.application_core.model.service.impl.ai_model_business_service_impl.13",
+                funcCodes,
+                resolvedCodes,
+                groups.size()));
         return groups;
     }
 
@@ -835,11 +857,11 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 }
             }
         } catch (Exception e) {
-            log.error(
-                    "解析功能配置 modelIds 失败, funcCode={}, jsonLen={}, err={}",
+            log.error(Messages.get(
+                    "log.application_core.model.service.impl.ai_model_business_service_impl.14",
                     funcCode,
                     StrUtil.length(modelIdsJson),
-                    e.getMessage());
+                    e.getMessage()));
         }
         return ordered;
     }
@@ -886,7 +908,12 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                     return parsed;
                 }
             } catch (Exception e) {
-                log.error("解析 capability_json 失败, modelType={}, jsonLen={}", modelType, StrUtil.length(json), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.model.service.impl.ai_model_business_service_impl.15",
+                                modelType,
+                                StrUtil.length(json)),
+                        e);
             }
         }
         return defaultCapability(modelType);

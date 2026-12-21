@@ -5,6 +5,7 @@ import cn.tolim.righthand.application.core.upgrade.dto.OfficialAssetsStatusVo;
 import cn.tolim.righthand.application.core.upgrade.service.IOfficialAssetsService;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -72,8 +73,9 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
     public OfficialAssetsStatusVo install(MultipartFile file) {
         validateArchive(file);
         if (!installLock.tryLock()) {
-            log.info("官方资源包初始化被拒绝：已有任务执行中");
-            throw new ServiceException("正在初始化");
+            log.info(Messages.get("log.application_core.upgrade.service.impl.official_assets_service_impl.1"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.1"));
         }
 
         Path stagingDirectory = null;
@@ -87,13 +89,17 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
             Path targetDirectory = resolveTargetDirectory();
             installMissingAssets(stagedAssets, targetDirectory);
             DirectoryStats installed = readDirectoryStats(targetDirectory);
-            log.info("官方资源包导入成功: archiveFiles={}, localFiles={}", stats.fileCount(), installed.fileCount());
+            log.info(Messages.get(
+                    "log.application_core.upgrade.service.impl.official_assets_service_impl.2",
+                    stats.fileCount(),
+                    installed.fileCount()));
             return buildStatus(targetDirectory, installed.fileCount(), installed.totalBytes(), "官方资源导入成功，已保留原有文件");
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("官方资源包初始化失败", e);
-            throw new ServiceException("初始化失败");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.official_assets_service_impl.3"), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.2"));
         } finally {
             deleteRecursivelyQuietly(stagingDirectory);
             installLock.unlock();
@@ -102,19 +108,24 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
 
     private void validateArchive(MultipartFile file) {
         if (Objects.isNull(file) || file.isEmpty()) {
-            log.info("官方资源包初始化失败：文件为空");
-            throw new ServiceException("请选择资源包");
+            log.info(Messages.get("log.application_core.upgrade.service.impl.official_assets_service_impl.4"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.3"));
         }
         String originalName = StrUtil.trimToEmpty(file.getOriginalFilename());
         if (originalName.contains("/")
                 || originalName.contains("\\")
                 || !ARCHIVE_NAME_PATTERN.matcher(originalName).matches()) {
-            log.info("官方资源包初始化失败：文件名不符合规范, fileName={}", originalName);
-            throw new ServiceException("资源包格式错误");
+            log.info(Messages.get(
+                    "log.application_core.upgrade.service.impl.official_assets_service_impl.5", originalName));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.4"));
         }
         if (file.getSize() <= 0 || file.getSize() > MAX_ARCHIVE_BYTES) {
-            log.info("官方资源包初始化失败：文件过大, size={}", file.getSize());
-            throw new ServiceException("资源包过大");
+            log.info(Messages.get(
+                    "log.application_core.upgrade.service.impl.official_assets_service_impl.6", file.getSize()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.5"));
         }
     }
 
@@ -131,14 +142,16 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
             while ((entry = tarStream.getNextTarEntry()) != null) {
                 entryCount++;
                 if (entryCount > MAX_ARCHIVE_ENTRIES) {
-                    throw invalidArchive("归档条目过多");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.10"));
                 }
                 if (entry.isSymbolicLink()
                         || entry.isLink()
                         || entry.isCharacterDevice()
                         || entry.isBlockDevice()
                         || entry.isFIFO()) {
-                    throw invalidArchive("归档包含特殊文件");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.11"));
                 }
 
                 String entryName = normalizeEntryName(entry.getName());
@@ -157,21 +170,25 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
                     continue;
                 }
                 if (!entry.isFile() || entry.getSize() < 0) {
-                    throw invalidArchive("资源条目类型错误");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.12"));
                 }
                 if (entry.getSize() > MAX_UNCOMPRESSED_BYTES - totalBytes) {
-                    throw invalidArchive("解压内容过大");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.13"));
                 }
 
                 String checksumKey = "files/right-hand/" + relativeAssetPath;
                 if (actualChecksums.containsKey(checksumKey)) {
-                    throw invalidArchive("资源路径重复");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.14"));
                 }
                 Files.createDirectories(target.getParent());
                 MessageDigest digest = newSha256();
                 long copied = copyEntry(tarStream, target, digest);
                 if (copied != entry.getSize()) {
-                    throw invalidArchive("资源大小不一致");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.15"));
                 }
                 totalBytes += copied;
                 actualChecksums.put(checksumKey, HexFormat.of().formatHex(digest.digest()));
@@ -179,8 +196,12 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
         }
 
         if (expectedChecksums.isEmpty() || actualChecksums.isEmpty() || !expectedChecksums.equals(actualChecksums)) {
-            log.error("官方资源包校验失败: expectedCount={}, actualCount={}", expectedChecksums.size(), actualChecksums.size());
-            throw new ServiceException("资源包校验失败");
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.official_assets_service_impl.7",
+                    expectedChecksums.size(),
+                    actualChecksums.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.6"));
         }
         return new ExtractionStats(actualChecksums.size(), totalBytes);
     }
@@ -192,14 +213,16 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
 
     private byte[] readSmallEntry(TarArchiveInputStream tarStream, TarArchiveEntry entry) throws IOException {
         if (entry.getSize() < 0 || entry.getSize() > MAX_CHECKSUM_BYTES) {
-            throw invalidArchive("校验文件过大");
+            throw invalidArchive(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.16"));
         }
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream((int) entry.getSize());
         byte[] buffer = new byte[8192];
         int read;
         while ((read = tarStream.read(buffer)) != -1) {
             if (outputStream.size() + read > MAX_CHECKSUM_BYTES) {
-                throw invalidArchive("校验文件过大");
+                throw invalidArchive(
+                        Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.16"));
             }
             outputStream.write(buffer, 0, read);
         }
@@ -215,16 +238,19 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
             }
             int separator = line.indexOf("  ");
             if (separator <= 0) {
-                throw invalidArchive("校验文件格式错误");
+                throw invalidArchive(
+                        Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.17"));
             }
             String checksum = line.substring(0, separator).trim().toLowerCase();
             String objectPath = normalizeEntryName(line.substring(separator + 2).trim());
             if (!SHA256_PATTERN.matcher(checksum).matches() || !objectPath.startsWith("files/right-hand/")) {
-                throw invalidArchive("校验文件格式错误");
+                throw invalidArchive(
+                        Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.17"));
             }
             String previous = checksums.put(objectPath, checksum);
             if (Objects.nonNull(previous)) {
-                throw invalidArchive("校验路径重复");
+                throw invalidArchive(
+                        Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.18"));
             }
         }
         return checksums;
@@ -245,7 +271,8 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
         StringBuilder relative = new StringBuilder();
         for (int i = markerIndex + 2; i < segments.length; i++) {
             if (StrUtil.isBlank(segments[i]) || Objects.equals(".", segments[i]) || Objects.equals("..", segments[i])) {
-                throw invalidArchive("资源路径非法");
+                throw invalidArchive(
+                        Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.19"));
             }
             if (relative.length() > 0) {
                 relative.append('/');
@@ -258,7 +285,7 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
     private String normalizeEntryName(String entryName) {
         String normalized = StrUtil.trimToEmpty(entryName);
         if (StrUtil.isBlank(normalized) || normalized.startsWith("/") || normalized.contains("\\")) {
-            throw invalidArchive("归档路径非法");
+            throw invalidArchive(Messages.get("error.application_core.media.service.media_task_archive_service.1"));
         }
         while (normalized.startsWith("./")) {
             normalized = normalized.substring(2);
@@ -269,7 +296,8 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
     private Path resolveSafeTarget(Path stagedAssets, String relativeAssetPath) {
         Path target = stagedAssets.resolve(relativeAssetPath).normalize();
         if (!target.startsWith(stagedAssets)) {
-            throw invalidArchive("资源路径非法");
+            throw invalidArchive(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.19"));
         }
         return target;
     }
@@ -282,7 +310,8 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
             while ((read = tarStream.read(buffer)) != -1) {
                 copied += read;
                 if (copied > MAX_UNCOMPRESSED_BYTES) {
-                    throw invalidArchive("资源文件过大");
+                    throw invalidArchive(Messages.get(
+                            "error.application_core.upgrade.service.impl.official_assets_service_impl.20"));
                 }
                 digest.update(buffer, 0, read);
                 outputStream.write(buffer, 0, read);
@@ -307,7 +336,8 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
                     && (Files.isDirectory(entry)
                             ? !Files.isDirectory(destination, LinkOption.NOFOLLOW_LINKS)
                             : !Files.isRegularFile(destination, LinkOption.NOFOLLOW_LINKS))) {
-                throw new ServiceException("官方资源路径与已有文件冲突，请检查资源目录");
+                throw new ServiceException(
+                        Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.7"));
             }
         }
         for (Path entry : stagedEntries) {
@@ -346,7 +376,8 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
             });
             return new DirectoryStats(stats[0], stats[1]);
         } catch (IOException e) {
-            log.warn("读取官方资源目录状态失败: path={}", directory);
+            log.warn(Messages.get(
+                    "log.application_core.upgrade.service.impl.official_assets_service_impl.8", directory));
             return new DirectoryStats(0, 0);
         }
     }
@@ -373,8 +404,11 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
         try {
             Files.createDirectories(directory);
         } catch (IOException e) {
-            log.error("创建资源根目录失败: path={}", directory, e);
-            throw new ServiceException("存储目录不可写");
+            log.error(
+                    Messages.get("log.application_core.upgrade.service.impl.official_assets_service_impl.9", directory),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.8"));
         }
         return directory;
     }
@@ -382,8 +416,9 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
     private Path resolveConfiguredProfilePath() {
         String profile = RightHandAppConfig.getProfile();
         if (StrUtil.isBlank(profile)) {
-            log.error("官方资源包初始化失败：right-hand.profile 未配置");
-            throw new ServiceException("存储目录未配置");
+            log.error(Messages.get("log.application_core.upgrade.service.impl.official_assets_service_impl.10"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.service.media_task_archive_service.2"));
         }
         return Path.of(profile).toAbsolutePath().normalize();
     }
@@ -401,8 +436,9 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
     }
 
     private ServiceException invalidArchive(String reason) {
-        log.error("官方资源包无效: {}", reason);
-        return new ServiceException("资源包无效");
+        log.error(Messages.get("log.application_core.upgrade.service.impl.official_assets_service_impl.11", reason));
+        return new ServiceException(
+                Messages.get("error.application_core.upgrade.service.impl.official_assets_service_impl.9"));
     }
 
     private void deleteRecursivelyQuietly(Path directory) {
@@ -427,7 +463,8 @@ public class OfficialAssetsServiceImpl implements IOfficialAssetsService {
                 }
             });
         } catch (IOException e) {
-            log.warn("清理官方资源临时目录失败: path={}", directory);
+            log.warn(Messages.get(
+                    "log.application_core.upgrade.service.impl.official_assets_service_impl.12", directory));
         }
     }
 

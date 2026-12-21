@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.runtime.assistant;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -450,7 +451,8 @@ final class NativeHostPlanInputContract {
     }
 
     private static ServiceException invalid() {
-        return new ServiceException("计划业务输入或冻结工具绑定无效");
+        return new ServiceException(
+                Messages.get("error.application_core.runtime.assistant.native_host_plan_input_contract.1"));
     }
 
     static final class UnresolvedDependencyException extends RuntimeException {

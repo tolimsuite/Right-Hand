@@ -13,6 +13,7 @@ import cn.tolim.righthand.application.core.runtime.domain.RightHandRuntimeRun;
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -74,7 +75,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                 accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR", "VIEWER");
         Map<String, Object> config = accessService.config();
         if (!asBoolean(config.get("collaborationEnabled"))) {
-            throw new ServiceException("实时协作当前未启用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.1"));
         }
         accessService.requireFeature(userId, workspace.getProjectId(), "canvas.collaborate");
         String sessionId = UUID.randomUUID().toString().replace("-", "");
@@ -171,14 +173,20 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
 
     @Override
     public SessionView consumeTicket(String ticket, String clientIp, Consumer<String> outbound) {
-        if (ticket == null || ticket.length() > 160) throw new ServiceException("协作票据无效");
+        if (ticket == null || ticket.length() > 160)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.2"));
         String key = ticketKey(ticket);
         TicketPayload payload = redisCache.getCacheObject(key, TicketPayload.class);
-        if (payload == null || !redisCache.deleteObject(key)) throw new ServiceException("协作票据无效或已使用");
+        if (payload == null || !redisCache.deleteObject(key))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.3"));
         Workspace workspace = accessService.requireWorkspace(
                 payload.getWorkspaceId(), payload.getUserId(), "OWNER", "EDITOR", "VIEWER");
         Map<String, Object> config = accessService.config();
-        if (!asBoolean(config.get("collaborationEnabled"))) throw new ServiceException("实时协作当前未启用");
+        if (!asBoolean(config.get("collaborationEnabled")))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.1"));
         accessService.requireFeature(payload.getUserId(), workspace.getProjectId(), "canvas.collaborate");
         LiveSession live;
         RLock admissionLock = redissonClient.getLock("canvas:admission");
@@ -189,7 +197,9 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
             long userConnections = active.stream()
                     .filter(s -> Objects.equals(s.userId, payload.getUserId()))
                     .count();
-            if (userConnections >= maxConnections) throw new ServiceException("当前账号的画布连接数已达上限");
+            if (userConnections >= maxConnections)
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.4"));
             int configuredOnline = asInt(config.get("maxOnlineEditors"), 10);
             Long capacitySubjectId = entitlementSubjectResolver
                     .resolve(
@@ -210,7 +220,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                     .anyMatch(s -> Objects.equals(s.workspaceId, payload.getWorkspaceId())
                             && Objects.equals(s.userId, payload.getUserId()));
             if (!alreadyOnline && (maxOnline <= 0 || onlineUsers >= maxOnline))
-                throw new ServiceException("当前画布在线协作人数已达上限");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.5"));
             live = new LiveSession(
                     payload.getSessionId(),
                     payload.getWorkspaceId(),
@@ -231,12 +242,15 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
     @Override
     public void heartbeat(String sessionId, Long acknowledgedSeq) {
         LiveSession session = sessions.get(sessionId);
-        if (session == null) throw new ServiceException("协作会话已失效");
+        if (session == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.6"));
         if (System.currentTimeMillis() - session.lastAuthorizationAt > 30_000L) {
             Workspace workspace =
                     accessService.requireWorkspace(session.workspaceId, session.userId, "OWNER", "EDITOR", "VIEWER");
             if (!asBoolean(accessService.config().get("collaborationEnabled"))) {
-                throw new ServiceException("实时协作当前未启用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.1"));
             }
             accessService.requireFeature(session.userId, workspace.getProjectId(), "canvas.collaborate");
             session.lastAuthorizationAt = System.currentTimeMillis();
@@ -271,13 +285,15 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         try {
             for (String objectId : objectIds) {
                 if (canvasMapper.selectActiveTaskBindingByObject(workspace.getId(), objectId) != null) {
-                    throw new ServiceException("节点存在未完成的生成任务: " + objectId);
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.7"));
                 }
                 RLock issueLock = redissonClient.getLock("canvas:fence-issue:" + workspace.getId() + ":" + objectId);
                 issueLock.lock();
                 try {
                     if (hasActiveRuntime(workspace.getId(), objectId, null)) {
-                        throw new ServiceException("节点存在未结束的 Agent 或 Skill 运行: " + objectId);
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.8"));
                     }
                     Long persistedFence = canvasMapper.selectObjectFence(workspace.getId(), objectId);
                     String objectLockKey = lockKey(workspace.getId(), objectId);
@@ -289,10 +305,12 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                             && Objects.equals(userId, parseLong(owner[2]))) {
                         Long existingFence = parseLong(owner[5]);
                         if (!Objects.equals(existingFence, persistedFence) || owner[4].isBlank()) {
-                            throw new ServiceException("节点占用已变化，请重新申请: " + objectId);
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.9"));
                         }
                         if (!redisCache.expireIfValueEquals(objectLockKey, existing, lease)) {
-                            throw new ServiceException("节点占用已变化，请重新申请: " + objectId);
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.9"));
                         }
                         LockGrant grant = new LockGrant(objectId, owner[4], existing, existingFence);
                         granted.add(grant);
@@ -300,7 +318,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                         continue;
                     }
                     if (Objects.equals(persistedFence, Long.MAX_VALUE)) {
-                        throw new ServiceException("节点租约序号已达上限");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.10"));
                     }
                     long fence = persistedFence == null ? 1L : persistedFence + 1L;
                     String token = UUID.randomUUID().toString().replace("-", "");
@@ -316,15 +335,18 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                         if (holderParts.length >= 3
                                 && "EDIT".equals(holderParts[0])
                                 && Objects.equals(userId, parseLong(holderParts[2]))) {
-                            throw new ServiceException("节点正在当前账号的另一画布会话中操作: " + objectId);
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.11"));
                         }
-                        throw new ServiceException("节点正在被其他成员操作: " + objectId);
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.12"));
                     }
                     LockGrant grant = new LockGrant(objectId, token, value, fence);
                     acquired.add(grant);
                     granted.add(grant);
                     if (canvasMapper.upsertObjectFence(workspace.getId(), objectId, fence) <= 0) {
-                        throw new ServiceException("节点租约序号登记失败");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.13"));
                     }
                 } finally {
                     if (issueLock.isHeldByCurrentThread()) issueLock.unlock();
@@ -375,7 +397,9 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                 String key = lockKey(workspace.getId(), item.getObjectId());
                 String value = redisCache.getCacheObject(key, String.class);
                 assertEditValue(value, request.getSessionId(), userId, item.getLockToken());
-                if (!redisCache.expireIfValueEquals(key, value, lease)) throw new ServiceException("节点占用已变化，请重新申请");
+                if (!redisCache.expireIfValueEquals(key, value, lease))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.14"));
                 Date expireAt = Date.from(Instant.now().plusSeconds(lease));
                 result.add(
                         Map.of("objectId", item.getObjectId(), "lockToken", item.getLockToken(), "expireAt", expireAt));
@@ -397,7 +421,9 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                 String key = lockKey(workspace.getId(), item.getObjectId());
                 String value = redisCache.getCacheObject(key, String.class);
                 assertEditValue(value, request.getSessionId(), userId, item.getLockToken());
-                if (!redisCache.deleteObjectIfValueEquals(key, value)) throw new ServiceException("节点占用已变化，请刷新");
+                if (!redisCache.deleteObjectIfValueEquals(key, value))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.15"));
                 events.add(lockEventItem(item.getObjectId(), "EDIT", userId, request.getSessionId(), null, null));
             }
         } finally {
@@ -425,14 +451,20 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         String[] parts = value.split("\\|", -1);
         Long fence = parts.length >= 6 ? parseLong(parts[5]) : null;
         Long issued = canvasMapper.selectObjectFenceForUpdate(workspaceId, objectId);
-        if (fence == null || !Objects.equals(fence, issued)) throw new ServiceException("节点占用已被更新，请重新申请");
+        if (fence == null || !Objects.equals(fence, issued))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.16"));
         String currentValue = redisCache.getCacheObject(lockKey(workspaceId, objectId), String.class);
-        if (!Objects.equals(value, currentValue)) throw new ServiceException("节点占用已变化，请重新提交");
+        if (!Objects.equals(value, currentValue))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.17"));
         if (canvasMapper.selectActiveTaskBindingByObject(workspaceId, objectId) != null) {
-            throw new ServiceException("节点存在未完成的生成任务");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.18"));
         }
         if (hasActiveRuntime(workspaceId, objectId, null)) {
-            throw new ServiceException("节点存在未结束的 Agent 或 Skill 运行");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.19"));
         }
         return fence;
     }
@@ -447,14 +479,18 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         assertEditValue(oldValue, sessionId, userId, editToken);
         String[] parts = oldValue.split("\\|", -1);
         Long issuedFence = canvasMapper.selectObjectFenceForUpdate(workspaceId, objectId);
-        if (!Objects.equals(parseLong(parts[5]), issuedFence)) throw new ServiceException("节点占用已过期");
+        if (!Objects.equals(parseLong(parts[5]), issuedFence))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.20"));
         if (canvasMapper.selectActiveTaskBindingByObject(workspaceId, objectId) != null
                 || hasActiveRuntime(workspaceId, objectId, runId)) {
-            throw new ServiceException("节点已有未结束的生成或运行");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.21"));
         }
         String runValue = runtimeValue(runId, userId, System.currentTimeMillis());
         if (!redisCache.compareAndSetCacheObject(key, oldValue, runValue, TASK_LOCK_TTL_SECONDS)) {
-            throw new ServiceException("节点占用已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.22"));
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -481,9 +517,12 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                     key,
                     runtimeValue(runId, userId, System.currentTimeMillis()),
                     TASK_LOCK_TTL_SECONDS,
-                    TimeUnit.SECONDS)) throw new ServiceException("节点占用已变化");
+                    TimeUnit.SECONDS))
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.22"));
         } else if (!value.startsWith(prefix) || !redisCache.expireIfValueEquals(key, value, TASK_LOCK_TTL_SECONDS)) {
-            throw new ServiceException("节点占用已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.22"));
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -676,7 +715,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         assertEditValue(oldValue, sessionId, userId, editToken);
         String pendingValue = pendingTaskValue(operationId, userId, System.currentTimeMillis());
         if (!redisCache.compareAndSetCacheObject(key, oldValue, pendingValue, PENDING_TASK_LOCK_TTL_SECONDS)) {
-            throw new ServiceException("节点占用已变化，生成任务未绑定");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.23"));
         }
         publishLockChange(
                 workspaceId,
@@ -808,7 +848,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         String taskValue = taskValue(taskId, userId, System.currentTimeMillis());
         if (pending != null && pending.startsWith(expectedPrefix)) {
             if (!redisCache.compareAndSetCacheObject(key, pending, taskValue, TASK_LOCK_TTL_SECONDS)) {
-                throw new ServiceException("生成占用已变化");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.24"));
             }
             publishLockChange(
                     workspaceId,
@@ -828,13 +869,15 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                 || !Objects.equals(binding.getObjectId(), objectId)
                 || !Objects.equals(binding.getActorUserId(), userId)
                 || !Objects.equals(binding.getOperationId(), operationId)) {
-            throw new ServiceException("生成占用已失效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.25"));
         }
         if (TERMINAL_TASK_STATUS.contains(binding.getStatus())) return;
         if (!redisCache.setCacheObjectIfAbsent(key, taskValue, TASK_LOCK_TTL_SECONDS, TimeUnit.SECONDS)) {
             String existing = redisCache.getCacheObject(key, String.class);
             if (existing == null || !existing.startsWith("TASK|" + taskId + "|"))
-                throw new ServiceException("节点已被新的操作占用");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.canvas.service.impl.canvas_collaboration_service_impl.26"));
         }
         publishLockChange(
                 workspaceId,
@@ -1064,7 +1107,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         if (session == null
                 || !Objects.equals(session.workspaceId, workspace.getId())
                 || !Objects.equals(session.userId, userId)) {
-            throw new ServiceException("协作会话不存在或与当前用户不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.27"));
         }
         return session;
     }
@@ -1095,7 +1139,11 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
             event.put("onlineCount", onlineCount(workspaceId));
             publishWorkspaceEvent(workspaceId, JSON.toJSONString(event));
         } catch (RuntimeException e) {
-            log.warn("画布会话状态已变更，但实时通知发送失败，workspaceId={}", workspaceId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_collaboration_service_impl.1",
+                            workspaceId),
+                    e);
         }
     }
 
@@ -1110,7 +1158,11 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
         try {
             publishWorkspaceEvent(workspaceId, JSON.toJSONString(event));
         } catch (RuntimeException e) {
-            log.warn("画布锁状态已变更，但实时通知发送失败，workspaceId={}", workspaceId, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_collaboration_service_impl.2",
+                            workspaceId),
+                    e);
         }
     }
 
@@ -1133,13 +1185,17 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
 
     private Long workspaceOwner(Long projectId) {
         RightHandComicProject project = canvasMapper.selectCanvasProject(projectId);
-        if (project == null) throw new ServiceException("项目已失效");
+        if (project == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.28"));
         return project.getUserId();
     }
 
     private static List<String> normalizedIds(List<String> ids) {
         Set<String> unique = new LinkedHashSet<>(ids);
-        if (unique.size() != ids.size()) throw new ServiceException("节点标识不能重复");
+        if (unique.size() != ids.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.29"));
         return unique.stream().sorted().toList();
     }
 
@@ -1253,7 +1309,8 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
                 && Objects.equals(token, parts[4])
                 && parseLong(parts[5]) != null;
         if (!matches) {
-            throw new ServiceException("节点未由当前会话占用或占用已过期");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.30"));
         }
     }
 
@@ -1363,7 +1420,9 @@ public class CanvasCollaborationServiceImpl implements CanvasCollaborationServic
     }
 
     private static ServiceException assistantFailure(String code) {
-        return new ServiceException("画布占用冲突").setDetailMessage(code);
+        return new ServiceException(
+                        Messages.get("error.application_core.canvas.service.impl.canvas_collaboration_service_impl.31"))
+                .setDetailMessage(code);
     }
 
     private static String safeReason(String reason) {

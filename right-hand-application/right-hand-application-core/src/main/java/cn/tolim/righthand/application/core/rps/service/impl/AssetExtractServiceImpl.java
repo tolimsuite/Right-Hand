@@ -85,6 +85,7 @@ import cn.tolim.righthand.communal.integration.rocketmq.core.MqTemplateFactory;
 import cn.tolim.righthand.communal.integration.rocketmq.entity.MqResult;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -296,7 +297,8 @@ public class AssetExtractServiceImpl
                             return t;
                         },
                         new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
-                log.info("资产提取线程池初始化: core={}, max={}, queueCap={}", core, max, queueCap);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.1", core, max, queueCap));
             }
             return extractExecutor;
         }
@@ -452,7 +454,7 @@ public class AssetExtractServiceImpl
 
     @PreDestroy
     public void shutdown() {
-        log.info("关闭资产提取线程池...");
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.2"));
         ExecutorService exec = extractExecutor;
         if (exec == null) {
             return;
@@ -461,7 +463,7 @@ public class AssetExtractServiceImpl
         try {
             if (!exec.awaitTermination(30, TimeUnit.SECONDS)) {
                 exec.shutdownNow();
-                log.warn("资产提取线程池强制关闭");
+                log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.3"));
             }
         } catch (InterruptedException e) {
             exec.shutdownNow();
@@ -471,16 +473,19 @@ public class AssetExtractServiceImpl
 
     private ExtractSubmissionPlan prepareExtractSubmissionPlan(AssetExtractRequest request, Long userId) {
         if (request == null || userId == null) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandComicProject project = validateProject(request.getProjectId(), userId);
         requireProjectStyle(project);
         List<String> requestedTypes = request.getExtractTypes();
         if (CollectionUtil.isEmpty(requestedTypes)) {
-            throw new ServiceException("提取类型不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.1"));
         }
         if (requestedTypes.size() > 3) {
-            throw new ServiceException("提取类型过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.2"));
         }
         validateAgentCodesAgainstExtractTypes(requestedTypes, request.getAgentCodes());
         Map<String, String> modelCodesByType = resolveExtractModelCodesByType(
@@ -491,10 +496,12 @@ public class AssetExtractServiceImpl
         Long episodeId = resolveEpisodeId(request.getEpisodeId(), project, extractTypes, extractScope);
         if (Objects.equals(EXTRACT_SCOPE_PROJECT_FULL, extractScope)) {
             if (StrUtil.isBlank(helper.loadAllScriptsContent(request.getProjectId(), userId))) {
-                throw new ServiceException("剧本内容不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"));
             }
         } else if (StrUtil.isBlank(helper.loadScriptContent(request.getProjectId(), episodeId, userId))) {
-            throw new ServiceException("剧本内容不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"));
         }
         ExtractPlanningContext context = new ExtractPlanningContext(
                 request.getProjectId(), episodeId, userId, extractScope, Map.copyOf(request.getAgentCodes()));
@@ -566,7 +573,8 @@ public class AssetExtractServiceImpl
                         Boolean.TRUE.equals(request.getOverwrite()));
             });
             if (task == null) {
-                throw new ServiceException("任务创建失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.4"));
             }
 
             long usageStartMediaTaskId = extractBillingService.findLatestExtractMediaTaskId(task.getId());
@@ -591,7 +599,10 @@ public class AssetExtractServiceImpl
                     .build();
         } catch (RuntimeException e) {
             if (task != null) {
-                log.error("提取任务提交异常, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.4", task.getId()),
+                        e);
                 RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(task.getId());
                 String expectedTraceId = current == null ? null : current.getBillingTraceId();
                 if (StrUtil.isNotBlank(expectedTraceId)) {
@@ -604,7 +615,11 @@ public class AssetExtractServiceImpl
                     try {
                         extractBillingService.refundBilling(task.getId(), userId, expectedTraceId);
                     } catch (Exception refundEx) {
-                        log.error("退款失败，等待补偿, taskId={}", task.getId(), refundEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.5",
+                                        task.getId()),
+                                refundEx);
                     }
                     return AssetExtractTaskVO.builder()
                             .taskId(task.getId())
@@ -653,11 +668,25 @@ public class AssetExtractServiceImpl
 
         Map<String, String> agentCodes = resolveAgentCodes(taskId);
 
-        sseManager.sendStepProgress(taskId, "init", 5, "init", "初始化提取任务", 1, 3);
+        sseManager.sendStepProgress(
+                taskId,
+                "init",
+                5,
+                "init",
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.66"),
+                1,
+                3);
 
         RightHandComicProject project = projectService.selectRightHandComicProjectById(projectId);
 
-        sseManager.sendStepProgress(taskId, "loading_assets", 10, "load_assets", "加载已有资产库", 1, 1);
+        sseManager.sendStepProgress(
+                taskId,
+                "loading_assets",
+                10,
+                "load_assets",
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.67"),
+                1,
+                1);
         ExistingAssetLib lib = helper.loadExistingAssets(projectId, null);
 
         RollingExtractProgress rollingProgress = loadRollingExtractProgress(taskId, dispatchToken);
@@ -693,10 +722,18 @@ public class AssetExtractServiceImpl
                             rollingProgress);
                 }
             } else {
-                sseManager.sendStepProgress(taskId, "loading_script_char", 12, "load_script_char", "加载角色剧本", 1, 1);
+                sseManager.sendStepProgress(
+                        taskId,
+                        "loading_script_char",
+                        12,
+                        "load_script_char",
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.68"),
+                        1,
+                        1);
                 String characterScript = resolveCharacterScript(project, userId);
                 if (StrUtil.isBlank(characterScript)) {
-                    throw new ServiceException("剧本内容不能为空");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"));
                 }
                 extractCharacters(
                         taskId,
@@ -717,26 +754,36 @@ public class AssetExtractServiceImpl
                 roleVoiceAutoBindService.autoBindForEpisode(projectId, episodeId, userId);
             } catch (Exception autoBindEx) {
                 log.error(
-                        "角色音色自动绑定失败（不影响提取）: projectId={}, episodeId={}, userId={}, err={}",
-                        projectId,
-                        episodeId,
-                        userId,
-                        autoBindEx.getMessage(),
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.6",
+                                projectId,
+                                episodeId,
+                                userId,
+                                autoBindEx.getMessage()),
                         autoBindEx);
             }
         }
 
         if (isTaskCancelled(taskId)) {
-            log.info("提取任务被用户取消（角色阶段后），已提取{}个资产: taskId={}", allAssets.size(), taskId);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.7", allAssets.size(), taskId));
             return allAssets;
         }
 
         boolean extractScenesAndPropsSuccess = true;
         if (needScene || needProp) {
-            sseManager.sendStepProgress(taskId, "loading_script_sp", 53, "load_script_sp", "加载场景道具剧本", 1, 1);
+            sseManager.sendStepProgress(
+                    taskId,
+                    "loading_script_sp",
+                    53,
+                    "load_script_sp",
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.69"),
+                    1,
+                    1);
             String scenePropScript = helper.loadScriptContent(projectId, episodeId, userId);
             if (StrUtil.isBlank(scenePropScript)) {
-                throw new ServiceException("剧本内容不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"));
             }
             String sceneAgentCode = needScene ? resolveAgentCodeForType(agentCodes, EXTRACT_TYPE_SCENE) : null;
             String propAgentCode = needProp ? resolveAgentCodeForType(agentCodes, EXTRACT_TYPE_PROP) : null;
@@ -758,24 +805,30 @@ public class AssetExtractServiceImpl
         }
 
         if (isTaskCancelled(taskId)) {
-            log.info("提取任务被用户取消（场景道具阶段后），已提取{}个资产: taskId={}", allAssets.size(), taskId);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.8", allAssets.size(), taskId));
             return allAssets;
         }
 
         if (!extractScenesAndPropsSuccess) {
-            log.warn(
-                    "资产提取部分完成（场景道具阶段有 chunk 失败）: projectId={}, 已提取{}个资产, 类型={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.9",
                     projectId,
                     allAssets.size(),
-                    extractTypes);
+                    extractTypes));
             sseManager.sendProgress(taskId, "partial", 85, "提取部分完成，可继续生成");
-            throw new PartialExtractionException("提取部分完成，可继续生成", allAssets);
+            throw new PartialExtractionException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.5"), allAssets);
         }
 
         helper.markScriptExtracted(projectId, episodeId, userId);
 
         sseManager.sendProgress(taskId, "done", 98, "提取完成");
-        log.info("资产提取完成: projectId={}, 共提取{}个资产, 类型={}", projectId, allAssets.size(), extractTypes);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.10",
+                projectId,
+                allAssets.size(),
+                extractTypes));
         return allAssets;
     }
 
@@ -788,50 +841,58 @@ public class AssetExtractServiceImpl
                 .toUpperCase();
         if (!Objects.equals(EXTRACT_SCOPE_EPISODE_INCREMENTAL, scope)
                 && !Objects.equals(EXTRACT_SCOPE_PROJECT_FULL, scope)) {
-            log.info("提取范围非法: scope={}", requestScope);
-            throw new ServiceException("提取范围有误");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.11", requestScope));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.6"));
         }
         boolean hasSceneOrProp = extractTypes.contains(EXTRACT_TYPE_SCENE) || extractTypes.contains(EXTRACT_TYPE_PROP);
         if (Objects.equals(EXTRACT_SCOPE_PROJECT_FULL, scope) && hasSceneOrProp) {
-            log.info("全量扫描仅支持角色: extractTypes={}", extractTypes);
-            throw new ServiceException("全量仅支持角色");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.12", extractTypes));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.7"));
         }
         return scope;
     }
 
     private void validateAgentCodesAgainstExtractTypes(List<String> extractTypes, Map<String, String> agentCodes) {
         if (agentCodes == null || agentCodes.isEmpty()) {
-            log.error("公用并行提取参数校验失败: agentCodes 为空");
-            throw new ServiceException("智能体编码不能为空");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.13"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.8"));
         }
         Set<String> typeSet = new TreeSet<>(extractTypes);
         Set<String> codeKeySet = new TreeSet<>(agentCodes.keySet());
         if (!Objects.equals(typeSet, codeKeySet)) {
-            log.error("公用并行提取参数校验失败: extractTypes 与 agentCodes 不匹配, types={}, codes={}", typeSet, codeKeySet);
-            throw new ServiceException("智能体与类型不匹配");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.14", typeSet, codeKeySet));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.9"));
         }
         for (String type : extractTypes) {
             String agentCode = agentCodes.get(type);
             if (StrUtil.isBlank(agentCode)) {
-                log.error("公用并行提取参数校验失败: type={} 对应 agentCode 为空", type);
-                throw new ServiceException("智能体编码不能为空");
+                log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.15", type));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.8"));
             }
             String expectedCategory = mapExtractTypeToBizCategory(type);
             if (StrUtil.isBlank(expectedCategory)) {
-                log.error("公用并行提取参数校验失败: 未知 extractType={}", type);
-                throw new ServiceException("提取类型无效: " + type);
+                log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.16", type));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.10"));
             }
             RightHandAgent agent = rightHandAgentService.getByAgentCode(agentCode);
             if (Objects.isNull(agent)
                     || !Objects.equals(1, agent.getStatus())
                     || !Objects.equals(expectedCategory, agent.getBizCategoryCode())) {
-                log.error(
-                        "公用并行提取参数校验失败: 智能体业务分类不匹配, type={}, expected={}, agentCode={}, actualCategory={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.17",
                         type,
                         expectedCategory,
                         agentCode,
-                        agent == null ? null : agent.getBizCategoryCode());
-                throw new ServiceException("智能体业务分类不匹配: " + type + " -> " + agentCode);
+                        agent == null ? null : agent.getBizCategoryCode()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.11"));
             }
         }
     }
@@ -851,17 +912,22 @@ public class AssetExtractServiceImpl
 
     private void validateModel(String modelCode) {
         if (StrUtil.isBlank(modelCode)) {
-            log.info("模型编码为空");
-            throw new ServiceException("模型不能为空");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.18"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.12"));
         }
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(modelCode);
         if (Objects.isNull(modelConfig)) {
-            log.info("模型不存在或不可用: modelCode={}", modelCode);
-            throw new ServiceException("模型不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.19", modelCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         if (!Objects.equals(MODEL_TYPE_TEXT, modelConfig.getModelType())) {
-            log.info("模型类型不匹配: modelCode={}, modelType={}", modelCode, modelConfig.getModelType());
-            throw new ServiceException("模型不可用");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.20",
+                    modelCode,
+                    modelConfig.getModelType()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
     }
 
@@ -875,8 +941,9 @@ public class AssetExtractServiceImpl
         for (String type : extractTypes) {
             ProjectGenConfigScene scene = mapExtractTypeToScene(type);
             if (scene == null) {
-                log.error("提取模型解析失败: 未知 extractType={}", type);
-                throw new ServiceException("提取类型不支持");
+                log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.21", type));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.13"));
             }
             String reqAgent = agentCodes != null ? StrUtil.trim(agentCodes.get(type)) : null;
             String reqModel = requestedModels != null ? StrUtil.trim(requestedModels.get(type)) : null;
@@ -931,18 +998,21 @@ public class AssetExtractServiceImpl
         if (StrUtil.isNotBlank(requestModelCode)) {
             AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(requestModelCode);
             if (Objects.isNull(modelConfig)) {
-                log.info("用户指定模型不可用: requestModelCode={}", requestModelCode);
-                throw new ServiceException("模型不存在");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.22", requestModelCode));
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             if (!Objects.equals(MODEL_TYPE_TEXT, modelConfig.getModelType())) {
-                log.info(
-                        "用户指定模型类型不匹配: requestModelCode={}, actualType={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.23",
                         requestModelCode,
-                        modelConfig.getModelType());
-                throw new ServiceException("模型不可用");
+                        modelConfig.getModelType()));
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
             }
             assertModelInBizCategoryPool(requestModelCode, modelConfig.getId(), firstAgent, firstAgentCode);
-            log.info("提取模型解析: 用户指定模型生效, modelCode={}", requestModelCode);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.24", requestModelCode));
             return requestModelCode;
         }
 
@@ -950,24 +1020,31 @@ public class AssetExtractServiceImpl
             String agentModelCode = firstAgent.getModelCode();
             AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(agentModelCode);
             if (Objects.isNull(modelConfig)) {
-                log.error("智能体配置的模型不可用: agentCode={}, modelCode={}", firstAgentCode, agentModelCode);
-                throw new ServiceException("模型不存在");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.25",
+                        firstAgentCode,
+                        agentModelCode));
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             if (!Objects.equals(MODEL_TYPE_TEXT, modelConfig.getModelType())) {
-                log.error(
-                        "智能体配置的模型类型不匹配: agentCode={}, modelCode={}, actualType={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.26",
                         firstAgentCode,
                         agentModelCode,
-                        modelConfig.getModelType());
-                throw new ServiceException("模型不可用");
+                        modelConfig.getModelType()));
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
             }
             assertModelInBizCategoryPool(agentModelCode, modelConfig.getId(), firstAgent, firstAgentCode);
-            log.info("提取模型解析: 智能体默认模型生效, agentCode={}, modelCode={}", firstAgentCode, agentModelCode);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.27",
+                    firstAgentCode,
+                    agentModelCode));
             return agentModelCode;
         }
 
-        log.error("提取模型解析失败: 用户未传 modelCode 且智能体未配置默认模型, agentCodes={}", agentCodes);
-        throw new ServiceException("模型未配置");
+        log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.28", agentCodes));
+        throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
     }
 
     private void assertModelInBizCategoryPool(String modelCode, Long modelId, RightHandAgent agent, String agentCode) {
@@ -977,88 +1054,109 @@ public class AssetExtractServiceImpl
         String funcCode = agent.getBizCategoryCode();
         List<AiModelVO> pool = aiModelBusinessService.listAvailableModelsByFuncCode(funcCode);
         if (CollectionUtil.isEmpty(pool)) {
-            log.error(
-                    "提取模型解析失败: 业务分类对应的功能配置不存在或可选模型为空, agentCode={}, bizCategoryCode={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.29",
                     agentCode,
                     funcCode,
-                    modelCode);
-            throw new ServiceException("模型未配置");
+                    modelCode));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         boolean inPool = pool.stream().anyMatch(m -> Objects.equals(modelId, m.getId()));
         if (!inPool) {
-            log.error(
-                    "提取模型解析失败: 模型不在业务分类可选池内, agentCode={}, bizCategoryCode={}, modelCode={}, poolSize={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.30",
                     agentCode,
                     funcCode,
                     modelCode,
-                    pool.size());
-            throw new ServiceException("模型不可用");
+                    pool.size()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
     }
 
     private String resolveAgentScopedModel(String requestModelCode, RightHandAgent agent, String expectedType) {
         if (Objects.isNull(agent)) {
-            log.error("解析智能体模型失败: agent 为空");
-            throw new ServiceException("智能体不存在");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.31"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.2"));
         }
 
         if (StrUtil.isNotBlank(requestModelCode)) {
             AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(requestModelCode);
             if (Objects.isNull(modelConfig)) {
-                log.info("用户指定模型不可用: agentCode={}, requestModelCode={}", agent.getAgentCode(), requestModelCode);
-                throw new ServiceException("模型不存在");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.32",
+                        agent.getAgentCode(),
+                        requestModelCode));
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             if (!Objects.equals(expectedType, modelConfig.getModelType())) {
-                log.info(
-                        "用户指定模型类型不匹配: agentCode={}, requestModelCode={}, actualType={}, expected={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.33",
                         agent.getAgentCode(),
                         requestModelCode,
                         modelConfig.getModelType(),
-                        expectedType);
-                throw new ServiceException("模型不可用");
+                        expectedType));
+                throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
             }
             assertModelInBizCategoryPool(requestModelCode, modelConfig.getId(), agent, agent.getAgentCode());
-            log.info("智能体模型解析: 用户指定模型生效, agentCode={}, modelCode={}", agent.getAgentCode(), requestModelCode);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.34",
+                    agent.getAgentCode(),
+                    requestModelCode));
             return requestModelCode;
         }
 
         String agentModelCode = agent.getModelCode();
         if (StrUtil.isBlank(agentModelCode)) {
-            log.error("智能体未配置默认模型: agentCode={}", agent.getAgentCode());
-            throw new ServiceException("模型未配置");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.35", agent.getAgentCode()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(agentModelCode);
         if (Objects.isNull(modelConfig)) {
-            log.error("智能体配置的模型不可用: agentCode={}, modelCode={}", agent.getAgentCode(), agentModelCode);
-            throw new ServiceException("模型不存在");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.25",
+                    agent.getAgentCode(),
+                    agentModelCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         if (!Objects.equals(expectedType, modelConfig.getModelType())) {
-            log.error(
-                    "智能体配置的模型类型不匹配: agentCode={}, modelCode={}, actualType={}, expected={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.36",
                     agent.getAgentCode(),
                     agentModelCode,
                     modelConfig.getModelType(),
-                    expectedType);
-            throw new ServiceException("模型不可用");
+                    expectedType));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
         assertModelInBizCategoryPool(agentModelCode, modelConfig.getId(), agent, agent.getAgentCode());
-        log.info("智能体模型解析: 智能体默认模型生效, agentCode={}, modelCode={}", agent.getAgentCode(), agentModelCode);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.37",
+                agent.getAgentCode(),
+                agentModelCode));
         return agentModelCode;
     }
 
     private void validateImageModel(String modelCode) {
         if (StrUtil.isBlank(modelCode)) {
-            log.info("图片模型编码为空");
-            throw new ServiceException("模型不能为空");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.38"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.12"));
         }
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(modelCode);
         if (Objects.isNull(modelConfig)) {
-            log.info("图片模型不存在或不可用: modelCode={}", modelCode);
-            throw new ServiceException("模型不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.39", modelCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         if (!Objects.equals(MODEL_TYPE_IMAGE, modelConfig.getModelType())) {
-            log.info("图片模型类型不匹配: modelCode={}, modelType={}", modelCode, modelConfig.getModelType());
-            throw new ServiceException("模型不可用");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.40",
+                    modelCode,
+                    modelConfig.getModelType()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
     }
 
@@ -1079,7 +1177,8 @@ public class AssetExtractServiceImpl
             ExtractPlanningContext context, String modelCode, List<String> extractTypes) {
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(modelCode);
         if (Objects.isNull(modelConfig)) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         ExtractInputEstimate inputEstimate = estimateExtractInput(context, extractTypes, modelCode);
         return estimateExtractCostFromInput("quote", modelConfig, inputEstimate);
@@ -1093,23 +1192,24 @@ public class AssetExtractServiceImpl
             AiModelConfigVo callModel = aiModelConfigService.selectForBusiness(
                     modelConfig.getModelCode(), mapExtractTypeToBizCategory(callInput.extractType()), null);
             if (callModel == null) {
-                log.info(
-                        "提取报价的业务模型不可用: modelCode={}, extractType={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.41",
                         modelConfig.getModelCode(),
-                        callInput.extractType());
-                throw new ServiceException("业务模型不可用");
+                        callInput.extractType()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.14"));
             }
             BillingCalcResult result = estimateExtractCallCost(trace, callModel, callInput.inputChars());
             callEstimates.add(
                     new ExtractCallBillingEstimate(callInput.extractType(), callInput.callSlot(), result, callModel));
             totalAmount = totalAmount.add(defaultAmount(result.getAmount()));
         }
-        log.info(
-                "逐调用预估提取费用完成: trace={}, modelCode={}, calls={}, amount={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.42",
                 trace,
                 modelConfig.getModelCode(),
                 callEstimates.size(),
-                totalAmount);
+                totalAmount));
         return new ExtractModelBillingEstimate(totalAmount, callEstimates);
     }
 
@@ -1133,12 +1233,13 @@ public class AssetExtractServiceImpl
                     && Objects.nonNull(meterType)
                     && meterType != MeterType.TOKEN
                     && meterType != MeterType.SKU_PACKAGE) {
-                log.error(
-                        "资产提取计费口径错误: trace={}, modelCode={}, meterType={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.43",
                         trace,
                         modelConfig.getModelCode(),
-                        meterType);
-                throw new ServiceException("计费配置错误");
+                        meterType));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.15"));
             }
             return result;
         }
@@ -1149,12 +1250,12 @@ public class AssetExtractServiceImpl
         if (Boolean.TRUE.equals(modelConfig.getIsFree())) {
             return buildFreeFixedFallback(modelConfig, params, rawUnitPrice, unitPrice, MeterType.TOKEN);
         }
-        log.warn(
-                "提取单次调用SKU未命中，按固定价兜底: trace={}, modelCode={}, inputChars={}, amount={}",
+        log.warn(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.44",
                 trace,
                 modelConfig.getModelCode(),
                 inputChars,
-                unitPrice);
+                unitPrice));
         return BillingCalcResult.fixed(unitPrice, null);
     }
 
@@ -1169,7 +1270,8 @@ public class AssetExtractServiceImpl
         for (String extractType : extractTypes) {
             String modelCode = modelCodesByType.get(extractType);
             if (StrUtil.isBlank(modelCode)) {
-                throw new ServiceException("模型不能为空");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.12"));
             }
             extractTypesByModel
                     .computeIfAbsent(modelCode, key -> new ArrayList<>())
@@ -1181,12 +1283,14 @@ public class AssetExtractServiceImpl
         for (Map.Entry<String, List<String>> entry : extractTypesByModel.entrySet()) {
             AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(entry.getKey());
             if (modelConfig == null) {
-                throw new ServiceException("模型不存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
             }
             ExtractModelBillingEstimate estimate = estimateExtractCost(context, entry.getKey(), entry.getValue());
             totalCalls += estimate.callEstimates().size();
             if (totalCalls > 100) {
-                throw new ServiceException("批量过多");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
             }
             BigDecimal amount = defaultAmount(estimate.amount());
             totalAmount = totalAmount.add(amount);
@@ -1309,21 +1413,26 @@ public class AssetExtractServiceImpl
 
     private RightHandExtractTask requireExtractResumeTask(Long taskId, Long userId) {
         if (taskId == null) {
-            throw new ServiceException("任务不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.17"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null || !DEL_FLAG_NORMAL.equals(task.getDelFlag()) || !Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!TASK_TYPE_ASSET_EXTRACT.equals(task.getTaskType())) {
-            throw new ServiceException("任务类型不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.18"));
         }
         if (!TASK_STATUS_PARTIAL_FAILED.equals(task.getStatus()) && !TASK_STATUS_CANCELLED.equals(task.getStatus())) {
-            throw new ServiceException("任务状态不支持续生");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.19"));
         }
         if (task.getCreateTime() != null
                 && System.currentTimeMillis() - task.getCreateTime().getTime() > 24L * 3600_000L) {
-            throw new ServiceException("任务已过期，请重新发起");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.20"));
         }
         return task;
     }
@@ -1342,8 +1451,11 @@ public class AssetExtractServiceImpl
             completed.fieldNames().forEachRemaining(slots::add);
             return Set.copyOf(slots);
         } catch (Exception e) {
-            log.error("资产提取续跑水位解析失败: taskId={}", task.getId(), e);
-            throw new ServiceException("任务数据异常");
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.45", task.getId()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
     }
 
@@ -1372,24 +1484,29 @@ public class AssetExtractServiceImpl
         if (ASSET_TYPE_CHARACTER.equals(assetType)) return BIZ_CATEGORY_MAIN_CHARACTER_FORM;
         if (ASSET_TYPE_SCENE.equals(assetType)) return "main_scene_form";
         if (ASSET_TYPE_PROP.equals(assetType)) return "main_prop_form";
-        throw new ServiceException("资产类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.22"));
     }
 
     private BillingCalcResult estimateFormGenerateCost(Long taskId, RightHandRolePropScene asset, String modelCode) {
         AiModelConfigVo modelConfig =
                 aiModelConfigService.selectForBusiness(modelCode, formBusinessFunction(asset.getAssetType()), null);
         if (modelConfig == null) {
-            log.info("形态报价的业务模型不可用: modelCode={}, assetType={}", modelCode, asset.getAssetType());
-            throw new ServiceException("业务模型不可用");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.46",
+                    modelCode,
+                    asset.getAssetType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.14"));
         }
 
         int totalInputChars = estimateFormGenerateInputChars(asset, modelCode);
         if (totalInputChars <= 0) {
-            log.info(
-                    "形态生成费用预估: 资产数据不足, taskId={}, assetId={}, assetType={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.47",
                     taskId,
                     asset.getId(),
-                    asset.getAssetType());
+                    asset.getAssetType()));
             return BillingCalcResult.fixed(BigDecimal.ZERO, null);
         }
 
@@ -1407,15 +1524,15 @@ public class AssetExtractServiceImpl
 
         BillingCalcResult result = billingAmountCalculator.calculatePreHoldAmount(modelConfig, billingInput);
         if (result.isMatched()) {
-            log.info(
-                    "形态生成SKU预估费用: taskId={}, assetId={}, assetType={}, skuCode={}, amount={}, inputChars={}, expectedVariants={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.48",
                     taskId,
                     asset.getId(),
                     asset.getAssetType(),
                     result.getSkuCode(),
                     result.getAmount(),
                     totalInputChars,
-                    expectedVariants);
+                    expectedVariants));
             return result;
         }
 
@@ -1428,14 +1545,14 @@ public class AssetExtractServiceImpl
                     : MeterType.TOKEN;
             return buildFreeFixedFallback(modelConfig, params, rawUnitPrice, unitPrice, meterType);
         }
-        log.info(
-                "形态生成FIXED预估费用: taskId={}, assetId={}, assetType={}, unitPrice={}, inputChars={}, expectedVariants={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.49",
                 taskId,
                 asset.getId(),
                 asset.getAssetType(),
                 unitPrice,
                 totalInputChars,
-                expectedVariants);
+                expectedVariants));
         return BillingCalcResult.fixed(unitPrice, null);
     }
 
@@ -1477,7 +1594,9 @@ public class AssetExtractServiceImpl
                 return parsed.size();
             }
         } catch (Exception e) {
-            log.warn("形态生成预估appearance数量解析失败, assetId={}", asset.getId(), e);
+            log.warn(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.50", asset.getId()),
+                    e);
         }
         return 1;
     }
@@ -1663,8 +1782,9 @@ public class AssetExtractServiceImpl
                 .eq(RightHandComicProject::getUserId, userId)
                 .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL));
         if (Objects.isNull(project)) {
-            log.info("项目不存在或无权操作, projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.51", projectId, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         return project;
     }
@@ -1679,23 +1799,25 @@ public class AssetExtractServiceImpl
                 .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL)
                 .last("FOR UPDATE"));
         if (Objects.isNull(project)) {
-            log.info("锁定提取项目失败，项目不存在: projectId={}, userId={}", projectId, userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.52", projectId, userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         return project;
     }
 
     private void requireProjectStyle(RightHandComicProject project) {
         if (Objects.isNull(project)) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (StrUtil.isBlank(project.getVideoStyleType()) || StrUtil.isBlank(project.getVideoStyleValue())) {
-            log.info(
-                    "项目未设置视频风格: projectId={}, styleType={}, styleValue={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.53",
                     project.getId(),
                     project.getVideoStyleType(),
-                    project.getVideoStyleValue());
-            throw new ServiceException("请选择风格");
+                    project.getVideoStyleValue()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.project_style_snapshot_service.1"));
         }
     }
 
@@ -1708,8 +1830,12 @@ public class AssetExtractServiceImpl
             return 0L;
         }
         if (Objects.isNull(requestEpisodeId) || requestEpisodeId <= 0L) {
-            log.info("剧集增量提取缺少剧集ID: projectId={}, extractTypes={}", project.getId(), extractTypes);
-            throw new ServiceException("剧集不能为空");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.54",
+                    project.getId(),
+                    extractTypes));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.23"));
         }
         return requestEpisodeId;
     }
@@ -1724,8 +1850,9 @@ public class AssetExtractServiceImpl
     private String resolveModelCode(Long taskId) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task) || StrUtil.isBlank(task.getModelCode())) {
-            log.info("任务模型编码为空: taskId={}", taskId);
-            throw new ServiceException("模型不能为空");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.55", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.12"));
         }
         return task.getModelCode();
     }
@@ -1745,7 +1872,8 @@ public class AssetExtractServiceImpl
             }
         }
         if (validTypes.isEmpty()) {
-            throw new ServiceException("提取类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.13"));
         }
         return validTypes;
     }
@@ -1768,7 +1896,8 @@ public class AssetExtractServiceImpl
                 return EXTRACT_SCOPE_PROJECT_FULL;
             }
         } catch (Exception e) {
-            log.warn("解析 inputSnapshot.extractScope 失败, 回退增量: taskId={}, err={}", taskId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.56", taskId, e.getMessage()));
         }
         return EXTRACT_SCOPE_EPISODE_INCREMENTAL;
     }
@@ -1799,11 +1928,11 @@ public class AssetExtractServiceImpl
                     }
                 }
             } catch (Exception e) {
-                log.error(
-                        "inputSnapshot JSON 解析失败，回退 CSV 路径: taskId={}, snapshotLen={}, error={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.57",
                         taskId,
                         StrUtil.length(snapshot),
-                        e.getMessage());
+                        e.getMessage()));
             }
         }
         List<String> types = new ArrayList<>();
@@ -1842,11 +1971,11 @@ public class AssetExtractServiceImpl
                 return result;
             }
         } catch (Exception e) {
-            log.error(
-                    "inputSnapshot agentCodes 解析失败: taskId={}, snapshotLen={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.58",
                     taskId,
                     StrUtil.length(snapshot),
-                    e.getMessage());
+                    e.getMessage()));
         }
         return new HashMap<>();
     }
@@ -1873,11 +2002,11 @@ public class AssetExtractServiceImpl
                         }
                     }
                 } catch (Exception e) {
-                    log.error(
-                            "inputSnapshot modelCodes 解析失败: taskId={}, snapshotLen={}, error={}",
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.59",
                             taskId,
                             StrUtil.length(snapshot),
-                            e.getMessage());
+                            e.getMessage()));
                 }
             }
         }
@@ -1912,15 +2041,15 @@ public class AssetExtractServiceImpl
     private RollingExtractProgress loadRollingExtractProgress(Long taskId, String dispatchToken) {
         TextCallBillingContext billingContext = extractBillingService.resolveTextCallBillingContext(taskId);
         if (billingContext.mediaTaskBilling() && StrUtil.isBlank(dispatchToken)) {
-            log.error("滚动提取缺少派发周期令牌: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.60", taskId));
             throw new TextTaskExecutionRejectedException();
         }
         if (StrUtil.isNotBlank(dispatchToken) && !Objects.equals(dispatchToken, billingContext.billingTraceId())) {
-            log.warn(
-                    "提取 worker 周期已变更: taskId={}, expectedTrace={}, currentTrace={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.61",
                     taskId,
                     dispatchToken,
-                    billingContext.billingTraceId());
+                    billingContext.billingTraceId()));
             throw new TextTaskExecutionRejectedException();
         }
         if (!billingContext.mediaTaskBilling()) {
@@ -1939,8 +2068,9 @@ public class AssetExtractServiceImpl
                 || !Objects.equals(billingContext.billingTraceId(), task.getBillingTraceId())
                 || StrUtil.isBlank(task.getInputSnapshot())
                 || !task.getInputSnapshot().trim().startsWith("{")) {
-            log.error("滚动提取水位加载失败: taskId={}", taskId);
-            throw new ServiceException("任务数据异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.62", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         Map<String, List<Long>> completed = new LinkedHashMap<>();
         try {
@@ -1960,8 +2090,9 @@ public class AssetExtractServiceImpl
                 });
             }
         } catch (Exception e) {
-            log.error("滚动提取水位解析失败: taskId={}", taskId, e);
-            throw new ServiceException("任务数据异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.63", taskId), e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         return new RollingExtractProgress(true, billingContext.billingTraceId(), completed);
     }
@@ -2133,7 +2264,8 @@ public class AssetExtractServiceImpl
                 return mergeRollingCallResultLocked(taskId, progress.billingTraceId, stableSlot, newAssetIds);
             });
             if (Objects.isNull(committedIds)) {
-                throw new ServiceException("结果保存失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.24"));
             }
             progress.recordCompleted(stableSlot, committedIds);
         } catch (RuntimeException e) {
@@ -2159,7 +2291,8 @@ public class AssetExtractServiceImpl
                 || !Objects.equals(expectedTraceId, locked.getBillingTraceId())
                 || StrUtil.isBlank(locked.getInputSnapshot())
                 || !locked.getInputSnapshot().trim().startsWith("{")) {
-            log.info("滚动提取水位写入跳过，任务周期已变化: taskId={}, callIdentity={}", taskId, stableSlot);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.64", taskId, stableSlot));
             throw new TextTaskExecutionRejectedException();
         }
         try {
@@ -2202,8 +2335,12 @@ public class AssetExtractServiceImpl
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            log.error("滚动提取水位写入失败: taskId={}, stableSlot={}", taskId, stableSlot, e);
-            throw new ServiceException("结果保存失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.65", taskId, stableSlot),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.24"));
         }
     }
 
@@ -2228,14 +2365,18 @@ public class AssetExtractServiceImpl
         List<String> chunks = helper.chunkContent(scriptContent, CHUNK_SIZE_CHARACTER);
         int totalChunks = chunks.size();
 
-        log.info("角色提取: 分为{}个切片, 总长度={}", totalChunks, scriptContent.length());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.66",
+                totalChunks,
+                scriptContent.length()));
 
         int prevAssetCount = allAssets.size();
         Map<String, Integer> sourceOccurrences = new HashMap<>();
 
         for (int i = 0; i < totalChunks; i++) {
             if (isTaskCancelled(taskId)) {
-                log.info("角色提取被用户取消，已完成{}/{}个切片: taskId={}", i, totalChunks, taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.67", i, totalChunks, taskId));
                 break;
             }
 
@@ -2256,7 +2397,8 @@ public class AssetExtractServiceImpl
                 String stableSlot = buildStableAssetChunkSlot("character", chunk, sourceOccurrences);
                 String callIdentity = helper.buildLlmCallIdentity(stableSlot, promptTemplate, userInputs, modelCode);
                 if (rollingProgress.isCompleted(stableSlot)) {
-                    log.info("角色提取跳过已完成调用: taskId={}, stableSlot={}", taskId, stableSlot);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.68", taskId, stableSlot));
                     continue;
                 }
                 JsonNode result = callOrReplayExtractLlm(
@@ -2293,7 +2435,8 @@ public class AssetExtractServiceImpl
                             "extracting_characters",
                             doneProgress,
                             "char_chunk_" + i + "_done",
-                            "提取到角色: " + namesStr,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.70", namesStr),
                             i + 1,
                             totalChunks);
                 } else {
@@ -2303,19 +2446,22 @@ public class AssetExtractServiceImpl
                             "extracting_characters",
                             doneProgress,
                             "char_chunk_" + i + "_done",
-                            "本切片无新增角色",
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.71"),
                             i + 1,
                             totalChunks);
                 }
             } catch (TextTaskExecutionRejectedException e) {
                 throw e;
             } catch (Exception e) {
-                log.error("角色提取切片{}失败: taskId={}", i, taskId, e);
-                throw new RuntimeException("角色提取切片" + i + "失败: " + e.getMessage(), e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.69", i, taskId),
+                        e);
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.25"), e);
             }
         }
 
-        log.info("角色切片提取完成: 切片={}", totalChunks);
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.70", totalChunks));
     }
 
     private void extractSeriesCharacters(
@@ -2328,24 +2474,36 @@ public class AssetExtractServiceImpl
             ExistingAssetLib lib,
             String agentCode,
             RollingExtractProgress rollingProgress) {
-        sseManager.sendStepProgress(taskId, "loading_script_char", 12, "load_script_char", "加载剧集剧本", 1, 1);
+        sseManager.sendStepProgress(
+                taskId,
+                "loading_script_char",
+                12,
+                "load_script_char",
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.72"),
+                1,
+                1);
 
         List<String> groupedScripts = helper.loadGroupedScriptsContent(projectId, SERIES_EPISODE_GROUP_SIZE, userId);
         if (CollectionUtil.isEmpty(groupedScripts)) {
-            throw new ServiceException("剧本内容不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"));
         }
 
         String promptTemplate = helper.loadPromptByName(StrUtil.blankToDefault(agentCode, PROMPT_NAME_CASTING));
         int totalGroups = groupedScripts.size();
 
-        log.info("剧集角色提取: 共{}组, 每组最多{}集", totalGroups, SERIES_EPISODE_GROUP_SIZE);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.71",
+                totalGroups,
+                SERIES_EPISODE_GROUP_SIZE));
 
         int prevAssetCount = allAssets.size();
         Map<String, Integer> sourceOccurrences = new HashMap<>();
 
         for (int g = 0; g < totalGroups; g++) {
             if (isTaskCancelled(taskId)) {
-                log.info("剧集角色提取被用户取消，已完成{}/{}组: taskId={}", g, totalGroups, taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.72", g, totalGroups, taskId));
                 break;
             }
 
@@ -2355,7 +2513,12 @@ public class AssetExtractServiceImpl
 
             for (int i = 0; i < totalChunks; i++) {
                 if (isTaskCancelled(taskId)) {
-                    log.info("剧集角色提取被用户取消，第{}组已完成{}/{}个切片: taskId={}", g + 1, i, totalChunks, taskId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.73",
+                            g + 1,
+                            i,
+                            totalChunks,
+                            taskId));
                     break;
                 }
 
@@ -2389,7 +2552,10 @@ public class AssetExtractServiceImpl
                     String callIdentity =
                             helper.buildLlmCallIdentity(stableSlot, promptTemplate, userInputs, modelCode);
                     if (rollingProgress.isCompleted(stableSlot)) {
-                        log.info("剧集角色提取跳过已完成调用: taskId={}, stableSlot={}", taskId, stableSlot);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.74",
+                                taskId,
+                                stableSlot));
                         continue;
                     }
                     JsonNode result = callOrReplayExtractLlm(
@@ -2426,22 +2592,33 @@ public class AssetExtractServiceImpl
                                 "extracting_characters",
                                 doneProgress,
                                 "char_group_" + g + "_chunk_" + i + "_done",
-                                "提取到角色: " + namesStr,
+                                Messages.get(
+                                        "error.application_core.rps.service.impl.asset_extract_service_impl.70",
+                                        namesStr),
                                 globalStepIndex,
                                 globalStepTotal);
                     }
                 } catch (TextTaskExecutionRejectedException e) {
                     throw e;
                 } catch (Exception e) {
-                    log.error("剧集角色提取失败: group={}, chunk={}, taskId={}", g, i, taskId, e);
-                    throw new RuntimeException("角色提取失败: " + e.getMessage(), e);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.75",
+                                    g,
+                                    i,
+                                    taskId),
+                            e);
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.26"), e);
                 }
             }
 
-            log.info("剧集角色提取: 第{}/{}组完成", g + 1, totalGroups);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.76", g + 1, totalGroups));
         }
 
-        log.info("剧集角色提取全部完成: 共{}组, 提取{}个角色", totalGroups, allAssets.size());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.77", totalGroups, allAssets.size()));
     }
 
     private void extractEpisodeIncrementalCharacters(
@@ -2454,21 +2631,34 @@ public class AssetExtractServiceImpl
             ExistingAssetLib lib,
             String agentCode,
             RollingExtractProgress rollingProgress) {
-        sseManager.sendStepProgress(taskId, "loading_script_char", 12, "load_script_char", "加载本集剧本", 1, 1);
+        sseManager.sendStepProgress(
+                taskId,
+                "loading_script_char",
+                12,
+                "load_script_char",
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.73"),
+                1,
+                1);
         String episodeScript = helper.loadScriptContent(projectId, episodeId, userId);
         if (StrUtil.isBlank(episodeScript)) {
-            throw new ServiceException("剧本内容不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.3"));
         }
         String promptTemplate = helper.loadPromptByName(StrUtil.blankToDefault(agentCode, PROMPT_NAME_CASTING));
         List<String> chunks = helper.chunkContent(episodeScript, CHUNK_SIZE_CHARACTER);
         int totalChunks = chunks.size();
-        log.info("剧集角色增量提取: projectId={}, episodeId={}, chunks={}", projectId, episodeId, totalChunks);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.78",
+                projectId,
+                episodeId,
+                totalChunks));
 
         int prevAssetCount = allAssets.size();
         Map<String, Integer> sourceOccurrences = new HashMap<>();
         for (int i = 0; i < totalChunks; i++) {
             if (isTaskCancelled(taskId)) {
-                log.info("剧集角色增量提取被用户取消，已完成{}/{}个切片: taskId={}", i, totalChunks, taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.79", i, totalChunks, taskId));
                 break;
             }
             int progress = calculateProgress(15, 30, i, totalChunks);
@@ -2477,7 +2667,10 @@ public class AssetExtractServiceImpl
                     "extracting_characters",
                     progress,
                     "char_inc_chunk_" + i,
-                    "正在分析本集角色 " + (i + 1) + "/" + totalChunks + "...",
+                    Messages.get(
+                            "error.application_core.rps.service.impl.asset_extract_service_impl.74",
+                            i + 1,
+                            totalChunks),
                     i + 1,
                     totalChunks);
             try {
@@ -2492,7 +2685,8 @@ public class AssetExtractServiceImpl
                 String stableSlot = buildStableAssetChunkSlot("character_incremental", chunk, sourceOccurrences);
                 String callIdentity = helper.buildLlmCallIdentity(stableSlot, promptTemplate, userInputs, modelCode);
                 if (rollingProgress.isCompleted(stableSlot)) {
-                    log.info("剧集角色增量提取跳过已完成调用: taskId={}, stableSlot={}", taskId, stableSlot);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.80", taskId, stableSlot));
                     continue;
                 }
                 JsonNode result = callOrReplayExtractLlm(
@@ -2532,18 +2726,27 @@ public class AssetExtractServiceImpl
                             "extracting_characters",
                             calculateProgress(15, 30, i + 1, totalChunks) - 1,
                             "char_inc_chunk_" + i + "_done",
-                            "提取到角色: " + String.join("、", newNames),
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.70",
+                                    String.join("、", newNames)),
                             i + 1,
                             totalChunks);
                 }
             } catch (TextTaskExecutionRejectedException e) {
                 throw e;
             } catch (Exception e) {
-                log.error("剧集角色增量提取失败: chunk={}, taskId={}", i, taskId, e);
-                throw new RuntimeException("角色提取失败: " + e.getMessage(), e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.81", i, taskId),
+                        e);
+                throw new RuntimeException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.26"), e);
             }
         }
-        log.info("剧集角色增量提取完成: projectId={}, episodeId={}, 新增{}个角色", projectId, episodeId, allAssets.size());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.82",
+                projectId,
+                episodeId,
+                allAssets.size()));
     }
 
     @Override
@@ -2633,7 +2836,7 @@ public class AssetExtractServiceImpl
         int totalChunks = chunks.size();
         Map<String, Integer> sourceOccurrences = new HashMap<>();
 
-        log.info("场景道具提取: 分为{}个切片", totalChunks);
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.83", totalChunks));
 
         int prevAssetCount = allAssets.size();
 
@@ -2642,7 +2845,8 @@ public class AssetExtractServiceImpl
 
         for (int i = 0; i < totalChunks; i++) {
             if (isTaskCancelled(taskId)) {
-                log.info("场景道具提取被用户取消，已完成{}/{}个切片: taskId={}", i, totalChunks, taskId);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.84", i, totalChunks, taskId));
                 break;
             }
 
@@ -2680,7 +2884,8 @@ public class AssetExtractServiceImpl
                 boolean runProp = needProp && !rollingProgress.isCompleted(propStableSlot);
 
                 if (!runScene && !runProp) {
-                    log.info("场景道具提取跳过已完成切片: taskId={}, chunk={}", taskId, i);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.85", taskId, i));
                     continue;
                 }
                 if (runScene && runProp) {
@@ -2722,7 +2927,8 @@ public class AssetExtractServiceImpl
                     Exception sceneError = null;
                     Exception propError = null;
                     if (Objects.isNull(sceneResult)) {
-                        sceneError = new ServiceException("场景提取失败");
+                        sceneError = new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.27"));
                     } else {
                         try {
                             persistExtractCallResult(
@@ -2738,7 +2944,8 @@ public class AssetExtractServiceImpl
                         }
                     }
                     if (Objects.isNull(propResult)) {
-                        propError = new ServiceException("道具提取失败");
+                        propError = new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.28"));
                     } else {
                         try {
                             persistExtractCallResult(
@@ -2770,15 +2977,20 @@ public class AssetExtractServiceImpl
                         if (rejected != null) {
                             throw rejected;
                         }
-                        log.error(
-                                "场景道具并行提取存在失败: taskId={}, sceneError={}, propError={}",
+                        log.error(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.86",
                                 taskId,
-                                Objects.nonNull(sceneError) ? sceneError.getMessage() : "无",
-                                Objects.nonNull(propError) ? propError.getMessage() : "无");
+                                Objects.nonNull(sceneError)
+                                        ? sceneError.getMessage()
+                                        : Messages.get("error.application_core.rps.helper.asset_extract_helper.11"),
+                                Objects.nonNull(propError)
+                                        ? propError.getMessage()
+                                        : Messages.get("error.application_core.rps.helper.asset_extract_helper.11")));
                         if (balanceInsufficient.get()) {
                             throw BillingBalanceErrors.preholdNotEnough();
                         }
-                        throw new ServiceException("提取结果异常");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.29"));
                     }
                 } else if (runScene) {
                     JsonNode sceneResult = callOrReplayExtractLlm(
@@ -2834,14 +3046,17 @@ public class AssetExtractServiceImpl
                             "extracting_scenes_props",
                             doneProgress,
                             "scene_prop_chunk_" + i + "_done",
-                            "提取到: " + namesStr,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.75", namesStr),
                             i + 1,
                             totalChunks);
                 }
             } catch (TextTaskExecutionRejectedException e) {
                 throw e;
             } catch (Exception e) {
-                log.error("场景道具提取切片{}失败: taskId={}", i, taskId, e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.87", i, taskId),
+                        e);
                 extractionFailedChunk = i;
                 extractionFailedReason = StrUtil.sub(e.getMessage(), 0, 200);
                 break;
@@ -2851,15 +3066,15 @@ public class AssetExtractServiceImpl
         recordChunkProgress(taskId, totalChunks, extractionFailedChunk, extractionFailedReason, rollingProgress);
 
         if (extractionFailedChunk >= 0) {
-            log.warn(
-                    "场景道具提取部分完成: taskId={}, completedChunks={}/{}, failedChunk={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.88",
                     taskId,
                     extractionFailedChunk,
                     totalChunks,
-                    extractionFailedChunk);
+                    extractionFailedChunk));
             return false;
         } else {
-            log.info("场景道具切片提取完成: 切片={}", totalChunks);
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.89", totalChunks));
             return true;
         }
     }
@@ -2901,7 +3116,8 @@ public class AssetExtractServiceImpl
         } catch (TextTaskExecutionRejectedException e) {
             throw e;
         } catch (Exception e) {
-            log.warn("recordChunkProgress 失败: taskId={}, err={}", taskId, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.90", taskId, e.getMessage()));
         }
     }
 
@@ -2959,7 +3175,8 @@ public class AssetExtractServiceImpl
                                 billingContext.resumeTraceId());
                     }
                     if (!enqueued) {
-                        throw new ServiceException("任务提交失败");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
                     }
                     return Boolean.TRUE;
                 } catch (RuntimeException submitEx) {
@@ -2970,14 +3187,17 @@ public class AssetExtractServiceImpl
                 }
             });
         } catch (RuntimeException submitEx) {
-            log.error("资产提取续跑提交失败: taskId={}", taskId, submitEx);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.91", taskId),
+                    submitEx);
             if (submitEx instanceof ServiceException serviceException) {
                 throw serviceException;
             }
-            throw new ServiceException("任务提交失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
         }
 
-        log.info("资产提取续跑提交: taskId={}", taskId);
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.92", taskId));
         return AssetExtractTaskVO.builder()
                 .taskId(taskId)
                 .status(TASK_STATUS_PENDING)
@@ -2986,14 +3206,16 @@ public class AssetExtractServiceImpl
 
     private void rollbackAssetExtractResumeSubmission(Long taskId, Long userId, ResumeBillingContext billingContext) {
         if (!extractBillingService.requestResumeBillingRollback(taskId, userId, billingContext)) {
-            log.error("资产提取续跑未能抢回任务，跳过退款: taskId={}", taskId);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.93", taskId));
             return;
         }
         releaseTaskSlots(taskId, billingContext.resumeTraceId());
         try {
             extractBillingService.rollbackResumeBilling(taskId, userId, billingContext);
         } catch (Exception rollbackEx) {
-            log.error("资产提取续跑计费回滚失败: taskId={}", taskId, rollbackEx);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.94", taskId),
+                    rollbackEx);
         }
         taskQueueService.clearCancelRequested(taskId, billingContext.resumeTraceId());
         clearCancelFlag(taskId, billingContext.resumeTraceId());
@@ -3004,7 +3226,7 @@ public class AssetExtractServiceImpl
         try {
             taskQueueService.releaseSlots(taskId, dispatchToken);
         } catch (Exception e) {
-            log.warn("释放任务周期并发名额异常, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.95", taskId), e);
         }
     }
 
@@ -3013,7 +3235,7 @@ public class AssetExtractServiceImpl
         try {
             taskQueueService.markProcessing(taskId);
         } catch (Exception e) {
-            log.warn("登记任务执行租约异常, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.96", taskId), e);
         }
     }
 
@@ -3022,7 +3244,7 @@ public class AssetExtractServiceImpl
         try {
             taskQueueService.touchProcessing(taskId);
         } catch (Exception e) {
-            log.warn("续租扇入任务执行租约异常, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.97", taskId), e);
         }
     }
 
@@ -3031,7 +3253,7 @@ public class AssetExtractServiceImpl
         try {
             taskQueueService.deactivateProcessingHeartbeat(taskId);
         } catch (Exception e) {
-            log.warn("停止扇入任务心跳续租异常, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.98", taskId), e);
         }
     }
 
@@ -3040,7 +3262,7 @@ public class AssetExtractServiceImpl
         try {
             return taskQueueService.getQueuePosition(taskId);
         } catch (Exception e) {
-            log.warn("查询任务排队位次异常, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.99", taskId), e);
             return null;
         }
     }
@@ -3066,10 +3288,15 @@ public class AssetExtractServiceImpl
                 try {
                     taskQueueService.clearLease(task.getId(), task.getBillingTraceId());
                 } catch (Exception clearEx) {
-                    log.warn("启动自愈清理执行租约异常: taskId={}", task.getId(), clearEx);
+                    log.warn(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.100",
+                                    task.getId()),
+                            clearEx);
                 }
             }
-            log.warn("启动清空 {} 条本实例遗留租约", processing.size());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.101", processing.size()));
         }
 
         int reset = 0;
@@ -3085,7 +3312,10 @@ public class AssetExtractServiceImpl
                     reset++;
                 }
             } catch (Exception e) {
-                log.error("启动回收PROCESSING任务异常, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.102", task.getId()),
+                        e);
             }
         }
         return reset;
@@ -3115,7 +3345,10 @@ public class AssetExtractServiceImpl
                     reset++;
                 }
             } catch (Exception e) {
-                log.error("启动回收PENDING/QUEUED任务异常, taskId={}", task.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.103", task.getId()),
+                        e);
             }
         }
         return reset;
@@ -3144,7 +3377,11 @@ public class AssetExtractServiceImpl
         }
         String dispatchToken = current.getBillingTraceId();
         if (taskQueueService.isCurrentCycleLive(taskId, current.getStatus(), dispatchToken)) {
-            log.info("{} 当前周期仍存活，跳过: taskId={}, status={}", logTag, taskId, current.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.104",
+                    logTag,
+                    taskId,
+                    current.getStatus()));
             return false;
         }
 
@@ -3157,7 +3394,8 @@ public class AssetExtractServiceImpl
                 restored = restored && afterResume != null && !expectedStatuses.contains(afterResume.getStatus());
             }
             if (!restored) {
-                log.warn("{} 续跑周期尚未完成回滚: taskId={}", logTag, taskId);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.105", logTag, taskId));
                 return false;
             }
             finishInactiveRecovery(current, dispatchToken);
@@ -3172,7 +3410,10 @@ public class AssetExtractServiceImpl
             try {
                 mediaGenFanInSupport.reconcileFanInParent(taskId, current.getTaskType());
             } catch (Exception e) {
-                log.warn("{} 扇入任务对账失败: taskId={}", logTag, taskId, e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.106", logTag, taskId),
+                        e);
                 return false;
             }
             RightHandExtractTask afterFanIn = extractTaskService.selectRightHandExtractTaskById(taskId);
@@ -3197,11 +3438,15 @@ public class AssetExtractServiceImpl
             try {
                 usageData = extractBillingService.aggregateTokenUsage(taskId);
             } catch (Exception e) {
-                log.warn("{} 聚合用量失败，等待下次回收: taskId={}", logTag, taskId, e);
+                log.warn(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.107", logTag, taskId),
+                        e);
                 return false;
             }
             if (!isExtractUsageAggregationComplete(usageData)) {
-                log.warn("{} 子任务用量尚未收敛: taskId={}", logTag, taskId);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.108", logTag, taskId));
                 return false;
             }
             partialOutput = hasBillableExtractUsage(usageData);
@@ -3220,7 +3465,10 @@ public class AssetExtractServiceImpl
                 extractBillingService.refundBilling(taskId, current.getUserId(), current.getBillingTraceId());
             }
         } catch (Exception billingEx) {
-            log.error("{} 计费收口失败，等待补偿: taskId={}", logTag, taskId, billingEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.109", logTag, taskId),
+                    billingEx);
         }
         finishInactiveRecovery(current, dispatchToken);
         try {
@@ -3279,7 +3527,11 @@ public class AssetExtractServiceImpl
                 false);
         String currentTraceId = current == null ? null : current.getBillingTraceId();
         if (!Objects.equals(dispatchToken, currentTraceId)) {
-            log.warn("任务周期令牌不匹配: taskId={}, expectedTrace={}, currentTrace={}", taskId, dispatchToken, currentTraceId);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.110",
+                    taskId,
+                    dispatchToken,
+                    currentTraceId));
             throw new TextTaskExecutionRejectedException();
         }
         return dispatchToken;
@@ -3329,7 +3581,13 @@ public class AssetExtractServiceImpl
             try {
                 handled = recovery.recover(taskId);
             } catch (Exception ex) {
-                log.error("{} 分镜批量任务专属回收异常, taskId={}, taskType={}", logTag, taskId, task.getTaskType(), ex);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.111",
+                                logTag,
+                                taskId,
+                                task.getTaskType()),
+                        ex);
             }
             if (handled) {
                 try {
@@ -3345,7 +3603,9 @@ public class AssetExtractServiceImpl
                 } catch (Exception ignore) {
                 }
                 try {
-                    sseManager.sendError(taskId, "服务重启中断");
+                    sseManager.sendError(
+                            taskId,
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.76"));
                 } catch (Exception ignore) {
                 }
             }
@@ -3376,7 +3636,7 @@ public class AssetExtractServiceImpl
                     || !Objects.equals(episodeId, current.getEpisodeId())
                     || StrUtil.isBlank(dispatchToken)
                     || !Objects.equals(dispatchToken, current.getBillingTraceId())) {
-                log.info("覆盖删除跳过，任务周期已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.112", taskId));
                 throw new TextTaskExecutionRejectedException();
             }
             String snapshotJson = current.getInputSnapshot();
@@ -3387,8 +3647,11 @@ public class AssetExtractServiceImpl
             try {
                 snapshot = OBJECT_MAPPER.readValue(snapshotJson, Map.class);
             } catch (Exception e) {
-                log.error("解析覆盖快照失败: taskId={}", taskId, e);
-                throw new ServiceException("任务数据异常");
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.113", taskId),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
             }
             if (!Boolean.TRUE.equals(snapshot.get("overwrite"))
                     || Boolean.TRUE.equals(snapshot.get("overwriteApplied"))) {
@@ -3401,8 +3664,11 @@ public class AssetExtractServiceImpl
             try {
                 updatedSnapshot = OBJECT_MAPPER.writeValueAsString(snapshot);
             } catch (Exception e) {
-                log.error("更新覆盖快照失败: taskId={}", taskId, e);
-                throw new ServiceException("任务数据异常");
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.114", taskId),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
             }
             LambdaUpdateWrapper<RightHandExtractTask> update = Wrappers.lambdaUpdate();
             update.eq(RightHandExtractTask::getId, taskId);
@@ -3415,7 +3681,7 @@ public class AssetExtractServiceImpl
             update.set(RightHandExtractTask::getInputSnapshot, updatedSnapshot);
             update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             if (extractTaskService.getBaseMapper().update(null, update) == 0) {
-                log.info("覆盖删除标记竞争失败: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.115", taskId));
                 throw new TextTaskExecutionRejectedException();
             }
         });
@@ -3433,7 +3699,11 @@ public class AssetExtractServiceImpl
         mainQuery.select(RightHandRolePropScene::getId, RightHandRolePropScene::getAssetType);
         List<RightHandRolePropScene> toDelete = rpsService.list(mainQuery);
         if (CollectionUtil.isEmpty(toDelete)) {
-            log.info("重新生成：无需删除的自动提取资产: projectId={}, episodeId={}, types={}", projectId, episodeId, extractTypes);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.116",
+                    projectId,
+                    episodeId,
+                    extractTypes));
             return;
         }
         List<Long> mainIds =
@@ -3443,12 +3713,12 @@ public class AssetExtractServiceImpl
                 .map(RightHandRolePropScene::getId)
                 .collect(java.util.stream.Collectors.toList());
         Date softDeleteTime = DateUtils.getNowDate();
-        log.info(
-                "重新生成：准备软删自动提取资产: projectId={}, episodeId={}, types={}, count={}",
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.117",
                 projectId,
                 episodeId,
                 extractTypes,
-                mainIds.size());
+                mainIds.size()));
 
         LambdaUpdateWrapper<RightHandRolePropSceneFormImage> imgDel = Wrappers.lambdaUpdate();
         imgDel.in(RightHandRolePropSceneFormImage::getAssetId, mainIds);
@@ -3492,7 +3762,11 @@ public class AssetExtractServiceImpl
             scenePlotService.update(plotDel);
         }
 
-        log.info("重新生成：软删完成: projectId={}, episodeId={}, deletedMainCount={}", projectId, episodeId, mainIds.size());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.118",
+                projectId,
+                episodeId,
+                mainIds.size()));
     }
 
     private void parseAndPersistCharacters(
@@ -3505,7 +3779,8 @@ public class AssetExtractServiceImpl
             boolean strictPersistence) {
         if (Objects.isNull(result)) {
             if (strictPersistence) {
-                throw new ServiceException("角色结果异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.31"));
             }
             return;
         }
@@ -3515,20 +3790,25 @@ public class AssetExtractServiceImpl
         if (strictPersistence
                 && !((Objects.nonNull(newChars) && newChars.isArray())
                         || (Objects.nonNull(updatedChars) && updatedChars.isArray()))) {
-            throw new ServiceException("角色结果异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.31"));
         }
         if (Objects.nonNull(newChars) && newChars.isArray()) {
             for (JsonNode item : newChars) {
                 try {
                     if (strictPersistence && (!item.isObject() || StrUtil.isBlank(helper.getJsonText(item, "name")))) {
-                        throw new ServiceException("角色结果异常");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.31"));
                     }
                     persistSingleCharacter(item, lib, projectId, episodeId, userId, allAssets);
                 } catch (Exception e) {
                     String name = helper.getJsonText(item, "name");
-                    log.error("持久化单条角色失败: name={}", name, e);
+                    log.error(
+                            Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.119", name),
+                            e);
                     if (strictPersistence) {
-                        throw new ServiceException("角色保存失败");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.32"));
                     }
                 }
             }
@@ -3540,7 +3820,8 @@ public class AssetExtractServiceImpl
                     String name = helper.getJsonText(item, "name");
                     if (StrUtil.isBlank(name)) {
                         if (strictPersistence) {
-                            throw new ServiceException("角色结果异常");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.31"));
                         }
                         continue;
                     }
@@ -3552,9 +3833,10 @@ public class AssetExtractServiceImpl
                         mergeCharacterAppearances(matchedAssetId, item, projectId, userId, strictPersistence);
                     }
                 } catch (Exception e) {
-                    log.error("更新角色信息失败", e);
+                    log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.120"), e);
                     if (strictPersistence) {
-                        throw new ServiceException("角色保存失败");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.32"));
                     }
                 }
             }
@@ -3590,7 +3872,10 @@ public class AssetExtractServiceImpl
                 }
                 String composedName = asset.getName() + "_" + appearanceName.trim();
                 if (existingNames.contains(composedName)) {
-                    log.info("形态增量命中已有形态,跳过创建: assetId={}, formName={}", assetId, composedName);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.121",
+                            assetId,
+                            composedName));
                     continue;
                 }
                 String changeReason = helper.getJsonText(appearance, "change_reason");
@@ -3613,19 +3898,23 @@ public class AssetExtractServiceImpl
                 form.setCreateTime(DateUtils.getNowDate());
                 form.setCreateBy(String.valueOf(userId));
                 if (!rpsFormService.save(form)) {
-                    throw new ServiceException("形态保存失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.33"));
                 }
                 existingNames.add(composedName);
-                log.info(
-                        "形态增量新增: assetId={}, formId={}, formName={}, changeReason={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.122",
                         assetId,
                         form.getId(),
                         composedName,
-                        changeReason);
+                        changeReason));
             } catch (Exception e) {
-                log.error("形态增量单条创建失败: assetId={}", assetId, e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.123", assetId),
+                        e);
                 if (strictPersistence) {
-                    throw new ServiceException("形态保存失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.33"));
                 }
             }
         }
@@ -3676,7 +3965,8 @@ public class AssetExtractServiceImpl
         mainEntity.setCreateBy(String.valueOf(userId));
         mainEntity.setCreateSource("auto");
         if (!rpsService.save(mainEntity) || Objects.isNull(mainEntity.getId())) {
-            throw new ServiceException("角色保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.32"));
         }
 
         allAssets.add(buildAssetVO(mainEntity, List.of()));
@@ -3691,14 +3981,18 @@ public class AssetExtractServiceImpl
             Long userId,
             List<RpsAssetVO> allAssets) {
         if (Objects.isNull(result)) {
-            log.error("场景提取结果为空: projectId={}, episodeId={}", projectId, episodeId);
-            throw new ServiceException("场景结果异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.124", projectId, episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.34"));
         }
 
         JsonNode locations = result.get("locations");
         if (Objects.isNull(locations) || !locations.isArray() || locations.isEmpty()) {
-            log.error("场景提取缺少有效 locations: projectId={}, episodeId={}", projectId, episodeId);
-            throw new ServiceException("场景结果异常");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.125", projectId, episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.34"));
         }
 
         int successCount = 0;
@@ -3708,30 +4002,32 @@ public class AssetExtractServiceImpl
             try {
                 NormalizedScene normalizedScene = SceneExtractionNormalizer.normalize(item);
                 if (normalizedScene.defaulted()) {
-                    log.warn(
-                            "场景时间缺失，使用统一默认时间: projectId={}, episodeId={}, sceneName={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.126",
                             projectId,
                             episodeId,
-                            normalizedScene.canonicalName());
+                            normalizedScene.canonicalName()));
                 }
                 persistSingleScene(normalizedScene, lib, projectId, episodeId, userId, allAssets);
                 successCount++;
             } catch (Exception e) {
                 String name = helper.getJsonText(item, "name");
-                log.error("持久化单条场景失败: name={}", name, e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.127", name), e);
                 failedCount++;
             }
         }
 
         if (failedCount > 0) {
-            log.error(
-                    "场景提取结果不完整: projectId={}, episodeId={}, total={}, success={}, failed={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.128",
                     projectId,
                     episodeId,
                     locations.size(),
                     successCount,
-                    failedCount);
-            throw new ServiceException("场景结果异常");
+                    failedCount));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.34"));
         }
     }
 
@@ -3748,7 +4044,8 @@ public class AssetExtractServiceImpl
         Long sceneId = lib.findSceneIdByName(sceneName);
         RightHandRolePropScene mainEntity = null;
         if (Objects.nonNull(sceneId)) {
-            log.info("场景资产复用: sceneName={}, sceneId={}", sceneName, sceneId);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.129", sceneName, sceneId));
         } else {
             String summary = helper.getJsonText(item, "summary");
             boolean hasCrowd = item.has("has_crowd") && item.get("has_crowd").asBoolean(false);
@@ -3778,8 +4075,13 @@ public class AssetExtractServiceImpl
             mainEntity.setUpdateBy(String.valueOf(userId));
             mainEntity.setCreateSource("auto");
             if (!rpsService.save(mainEntity) || Objects.isNull(mainEntity.getId())) {
-                log.error("场景主资产保存失败: projectId={}, episodeId={}, sceneName={}", projectId, episodeId, sceneName);
-                throw new ServiceException("场景保存失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.130",
+                        projectId,
+                        episodeId,
+                        sceneName));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.35"));
             }
             sceneId = mainEntity.getId();
             lib.addScene(sceneName, sceneId);
@@ -3797,7 +4099,8 @@ public class AssetExtractServiceImpl
             boolean strictPersistence) {
         if (Objects.isNull(result)) {
             if (strictPersistence) {
-                throw new ServiceException("道具结果异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.36"));
             }
             return;
         }
@@ -3805,7 +4108,8 @@ public class AssetExtractServiceImpl
         JsonNode props = result.get("props");
         if (Objects.isNull(props) || !props.isArray()) {
             if (strictPersistence) {
-                throw new ServiceException("道具结果异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.36"));
             }
             return;
         }
@@ -3817,14 +4121,17 @@ public class AssetExtractServiceImpl
                                 || StrUtil.isBlank(helper.getJsonText(item, "name"))
                                 || StrUtil.isBlank(helper.getJsonText(item, "summary"))
                                 || StrUtil.isBlank(helper.getJsonText(item, "description")))) {
-                    throw new ServiceException("道具结果异常");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.36"));
                 }
                 persistSingleProp(item, lib, projectId, episodeId, userId, allAssets);
             } catch (Exception e) {
                 String name = helper.getJsonText(item, "name");
-                log.error("持久化单条道具失败: name={}", name, e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.131", name), e);
                 if (strictPersistence) {
-                    throw new ServiceException("道具保存失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.37"));
                 }
             }
         }
@@ -3864,7 +4171,8 @@ public class AssetExtractServiceImpl
         mainEntity.setCreateTime(DateUtils.getNowDate());
         mainEntity.setCreateSource("auto");
         if (!rpsService.save(mainEntity) || Objects.isNull(mainEntity.getId())) {
-            throw new ServiceException("道具保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.37"));
         }
 
         allAssets.add(buildAssetVO(mainEntity, List.of()));
@@ -3894,7 +4202,8 @@ public class AssetExtractServiceImpl
             RightHandRolePropScene existing = rpsService.getOne(query, false);
 
             if (Objects.isNull(existing)) {
-                log.info("updated_characters 未命中已有角色: projectId={}, name={}", projectId, name);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.132", projectId, name));
                 return null;
             }
 
@@ -3941,21 +4250,23 @@ public class AssetExtractServiceImpl
             }
 
             if (!rpsService.update(update)) {
-                throw new ServiceException("角色保存失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.32"));
             }
-            log.info(
-                    "updated_characters 命中并更新: projectId={}, name={}, intro={}, aliases={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.133",
                     projectId,
                     name,
                     hasIntroductionUpdate,
-                    hasAliasUpdate);
+                    hasAliasUpdate));
             return existing.getId();
         } catch (Exception e) {
-            log.error("更新角色信息失败: name={}", name, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.134", name), e);
             if (strictPersistence) {
                 throw e instanceof RuntimeException runtimeException
                         ? runtimeException
-                        : new ServiceException("角色保存失败");
+                        : new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.32"));
             }
             return null;
         }
@@ -3965,7 +4276,8 @@ public class AssetExtractServiceImpl
         try {
             return rocketMqConfigManager.isEnabled();
         } catch (Exception e) {
-            log.warn("读取MQ配置失败，默认不启用MQ: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.135", e.getMessage()));
             return false;
         }
     }
@@ -3982,10 +4294,14 @@ public class AssetExtractServiceImpl
                     boolean billingClosed =
                             extractBillingService.settleOrRefundAfterExecutionFailure(taskId, userId, dispatchToken);
                     if (!billingClosed) {
-                        log.warn("本地批量形态生成异常计费尚未收敛，保留冻结等待补偿: taskId={}", taskId);
+                        log.warn(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.136", taskId));
                     }
                 } catch (Exception billingEx) {
-                    log.error("本地批量形态生成异常计费收口失败: taskId={}", taskId, billingEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.137", taskId),
+                            billingEx);
                 }
             } else {
                 settleFormBatchDispatchCycle(taskId, userId, spec.taskType, dispatchToken);
@@ -4002,10 +4318,14 @@ public class AssetExtractServiceImpl
             boolean closed = extractBillingService.settleBilling(
                     taskId, userId, Map.of("aggregation_complete", true), dispatchToken);
             if (!closed) {
-                log.warn("图片批量父周期尚未收口: taskId={}, taskType={}", taskId, taskType);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.138", taskId, taskType));
             }
         } catch (Exception billingEx) {
-            log.error("图片批量父周期收口失败: taskId={}, taskType={}", taskId, taskType, billingEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.139", taskId, taskType),
+                    billingEx);
         }
     }
 
@@ -4022,13 +4342,13 @@ public class AssetExtractServiceImpl
                         taskId, projectId, episodeId, userId, modelCode, TASK_TYPE_ASSET_EXTRACT, job);
             }
             if (!enqueued) {
-                log.warn("提取任务入队失败(已回滚PENDING/被取消推进)，走失败兜底: taskId={}", taskId);
+                log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.140", taskId));
                 failExtractEnqueue(taskId, projectId, episodeId, userId);
                 return false;
             }
             return true;
         } catch (Exception ex) {
-            log.error("提取任务入队异常, 显式退款 + 标记FAILED, taskId={}", taskId, ex);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.141", taskId), ex);
             failExtractEnqueue(taskId, projectId, episodeId, userId);
             return false;
         }
@@ -4044,19 +4364,27 @@ public class AssetExtractServiceImpl
         String expectedTraceId = current == null ? null : current.getBillingTraceId();
         boolean failed;
         try {
-            failed = updateTaskFailedBeforeExecution(taskId, expectedTraceId, "任务提交失败");
+            failed = updateTaskFailedBeforeExecution(
+                    taskId,
+                    expectedTraceId,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
         } catch (Exception e) {
-            log.error("提取任务入队失败兜底标记FAILED异常, taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.142", taskId), e);
             failed = false;
         }
         if (!failed) {
-            log.info("提取任务入队失败兜底跳过(任务已非PENDING/QUEUED/PROCESSING): taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.143", taskId));
             return;
         }
         try {
             extractBillingService.refundBilling(taskId, userId, expectedTraceId);
         } catch (Exception refundEx) {
-            log.error("提取任务入队失败退款异常，等待补偿收口: taskId={}, traceId={}", taskId, expectedTraceId, refundEx);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.144",
+                            taskId,
+                            expectedTraceId),
+                    refundEx);
         }
         try {
             releaseExtractLockForTask(taskId, expectedTraceId);
@@ -4067,7 +4395,8 @@ public class AssetExtractServiceImpl
         } catch (Exception ignore) {
         }
         try {
-            sseManager.sendError(taskId, "任务提交失败");
+            sseManager.sendError(
+                    taskId, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
         } catch (Exception ignore) {
         }
     }
@@ -4099,7 +4428,7 @@ public class AssetExtractServiceImpl
             }
             boolean claimed = isCurrentProcessingCycle(taskId, dispatchToken);
             if (!claimed) {
-                log.info("本地提取任务周期已变化，跳过执行: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.145", taskId));
                 return;
             }
             markTaskProcessing(taskId);
@@ -4107,47 +4436,65 @@ public class AssetExtractServiceImpl
 
             if (isTaskCancelled(taskId)) {
                 if (!updateTaskCancelled(taskId, dispatchToken, results != null ? results.size() : 0)) {
-                    log.info("本地提取消收口跳过，周期已变化: taskId={}", taskId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.146", taskId));
                     return;
                 }
-                sseManager.sendCancelled(taskId, "用户取消");
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                 try {
                     Map<String, Object> usageData = extractBillingService.aggregateTokenUsage(taskId);
-                    log.info("本地提取被取消，按实际用量结算: taskId={}, usageData={}", taskId, usageData);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.147", taskId, usageData));
                     extractBillingService.settleBilling(taskId, userId, usageData, dispatchToken);
                 } catch (Exception billingEx) {
-                    log.error("本地取消结算失败（不影响业务结果）, taskId={}", taskId, billingEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.148", taskId),
+                            billingEx);
                 }
                 releaseExtractLockForTask(taskId, dispatchToken);
                 clearCancelFlag(taskId, dispatchToken);
                 releaseTaskSlots(taskId, dispatchToken);
-                log.info("本地线程池提取被取消: taskId={}, partialCount={}", taskId, results != null ? results.size() : 0);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.149",
+                        taskId,
+                        results != null ? results.size() : 0));
                 return;
             }
 
             String resultJson = OBJECT_MAPPER.writeValueAsString(results);
             if (!updateTaskSuccess(taskId, dispatchToken, results.size(), resultJson)) {
-                log.info("本地提取成功收口跳过，周期已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.150", taskId));
                 return;
             }
             try {
                 Map<String, Object> usageData = extractBillingService.aggregateTokenUsage(taskId);
-                log.info("提取主任务结算前usageData: taskId={}, usageData={}", taskId, usageData);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.151", taskId, usageData));
                 extractBillingService.settleBilling(taskId, userId, usageData, dispatchToken);
             } catch (Exception billingEx) {
-                log.error("本地线程池提取结算失败（不影响业务结果）, taskId={}", taskId, billingEx);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.152", taskId),
+                        billingEx);
             }
             releaseExtractLockForTask(taskId, dispatchToken);
             releaseTaskSlots(taskId, dispatchToken);
             sseManager.sendComplete(taskId, results);
-            log.info("本地线程池提取完成: taskId={}, count={}", taskId, results.size());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.153", taskId, results.size()));
         } catch (BatchTaskExecutionRejectedException rejected) {
-            log.info("本地提取在提交周期内取消: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.154", taskId));
             cancelManagedBatchTask(taskId, userId);
         } catch (PartialExtractionException partialEx) {
             List<RpsAssetVO> partialAssets =
                     partialEx.getPartialAssets() == null ? List.of() : partialEx.getPartialAssets();
-            log.warn("本地线程池提取部分完成: taskId={}, partialCount={}", taskId, partialAssets.size());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.155",
+                    taskId,
+                    partialAssets.size()));
             boolean terminalOwned = false;
             try {
                 String partialResultJson = OBJECT_MAPPER.writeValueAsString(partialAssets);
@@ -4157,20 +4504,35 @@ public class AssetExtractServiceImpl
                     terminalOwned = true;
                     try {
                         Map<String, Object> usageData = extractBillingService.aggregateTokenUsage(taskId);
-                        log.info("本地提取部分完成结算: taskId={}, usageData={}", taskId, usageData);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.156",
+                                taskId,
+                                usageData));
                         extractBillingService.settleBilling(taskId, userId, usageData, dispatchToken);
                     } catch (Exception billingEx) {
-                        log.error("本地提取部分完成结算失败: taskId={}", taskId, billingEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.157", taskId),
+                                billingEx);
                     }
                     try {
                         sseManager.sendPartialFailed(
-                                taskId, partialAssets, "提取部分完成，可继续生成（已提取" + partialAssets.size() + "个资产）");
+                                taskId,
+                                partialAssets,
+                                Messages.get(
+                                        "error.application_core.rps.service.impl.asset_extract_service_impl.77",
+                                        partialAssets.size()));
                     } catch (Exception sseEx) {
-                        log.warn("本地提取部分完成事件发送失败: taskId={}", taskId, sseEx);
+                        log.warn(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.158", taskId),
+                                sseEx);
                     }
                 }
             } catch (Exception updateEx) {
-                log.error("本地提取部分完成状态更新失败: taskId={}", taskId, updateEx);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.159", taskId),
+                        updateEx);
             } finally {
                 if (terminalOwned) {
                     releaseExtractLockForTask(taskId, dispatchToken);
@@ -4178,21 +4540,24 @@ public class AssetExtractServiceImpl
                 }
             }
         } catch (Exception e) {
-            log.error("本地线程池提取失败: taskId={}", taskId, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.160", taskId), e);
             cn.tolim.righthand.application.core.common.error.TaskErrorResult errorResult =
                     cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
             if (!updateTaskFailed(taskId, dispatchToken, errorResult)) {
-                log.info("本地提取失败收口跳过，周期已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.161", taskId));
                 return;
             }
             try {
                 boolean billingClosed =
                         extractBillingService.settleOrRefundAfterExecutionFailure(taskId, userId, dispatchToken);
                 if (!billingClosed) {
-                    log.warn("本地提取失败计费尚未收口，保留冻结等待补偿: taskId={}", taskId);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.162", taskId));
                 }
             } catch (Exception billingEx) {
-                log.error("本地提取失败计费收口异常，保留冻结等待补偿: taskId={}", taskId, billingEx);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.163", taskId),
+                        billingEx);
             }
             releaseExtractLockForTask(taskId, dispatchToken);
             releaseTaskSlots(taskId, dispatchToken);
@@ -4220,7 +4585,11 @@ public class AssetExtractServiceImpl
         }
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("任务状态CAS失败, taskId={}, {}→{}", taskId, currentStatus, targetStatus);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.164",
+                    taskId,
+                    currentStatus,
+                    targetStatus));
         }
         return rows > 0;
     }
@@ -4239,7 +4608,7 @@ public class AssetExtractServiceImpl
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("任务成功CAS失败, taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.165", taskId));
         }
         return rows > 0;
     }
@@ -4276,7 +4645,7 @@ public class AssetExtractServiceImpl
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         int rows = extractTaskService.getBaseMapper().update(null, update);
         if (rows == 0) {
-            log.warn("任务部分完成CAS失败, taskId={}", taskId);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.166", taskId));
         }
         return rows > 0;
     }
@@ -4317,7 +4686,8 @@ public class AssetExtractServiceImpl
                     EXTRACT_LOCK_RELEASE_SCRIPT, java.util.Collections.singletonList(key), existingToken);
             return Objects.nonNull(ret) && ((Number) ret).longValue() > 0L;
         } catch (Exception e) {
-            log.warn("提取僵尸锁 CAS 清理失败: key={}, msg={}", key, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.167", key, e.getMessage()));
             return false;
         }
     }
@@ -4330,11 +4700,11 @@ public class AssetExtractServiceImpl
                 return;
             }
             if (!Objects.equals(expectedTraceId, task.getBillingTraceId())) {
-                log.warn(
-                        "提取锁释放跳过，任务周期已变化: taskId={}, expectedTraceId={}, currentTraceId={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.168",
                         taskId,
                         expectedTraceId,
-                        task.getBillingTraceId());
+                        task.getBillingTraceId()));
                 return;
             }
             batchTaskSlotService.releaseForTask(task);
@@ -4344,7 +4714,7 @@ public class AssetExtractServiceImpl
             }
             releaseExtractLockIfMatch(task.getProjectId(), task.getEpisodeId(), lockToken);
         } catch (Exception e) {
-            log.warn("释放提取锁异常, taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.169", taskId), e);
         }
     }
 
@@ -4364,7 +4734,8 @@ public class AssetExtractServiceImpl
             JsonNode tokenNode = root.get("extractLockToken");
             return tokenNode == null || tokenNode.isNull() ? null : StrUtil.trim(tokenNode.asText());
         } catch (Exception e) {
-            log.warn("解析提取锁令牌失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.170", e.getMessage()));
             return null;
         }
     }
@@ -4373,12 +4744,18 @@ public class AssetExtractServiceImpl
     public void cancelTask(Long taskId, Long userId) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task)) {
-            log.info("取消失败，任务不存在: taskId={}", taskId);
-            throw new ServiceException("任务不可用");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.171", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            log.info("取消失败，任务不属于当前用户: taskId={}, userId={}, taskUserId={}", taskId, userId, task.getUserId());
-            throw new ServiceException("无权操作");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.172",
+                    taskId,
+                    userId,
+                    task.getUserId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
 
         String taskType = task.getTaskType();
@@ -4401,8 +4778,10 @@ public class AssetExtractServiceImpl
                 || TASK_TYPE_STORYBOARD_AUDIO_GENERATE.equals(taskType)
                 || TASK_TYPE_STORYBOARD_LIP_SYNC_GENERATE.equals(taskType);
         if (!cancelSupported) {
-            log.info("取消失败，该接口不支持此任务类型: taskId={}, taskType={}", taskId, taskType);
-            throw new ServiceException("任务不匹配");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.173", taskId, taskType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.38"));
         }
 
         String currentStatus = task.getStatus();
@@ -4423,8 +4802,10 @@ public class AssetExtractServiceImpl
             if (chainRootTask || stoppedChainChildren > 0) {
                 return;
             }
-            log.info("取消失败，任务状态不可取消: taskId={}, status={}", taskId, currentStatus);
-            throw new ServiceException("任务已停止");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.174", taskId, currentStatus));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
         }
 
         if (managedBatchTask) {
@@ -4444,33 +4825,42 @@ public class AssetExtractServiceImpl
                 try {
                     extractBillingService.refundBilling(taskId, userId, task.getBillingTraceId());
                 } catch (Exception refundEx) {
-                    log.error("取消退款失败, 需人工介入: taskId={}", taskId, refundEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.175", taskId),
+                            refundEx);
                 }
                 releasePendingTaskSpecificLock(task, task.getBillingTraceId());
-                sseManager.sendCancelled(taskId, "用户取消");
-                log.info("排队/待派发任务取消成功: taskId={}, fromStatus={}", taskId, currentStatus);
+                sseManager.sendCancelled(
+                        taskId,
+                        Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.176", taskId, currentStatus));
             } else {
-                log.info("QUEUED/PENDING原子取消未命中(可能正在放行/已执行)，写cancel flag兜底: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.177", taskId));
                 setCancelFlag(taskId);
             }
             return;
         }
 
         setCancelFlag(taskId);
-        log.info("PROCESSING任务已写入cancel flag: taskId={}", taskId);
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.178", taskId));
     }
 
     private void cancelManagedBatchTask(Long taskId, Long userId) {
         boolean changed = batchParentSubmissionGuard.execute(taskId, () -> {
             RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(taskId);
             if (Objects.isNull(current) || !Objects.equals(userId, current.getUserId())) {
-                throw new ServiceException("任务不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
             }
             if (TASK_STATUS_CANCELLED.equals(current.getStatus())) {
                 return false;
             }
             if (!isCancelableActiveStatus(current.getStatus())) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
             String expectedTraceId = current.getBillingTraceId();
             if ((TASK_STATUS_PENDING.equals(current.getStatus()) || TASK_STATUS_QUEUED.equals(current.getStatus()))
@@ -4484,20 +4874,23 @@ public class AssetExtractServiceImpl
 
             current = extractTaskService.selectRightHandExtractTaskById(taskId);
             if (Objects.isNull(current) || !Objects.equals(userId, current.getUserId())) {
-                throw new ServiceException("任务不可用");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
             }
             if (TASK_STATUS_CANCELLED.equals(current.getStatus())) {
                 return false;
             }
             if (!isCancelableActiveStatus(current.getStatus())) {
-                throw new ServiceException("任务已停止");
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
             }
             String statusBeforeCancel = current.getStatus();
             boolean startedVideo = TASK_TYPE_STORYBOARD_VIDEO_GENERATE.equals(current.getTaskType())
                     && isStartedVideoStatus(statusBeforeCancel);
             if (startedVideo) {
                 int queuedClosed = mediaGenerationService.cancelQueuedVideoTasksForParent(taskId, userId);
-                log.info("分镜视频停止前已关闭未提交子任务，已提交任务继续结算: taskId={}, queuedClosed={}", taskId, queuedClosed);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.179", taskId, queuedClosed));
             }
             expectedTraceId = current.getBillingTraceId();
             boolean updated = extractTaskService.update(Wrappers.<RightHandExtractTask>lambdaUpdate()
@@ -4513,12 +4906,17 @@ public class AssetExtractServiceImpl
                             TASK_STATUS_RECOVERING)
                     .set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED)
                     .set(RightHandExtractTask::getErrorMessage, "用户取消")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"))
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(
+                                    Messages.get(
+                                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")))
                     .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate()));
             if (!updated) {
                 RightHandExtractTask latest = extractTaskService.selectRightHandExtractTaskById(taskId);
                 if (Objects.isNull(latest) || !TASK_STATUS_CANCELLED.equals(latest.getStatus())) {
-                    throw new ServiceException("任务已停止");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
                 }
                 return false;
             }
@@ -4529,13 +4927,21 @@ public class AssetExtractServiceImpl
                     boolean billingClosed =
                             extractBillingService.settleOrRefundAfterExecutionFailure(taskId, userId, expectedTraceId);
                     if (!billingClosed) {
-                        log.warn("取消任务计费尚未收敛，保留补偿: taskId={}, taskType={}", taskId, current.getTaskType());
+                        log.warn(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.180",
+                                taskId,
+                                current.getTaskType()));
                     }
                 } catch (Exception billingEx) {
-                    log.error("取消任务计费收口异常: taskId={}, taskType={}", taskId, current.getTaskType(), billingEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.181",
+                                    taskId,
+                                    current.getTaskType()),
+                            billingEx);
                 }
             } else {
-                log.info("分镜视频父任务停止不执行账户动作: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.182", taskId));
             }
             RightHandExtractTask cancelled = extractTaskService.selectRightHandExtractTaskById(taskId);
             releasePendingTaskSpecificLock(cancelled, expectedTraceId);
@@ -4545,10 +4951,14 @@ public class AssetExtractServiceImpl
         });
         RightHandExtractTask cancelledTask = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(cancelledTask) || !TASK_STATUS_CANCELLED.equals(cancelledTask.getStatus())) {
-            throw new ServiceException("任务已停止");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.25"));
         }
         if (changed) {
-            sseManager.sendCancelled(taskId, "用户取消");
+            sseManager.sendCancelled(
+                    taskId,
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
         }
     }
 
@@ -4570,7 +4980,9 @@ public class AssetExtractServiceImpl
         try {
             extractBillingService.refundBilling(taskId, userId, expectedTraceId);
         } catch (Exception refundEx) {
-            log.error("取消退款失败, 需人工介入: taskId={}", taskId, refundEx);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.175", taskId),
+                    refundEx);
         }
     }
 
@@ -4602,7 +5014,10 @@ public class AssetExtractServiceImpl
                 }
             }
         } catch (Exception ex) {
-            log.warn("停止组合链读取结果子任务失败: taskId={}, err={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.183",
+                    task.getId(),
+                    ex.getMessage()));
         }
         try {
             List<RightHandExtractTask> scopedChildren =
@@ -4627,8 +5042,11 @@ public class AssetExtractServiceImpl
                 candidateIds.add(child.getId());
             }
         } catch (Exception ex) {
-            log.error("停止组合链扫描同owner子任务失败: taskId={}", task.getId(), ex);
-            throw new ServiceException("任务繁忙，请稍后");
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.184", task.getId()),
+                    ex);
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
         }
 
         int stopped = 0;
@@ -4656,23 +5074,24 @@ public class AssetExtractServiceImpl
             } catch (Exception childEx) {
                 if (isChainChildClosedOrDetached(childId, parentReservation)) {
                     stopped++;
-                    log.info(
-                            "停止组合链子任务已收口: rootTaskId={}, childTaskId={}, err={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.185",
                             task.getId(),
                             childId,
-                            childEx.getMessage());
+                            childEx.getMessage()));
                 } else {
                     failed++;
-                    log.warn(
-                            "停止组合链子任务失败: rootTaskId={}, childTaskId={}, err={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.186",
                             task.getId(),
                             childId,
-                            childEx.getMessage());
+                            childEx.getMessage()));
                 }
             }
         }
         if (failed > 0) {
-            throw new ServiceException("任务繁忙，请稍后");
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.26"));
         }
         return stopped;
     }
@@ -4687,7 +5106,10 @@ public class AssetExtractServiceImpl
             return childReservation != null
                     && !Objects.equals(parentReservation.ownerToken(), childReservation.ownerToken());
         } catch (Exception recheckEx) {
-            log.warn("复核组合链子任务状态失败: childTaskId={}, err={}", childId, recheckEx.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.187",
+                    childId,
+                    recheckEx.getMessage()));
             return false;
         }
     }
@@ -4695,7 +5117,8 @@ public class AssetExtractServiceImpl
     private void persistChainCancelled(Long taskId) {
         RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (current == null) {
-            throw new ServiceException("任务不可用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.queue.batch_parent_submission_guard.1"));
         }
         try {
             JSONObject result = StrUtil.isBlank(current.getResultData())
@@ -4711,13 +5134,13 @@ public class AssetExtractServiceImpl
                     .set(RightHandExtractTask::getResultData, result.toJSONString())
                     .set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate()));
             if (!updated) {
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.error("持久化组合链停止标记失败: taskId={}", taskId, ex);
-            throw new ServiceException("任务状态异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.188", taskId), ex);
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -4731,7 +5154,10 @@ public class AssetExtractServiceImpl
             JsonNode chainNext = OBJECT_MAPPER.readTree(task.getInputSnapshot()).path("chainNext");
             return chainNext.isObject() && chainNext.size() > 0;
         } catch (Exception ex) {
-            log.warn("识别组合链根任务失败: taskId={}, err={}", task.getId(), ex.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.189",
+                    task.getId(),
+                    ex.getMessage()));
             return false;
         }
     }
@@ -4783,30 +5209,44 @@ public class AssetExtractServiceImpl
                 if (TASK_STATUS_PROCESSING.equals(taskRecord.getStatus())) {
                     setCancelFlag(taskId);
                     cancelCount++;
-                    log.info("批量取消已写入PROCESSING任务cancel flag: taskId={}", taskId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.190", taskId));
                     continue;
                 }
                 boolean cancelled = taskQueueService.tryCancelQueuedOrPending(taskId);
                 if (cancelled) {
                     cancelCount++;
-                    sseManager.sendCancelled(taskId, "用户取消");
+                    sseManager.sendCancelled(
+                            taskId,
+                            Messages.get(
+                                    "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6"));
                     try {
                         extractBillingService.refundBilling(taskId, userId, taskRecord.getBillingTraceId());
                     } catch (Exception refundEx) {
-                        log.error("批量取消退款失败: taskId={}", taskId, refundEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.191", taskId),
+                                refundEx);
                     }
                     releasePendingTaskSpecificLock(taskRecord, taskRecord.getBillingTraceId());
                 } else {
-                    log.info("批量取消原子取消未命中(可能正在放行/已执行)，写cancel flag兜底: taskId={}", taskId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.192", taskId));
                     setCancelFlag(taskId);
                     cancelCount++;
                 }
             } catch (Exception e) {
-                log.error("批量取消单条任务异常: taskId={}", taskId, e);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.193", taskId),
+                        e);
             }
         }
 
-        log.info("批量取消完成: userId={}, 请求数={}, 受理停止数={}", userId, taskIds.size(), cancelCount);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.194",
+                userId,
+                taskIds.size(),
+                cancelCount));
         return CancelBatchResult.builder().cancelCount(cancelCount).build();
     }
 
@@ -4846,9 +5286,9 @@ public class AssetExtractServiceImpl
                 releasePendingTaskSpecificLock(task, dispatchToken);
             }
             clearCancelFlag(taskId, dispatchToken);
-            log.info("队列层终态业务收尾完成: taskId={}", taskId);
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.195", taskId));
         } catch (Exception e) {
-            log.warn("队列层终态业务收尾异常(忽略): taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.196", taskId), e);
         }
     }
 
@@ -4931,7 +5371,11 @@ public class AssetExtractServiceImpl
                     reclaimed++;
                 }
             } catch (Exception e) {
-                log.error("僵尸任务回收异常, taskId={}", candidate.getId(), e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.197",
+                                candidate.getId()),
+                        e);
             }
         }
         return reclaimed;
@@ -4942,11 +5386,11 @@ public class AssetExtractServiceImpl
             RightHandExtractTask current =
                     task == null ? null : extractTaskService.selectRightHandExtractTaskById(task.getId());
             if (current == null || !Objects.equals(expectedTraceId, current.getBillingTraceId())) {
-                log.warn(
-                        "PENDING任务锁释放跳过，周期已变化: taskId={}, expectedTraceId={}, currentTraceId={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.198",
                         task == null ? null : task.getId(),
                         expectedTraceId,
-                        current == null ? null : current.getBillingTraceId());
+                        current == null ? null : current.getBillingTraceId()));
                 return;
             }
             task = current;
@@ -4956,33 +5400,45 @@ public class AssetExtractServiceImpl
                 if (Objects.nonNull(imageId)) {
                     String lockKey = RpsFormImageBusinessServiceImpl.buildUpscaleLockKey(imageId);
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING高清任务取消后释放upscale锁: taskId={}, imageId={}", task.getId(), imageId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.199",
+                            task.getId(),
+                            imageId));
                 }
             } else if (TASK_TYPE_ASSET_EXTRACT.equals(taskType)) {
                 releaseExtractLockForTask(task.getId(), expectedTraceId);
-                log.info(
-                        "PENDING提取任务取消后释放extract锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.200",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             } else if (TASK_TYPE_FORM_GENERATE_BATCH.equals(taskType)
                     || TASK_TYPE_FORM_IMAGE_BATCH.equals(taskType)
                     || TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info("PENDING批量父任务取消后释放所有子项锁: taskId={}, taskType={}", task.getId(), taskType);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.201",
+                        task.getId(),
+                        taskType));
             } else if (TASK_TYPE_FORM_IMAGE.equals(taskType)) {
                 Long formId = resolveFormIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(formId)) {
                     String lockKey = buildFormImageLockKey(formId);
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING形态图任务取消后释放form_image锁: taskId={}, formId={}", task.getId(), formId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.202",
+                            task.getId(),
+                            formId));
                 }
             } else if (TASK_TYPE_FORM_MULTI_VIEW.equals(taskType)) {
                 Long formId = resolveFormIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(formId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_FORM_MULTI_VIEW + ":" + formId;
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING多机位任务取消后释放form_multi_view锁: taskId={}, formId={}", task.getId(), formId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.203",
+                            task.getId(),
+                            formId));
                 }
             } else if (TASK_TYPE_STORYBOARD_MULTI_VIEW_IMAGE.equals(taskType)
                     || TASK_TYPE_STORYBOARD_MULTI_GRID_IMAGE.equals(taskType)) {
@@ -4990,98 +5446,109 @@ public class AssetExtractServiceImpl
                 if (Objects.nonNull(storyboardId)) {
                     String lockKey = FORM_LOCK_PREFIX + taskType + ":" + storyboardId;
                     redisCache.deleteObject(lockKey);
-                    log.info(
-                            "PENDING分镜机位生图任务取消后释放{}锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.204",
                             taskType,
                             task.getId(),
-                            storyboardId);
+                            storyboardId));
                 }
             } else if (TASK_TYPE_FORM_EDIT_CHAT.equals(taskType)) {
                 Long formId = resolveFormIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(formId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_FORM_EDIT_CHAT + ":" + formId;
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING编辑弹窗生图任务取消后释放form_edit_chat锁: taskId={}, formId={}", task.getId(), formId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.205",
+                            task.getId(),
+                            formId));
                 }
             } else if (TASK_TYPE_STORYBOARD_EDIT_IMAGE.equals(taskType)) {
                 Long storyboardId = resolveStoryboardIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(storyboardId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_EDIT_IMAGE + ":" + storyboardId;
                     redisCache.deleteObject(lockKey);
-                    log.info(
-                            "PENDING分镜编辑图任务取消后释放storyboard_edit_image锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.206",
                             task.getId(),
-                            storyboardId);
+                            storyboardId));
                 }
             } else if (TASK_TYPE_STORYBOARD_IMAGE_UPSCALE.equals(taskType)) {
                 Long recordId = resolveGenRecordIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(recordId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_IMAGE_UPSCALE + ":" + recordId;
                     redisCache.deleteObject(lockKey);
-                    log.info(
-                            "PENDING分镜图高清任务取消后释放storyboard_image_upscale锁: taskId={}, recordId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.207",
                             task.getId(),
-                            recordId);
+                            recordId));
                 }
             } else if (TASK_TYPE_STORYBOARD_IMAGE_GENERATE.equals(taskType)) {
                 Map<Long, String> shotTokens = resolveShotLockTokensFromSnapshot(task.getInputSnapshot());
                 for (Map.Entry<Long, String> en : shotTokens.entrySet()) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_IMAGE_GENERATE + ":" + en.getKey();
                     casReleaseVideoShotLock(lockKey, en.getValue());
-                    log.info(
-                            "PENDING分镜图生成任务取消后CAS释放storyboard_image_generate锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.208",
                             task.getId(),
-                            en.getKey());
+                            en.getKey()));
                 }
             } else if (TASK_TYPE_STORYBOARD_VIDEO_GENERATE.equals(taskType)) {
                 Map<Long, String> shotTokens = resolveShotLockTokensFromSnapshot(task.getInputSnapshot());
                 for (Map.Entry<Long, String> en : shotTokens.entrySet()) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_VIDEO_GENERATE + ":" + en.getKey();
                     casReleaseVideoShotLock(lockKey, en.getValue());
-                    log.info(
-                            "PENDING分镜图生视频任务取消后CAS释放storyboard_video_generate锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.209",
                             task.getId(),
-                            en.getKey());
+                            en.getKey()));
                 }
             } else if (TASK_TYPE_FORM_CARD_IMAGE.equals(taskType)) {
                 Long imageId = resolveImageIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(imageId)) {
                     String lockKey = buildFormCardImageLockKey(imageId);
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING设定卡任务取消后释放form_card_image锁: taskId={}, imageId={}", task.getId(), imageId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.210",
+                            task.getId(),
+                            imageId));
                 }
             } else if (TASK_TYPE_FORM_GENERATE.equals(taskType)) {
                 Long assetId = resolveAssetIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(assetId)) {
                     String lockKey = buildFormGenerateLockKey(assetId);
                     releaseTaskOwnedItemLock(task, lockKey);
-                    log.info("PENDING形态生成任务取消后CAS释放form_generate锁: taskId={}, assetId={}", task.getId(), assetId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.211",
+                            task.getId(),
+                            assetId));
                 }
             } else if (TASK_TYPE_STORYBOARD_SCRIPT_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info(
-                        "PENDING分镜脚本批量任务取消后释放项目级锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.212",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             } else if (TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info(
-                        "PENDING分镜图脚本批量任务取消后释放项目级锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.213",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             } else if (TASK_TYPE_STORYBOARD_VIDEO_PROMPT_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info(
-                        "PENDING视频提示词批量任务取消后释放项目级锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.214",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             }
             batchTaskSlotService.releaseForTask(task);
         } catch (Exception e) {
-            log.warn("释放PENDING任务锁异常: taskId={}", task.getId(), e);
+            log.warn(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.215", task.getId()),
+                    e);
         }
     }
 
@@ -5091,11 +5558,11 @@ public class AssetExtractServiceImpl
             RightHandExtractTask current =
                     taskId == null ? null : extractTaskService.selectRightHandExtractTaskById(taskId);
             if (current == null || !Objects.equals(expectedTraceId, current.getBillingTraceId())) {
-                log.warn(
-                        "任务业务锁释放跳过，周期已变化: taskId={}, expectedTraceId={}, currentTraceId={}",
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.216",
                         taskId,
                         expectedTraceId,
-                        current == null ? null : current.getBillingTraceId());
+                        current == null ? null : current.getBillingTraceId()));
                 return;
             }
             task = current;
@@ -5105,28 +5572,37 @@ public class AssetExtractServiceImpl
                 if (Objects.nonNull(imageId)) {
                     String lockKey = RpsFormImageBusinessServiceImpl.buildUpscaleLockKey(imageId);
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING高清任务取消后释放upscale锁: taskId={}, imageId={}", task.getId(), imageId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.199",
+                            task.getId(),
+                            imageId));
                 }
             } else if (TASK_TYPE_ASSET_EXTRACT.equals(taskType)) {
                 releaseExtractLockForTask(task.getId(), expectedTraceId);
-                log.info(
-                        "PENDING提取任务批量取消后释放extract锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.217",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             } else if (TASK_TYPE_FORM_IMAGE.equals(taskType)) {
                 Long formId = resolveFormIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(formId)) {
                     String lockKey = buildFormImageLockKey(formId);
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING形态图任务取消后释放form_image锁: taskId={}, formId={}", task.getId(), formId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.202",
+                            task.getId(),
+                            formId));
                 }
             } else if (TASK_TYPE_FORM_MULTI_VIEW.equals(taskType)) {
                 Long formId = resolveFormIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(formId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_FORM_MULTI_VIEW + ":" + formId;
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING多机位任务取消后释放form_multi_view锁: taskId={}, formId={}", task.getId(), formId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.203",
+                            task.getId(),
+                            formId));
                 }
             } else if (TASK_TYPE_STORYBOARD_MULTI_VIEW_IMAGE.equals(taskType)
                     || TASK_TYPE_STORYBOARD_MULTI_GRID_IMAGE.equals(taskType)) {
@@ -5134,102 +5610,114 @@ public class AssetExtractServiceImpl
                 if (Objects.nonNull(storyboardId)) {
                     String lockKey = FORM_LOCK_PREFIX + taskType + ":" + storyboardId;
                     redisCache.deleteObject(lockKey);
-                    log.info(
-                            "PENDING分镜机位生图任务批量取消后释放{}锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.218",
                             taskType,
                             task.getId(),
-                            storyboardId);
+                            storyboardId));
                 }
             } else if (TASK_TYPE_FORM_EDIT_CHAT.equals(taskType)) {
                 Long formId = resolveFormIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(formId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_FORM_EDIT_CHAT + ":" + formId;
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING编辑弹窗生图任务取消后释放form_edit_chat锁: taskId={}, formId={}", task.getId(), formId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.205",
+                            task.getId(),
+                            formId));
                 }
             } else if (TASK_TYPE_STORYBOARD_EDIT_IMAGE.equals(taskType)) {
                 Long storyboardId = resolveStoryboardIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(storyboardId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_EDIT_IMAGE + ":" + storyboardId;
                     redisCache.deleteObject(lockKey);
-                    log.info(
-                            "PENDING分镜编辑图任务批量取消后释放storyboard_edit_image锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.219",
                             task.getId(),
-                            storyboardId);
+                            storyboardId));
                 }
             } else if (TASK_TYPE_STORYBOARD_IMAGE_UPSCALE.equals(taskType)) {
                 Long recordId = resolveGenRecordIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(recordId)) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_IMAGE_UPSCALE + ":" + recordId;
                     redisCache.deleteObject(lockKey);
-                    log.info(
-                            "PENDING分镜图高清任务批量取消后释放storyboard_image_upscale锁: taskId={}, recordId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.220",
                             task.getId(),
-                            recordId);
+                            recordId));
                 }
             } else if (TASK_TYPE_STORYBOARD_IMAGE_GENERATE.equals(taskType)) {
                 Map<Long, String> shotTokens = resolveShotLockTokensFromSnapshot(task.getInputSnapshot());
                 for (Map.Entry<Long, String> en : shotTokens.entrySet()) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_IMAGE_GENERATE + ":" + en.getKey();
                     casReleaseVideoShotLock(lockKey, en.getValue());
-                    log.info(
-                            "PENDING分镜图生成任务批量取消后CAS释放storyboard_image_generate锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.221",
                             task.getId(),
-                            en.getKey());
+                            en.getKey()));
                 }
             } else if (TASK_TYPE_STORYBOARD_VIDEO_GENERATE.equals(taskType)) {
                 Map<Long, String> shotTokens = resolveShotLockTokensFromSnapshot(task.getInputSnapshot());
                 for (Map.Entry<Long, String> en : shotTokens.entrySet()) {
                     String lockKey = FORM_LOCK_PREFIX + TASK_TYPE_STORYBOARD_VIDEO_GENERATE + ":" + en.getKey();
                     casReleaseVideoShotLock(lockKey, en.getValue());
-                    log.info(
-                            "PENDING分镜图生视频任务批量取消后CAS释放storyboard_video_generate锁: taskId={}, storyboardId={}",
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.222",
                             task.getId(),
-                            en.getKey());
+                            en.getKey()));
                 }
             } else if (TASK_TYPE_FORM_CARD_IMAGE.equals(taskType)) {
                 Long imageId = resolveImageIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(imageId)) {
                     String lockKey = buildFormCardImageLockKey(imageId);
                     redisCache.deleteObject(lockKey);
-                    log.info("PENDING设定卡任务取消后释放form_card_image锁: taskId={}, imageId={}", task.getId(), imageId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.210",
+                            task.getId(),
+                            imageId));
                 }
             } else if (TASK_TYPE_FORM_GENERATE.equals(taskType)) {
                 Long assetId = resolveAssetIdFromSnapshot(task.getInputSnapshot());
                 if (Objects.nonNull(assetId)) {
                     String lockKey = buildFormGenerateLockKey(assetId);
                     releaseTaskOwnedItemLock(task, lockKey);
-                    log.info("PENDING形态生成任务取消后CAS释放form_generate锁: taskId={}, assetId={}", task.getId(), assetId);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.211",
+                            task.getId(),
+                            assetId));
                 }
             } else if (TASK_TYPE_FORM_GENERATE_BATCH.equals(taskType)
                     || TASK_TYPE_FORM_IMAGE_BATCH.equals(taskType)
                     || TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info("PENDING批量父任务批量取消后释放子项锁: taskId={}, taskType={}", task.getId(), taskType);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.223",
+                        task.getId(),
+                        taskType));
             } else if (TASK_TYPE_STORYBOARD_SCRIPT_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info(
-                        "PENDING/PROCESSING分镜脚本批量任务取消/僵尸自愈后释放项目级锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.224",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             } else if (TASK_TYPE_STORYBOARD_IMAGE_PROMPT_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info(
-                        "PENDING/PROCESSING分镜图脚本批量任务取消/僵尸自愈后释放项目级锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.225",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             } else if (TASK_TYPE_STORYBOARD_VIDEO_PROMPT_BATCH.equals(taskType)) {
                 releaseBatchFormLocks(task.getId(), taskType, expectedTraceId);
-                log.info(
-                        "PENDING/PROCESSING视频提示词批量任务取消/僵尸自愈后释放项目级锁: taskId={}, projectId={}, episodeId={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.226",
                         task.getId(),
                         task.getProjectId(),
-                        task.getEpisodeId());
+                        task.getEpisodeId()));
             }
         } catch (Exception e) {
-            log.warn("释放PENDING任务锁(按taskType)异常: taskId={}", taskId, e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.227", taskId), e);
         } finally {
             try {
                 RightHandExtractTask current =
@@ -5237,14 +5725,16 @@ public class AssetExtractServiceImpl
                 if (current != null && Objects.equals(expectedTraceId, current.getBillingTraceId())) {
                     batchTaskSlotService.releaseForTask(current);
                 } else if (taskId != null) {
-                    log.warn(
-                            "任务逻辑槽释放跳过，周期已变化: taskId={}, expectedTraceId={}, currentTraceId={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.228",
                             taskId,
                             expectedTraceId,
-                            current == null ? null : current.getBillingTraceId());
+                            current == null ? null : current.getBillingTraceId()));
                 }
             } catch (Exception releaseEx) {
-                log.warn("任务逻辑槽释放异常: taskId={}", taskId, releaseEx);
+                log.warn(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.229", taskId),
+                        releaseEx);
             }
         }
     }
@@ -5258,7 +5748,8 @@ public class AssetExtractServiceImpl
             Object idVal = snapshot.get("imageId");
             return idVal != null ? Long.valueOf(String.valueOf(idVal)) : null;
         } catch (Exception e) {
-            log.warn("解析inputSnapshot中imageId失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.230", e.getMessage()));
             return null;
         }
     }
@@ -5272,7 +5763,8 @@ public class AssetExtractServiceImpl
             Object idVal = snapshot.get("formId");
             return idVal != null ? Long.valueOf(String.valueOf(idVal)) : null;
         } catch (Exception e) {
-            log.warn("解析inputSnapshot中formId失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.231", e.getMessage()));
             return null;
         }
     }
@@ -5286,7 +5778,8 @@ public class AssetExtractServiceImpl
             Object idVal = snapshot.get("assetId");
             return idVal != null ? Long.valueOf(String.valueOf(idVal)) : null;
         } catch (Exception e) {
-            log.warn("解析inputSnapshot中assetId失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.232", e.getMessage()));
             return null;
         }
     }
@@ -5300,7 +5793,8 @@ public class AssetExtractServiceImpl
             Object idVal = snapshot.get("storyboardId");
             return idVal != null ? Long.valueOf(String.valueOf(idVal)) : null;
         } catch (Exception e) {
-            log.warn("解析inputSnapshot中storyboardId失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.233", e.getMessage()));
             return null;
         }
     }
@@ -5329,7 +5823,8 @@ public class AssetExtractServiceImpl
                 }
             }
         } catch (Exception e) {
-            log.warn("解析inputSnapshot中shots锁token失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.234", e.getMessage()));
         }
         return tokens;
     }
@@ -5342,7 +5837,8 @@ public class AssetExtractServiceImpl
             redisCache.redisTemplate.execute(
                     EXTRACT_LOCK_RELEASE_SCRIPT, java.util.Collections.singletonList(lockKey), token);
         } catch (Exception e) {
-            log.warn("CAS释放视频镜头锁失败(将随TTL过期): lockKey={}, err={}", lockKey, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.235", lockKey, e.getMessage()));
         }
     }
 
@@ -5355,7 +5851,8 @@ public class AssetExtractServiceImpl
             Object idVal = snapshot.get("genRecordId");
             return idVal != null ? Long.valueOf(String.valueOf(idVal)) : null;
         } catch (Exception e) {
-            log.warn("解析inputSnapshot中genRecordId失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.236", e.getMessage()));
             return null;
         }
     }
@@ -5378,7 +5875,11 @@ public class AssetExtractServiceImpl
         update.eq(RightHandExtractTask::getBillingTraceId, dispatchToken);
         update.set(RightHandExtractTask::getStatus, TASK_STATUS_CANCELLED);
         update.set(RightHandExtractTask::getErrorMessage, "用户取消")
-                .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("用户取消"));
+                .set(
+                        RightHandExtractTask::getErrorDetailJson,
+                        TaskErrorSnapshot.fromMessage(
+                                Messages.get(
+                                        "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.6")));
         update.set(RightHandExtractTask::getTotalCount, completedCount);
         update.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
         return extractTaskService.getBaseMapper().update(null, update) > 0;
@@ -5441,8 +5942,14 @@ public class AssetExtractServiceImpl
         try {
             return OBJECT_MAPPER.writeValueAsString(snapshot);
         } catch (Exception e) {
-            log.error("inputSnapshot序列化失败: extractTypes={}, error={}", extractTypes, e.getMessage(), e);
-            throw new ServiceException("任务创建失败");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.237",
+                            extractTypes,
+                            e.getMessage()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.4"));
         }
     }
 
@@ -5450,32 +5957,48 @@ public class AssetExtractServiceImpl
         try {
             sendMqMessage(taskId, projectId, episodeId, userId, modelCode);
         } catch (Exception mqEx) {
-            log.error("MQ发送失败(afterCommit), 显式退款 + 标记FAILED, taskId={}", taskId, mqEx);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.238", taskId), mqEx);
             RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(taskId);
             String expectedTraceId = current == null ? null : current.getBillingTraceId();
             try {
                 if (StrUtil.isNotBlank(expectedTraceId)) {
-                    updateTaskFailed(taskId, expectedTraceId, "任务提交失败");
+                    updateTaskFailed(
+                            taskId,
+                            expectedTraceId,
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
                 } else {
-                    updateTaskFailed(taskId, null, "任务提交失败");
+                    updateTaskFailed(
+                            taskId,
+                            null,
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
                 }
             } catch (Exception updEx) {
-                log.error("MQ失败后标记任务FAILED异常, taskId={}", taskId, updEx);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.239", taskId),
+                        updEx);
             }
             try {
                 extractBillingService.refundBilling(taskId, userId, expectedTraceId);
             } catch (Exception refundEx) {
-                log.error("MQ失败后退款也失败, 需人工介入, taskId={}", taskId, refundEx);
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.240", taskId),
+                        refundEx);
             }
             try {
                 releaseExtractLockForTask(taskId, expectedTraceId);
             } catch (Exception lockEx) {
-                log.warn("MQ失败后释放extract锁异常, taskId={}", taskId, lockEx);
+                log.warn(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.241", taskId),
+                        lockEx);
             }
             try {
-                sseManager.sendError(taskId, "任务提交失败");
+                sseManager.sendError(
+                        taskId, Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
             } catch (Exception sseEx) {
-                log.warn("MQ失败后SSE通知异常(不影响业务), taskId={}", taskId, sseEx);
+                log.warn(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.242", taskId),
+                        sseEx);
             }
         }
     }
@@ -5491,10 +6014,20 @@ public class AssetExtractServiceImpl
         try {
             String body = OBJECT_MAPPER.writeValueAsString(message);
             MqResult result = mqTemplateFactory.send(MQ_TOPIC, MQ_TAG, String.valueOf(taskId), body);
-            log.info("提取任务MQ消息已发送: taskId={}, projectId={}, msgId={}", taskId, projectId, result.getMessageId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.243",
+                    taskId,
+                    projectId,
+                    result.getMessageId()));
         } catch (Exception e) {
-            log.error("发送提取任务MQ消息失败: taskId={}, error={}", taskId, e.getMessage(), e);
-            throw new ServiceException("任务提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.244",
+                            taskId,
+                            e.getMessage()),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.39"));
         }
     }
 
@@ -5511,10 +6044,18 @@ public class AssetExtractServiceImpl
         try {
             String body = OBJECT_MAPPER.writeValueAsString(message);
             MqResult result = mqTemplateFactory.send(MQ_TOPIC, MQ_TAG, String.valueOf(taskId), body);
-            log.info("批量父任务MQ消息已发送: taskId={}, taskType={}, msgId={}", taskId, taskType, result.getMessageId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.245",
+                    taskId,
+                    taskType,
+                    result.getMessageId()));
         } catch (Exception e) {
-            log.error("发送批量父任务MQ消息失败: taskId={}, taskType={}", taskId, taskType, e);
-            throw new ServiceException("任务提交失败，请重试");
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.246", taskId, taskType),
+                    e);
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.39"));
         }
     }
 
@@ -5526,7 +6067,12 @@ public class AssetExtractServiceImpl
         try {
             return future.join();
         } catch (Exception e) {
-            log.error("{}异常: {}", label, e.getMessage(), e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.247",
+                            label,
+                            e.getMessage()),
+                    e);
             TextTaskExecutionRejectedException rejected = TextTaskExecutionRejectedException.find(e);
             if (rejected != null) {
                 executionRejected.compareAndSet(null, rejected);
@@ -5543,11 +6089,17 @@ public class AssetExtractServiceImpl
                 .append("[input]\n")
                 .append(StrUtil.blankToDefault(scriptContent, ""))
                 .append("\n[characters_lib_name]\n")
-                .append(StrUtil.blankToDefault(lib.getCharacterNamesJoined(), "无"))
+                .append(StrUtil.blankToDefault(
+                        lib.getCharacterNamesJoined(),
+                        Messages.get("error.application_core.rps.helper.asset_extract_helper.11")))
                 .append("\n[locations_lib_name]\n")
-                .append(StrUtil.blankToDefault(lib.getSceneNamesJoined(), "无"))
+                .append(StrUtil.blankToDefault(
+                        lib.getSceneNamesJoined(),
+                        Messages.get("error.application_core.rps.helper.asset_extract_helper.11")))
                 .append("\n[props_lib_name]\n")
-                .append(StrUtil.blankToDefault(lib.getPropNamesJoined(), "无"))
+                .append(StrUtil.blankToDefault(
+                        lib.getPropNamesJoined(),
+                        Messages.get("error.application_core.rps.helper.asset_extract_helper.11")))
                 .toString();
     }
 
@@ -5556,9 +6108,11 @@ public class AssetExtractServiceImpl
                 .append("[input]\n")
                 .append(StrUtil.blankToDefault(scriptContent, ""))
                 .append("\n[characters_lib_info]\n")
-                .append(StrUtil.blankToDefault(charactersLibInfo, "无"))
+                .append(StrUtil.blankToDefault(
+                        charactersLibInfo, Messages.get("error.application_core.rps.helper.asset_extract_helper.11")))
                 .append("\n[characters_lib_name]\n")
-                .append(StrUtil.blankToDefault(charactersLibName, "无"))
+                .append(StrUtil.blankToDefault(
+                        charactersLibName, Messages.get("error.application_core.rps.helper.asset_extract_helper.11")))
                 .toString();
     }
 
@@ -5605,7 +6159,7 @@ public class AssetExtractServiceImpl
             profileNode.put("role_level", StrUtil.blankToDefault(roleLevel, ""));
             return profileNode.toString();
         } catch (Exception e) {
-            log.warn("构建角色profileData失败", e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.248"), e);
             return null;
         }
     }
@@ -5643,7 +6197,7 @@ public class AssetExtractServiceImpl
 
             return node.toString();
         } catch (Exception e) {
-            log.warn("构建场景profileData失败", e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.249"), e);
             return null;
         }
     }
@@ -5704,7 +6258,7 @@ public class AssetExtractServiceImpl
 
             return node.toString();
         } catch (Exception e) {
-            log.warn("构建道具profileData失败", e);
+            log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.250"), e);
             return null;
         }
     }
@@ -5846,7 +6400,8 @@ public class AssetExtractServiceImpl
                 if (Objects.nonNull(intro) && !intro.isNull()) builder.introduction(intro.asText());
             }
         } catch (Exception e) {
-            log.warn("promptText 解析失败，降级跳过: assetType={}, err={}", assetType, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.251", assetType, e.getMessage()));
         }
     }
 
@@ -5876,7 +6431,8 @@ public class AssetExtractServiceImpl
             builder.personalityTags(extractStringArray(root.get("personality_tags")));
             builder.suggestedColors(extractStringArray(root.get("suggested_colors")));
         } catch (Exception e) {
-            log.warn("profileData 解析失败，降级跳过: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.252", e.getMessage()));
         }
     }
 
@@ -5892,7 +6448,8 @@ public class AssetExtractServiceImpl
             }
             return OBJECT_MAPPER.convertValue(arr, List.class);
         } catch (Exception e) {
-            log.warn("JSON 数组解析失败: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.253", e.getMessage()));
             return null;
         }
     }
@@ -5905,7 +6462,8 @@ public class AssetExtractServiceImpl
             JsonNode arr = OBJECT_MAPPER.readTree(json);
             return extractStringArray(arr);
         } catch (Exception e) {
-            log.warn("字符串数组解析失败: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.254", e.getMessage()));
             return null;
         }
     }
@@ -5938,8 +6496,12 @@ public class AssetExtractServiceImpl
         for (FormGenerateValidated validated : validatedList) {
             if (!Objects.equals(first.asset.getProjectId(), validated.asset.getProjectId())
                     || !Objects.equals(first.asset.getEpisodeId(), validated.asset.getEpisodeId())) {
-                log.info("批量形态生成禁止跨项目剧集: userId={}, assetIds={}", userId, uniqueAssetIds);
-                throw new ServiceException("素材归属不一致");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.255",
+                        userId,
+                        uniqueAssetIds));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.40"));
             }
         }
         BatchTaskSlotReservation slotReservation = batchTaskSlotService.acquireTaskSlots(
@@ -5957,8 +6519,10 @@ public class AssetExtractServiceImpl
                         .opsForValue()
                         .setIfAbsent(formLockKey, itemLockToken, 900, TimeUnit.SECONDS);
                 if (locked == null || !locked) {
-                    log.info("批量形态生成失败，资产已在处理中: assetId={}", assetId);
-                    throw new ServiceException("任务处理中");
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.256", assetId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
                 acquiredLockKeys.add(formLockKey);
             }
@@ -6017,12 +6581,12 @@ public class AssetExtractServiceImpl
                 batchSnapshotJson = JSONUtil.toJsonStr(batchSnap);
             }
             extractBillingService.prepareBilling(task.getId(), userId, totalFrozen, batchSnapshotJson);
-            log.info(
-                    "批量形态生成预冻结成功: taskId={}, userId={}, assetCount={}, totalFrozen={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.257",
                     task.getId(),
                     userId,
                     uniqueAssetIds.size(),
-                    totalFrozen);
+                    totalFrozen));
 
             final Long taskId = task.getId();
             boolean enqueued = dualModeTaskDispatcher.dispatch(
@@ -6039,17 +6603,23 @@ public class AssetExtractServiceImpl
                             () -> doFormGenerateBatch(
                                     taskId, userId, taskQueueService.currentLocalDispatchToken(taskId))));
             if (!enqueued) {
-                log.warn("批量形态生成入队失败(可能已取消): taskId={}", task.getId());
-                throw new ServiceException("任务提交失败");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.258", task.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
             }
 
-            log.info("批量形态生成父任务创建成功: taskId={}, userId={}, assetIds={}", task.getId(), userId, uniqueAssetIds);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.259",
+                    task.getId(),
+                    userId,
+                    uniqueAssetIds));
             return AssetExtractTaskVO.builder()
                     .taskId(task.getId())
                     .status(TASK_STATUS_PENDING)
                     .build();
         } catch (Exception e) {
-            log.error("批量形态生成父任务创建失败，回滚所有锁: userId={}", userId, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.260", userId), e);
             boolean canRelease = Objects.isNull(task)
                     || Objects.isNull(task.getId())
                     || closeFormBatchSubmissionFailure(task, userId, true);
@@ -6061,7 +6631,8 @@ public class AssetExtractServiceImpl
             if (Objects.isNull(task) || Objects.isNull(task.getId())) {
                 batchTaskSlotService.release(slotReservation);
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -6071,13 +6642,15 @@ public class AssetExtractServiceImpl
                 request.getAssetIds(), userId, request.getAgentCode(), request.getModelCode());
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(plan.modelCode());
         if (modelConfig == null) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         List<BillingQuoteVO> items = new ArrayList<>();
         for (FormGenerateValidated validated : plan.validatedList()) {
             BillingCalcResult result = estimateFormGenerateCost(null, validated.asset, plan.modelCode());
             if (result == null || !result.isMatched()) {
-                throw new ServiceException("计费规则缺失");
+                throw new ServiceException(
+                        Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4"));
             }
             items.add(billingQuoteAssembler.single("FORM_GENERATE", modelConfig, result, 1));
         }
@@ -6087,10 +6660,12 @@ public class AssetExtractServiceImpl
     private FormGenerateBillingPlan prepareFormGenerateBillingPlan(
             List<Long> assetIds, Long userId, String agentCode, String requestedModelCode) {
         if (CollectionUtil.isEmpty(assetIds)) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (assetIds.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         List<Long> uniqueAssetIds = assetIds.stream().distinct().collect(Collectors.toList());
         List<FormGenerateValidated> validatedList = new ArrayList<>();
@@ -6135,7 +6710,8 @@ public class AssetExtractServiceImpl
             String lockKey = buildFormGenerateLockKey(assetId);
 
             if (isTaskCancelled(taskId)) {
-                log.info("批量形态生成被取消: taskId={}, done={}/{}", taskId, i, runTotal);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.261", taskId, i, runTotal));
                 for (int j = i; j < runTotal; j++) {
                     releaseBatchItemLock(taskId, buildFormGenerateLockKey(assetIds.get(j)), itemLockToken);
                 }
@@ -6148,7 +6724,8 @@ public class AssetExtractServiceImpl
                     "form_generate",
                     progress,
                     "asset_" + assetId,
-                    "正在生成设定 " + (i + 1) + "/" + runTotal,
+                    Messages.get(
+                            "error.application_core.rps.service.impl.asset_extract_service_impl.78", i + 1, runTotal),
                     i + 1,
                     runTotal);
 
@@ -6157,7 +6734,8 @@ public class AssetExtractServiceImpl
                 if (Objects.isNull(asset)
                         || !Objects.equals(DEL_FLAG_NORMAL, asset.getDelFlag())
                         || !Objects.equals(userId, asset.getUserId())) {
-                    throw new ServiceException("资产不存在");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
                 }
                 String assetType = asset.getAssetType();
                 List<RightHandRolePropSceneForm> newForms;
@@ -6168,7 +6746,8 @@ public class AssetExtractServiceImpl
                 } else if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
                     newForms = List.of(generatePropForm(asset, modelCode, userId, taskId, billingTraceId));
                 } else {
-                    throw new ServiceException("类型不支持");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
                 }
 
                 Long firstFormId =
@@ -6180,14 +6759,23 @@ public class AssetExtractServiceImpl
                 successItems.add(item);
                 successCount++;
                 currentSuccessCount++;
-                log.info("批量形态生成单项完成: taskId={}, assetId={}, formCount={}", taskId, assetId, newForms.size());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.262",
+                        taskId,
+                        assetId,
+                        newForms.size()));
             } catch (TextTaskExecutionRejectedException e) {
                 for (int j = i + 1; j < runTotal; j++) {
                     releaseBatchItemLock(taskId, buildFormGenerateLockKey(assetIds.get(j)), itemLockToken);
                 }
                 throw e;
             } catch (Exception e) {
-                log.error("批量形态生成单项失败: taskId={}, assetId={}", taskId, assetId, e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.263",
+                                taskId,
+                                assetId),
+                        e);
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("assetId", assetId);
                 TaskErrorResult error = ErrorNormalizer.normalize(e);
@@ -6214,19 +6802,27 @@ public class AssetExtractServiceImpl
             if (currentSuccessCount > 0) {
                 boolean billingClosed = settleFormGenerateUsage(taskId, userId, billingTraceId);
                 if (billingClosed) {
-                    log.info("批量形态生成真实用量结算成功: taskId={}, success={}, fail={}", taskId, successCount, failCount);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.264",
+                            taskId,
+                            successCount,
+                            failCount));
                 } else {
-                    log.warn("批量形态生成用量尚未收敛，保留冻结等待补偿: taskId={}", taskId);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.265", taskId));
                 }
             } else {
                 boolean billingClosed =
                         extractBillingService.settleOrRefundAfterExecutionFailure(taskId, userId, billingTraceId);
                 if (!billingClosed) {
-                    log.warn("批量形态生成全部失败计费尚未收敛，保留冻结等待补偿: taskId={}", taskId);
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.266", taskId));
                 }
             }
         } catch (Exception billingEx) {
-            log.error("批量形态生成计费结算异常（不影响业务结果）: taskId={}", taskId, billingEx);
+            log.error(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.267", taskId),
+                    billingEx);
         }
 
         return buildBatchResultJson(total, successCount, failCount, successItems, failedItems);
@@ -6257,7 +6853,8 @@ public class AssetExtractServiceImpl
             String lockKey = buildFormImageLockKey(formId);
 
             if (isTaskCancelled(taskId)) {
-                log.info("批量形态图生成被取消: taskId={}, done={}/{}", taskId, i, runTotal);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.268", taskId, i, runTotal));
                 for (int j = i; j < runTotal; j++) {
                     releaseBatchItemLock(taskId, buildFormImageLockKey(formIds.get(j)), itemLockToken);
                 }
@@ -6270,7 +6867,8 @@ public class AssetExtractServiceImpl
                     "form_image_gen",
                     progress,
                     "form_" + formId,
-                    "正在生成形态图 " + (i + 1) + "/" + runTotal,
+                    Messages.get(
+                            "error.application_core.rps.service.impl.asset_extract_service_impl.79", i + 1, runTotal),
                     i + 1,
                     runTotal);
 
@@ -6288,14 +6886,21 @@ public class AssetExtractServiceImpl
 
                 successItems.add(resultItem);
                 successCount++;
-                log.info("批量形态图单项完成: taskId={}, formId={}, imageUrl={}", taskId, formId, resultItem.get("imageUrl"));
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.269",
+                        taskId,
+                        formId,
+                        resultItem.get("imageUrl")));
             } catch (BatchTaskExecutionRejectedException rejected) {
                 for (int j = i + 1; j < runTotal; j++) {
                     releaseBatchItemLock(taskId, buildFormImageLockKey(formIds.get(j)), itemLockToken);
                 }
                 throw rejected;
             } catch (Exception e) {
-                log.error("批量形态图单项失败: taskId={}, formId={}", taskId, formId, e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.270", taskId, formId),
+                        e);
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("formId", formId);
                 TaskErrorResult error = ErrorNormalizer.normalize(e);
@@ -6326,19 +6931,23 @@ public class AssetExtractServiceImpl
         if (Objects.isNull(form)
                 || !Objects.equals(DEL_FLAG_NORMAL, form.getDelFlag())
                 || !Objects.equals(userId, form.getUserId())) {
-            throw new ServiceException("形态不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         RightHandRolePropScene asset = rpsService.getById(form.getAssetId());
         if (Objects.isNull(asset)) {
-            throw new ServiceException("资产不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         boolean characterInitialForm =
                 Objects.equals(ASSET_TYPE_CHARACTER, asset.getAssetType()) && !isCharacterVariantForm(asset, form);
         if (isCharacterVariantForm(asset, form)
                 && CollectionUtil.isNotEmpty(failedInitialAssetIds)
                 && failedInitialAssetIds.contains(asset.getId())) {
-            log.info("变体形态跳过：同批内初始形象生成失败, formId={}, assetId={}", formId, asset.getId());
-            throw new ServiceException("初始形象生成失败");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.271", formId, asset.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.45"));
         }
         try {
             return doExecuteSingleFormImage(
@@ -6373,7 +6982,7 @@ public class AssetExtractServiceImpl
             String expectedTraceId) {
         RightHandComicProject project = projectService.selectRightHandComicProjectById(asset.getProjectId());
         if (Objects.isNull(project)) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         FormImageMediaBillingPlan mediaPlan = buildFormImageMediaBillingPlan(
                 parentTaskId,
@@ -6396,7 +7005,8 @@ public class AssetExtractServiceImpl
         return batchParentSubmissionGuard.executeManagedBusinessCommit(parentTaskId, expectedTraceId, () -> {
             String imageUrl = resolveImageUrl(imageResponse, modelCode);
             if (StrUtil.isBlank(imageUrl)) {
-                throw new ServiceException("图片生成失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
             List<String> effectiveRefImages = StrUtil.isNotBlank(inheritedRefImageUrl)
                     ? List.of(inheritedRefImageUrl)
@@ -6441,7 +7051,8 @@ public class AssetExtractServiceImpl
                 ModelCapabilityResolver.resolveImageSpec(modelConfig, resolution, aspectRatio);
         String finalPrompt = buildFormImagePrompt(project, asset, form, agentCode, sizeSpec.aspectRatio());
         if (StrUtil.isBlank(finalPrompt)) {
-            throw new ServiceException("模板异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
         }
         if (StrUtil.isNotBlank(inheritedRefImageUrl)) {
             finalPrompt = finalPrompt + CHARACTER_CONSISTENCY_CONSTRAINT;
@@ -6491,22 +7102,24 @@ public class AssetExtractServiceImpl
         Map<String, RightHandRolePropSceneForm> formsByReason = loadExistingFormsByChangeReason(asset.getId());
         RightHandRolePropSceneForm initialForm = formsByReason.get(INITIAL_FORM_CHANGE_REASON);
         if (Objects.isNull(initialForm)) {
-            log.info(
-                    "变体形态生图缺少基准形态: assetId={}, formId={}, changeReason={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.272",
                     asset.getId(),
                     form.getId(),
-                    form.getChangeReason());
-            throw new ServiceException("请先生成初始形象");
+                    form.getChangeReason()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.48"));
         }
 
         String relativeUrl = resolveBaseFormImageRelativeUrl(initialForm.getId(), userId);
         if (StrUtil.isBlank(relativeUrl)) {
-            log.info(
-                    "变体形态生图缺少基准图: assetId={}, formId={}, initialFormId={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.273",
                     asset.getId(),
                     form.getId(),
-                    initialForm.getId());
-            throw new ServiceException("请先生成初始形象");
+                    initialForm.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.48"));
         }
 
         return mediaUrlResolver.toFullUrl(relativeUrl);
@@ -6556,12 +7169,14 @@ public class AssetExtractServiceImpl
     private Map<String, Object> parseBatchInput(Long taskId) {
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (Objects.isNull(task) || StrUtil.isBlank(task.getInputSnapshot())) {
-            throw new ServiceException("任务数据异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
         }
         try {
             return OBJECT_MAPPER.readValue(task.getInputSnapshot(), Map.class);
         } catch (Exception e) {
-            throw new ServiceException("解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.49"));
         }
     }
 
@@ -6569,7 +7184,8 @@ public class AssetExtractServiceImpl
     private List<Long> parseIdList(Map<String, Object> input, String key) {
         List<Number> rawIds = (List<Number>) input.get(key);
         if (CollectionUtil.isEmpty(rawIds)) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         return rawIds.stream().map(Number::longValue).collect(Collectors.toList());
     }
@@ -6621,7 +7237,8 @@ public class AssetExtractServiceImpl
             }
             return items;
         } catch (Exception e) {
-            log.warn("解析批量任务历史成功项失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.274", e.getMessage()));
             return new ArrayList<>();
         }
     }
@@ -6821,7 +7438,8 @@ public class AssetExtractServiceImpl
             }
             return urls;
         } catch (Exception e) {
-            log.warn("解析设定卡参考图失败: {}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.275", e.getMessage()));
             return java.util.Collections.emptyList();
         }
     }
@@ -6858,7 +7476,8 @@ public class AssetExtractServiceImpl
     public void releaseBatchFormLocks(Long taskId, String taskType, String dispatchToken) {
         try {
             if (StrUtil.isBlank(dispatchToken)) {
-                log.warn("批量锁释放缺少派发周期令牌，已拒绝: taskId={}, taskType={}", taskId, taskType);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.276", taskId, taskType));
                 return;
             }
             RightHandExtractTask task = extractTaskService.getOne(
@@ -6874,7 +7493,7 @@ public class AssetExtractServiceImpl
                 return;
             }
             if (!Objects.equals(dispatchToken, task.getBillingTraceId())) {
-                log.info("批量锁释放跳过，任务周期已变化: taskId={}", taskId);
+                log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.277", taskId));
                 return;
             }
             Map<String, Object> input = StrUtil.isBlank(task.getInputSnapshot())
@@ -6892,21 +7511,24 @@ public class AssetExtractServiceImpl
                 for (Long id : ids) {
                     releaseBatchItemLock(taskId, buildFormGenerateLockKey(id), itemLockToken);
                 }
-                log.info("批量形态生成锁全部释放: taskId={}, count={}", taskId, ids.size());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.278", taskId, ids.size()));
             } else if (TASK_TYPE_FORM_IMAGE_BATCH.equals(taskType)) {
                 List<Long> ids = parseIdList(input, "formIds");
                 String itemLockToken = resolveItemLockToken(input);
                 for (Long id : ids) {
                     releaseBatchItemLock(taskId, buildFormImageLockKey(id), itemLockToken);
                 }
-                log.info("批量形态图锁全部释放: taskId={}, count={}", taskId, ids.size());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.279", taskId, ids.size()));
             } else if (TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
                 List<Long> ids = parseIdList(input, "imageIds");
                 String itemLockToken = resolveItemLockToken(input);
                 for (Long id : ids) {
                     releaseBatchItemLock(taskId, buildFormCardImageLockKey(id), itemLockToken);
                 }
-                log.info("批量设定卡锁全部释放: taskId={}, count={}", taskId, ids.size());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.280", taskId, ids.size()));
             } else if (TASK_TYPE_STORYBOARD_SCRIPT_BATCH.equals(taskType)) {
                 Long projectId =
                         input.get("projectId") != null ? Long.valueOf(String.valueOf(input.get("projectId"))) : null;
@@ -6936,7 +7558,10 @@ public class AssetExtractServiceImpl
                 }
             }
         } catch (Exception e) {
-            log.warn("释放批量锁异常: taskId={}, taskType={}", taskId, taskType, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.281", taskId, taskType),
+                    e);
         }
     }
 
@@ -6944,11 +7569,12 @@ public class AssetExtractServiceImpl
         Object tokenValue = input.get("projectLockToken");
         String projectLockToken = tokenValue == null ? null : String.valueOf(tokenValue);
         if (StrUtil.isBlank(projectLockToken)) {
-            log.warn("项目锁缺少持锁令牌，跳过释放: taskId={}, lockKey={}", taskId, lockKey);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.282", taskId, lockKey));
             return;
         }
         casDeleteExtractLockIfMatch(lockKey, projectLockToken);
-        log.info("项目批量锁已按令牌释放: taskId={}, lockKey={}", taskId, lockKey);
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.283", taskId, lockKey));
     }
 
     private record FormBatchResumePlan(
@@ -7016,18 +7642,22 @@ public class AssetExtractServiceImpl
 
     private FormBatchResumePlan prepareFormBatchResumePlan(Long taskId, Long userId) {
         if (taskId == null || taskId <= 0) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandExtractTask task = extractTaskService.selectRightHandExtractTaskById(taskId);
         if (task == null || !DEL_FLAG_NORMAL.equals(task.getDelFlag()) || !Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         String taskType = task.getTaskType();
         if (!isFormBatchTaskType(taskType)) {
-            throw new ServiceException("类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (!isFormBatchResumeStatus(task.getStatus())) {
-            throw new ServiceException("状态不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
         Map<String, Object> input = parseBatchInput(taskId);
         String idKey = resolveFormBatchIdKey(taskType);
@@ -7041,7 +7671,8 @@ public class AssetExtractServiceImpl
         List<Long> remainingIds =
                 originalIds.stream().filter(id -> !successIds.contains(id)).toList();
         if (remainingIds.isEmpty()) {
-            throw new ServiceException("无可续生项");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.51"));
         }
         List<FormGenerateResumeBillingItem> formGenerateBillingItems = List.of();
         ExtractBillingEstimate parentBilling = new ExtractBillingEstimate(BigDecimal.ZERO, null);
@@ -7098,10 +7729,12 @@ public class AssetExtractServiceImpl
         RightHandExtractTask task = preparedResume.task();
         String taskType = task.getTaskType();
         if (!isFormBatchTaskType(taskType)) {
-            throw new ServiceException("类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (!isFormBatchResumeStatus(task.getStatus())) {
-            throw new ServiceException("状态不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
 
         List<String> acquiredLocks = new ArrayList<>();
@@ -7125,7 +7758,8 @@ public class AssetExtractServiceImpl
                                 resolveFormBatchLockTtlSeconds(taskType),
                                 TimeUnit.SECONDS);
                 if (locked == null || !locked) {
-                    throw new ServiceException("任务处理中");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
                 acquiredLocks.add(lockKey);
             }
@@ -7139,7 +7773,8 @@ public class AssetExtractServiceImpl
             try {
                 resumeInputJson = OBJECT_MAPPER.writeValueAsString(resumeInput);
             } catch (Exception e) {
-                throw new ServiceException("提交失败，请重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
 
             String dispatchMode = dualModeTaskDispatcher.resolveDispatchMode();
@@ -7178,7 +7813,8 @@ public class AssetExtractServiceImpl
                                 dispatchMode,
                                 billingContext.resumeTraceId());
                         if (!enqueued) {
-                            throw new ServiceException("任务提交失败");
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.30"));
                         }
                         return Boolean.TRUE;
                     } catch (RuntimeException submitEx) {
@@ -7189,16 +7825,24 @@ public class AssetExtractServiceImpl
                     }
                 });
             } catch (RuntimeException submitEx) {
-                log.error("素材批量任务续生提交失败: taskId={}, taskType={}", taskId, taskType, submitEx);
-                throw submitEx instanceof ServiceException ? submitEx : new ServiceException("提交失败，请重试");
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.284",
+                                taskId,
+                                taskType),
+                        submitEx);
+                throw submitEx instanceof ServiceException
+                        ? submitEx
+                        : new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
 
-            log.info(
-                    "素材批量任务续生提交: taskId={}, taskType={}, remaining={}, seedSuccess={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.285",
                     taskId,
                     taskType,
                     remainingIds.size(),
-                    seedSuccessItems.size());
+                    seedSuccessItems.size()));
             return AssetExtractTaskVO.builder()
                     .taskId(taskId)
                     .status(TASK_STATUS_PENDING)
@@ -7232,7 +7876,8 @@ public class AssetExtractServiceImpl
         if (TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
             return "imageIds";
         }
-        throw new ServiceException("类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private String resolveFormBatchItemIdKey(String taskType) {
@@ -7245,7 +7890,8 @@ public class AssetExtractServiceImpl
         if (TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
             return "sourceImageId";
         }
-        throw new ServiceException("类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private String buildFormBatchItemLockKey(String taskType, Long id) {
@@ -7258,7 +7904,8 @@ public class AssetExtractServiceImpl
         if (TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
             return buildFormCardImageLockKey(id);
         }
-        throw new ServiceException("类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private long resolveFormBatchLockTtlSeconds(String taskType) {
@@ -7285,7 +7932,8 @@ public class AssetExtractServiceImpl
         if (TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
             return LOCAL_SPEC_FORM_CARD;
         }
-        throw new ServiceException("类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private java.util.function.Supplier<String> buildFormBatchResumeBody(Long taskId, Long userId, String taskType) {
@@ -7298,7 +7946,8 @@ public class AssetExtractServiceImpl
         if (TASK_TYPE_FORM_CARD_IMAGE_BATCH.equals(taskType)) {
             return () -> doFormCardImageBatch(taskId, userId, taskQueueService.currentLocalDispatchToken(taskId));
         }
-        throw new ServiceException("类型不支持");
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private String resolveItemLockToken(Map<String, Object> input) {
@@ -7316,9 +7965,10 @@ public class AssetExtractServiceImpl
             }
         } catch (Exception parseEx) {
             log.warn(
-                    "解析任务持锁令牌失败，等待TTL自然过期: taskId={}, lockKey={}",
-                    task == null ? null : task.getId(),
-                    lockKey,
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.286",
+                            task == null ? null : task.getId(),
+                            lockKey),
                     parseEx);
             return;
         }
@@ -7327,7 +7977,8 @@ public class AssetExtractServiceImpl
 
     private void releaseBatchItemLock(Long taskId, String lockKey, String itemLockToken) {
         if (StrUtil.isBlank(itemLockToken)) {
-            log.warn("批量项锁缺少持锁令牌，等待TTL自然过期: taskId={}, lockKey={}", taskId, lockKey);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.287", taskId, lockKey));
             return;
         }
         casDeleteExtractLockIfMatch(lockKey, itemLockToken);
@@ -7338,7 +7989,9 @@ public class AssetExtractServiceImpl
             try {
                 casDeleteExtractLockIfMatch(key, itemLockToken);
             } catch (Exception releaseEx) {
-                log.warn("续生回滚项锁释放异常: lockKey={}", key, releaseEx);
+                log.warn(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.288", key),
+                        releaseEx);
             }
         }
     }
@@ -7354,7 +8007,8 @@ public class AssetExtractServiceImpl
         String modelCode = task.getModelCode();
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(modelCode);
         if (modelConfig == null) {
-            throw new ServiceException("模型不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.model.canvas_model_library_service.2"));
         }
         for (Long assetId : remainingAssetIds) {
             FormGenerateValidated validated = validateSingleFormGenerate(assetId, userId);
@@ -7389,19 +8043,27 @@ public class AssetExtractServiceImpl
         for (FormGenerateValidated v : validatedList) {
             String type = v.asset.getAssetType();
             if (StrUtil.isBlank(type)) {
-                log.error("批量形态生成失败：资产类型为空, assetId={}", v.assetId);
-                throw new ServiceException("资产类型不能为空");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.289", v.assetId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.52"));
             }
             if (batchType == null) {
                 batchType = type;
             } else if (!Objects.equals(batchType, type)) {
-                log.error("批量形态生成失败：批内资产类型不一致, expected={}, got={}, assetId={}", batchType, type, v.assetId);
-                throw new ServiceException("类型不一致");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.290",
+                        batchType,
+                        type,
+                        v.assetId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.53"));
             }
         }
         if (StrUtil.isBlank(agentCode)) {
-            log.error("form/generate 形态生成参数校验失败：agentCode 为空, assetType={}", batchType);
-            throw new ServiceException("智能体编码不能为空");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.291", batchType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.8"));
         }
         String expectedBizCategory;
         if (Objects.equals(ASSET_TYPE_CHARACTER, batchType)) {
@@ -7411,8 +8073,9 @@ public class AssetExtractServiceImpl
         } else if (Objects.equals(ASSET_TYPE_PROP, batchType)) {
             expectedBizCategory = "main_prop_form";
         } else {
-            log.error("批量形态生成失败：未知资产类型 {}", batchType);
-            throw new ServiceException("类型不支持");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.292", batchType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         return rightHandAgentService.getByAgentCodeAndAssertBizCategory(agentCode, expectedBizCategory);
     }
@@ -7420,12 +8083,15 @@ public class AssetExtractServiceImpl
     private FormGenerateValidated validateSingleFormGenerate(Long assetId, Long userId) {
         RightHandRolePropScene asset = rpsService.getById(assetId);
         if (Objects.isNull(asset) || !Objects.equals(DEL_FLAG_NORMAL, asset.getDelFlag())) {
-            log.info("形态生成失败，资产不存在: assetId={}", assetId);
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.293", assetId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         if (!Objects.equals(userId, asset.getUserId())) {
-            log.info("形态生成失败，资产不属于当前用户: assetId={}, userId={}", assetId, userId);
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.294", assetId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
 
         requireProjectStyle(validateProject(asset.getProjectId(), userId));
@@ -7476,18 +8142,19 @@ public class AssetExtractServiceImpl
             }
             extractBillingService.prepareBilling(task.getId(), userId, calcResult.getAmount(), snapshotJson);
             billingPrepared = true;
-            log.info(
-                    "形态生成任务预冻结成功: taskId={}, userId={}, assetId={}, amount={}",
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.295",
                     task.getId(),
                     userId,
                     assetId,
-                    calcResult.getAmount());
+                    calcResult.getAmount()));
 
             Long taskId = task.getId();
             Runnable formGenJob = () -> {
                 String dispatchToken = taskQueueService.currentLocalDispatchToken(taskId);
                 if (StrUtil.isBlank(dispatchToken)) {
-                    log.error("形态生成LOCAL任务缺少派发周期令牌，拒绝执行: taskId={}", taskId);
+                    log.error(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.296", taskId));
                     return;
                 }
                 try {
@@ -7495,24 +8162,35 @@ public class AssetExtractServiceImpl
                     if (!Objects.equals(dispatchToken, billingTraceId)
                             || !updateTaskStatus(
                                     taskId, TASK_STATUS_PROCESSING, null, TASK_STATUS_PENDING, dispatchToken)) {
-                        log.warn("形态生成任务周期已变化, 跳过: taskId={}", taskId);
+                        log.warn(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.297", taskId));
                         return;
                     }
                     markTaskProcessing(taskId);
-                    sseManager.sendStepProgress(taskId, "form_generate", 10, "form_gen", "正在生成形态描述...", 1, 1);
+                    sseManager.sendStepProgress(
+                            taskId,
+                            "form_generate",
+                            10,
+                            "form_gen",
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.80"),
+                            1,
+                            1);
 
                     RightHandRolePropScene reloadedAsset = rpsService.getById(assetId);
                     if (Objects.isNull(reloadedAsset) || !Objects.equals(DEL_FLAG_NORMAL, reloadedAsset.getDelFlag())) {
-                        log.info("形态生成失败，资产已不存在: assetId={}", assetId);
-                        throw new ServiceException("资产不存在");
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.298", assetId));
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
                     }
                     if (!Objects.equals(userId, reloadedAsset.getUserId())) {
-                        log.info(
-                                "形态生成失败，资产归属已变更: assetId={}, expectedUser={}, actualUser={}",
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.299",
                                 assetId,
                                 userId,
-                                reloadedAsset.getUserId());
-                        throw new ServiceException("资产不存在");
+                                reloadedAsset.getUserId()));
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
                     }
                     String assetType = reloadedAsset.getAssetType();
                     String assetName = reloadedAsset.getName();
@@ -7528,26 +8206,37 @@ public class AssetExtractServiceImpl
                                 generatePropForm(reloadedAsset, modelCode, userId, taskId, dispatchToken);
                         newForms = List.of(form);
                     } else {
-                        log.info("形态生成失败，不支持的资产类型: assetType={}", assetType);
-                        throw new ServiceException("类型不支持");
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.300", assetType));
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
                     }
 
                     RpsAssetVO resultVo = buildAssetVO(reloadedAsset, newForms);
                     String resultJson = OBJECT_MAPPER.writeValueAsString(resultVo);
                     if (!updateTaskSuccess(taskId, dispatchToken, newForms.size(), resultJson)) {
-                        log.info("形态生成成功收口跳过，周期已变化: taskId={}", taskId);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.301", taskId));
                         return;
                     }
 
                     try {
                         boolean billingClosed = settleFormGenerateUsage(taskId, userId, dispatchToken);
                         if (billingClosed) {
-                            log.info("形态生成真实用量结算成功: taskId={}, userId={}, assetId={}", taskId, userId, assetId);
+                            log.info(Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.302",
+                                    taskId,
+                                    userId,
+                                    assetId));
                         } else {
-                            log.warn("形态生成用量尚未收敛，保留冻结等待补偿: taskId={}", taskId);
+                            log.warn(Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.303", taskId));
                         }
                     } catch (Exception billingEx) {
-                        log.error("形态生成任务结算失败（不影响业务结果）, taskId={}", taskId, billingEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.304", taskId),
+                                billingEx);
                     }
 
                     String formDesc = newForms.stream()
@@ -7558,31 +8247,49 @@ public class AssetExtractServiceImpl
                             "form_generate",
                             95,
                             "form_gen_done",
-                            assetName + " 生成" + newForms.size() + "个形态: " + formDesc,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.81",
+                                    assetName,
+                                    newForms.size(),
+                                    formDesc),
                             1,
                             1);
 
                     sseManager.sendComplete(taskId, resultVo);
 
-                    log.info("形态生成任务完成: taskId={}, assetId={}, assetType={}", taskId, assetId, assetType);
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.305",
+                            taskId,
+                            assetId,
+                            assetType));
                 } catch (TextTaskExecutionRejectedException e) {
                     throw e;
                 } catch (Exception e) {
-                    log.error("形态生成任务失败: taskId={}, assetId={}", taskId, assetId, e);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.306",
+                                    taskId,
+                                    assetId),
+                            e);
                     cn.tolim.righthand.application.core.common.error.TaskErrorResult formErrorResult =
                             cn.tolim.righthand.application.core.common.error.ErrorNormalizer.normalize(e);
                     if (!updateTaskFailed(taskId, dispatchToken, formErrorResult)) {
-                        log.info("形态生成失败收口跳过，周期已变化: taskId={}", taskId);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.307", taskId));
                         return;
                     }
                     try {
                         boolean billingClosed = extractBillingService.settleOrRefundAfterExecutionFailure(
                                 taskId, userId, dispatchToken);
                         if (!billingClosed) {
-                            log.warn("形态生成失败计费尚未收敛，保留冻结等待补偿: taskId={}", taskId);
+                            log.warn(Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.308", taskId));
                         }
                     } catch (Exception billingEx) {
-                        log.error("形态生成失败计费收口异常，保留冻结等待补偿: taskId={}", taskId, billingEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.309", taskId),
+                                billingEx);
                     }
                     sseManager.sendError(taskId, formErrorResult);
                 } finally {
@@ -7602,21 +8309,36 @@ public class AssetExtractServiceImpl
                     TASK_TYPE_FORM_GENERATE,
                     formGenJob);
             if (!formGenEnqueued) {
-                log.error("形态生成任务入队失败: taskId={}, assetId={}", taskId, assetId);
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.310", taskId, assetId));
                 RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(taskId);
                 String expectedTraceId = current == null ? null : current.getBillingTraceId();
                 if (StrUtil.isNotBlank(expectedTraceId)) {
-                    updateTaskFailed(taskId, expectedTraceId, "提交失败");
+                    updateTaskFailed(
+                            taskId,
+                            expectedTraceId,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
                 } else {
-                    updateTaskFailed(taskId, null, "提交失败");
+                    updateTaskFailed(
+                            taskId,
+                            null,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
                 }
                 try {
                     extractBillingService.refundBilling(taskId, userId, expectedTraceId);
                 } catch (Exception refundEx) {
-                    log.error("形态生成任务入队失败退款异常，等待补偿收口: taskId={}, traceId={}", taskId, expectedTraceId, refundEx);
+                    log.error(
+                            Messages.get(
+                                    "log.application_core.rps.service.impl.asset_extract_service_impl.311",
+                                    taskId,
+                                    expectedTraceId),
+                            refundEx);
                 }
                 casDeleteExtractLockIfMatch(formLockKey, itemLockToken);
-                throw new ServiceException("提交失败，请重试");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
             }
 
             return AssetExtractTaskVO.builder()
@@ -7624,25 +8346,45 @@ public class AssetExtractServiceImpl
                     .status(TASK_STATUS_PENDING)
                     .build();
         } catch (RuntimeException e) {
-            log.error("形态生成任务创建阶段异常: assetId={}, userId={}", assetId, userId, e);
+            log.error(
+                    Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.312", assetId, userId),
+                    e);
             if (task != null && task.getId() != null) {
                 RightHandExtractTask current = extractTaskService.selectRightHandExtractTaskById(task.getId());
                 String expectedTraceId = current == null ? null : current.getBillingTraceId();
                 if (StrUtil.isNotBlank(expectedTraceId)) {
-                    updateTaskFailed(task.getId(), expectedTraceId, "提交失败");
+                    updateTaskFailed(
+                            task.getId(),
+                            expectedTraceId,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
                 } else {
-                    updateTaskFailed(task.getId(), null, "提交失败");
+                    updateTaskFailed(
+                            task.getId(),
+                            null,
+                            Messages.get(
+                                    "error.application_core.rps.service.impl.form_edit_chat_image_service_impl.12"));
                 }
                 if (billingPrepared) {
                     try {
                         extractBillingService.refundBilling(task.getId(), userId, expectedTraceId);
-                        log.info("形态生成任务异常退款成功: taskId={}, userId={}, assetId={}", task.getId(), userId, assetId);
+                        log.info(Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.313",
+                                task.getId(),
+                                userId,
+                                assetId));
                     } catch (Exception refundEx) {
-                        log.error("形态生成任务异常退款失败, taskId={}", task.getId(), refundEx);
+                        log.error(
+                                Messages.get(
+                                        "log.application_core.rps.service.impl.asset_extract_service_impl.314",
+                                        task.getId()),
+                                refundEx);
                     }
                 }
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -7650,8 +8392,10 @@ public class AssetExtractServiceImpl
             RightHandRolePropScene asset, String modelCode, Long userId, Long parentTaskId, String expectedTraceId) {
         String profileData = asset.getProfileData();
         if (StrUtil.isBlank(profileData)) {
-            log.info("角色形态生成失败，档案数据为空: assetId={}", asset.getId());
-            throw new ServiceException("档案数据为空");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.315", asset.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.54"));
         }
 
         String visualPromptTemplate = helper.loadPromptByName(PROMPT_NAME_VISUAL_STYLIST);
@@ -7676,7 +8420,10 @@ public class AssetExtractServiceImpl
 
         String formatError = characterFormOutputError(visualDescription, asset);
         if (Objects.nonNull(formatError)) {
-            log.warn("角色形态输出校验失败: assetId={}, reason={}", asset.getId(), formatError);
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.316",
+                    asset.getId(),
+                    formatError));
             throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, formatError);
         }
 
@@ -7686,8 +8433,11 @@ public class AssetExtractServiceImpl
             if (CollectionUtil.isNotEmpty(forms)) {
                 return forms;
             }
-            log.warn("角色形态输出未产生有效形态: assetId={}", asset.getId());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "形态描述缺失");
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.317", asset.getId()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.82"));
         });
     }
 
@@ -7746,8 +8496,11 @@ public class AssetExtractServiceImpl
     private Map<String, String> buildVisualStylistInputs(RightHandRolePropScene asset) {
         RightHandComicProject project = projectService.selectRightHandComicProjectById(asset.getProjectId());
         if (Objects.isNull(project)) {
-            log.info("角色形态生成失败，项目不存在: assetId={}, projectId={}", asset.getId(), asset.getProjectId());
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.318",
+                    asset.getId(),
+                    asset.getProjectId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         Map<String, String> userInputs = new LinkedHashMap<>();
@@ -7784,7 +8537,8 @@ public class AssetExtractServiceImpl
         try {
             JsonNode parsed = OBJECT_MAPPER.readTree(profileData);
             if (!(parsed instanceof com.fasterxml.jackson.databind.node.ObjectNode profileObj)) {
-                log.warn("profileData 非对象结构，跳过扩展字段合并: assetId={}", asset.getId());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.319", asset.getId()));
                 return;
             }
             java.util.Iterator<java.util.Map.Entry<String, JsonNode>> it = profileObj.fields();
@@ -7804,7 +8558,10 @@ public class AssetExtractServiceImpl
                 root.set(key, value);
             }
         } catch (Exception e) {
-            log.warn("profileData 解析失败，仅输出主表字段: assetId={}, err={}", asset.getId(), e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.320",
+                    asset.getId(),
+                    e.getMessage()));
         }
     }
 
@@ -7872,7 +8629,10 @@ public class AssetExtractServiceImpl
             }
             return out;
         } catch (Exception e) {
-            log.warn("expected_appearances 解析失败，使用兜底主形象: assetId={}, err={}", asset.getId(), e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.321",
+                    asset.getId(),
+                    e.getMessage()));
             com.fasterxml.jackson.databind.node.ArrayNode arr = OBJECT_MAPPER.createArrayNode();
             arr.add(buildAppearanceNode(0, "初始形象", "初始形象"));
             return arr;
@@ -7884,7 +8644,11 @@ public class AssetExtractServiceImpl
         com.fasterxml.jackson.databind.node.ObjectNode node = OBJECT_MAPPER.createObjectNode();
         node.put("id", id);
         node.put("name", StrUtil.blankToDefault(name, ""));
-        node.put("change_reason", StrUtil.blankToDefault(changeReason, "初始形象"));
+        node.put(
+                "change_reason",
+                StrUtil.blankToDefault(
+                        changeReason,
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.83")));
         return node;
     }
 
@@ -7996,7 +8760,8 @@ public class AssetExtractServiceImpl
                     RightHandRolePropSceneForm fresh =
                             buildFormRecord(asset, appearanceName, changeReason, structuredPromptText, userId);
                     if (!rpsFormService.save(fresh) || Objects.isNull(fresh.getId())) {
-                        throw new ServiceException("形态保存失败");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.33"));
                     }
                     resultForms.add(fresh);
                 }
@@ -8008,7 +8773,9 @@ public class AssetExtractServiceImpl
             if (e instanceof ServiceException serviceException) {
                 throw serviceException;
             }
-            log.warn("视觉描述JSON解析异常: assetId={}", asset.getId(), e);
+            log.warn(
+                    Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.322", asset.getId()),
+                    e);
             return null;
         }
     }
@@ -8066,10 +8833,10 @@ public class AssetExtractServiceImpl
             root.put("descriptions", StrUtil.blankToDefault(descriptions, ""));
             return OBJECT_MAPPER.writeValueAsString(root);
         } catch (Exception e) {
-            log.warn(
-                    "规范化角色 prompt_text 序列化失败，回退为纯文本: assetId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.323",
                     Objects.nonNull(asset) ? asset.getId() : null,
-                    e.getMessage());
+                    e.getMessage()));
             return StrUtil.blankToDefault(descriptions, "");
         }
     }
@@ -8082,7 +8849,8 @@ public class AssetExtractServiceImpl
                     return (com.fasterxml.jackson.databind.node.ArrayNode) parsed;
                 }
             } catch (Exception e) {
-                log.warn("解析 available_slots 为数组失败，降级为空数组: err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.324", e.getMessage()));
             }
         }
         return OBJECT_MAPPER.createArrayNode();
@@ -8092,11 +8860,15 @@ public class AssetExtractServiceImpl
             RightHandRolePropScene asset, String modelCode, Long userId, Long parentTaskId, String expectedTraceId) {
         String introduction = asset.getIntroduction();
         if (StrUtil.isBlank(introduction)) {
-            log.info("场景 fallback LLM: assetId={}，introduction 为空", asset.getId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.325", asset.getId()));
             return generateScenePropForm(asset, modelCode, userId, parentTaskId, expectedTraceId);
         }
 
-        log.info("场景四视图生成: assetId={}, introduction长度={}", asset.getId(), introduction.length());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.326",
+                asset.getId(),
+                introduction.length()));
         String sceneStyleTemplate = helper.loadPromptByName("right_hand_scene_stylist");
         Map<String, String> sceneStyleInputs = collectSceneStylistInputs(asset);
         String digest = buildSceneStylistTaskDigest(asset);
@@ -8118,7 +8890,8 @@ public class AssetExtractServiceImpl
                 TextTaskExecutionRejectedException::new);
 
         if (StrUtil.isBlank(llmOutput)) {
-            throw new ServiceException("AI生成失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.55"));
         }
         extractPromptFromStylistJson(llmOutput);
 
@@ -8179,11 +8952,15 @@ public class AssetExtractServiceImpl
             RightHandRolePropScene asset, String modelCode, Long userId, Long parentTaskId, String expectedTraceId) {
         String introduction = asset.getIntroduction();
         if (StrUtil.isBlank(introduction)) {
-            log.info("道具 fallback LLM: assetId={}，introduction 为空", asset.getId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.327", asset.getId()));
             return generateScenePropForm(asset, modelCode, userId, parentTaskId, expectedTraceId);
         }
 
-        log.info("道具视觉增强生成: assetId={}, introduction长度={}", asset.getId(), introduction.length());
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.328",
+                asset.getId(),
+                introduction.length()));
         String propStyleTemplate = helper.loadPromptByName("right_hand_prop_stylist");
         Map<String, String> propStyleInputs = collectPropStylistVariables(asset);
         String digest = buildPropStylistTaskDigest(asset);
@@ -8205,7 +8982,8 @@ public class AssetExtractServiceImpl
                 TextTaskExecutionRejectedException::new);
 
         if (StrUtil.isBlank(llmOutput)) {
-            throw new ServiceException("AI生成失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.55"));
         }
         extractPromptFromStylistJson(llmOutput);
 
@@ -8246,7 +9024,10 @@ public class AssetExtractServiceImpl
                     propStateName = getProfileField(root, "state_name");
                 }
             } catch (Exception e) {
-                log.warn("解析道具 profile_data 失败，降级为空: assetId={}, err={}", asset.getId(), e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.329",
+                        asset.getId(),
+                        e.getMessage()));
             }
         }
         if (StrUtil.isBlank(propStateName)) {
@@ -8279,18 +9060,26 @@ public class AssetExtractServiceImpl
 
     private String extractPromptFromStylistJson(String json) {
         if (StrUtil.isBlank(json)) {
-            throw new ServiceException("请先生成形态描述");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.56"));
         }
         String cleaned = stripMarkdownJsonFence(json);
         if (StrUtil.isBlank(cleaned)) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "视觉描述格式有误");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.84"));
         }
         com.fasterxml.jackson.databind.JsonNode root;
         try {
             root = OBJECT_MAPPER.readTree(cleaned);
         } catch (Exception e) {
-            log.warn("extractPromptFromStylistJson JSON 解析失败: err={}, contentLen={}", e.getMessage(), cleaned.length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "视觉描述格式有误");
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.330",
+                    e.getMessage(),
+                    cleaned.length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.84"));
         }
         com.fasterxml.jackson.databind.JsonNode target = null;
         if (Objects.nonNull(root) && root.isObject()) {
@@ -8299,8 +9088,11 @@ public class AssetExtractServiceImpl
             target = root.get(0);
         }
         if (Objects.isNull(target)) {
-            log.warn("extractPromptFromStylistJson 顶层结构非对象/非数组: contentLen={}", cleaned.length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "视觉描述格式有误");
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.331", cleaned.length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.84"));
         }
         if (!target.has("prompt")) {
             StringBuilder actualFields = new StringBuilder();
@@ -8311,19 +9103,25 @@ public class AssetExtractServiceImpl
                 }
                 actualFields.append(it.next());
             }
-            log.warn(
-                    "extractPromptFromStylistJson 缺少 prompt 字段: 实际字段=[{}], contentLen={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.332",
                     actualFields,
-                    cleaned.length());
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "视觉描述不能为空");
+                    cleaned.length()));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.85"));
         }
         com.fasterxml.jackson.databind.JsonNode promptNode = target.get("prompt");
         if (Objects.isNull(promptNode) || !promptNode.isTextual()) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "视觉描述格式有误");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.84"));
         }
         String prompt = promptNode.asText("");
         if (StrUtil.isBlank(prompt)) {
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.RESULT_FORMAT_INVALID, "视觉描述不能为空");
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.RESULT_FORMAT_INVALID,
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.85"));
         }
         return prompt;
     }
@@ -8374,8 +9172,12 @@ public class AssetExtractServiceImpl
     private RightHandRolePropSceneForm generateScenePropForm(
             RightHandRolePropScene asset, String modelCode, Long userId, Long parentTaskId, String expectedTraceId) {
         if (StrUtil.isBlank(asset.getSummary()) && StrUtil.isBlank(asset.getIntroduction())) {
-            log.info("形态生成失败，描述为空: assetId={}, assetType={}", asset.getId(), asset.getAssetType());
-            throw new ServiceException("描述不能为空");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.333",
+                    asset.getId(),
+                    asset.getAssetType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.57"));
         }
 
         String systemPrompt = buildScenePropSystemPrompt(asset.getAssetType());
@@ -8399,7 +9201,8 @@ public class AssetExtractServiceImpl
                 TextTaskExecutionRejectedException::new);
 
         if (StrUtil.isBlank(visualDescription)) {
-            throw new ServiceException("AI生成失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.55"));
         }
 
         return transactionTemplate.execute(status -> {
@@ -8434,7 +9237,8 @@ public class AssetExtractServiceImpl
         form.setCreateTime(DateUtils.getNowDate());
         form.setCreateBy(String.valueOf(userId));
         if (!rpsFormService.save(form) || Objects.isNull(form.getId())) {
-            throw new ServiceException("形态保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.33"));
         }
         return form;
     }
@@ -8458,7 +9262,8 @@ public class AssetExtractServiceImpl
         update.set(RightHandRolePropSceneForm::getUpdateTime, form.getUpdateTime());
         update.set(RightHandRolePropSceneForm::getUpdateBy, form.getUpdateBy());
         if (!rpsFormService.update(update)) {
-            throw new ServiceException("形态保存失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.33"));
         }
     }
 
@@ -8482,8 +9287,10 @@ public class AssetExtractServiceImpl
         for (FormImageValidated validated : validatedList) {
             if (!Objects.equals(first.asset.getProjectId(), validated.asset.getProjectId())
                     || !Objects.equals(first.form.getEpisodeId(), validated.form.getEpisodeId())) {
-                log.info("批量形态图禁止跨项目剧集: userId={}, formIds={}", userId, uniqueFormIds);
-                throw new ServiceException("素材归属不一致");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.334", userId, uniqueFormIds));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.40"));
             }
         }
         BatchTaskSlotReservation slotReservation = batchTaskSlotService.acquireTaskSlots(
@@ -8501,8 +9308,10 @@ public class AssetExtractServiceImpl
                         .opsForValue()
                         .setIfAbsent(imageLockKey, itemLockToken, 300, TimeUnit.SECONDS);
                 if (imageLocked == null || !imageLocked) {
-                    log.info("批量形态图生成失败，form已在处理中: formId={}", formId);
-                    throw new ServiceException("任务处理中");
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.335", formId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
                 acquiredLockKeys.add(imageLockKey);
             }
@@ -8560,17 +9369,23 @@ public class AssetExtractServiceImpl
                             () -> doFormImageBatch(
                                     taskId, userId, taskQueueService.currentLocalDispatchToken(taskId))));
             if (!enqueued) {
-                log.warn("批量形态图生成入队失败(可能已取消): taskId={}", task.getId());
-                throw new ServiceException("任务提交失败");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.336", task.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
             }
 
-            log.info("批量形态图生成父任务创建成功: taskId={}, userId={}, formIds={}", task.getId(), userId, uniqueFormIds);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.337",
+                    task.getId(),
+                    userId,
+                    uniqueFormIds));
             return AssetExtractTaskVO.builder()
                     .taskId(task.getId())
                     .status(TASK_STATUS_PENDING)
                     .build();
         } catch (Exception e) {
-            log.error("批量形态图生成父任务创建失败，回滚所有锁: userId={}", userId, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.338", userId), e);
             boolean canRelease = Objects.isNull(task)
                     || Objects.isNull(task.getId())
                     || closeFormBatchSubmissionFailure(task, userId, false);
@@ -8582,7 +9397,8 @@ public class AssetExtractServiceImpl
             if (Objects.isNull(task) || Objects.isNull(task.getId())) {
                 batchTaskSlotService.release(slotReservation);
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -8628,10 +9444,12 @@ public class AssetExtractServiceImpl
             String requestedResolution,
             String requestedAspectRatio) {
         if (CollectionUtil.isEmpty(formIds)) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (formIds.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         List<Long> uniqueFormIds = formIds.stream().distinct().collect(Collectors.toList());
         Map<Long, RightHandRolePropSceneForm> batchFormMap = loadBatchFormsById(uniqueFormIds, userId);
@@ -8662,8 +9480,12 @@ public class AssetExtractServiceImpl
         for (FormImageValidated item : validatedList) {
             String finalPrompt = buildFormImagePrompt(item.project, item.asset, item.form, agentCode, aspectRatio);
             if (StrUtil.isBlank(finalPrompt)) {
-                log.error("形态图生成失败，最终提示词为空: formId={}, agentCode={}", item.formId, agentCode);
-                throw new ServiceException("模板异常");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.339",
+                        item.formId,
+                        agentCode));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
             }
             item.modelCode = modelCode;
             item.agentModel = agentModel;
@@ -8745,25 +9567,35 @@ public class AssetExtractServiceImpl
         for (FormImageValidated v : validatedList) {
             String type = v.asset.getAssetType();
             if (StrUtil.isBlank(type)) {
-                log.error("批量形态图生成失败：资产类型为空, formId={}", v.formId);
-                throw new ServiceException("资产类型不能为空");
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.340", v.formId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.52"));
             }
             if (batchAssetType == null) {
                 batchAssetType = type;
             } else if (!Objects.equals(batchAssetType, type)) {
-                log.error("批量形态图生成失败：批内资产类型不一致, expected={}, got={}, formId={}", batchAssetType, type, v.formId);
-                throw new ServiceException("类型不一致");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.341",
+                        batchAssetType,
+                        type,
+                        v.formId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.53"));
             }
         }
         String expectedCategory = mapAssetTypeToImageBizCategory(batchAssetType);
         if (StrUtil.isBlank(expectedCategory)) {
-            log.error("批量形态图生成失败：未知资产类型 {}", batchAssetType);
-            throw new ServiceException("类型不支持");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.342", batchAssetType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         RightHandAgent agent = rightHandAgentService.getByAgentCodeAndAssertBizCategory(agentCode, expectedCategory);
         if (StrUtil.isBlank(agent.getPromptContent())) {
-            log.error("批量形态图生成失败：智能体提示词为空, agentCode={}", agentCode);
-            throw new ServiceException("模板异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.343", agentCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
         }
         return agent;
     }
@@ -8778,20 +9610,25 @@ public class AssetExtractServiceImpl
         RightHandRolePropSceneForm form =
                 Objects.nonNull(preloadedForm) ? preloadedForm : rpsFormService.getById(formId);
         if (Objects.isNull(form) || !Objects.equals(DEL_FLAG_NORMAL, form.getDelFlag())) {
-            log.info("形态图生成失败，形态不存在: formId={}", formId);
-            throw new ServiceException("形态不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.344", formId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         if (!Objects.equals(userId, form.getUserId())) {
-            log.info("形态图生成失败，形态不属于当前用户: formId={}, userId={}", formId, userId);
-            throw new ServiceException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.345", formId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
 
         RightHandRolePropScene asset = Objects.nonNull(assetCache)
                 ? assetCache.computeIfAbsent(form.getAssetId(), rightHand -> rpsService.getById(rightHand))
                 : rpsService.getById(form.getAssetId());
         if (Objects.isNull(asset)) {
-            log.info("形态图生成失败，主表资产不存在: assetId={}", form.getAssetId());
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.346", form.getAssetId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
 
         RightHandComicProject project = Objects.nonNull(projectCache)
@@ -8799,22 +9636,26 @@ public class AssetExtractServiceImpl
                         asset.getProjectId(), pid -> projectService.selectRightHandComicProjectById(pid))
                 : projectService.selectRightHandComicProjectById(asset.getProjectId());
         if (Objects.isNull(project)) {
-            log.info("形态图生成失败，项目不存在: projectId={}", asset.getProjectId());
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.347", asset.getProjectId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         requireProjectStyle(project);
 
         String promptText = form.getPromptText();
         if (StrUtil.isBlank(promptText)) {
-            log.info("形态图生成失败，提示词为空: formId={}", formId);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_EMPTY, "请填写提示词");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.348", formId));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_EMPTY,
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.7"));
         }
 
         if (isCharacterVariantForm(asset, form)
                 && CollectionUtil.isNotEmpty(deferrableAssetIds)
                 && deferrableAssetIds.contains(asset.getId())) {
-            log.info("批量形态图变体形态基准图延迟生成（初始形象在同批内）: formId={}, assetId={}", formId, asset.getId());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.349", formId, asset.getId()));
         } else {
             resolveInheritedBaseImageUrl(asset, form, userId);
         }
@@ -8926,8 +9767,12 @@ public class AssetExtractServiceImpl
         for (CardImageValidated validated : validatedList) {
             if (!Objects.equals(first.asset.getProjectId(), validated.asset.getProjectId())
                     || !Objects.equals(first.asset.getEpisodeId(), validated.asset.getEpisodeId())) {
-                log.info("批量设定卡禁止跨项目剧集: userId={}, imageIds={}", userId, uniqueImageIds);
-                throw new ServiceException("素材归属不一致");
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.350",
+                        userId,
+                        uniqueImageIds));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.40"));
             }
         }
         BatchTaskSlotReservation slotReservation = batchTaskSlotService.acquireTaskSlots(
@@ -8945,8 +9790,10 @@ public class AssetExtractServiceImpl
                         .opsForValue()
                         .setIfAbsent(cardLockKey, itemLockToken, 1800, TimeUnit.SECONDS);
                 if (cardLocked == null || !cardLocked) {
-                    log.info("批量设定卡生成失败，角色源图已在处理中: imageId={}", imageId);
-                    throw new ServiceException("任务处理中");
+                    log.info(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.351", imageId));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.service.impl.media_generation_service_impl.8"));
                 }
                 acquiredLockKeys.add(cardLockKey);
             }
@@ -9001,17 +9848,23 @@ public class AssetExtractServiceImpl
                             () -> doFormCardImageBatch(
                                     taskId, userId, taskQueueService.currentLocalDispatchToken(taskId))));
             if (!enqueued) {
-                log.warn("批量设定卡生成入队失败(可能已取消): taskId={}", task.getId());
-                throw new ServiceException("任务提交失败");
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.352", task.getId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.30"));
             }
 
-            log.info("批量设定卡生成父任务创建成功: taskId={}, userId={}, imageIds={}", task.getId(), userId, uniqueImageIds);
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.353",
+                    task.getId(),
+                    userId,
+                    uniqueImageIds));
             return AssetExtractTaskVO.builder()
                     .taskId(task.getId())
                     .status(TASK_STATUS_PENDING)
                     .build();
         } catch (Exception e) {
-            log.error("批量设定卡生成父任务创建失败，回滚所有锁: userId={}", userId, e);
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.354", userId), e);
             boolean canRelease = Objects.isNull(task)
                     || Objects.isNull(task.getId())
                     || closeFormBatchSubmissionFailure(task, userId, false);
@@ -9023,7 +9876,8 @@ public class AssetExtractServiceImpl
             if (Objects.isNull(task) || Objects.isNull(task.getId())) {
                 batchTaskSlotService.release(slotReservation);
             }
-            throw new ServiceException("提交失败，请重试");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.41"));
         }
     }
 
@@ -9069,7 +9923,10 @@ public class AssetExtractServiceImpl
             }
             failed.set(RightHandExtractTask::getStatus, TASK_STATUS_FAILED);
             failed.set(RightHandExtractTask::getErrorMessage, "任务提交失败")
-                    .set(RightHandExtractTask::getErrorDetailJson, TaskErrorSnapshot.fromMessage("任务提交失败"));
+                    .set(
+                            RightHandExtractTask::getErrorDetailJson,
+                            TaskErrorSnapshot.fromMessage(Messages.get(
+                                    "error.application_core.rps.service.impl.asset_extract_service_impl.30")));
             failed.set(RightHandExtractTask::getUpdateTime, DateUtils.getNowDate());
             extractTaskService.getBaseMapper().update(null, failed);
             current = extractTaskService.selectRightHandExtractTaskById(task.getId());
@@ -9083,14 +9940,21 @@ public class AssetExtractServiceImpl
                 || TASK_STATUS_PARTIAL_FAILED.equals(current.getStatus())
                 || TASK_STATUS_CANCELLED.equals(current.getStatus());
         if (!terminal) {
-            log.warn("批量形态任务提交失败补偿跳过活跃任务: taskId={}, status={}", current.getId(), current.getStatus());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.355",
+                    current.getId(),
+                    current.getStatus()));
             return false;
         }
         if (refundPreparedBilling && StrUtil.isNotBlank(current.getBillingTraceId())) {
             try {
                 extractBillingService.refundBilling(current.getId(), userId, current.getBillingTraceId());
             } catch (Exception refundEx) {
-                log.error("批量形态任务提交失败退款异常，等待补偿: taskId={}", current.getId(), refundEx);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.356",
+                                current.getId()),
+                        refundEx);
             }
         }
         batchTaskSlotService.releaseForTask(current);
@@ -9105,16 +9969,19 @@ public class AssetExtractServiceImpl
             String requestedResolution,
             String requestedAspectRatio) {
         if (CollectionUtil.isEmpty(imageIds)) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (imageIds.size() > 100) {
-            throw new ServiceException("批量过多");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.16"));
         }
         RightHandAgent agent = rightHandAgentService.getByAgentCodeAndAssertBizCategory(
                 agentCode, BIZ_CATEGORY_MAIN_CHARACTER_CARD_IMAGE);
         if (StrUtil.isBlank(agent.getPromptContent())) {
-            log.error("批量设定卡生成失败：智能体提示词为空, agentCode={}", agentCode);
-            throw new ServiceException("模板异常");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.357", agentCode));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
         }
         List<Long> uniqueImageIds = imageIds.stream().distinct().collect(Collectors.toList());
         List<CardImageValidated> validatedList = new ArrayList<>();
@@ -9125,7 +9992,8 @@ public class AssetExtractServiceImpl
         Long projectId = first.project.getId();
         for (CardImageValidated item : validatedList) {
             if (!Objects.equals(projectId, item.project.getId())) {
-                throw new ServiceException("需同一项目");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.58"));
             }
         }
         cn.tolim.righthand.application.core.projectgenconfig.service.ResolvedSceneConfig resolved =
@@ -9155,60 +10023,81 @@ public class AssetExtractServiceImpl
     private CardImageValidated validateSingleCardImage(Long imageId, Long userId) {
         RightHandRolePropSceneFormImage sourceImage = rpsFormImageService.getById(imageId);
         if (Objects.isNull(sourceImage) || !Objects.equals(DEL_FLAG_NORMAL, sourceImage.getDelFlag())) {
-            log.info("设定卡生成失败，图片不存在: imageId={}", imageId);
-            throw new ServiceException("图片不存在");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.358", imageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
         if (!Objects.equals(userId, sourceImage.getUserId())) {
-            log.info("设定卡生成失败，图片不属于当前用户: imageId={}, userId={}", imageId, userId);
-            throw new ServiceException("图片不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.359", imageId, userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.59"));
         }
         if (!supportsCardImageSource(sourceImage.getSourceType())) {
-            log.info("设定卡生成失败，输入图片来源不支持: imageId={}, sourceType={}", imageId, sourceImage.getSourceType());
-            throw new ServiceException("图片来源不支持");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.360",
+                    imageId,
+                    sourceImage.getSourceType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.60"));
         }
         if (StrUtil.isBlank(sourceImage.getImageUrl())) {
-            log.info("设定卡生成失败，角色源图URL为空: imageId={}", imageId);
-            throw new ServiceException("图片不可用");
+            log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.361", imageId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
         }
         RightHandRolePropScene asset = rpsService.getById(sourceImage.getAssetId());
         if (Objects.isNull(asset) || !Objects.equals(DEL_FLAG_NORMAL, asset.getDelFlag())) {
-            log.info("设定卡生成失败，主资产不存在: assetId={}", sourceImage.getAssetId());
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.362", sourceImage.getAssetId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         if (!Objects.equals(userId, asset.getUserId())) {
-            log.info("设定卡生成失败，资产不属于当前用户: assetId={}, userId={}", asset.getId(), userId);
-            throw new ServiceException("资产不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.363", asset.getId(), userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
         if (!Objects.equals(ASSET_TYPE_CHARACTER, asset.getAssetType())) {
-            log.info("设定卡生成失败，仅支持角色类型: assetType={}, assetId={}", asset.getAssetType(), asset.getId());
-            throw new ServiceException("仅支持角色");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.364",
+                    asset.getAssetType(),
+                    asset.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.62"));
         }
         RightHandRolePropSceneForm form = rpsFormService.getById(sourceImage.getFormId());
         if (Objects.isNull(form) || !Objects.equals(DEL_FLAG_NORMAL, form.getDelFlag())) {
-            log.info("设定卡生成失败，形态不存在: formId={}", sourceImage.getFormId());
-            throw new ServiceException("形态不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.365", sourceImage.getFormId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.44"));
         }
         if (!Objects.equals(sourceImage.getFormId(), form.getId())
                 || !Objects.equals(sourceImage.getAssetId(), asset.getId())
                 || !Objects.equals(form.getAssetId(), asset.getId())) {
-            log.error(
-                    "设定卡生成失败，数据关系不一致: imageId={}, image.formId={}, form.id={}, image.assetId={}, form.assetId={}, asset.id={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.366",
                     imageId,
                     sourceImage.getFormId(),
                     form.getId(),
                     sourceImage.getAssetId(),
                     form.getAssetId(),
-                    asset.getId());
-            throw new ServiceException("数据异常");
+                    asset.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.63"));
         }
         RightHandComicProject project = projectService.selectRightHandComicProjectById(asset.getProjectId());
         if (Objects.isNull(project) || !Objects.equals(DEL_FLAG_NORMAL, project.getDelFlag())) {
-            log.info("设定卡生成失败，项目不存在: projectId={}", asset.getProjectId());
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.367", asset.getProjectId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         if (!Objects.equals(userId, project.getUserId())) {
-            log.info("设定卡生成失败，项目不属于当前用户: projectId={}, userId={}", project.getId(), userId);
-            throw new ServiceException("项目不存在");
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.368", project.getId(), userId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         requireProjectStyle(project);
 
@@ -9249,7 +10138,8 @@ public class AssetExtractServiceImpl
             String lockKey = buildFormCardImageLockKey(imageId);
 
             if (isTaskCancelled(taskId)) {
-                log.info("批量设定卡生成被取消: taskId={}, done={}/{}", taskId, i, runTotal);
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.369", taskId, i, runTotal));
                 for (int j = i; j < runTotal; j++) {
                     releaseBatchItemLock(taskId, buildFormCardImageLockKey(imageIds.get(j)), itemLockToken);
                 }
@@ -9262,7 +10152,8 @@ public class AssetExtractServiceImpl
                     "form_card_image_gen",
                     progress,
                     "card_" + imageId,
-                    "正在生成角色设定卡 " + (i + 1) + "/" + runTotal,
+                    Messages.get(
+                            "error.application_core.rps.service.impl.asset_extract_service_impl.86", i + 1, runTotal),
                     i + 1,
                     runTotal);
 
@@ -9271,21 +10162,31 @@ public class AssetExtractServiceImpl
                         taskId, imageId, agentCode, modelCode, resolution, aspectRatio, userId, billingTraceId);
                 successItems.add(resultItem);
                 successCount++;
-                log.info(
-                        "批量设定卡单项完成: taskId={}, imageId={}, cardImageUrl={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.370",
                         taskId,
                         imageId,
-                        resultItem.get("cardImageUrl"));
+                        resultItem.get("cardImageUrl")));
             } catch (BatchTaskExecutionRejectedException rejected) {
                 for (int j = i + 1; j < runTotal; j++) {
                     releaseBatchItemLock(taskId, buildFormCardImageLockKey(imageIds.get(j)), itemLockToken);
                 }
                 throw rejected;
             } catch (Exception e) {
-                log.error("批量设定卡单项失败: taskId={}, imageId={}", taskId, imageId, e);
+                log.error(
+                        Messages.get(
+                                "log.application_core.rps.service.impl.asset_extract_service_impl.371",
+                                taskId,
+                                imageId),
+                        e);
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("imageId", imageId);
-                item.put("message", TaskErrorPresentation.toUserMessage(modelCode, e.getMessage(), "图片生成失败"));
+                item.put(
+                        "message",
+                        TaskErrorPresentation.toUserMessage(
+                                modelCode,
+                                e.getMessage(),
+                                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46")));
                 failedItems.add(item);
                 failCount++;
             } finally {
@@ -9322,8 +10223,10 @@ public class AssetExtractServiceImpl
         return batchParentSubmissionGuard.executeManagedBusinessCommit(parentTaskId, expectedTraceId, () -> {
             String cardImageUrl = resolveImageUrl(imageResponse, modelCode);
             if (StrUtil.isBlank(cardImageUrl)) {
-                log.error("设定卡生成失败，图片URL为空: imageId={}", imageId);
-                throw new ServiceException("图片生成失败");
+                log.error(
+                        Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.372", imageId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
             Long cardImageId = persistCardFormImage(
                     form,
@@ -9358,7 +10261,8 @@ public class AssetExtractServiceImpl
                 ModelCapabilityResolver.resolveImageSpec(modelConfig, resolution, aspectRatio);
         String finalPrompt = buildCardImagePrompt(validated.project, sizeSpec.aspectRatio(), agentCode);
         if (StrUtil.isBlank(finalPrompt)) {
-            throw new ServiceException("模板异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.47"));
         }
         String sourceUrl = mediaUrlResolver.toFullUrl(validated.sourceImage.getImageUrl());
         List<String> referenceImages = sanitizeReferenceImages(List.of(sourceUrl), validated.form.getId());
@@ -9481,7 +10385,11 @@ public class AssetExtractServiceImpl
             try {
                 referenceImagesJson = OBJECT_MAPPER.writeValueAsString(effectiveRefImages);
             } catch (Exception e) {
-                log.warn("设定卡参考图序列化失败: formId={}, taskId={}, err={}", form.getId(), taskId, e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.373",
+                        form.getId(),
+                        taskId,
+                        e.getMessage()));
             }
         }
 
@@ -9539,7 +10447,11 @@ public class AssetExtractServiceImpl
             try {
                 referenceImagesJson = OBJECT_MAPPER.writeValueAsString(effectiveRefImages);
             } catch (Exception e) {
-                log.warn("形态图参考图序列化失败: formId={}, taskId={}, err={}", form.getId(), taskId, e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.374",
+                        form.getId(),
+                        taskId,
+                        e.getMessage()));
             }
         }
 
@@ -9579,13 +10491,14 @@ public class AssetExtractServiceImpl
         List<String> result = new ArrayList<>(rawImages.size());
         for (String url : rawImages) {
             if (StrUtil.isBlank(url)) {
-                log.warn("剔除空参考图 URL: formId={}", formId);
+                log.warn(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.375", formId));
                 continue;
             }
             String trimmed = url.trim();
             String lower = trimmed.toLowerCase();
             if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-                log.warn("剔除非法参考图 URL（非 http/https）: formId={}, url={}", formId, trimmed);
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.376", formId, trimmed));
                 continue;
             }
             result.add(trimmed);
@@ -9598,37 +10511,40 @@ public class AssetExtractServiceImpl
 
     private String resolveImageUrl(MediaTaskResponse imageResponse, String modelCode) {
         if (Objects.isNull(imageResponse)) {
-            throw new ServiceException("图片生成失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
         if (Objects.equals(TASK_STATUS_SUCCEEDED, imageResponse.getStatus())) {
             if (StrUtil.isBlank(imageResponse.getOssUrl())) {
-                log.error(
-                        "图片同步成功但 ossUrl 为空: mediaTaskId={}, originUrl={}",
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.377",
                         imageResponse.getTaskId(),
-                        imageResponse.getOriginUrl());
-                throw new ServiceException("保存失败，请重试");
+                        imageResponse.getOriginUrl()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
             }
             return imageResponse.getOssUrl();
         }
 
         if (!IMAGE_IN_PROGRESS_STATUSES.contains(imageResponse.getStatus())) {
             String errorMsg = imageResponse.getErrorMessage();
-            log.error(
-                    "形态图生成失败: mediaTaskId={}, status={}, error={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.378",
                     imageResponse.getTaskId(),
                     imageResponse.getStatus(),
-                    errorMsg);
+                    errorMsg));
             throw formImageMediaFailure(imageResponse);
         }
 
         Long mediaTaskId = imageResponse.getTaskId();
         if (mediaTaskId == null) {
-            log.error("异步图片任务缺少 taskId, 无法轮询");
-            throw new ServiceException("图片生成失败");
+            log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.379"));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
         }
 
-        log.info("图片异步生成中, 开始轮询远端: mediaTaskId={}", mediaTaskId);
+        log.info(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.380", mediaTaskId));
         long deadline = System.currentTimeMillis() + IMAGE_POLL_TIMEOUT_SECONDS * 1000L;
 
         while (System.currentTimeMillis() < deadline) {
@@ -9636,35 +10552,46 @@ public class AssetExtractServiceImpl
                 Thread.sleep(IMAGE_POLL_INTERVAL_SECONDS * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new ServiceException("图片生成被中断");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.64"));
             }
 
             MediaTaskResponse polled = mediaGenerationService.queryTaskRefresh(mediaTaskId);
             if (Objects.isNull(polled)) {
-                log.error("轮询图片任务返回空: mediaTaskId={}", mediaTaskId);
-                throw new ServiceException("图片生成失败");
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.381", mediaTaskId));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
             }
 
             if (Objects.equals(TASK_STATUS_SUCCEEDED, polled.getStatus())) {
                 if (StrUtil.isBlank(polled.getOssUrl())) {
-                    log.warn(
-                            "异步图片成功但 ossUrl 暂空，等待下一轮持久化: mediaTaskId={}, originUrl={}",
+                    log.warn(Messages.get(
+                            "log.application_core.rps.service.impl.asset_extract_service_impl.382",
                             mediaTaskId,
-                            polled.getOriginUrl());
+                            polled.getOriginUrl()));
                     continue;
                 }
-                log.info("异步图片生成成功: mediaTaskId={}, url={}", mediaTaskId, polled.getOssUrl());
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.383",
+                        mediaTaskId,
+                        polled.getOssUrl()));
                 return polled.getOssUrl();
             }
             if ("FAILED".equals(polled.getStatus())) {
                 String errorMsg = polled.getErrorMessage();
-                log.error("异步图片生成失败: mediaTaskId={}, error={}", mediaTaskId, errorMsg);
+                log.error(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.384", mediaTaskId, errorMsg));
                 throw formImageMediaFailure(polled);
             }
         }
 
-        log.error("异步图片生成超时: mediaTaskId={}, timeout={}s", mediaTaskId, IMAGE_POLL_TIMEOUT_SECONDS);
-        throw new ServiceException("图片生成超时");
+        log.error(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.385",
+                mediaTaskId,
+                IMAGE_POLL_TIMEOUT_SECONDS));
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.65"));
     }
 
     private ServiceException formImageMediaFailure(MediaTaskResponse response) {
@@ -9673,11 +10600,14 @@ public class AssetExtractServiceImpl
                 return TaskErrorPresentation.fromCode(
                         TaskErrorCode.valueOf(response.getErrorCode()), response.getUserMessage());
             } catch (IllegalArgumentException ignored) {
-                log.warn("形态图媒体任务错误码未识别: errorCode={}", response.getErrorCode());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.386",
+                        response.getErrorCode()));
             }
         }
         return TaskErrorPresentation.toServiceException(
-                Objects.isNull(response) ? null : response.getErrorMessage(), "图片生成失败");
+                Objects.isNull(response) ? null : response.getErrorMessage(),
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.46"));
     }
 
     private String buildFormImagePrompt(
@@ -9701,8 +10631,10 @@ public class AssetExtractServiceImpl
         if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
             return buildPropFormImagePrompt(project, asset, form);
         }
-        log.info("形态图生成失败，资产类型不支持: assetType={}, assetId={}", assetType, asset.getId());
-        throw new ServiceException("类型不支持");
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.asset_extract_service_impl.387", assetType, asset.getId()));
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private static String mapAssetTypeToFormGenerateLogicalType(String assetType) {
@@ -9715,8 +10647,9 @@ public class AssetExtractServiceImpl
         if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
             return BatchTaskLogicalType.FORM_GENERATE_PROP_BATCH;
         }
-        log.error("形态生成逻辑槽映射失败: assetType={}", assetType);
-        throw new ServiceException("类型不支持");
+        log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.388", assetType));
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private static String mapAssetTypeToFormImageLogicalType(String assetType) {
@@ -9729,8 +10662,9 @@ public class AssetExtractServiceImpl
         if (Objects.equals(ASSET_TYPE_PROP, assetType)) {
             return BatchTaskLogicalType.FORM_IMAGE_PROP_BATCH;
         }
-        log.error("形态图逻辑槽映射失败: assetType={}", assetType);
-        throw new ServiceException("类型不支持");
+        log.error(Messages.get("log.application_core.rps.service.impl.asset_extract_service_impl.389", assetType));
+        throw new ServiceException(
+                Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
     }
 
     private String buildCharacterFormImagePrompt(
@@ -9810,7 +10744,8 @@ public class AssetExtractServiceImpl
                 return StrUtil.isNotBlank(first) ? first : promptText;
             }
         } catch (Exception e) {
-            log.warn("解析角色 prompt_text.descriptions 失败，按原文兜底: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.390", e.getMessage()));
         }
         return promptText;
     }
@@ -9846,7 +10781,8 @@ public class AssetExtractServiceImpl
                     ctx.put("available_slots", slotsNode.toString());
                 }
             } catch (Exception e) {
-                log.warn("解析场景 prompt_text 上下文失败，使用主资产兜底: err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.391", e.getMessage()));
             }
         } else if (StrUtil.isNotBlank(promptText)) {
             ctx.put("introduction", promptText);
@@ -9866,7 +10802,8 @@ public class AssetExtractServiceImpl
                 overrideIfPresent(ctx, root, "summary");
                 overrideIfPresent(ctx, root, "introduction");
             } catch (Exception e) {
-                log.warn("解析道具 prompt_text 上下文失败，使用主资产兜底: err={}", e.getMessage());
+                log.warn(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.392", e.getMessage()));
             }
         } else if (StrUtil.isNotBlank(promptText)) {
             ctx.put("introduction", promptText);
@@ -9891,14 +10828,16 @@ public class AssetExtractServiceImpl
         try {
             stylistPrompt = extractPromptFromStylistJson(rawPromptText);
         } catch (Exception e) {
-            log.error(
-                    "场景出图 stylist prompt 提取失败: formId={}, assetId={}, assetName={}, err={}, promptLen={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.393",
                     Objects.nonNull(form) ? form.getId() : null,
                     Objects.nonNull(asset) ? asset.getId() : null,
                     assetName,
                     e.getMessage(),
-                    StrUtil.length(rawPromptText));
-            throw TaskErrorPresentation.toServiceException(e.getMessage(), "场景描述异常");
+                    StrUtil.length(rawPromptText)));
+            throw TaskErrorPresentation.toServiceException(
+                    e.getMessage(),
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.87"));
         }
 
         Map<String, String> variables = new LinkedHashMap<>();
@@ -9930,10 +10869,10 @@ public class AssetExtractServiceImpl
             }
             return parts.isEmpty() ? "" : String.join(",", parts);
         } catch (Exception e) {
-            log.warn(
-                    "拼装 scene_context 失败，降级为空串: assetId={}, err={}",
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.394",
                     Objects.nonNull(asset) ? asset.getId() : null,
-                    e.getMessage());
+                    e.getMessage()));
             return "";
         }
     }
@@ -9958,14 +10897,16 @@ public class AssetExtractServiceImpl
         try {
             stylistPrompt = extractPromptFromStylistJson(rawPromptText);
         } catch (Exception e) {
-            log.error(
-                    "道具出图 stylist prompt 提取失败: formId={}, assetId={}, assetName={}, err={}, promptLen={}",
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.395",
                     Objects.nonNull(form) ? form.getId() : null,
                     Objects.nonNull(asset) ? asset.getId() : null,
                     assetName,
                     e.getMessage(),
-                    StrUtil.length(rawPromptText));
-            throw TaskErrorPresentation.toServiceException(e.getMessage(), "道具描述异常");
+                    StrUtil.length(rawPromptText)));
+            throw TaskErrorPresentation.toServiceException(
+                    e.getMessage(),
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.88"));
         }
 
         Map<String, String> variables = new LinkedHashMap<>();
@@ -10017,10 +10958,10 @@ public class AssetExtractServiceImpl
                 return "";
             }
             if (trimmed.length() < 2 || trimmed.matches("\\d+")) {
-                log.info(
-                        "custom 画风值非有效提示词，按空串处理: projectId={}, styleValueLen={}",
+                log.info(Messages.get(
+                        "log.application_core.rps.service.impl.asset_extract_service_impl.396",
                         project.getId(),
-                        StrUtil.length(styleValue));
+                        StrUtil.length(styleValue)));
                 return "";
             }
         }
@@ -10035,7 +10976,9 @@ public class AssetExtractServiceImpl
             if (Objects.nonNull(promptLib) && StrUtil.isNotBlank(promptLib.getPromptContent())) {
                 return promptLib.getPromptContent();
             }
-            log.warn("历史项目官方画风提示词未命中 right_hand_prompt_lib: promptNameLen={}", StrUtil.length(styleValue));
+            log.warn(Messages.get(
+                    "log.application_core.rps.service.impl.asset_extract_service_impl.397",
+                    StrUtil.length(styleValue)));
             return styleValue;
         }
 

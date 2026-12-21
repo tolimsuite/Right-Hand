@@ -23,6 +23,7 @@ import cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerat
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardImageGenerationService;
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardVideoGenerationService;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -96,35 +97,49 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
     @Override
     public Object resume(Long taskId, Long userId) {
         if (Objects.isNull(taskId) || taskId <= 0) {
-            log.error("统一续生入参无效: taskId={}", taskId);
-            throw new ServiceException("参数错误");
+            log.error(Messages.get("log.application_core.rps.service.impl.task_resume_service_impl.1", taskId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         if (Objects.isNull(userId) || userId <= 0) {
-            log.error("统一续生登录态缺失: userId={}", userId);
-            throw new ServiceException("请先登录");
+            log.error(Messages.get("log.application_core.rps.service.impl.task_resume_service_impl.2", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.billing.service.impl.billing_quote_service_impl.1"));
         }
 
         RightHandExtractTask task = extractTaskService.getById(taskId);
         if (Objects.isNull(task) || !DEL_FLAG_NORMAL.equals(task.getDelFlag())) {
-            log.error("统一续生任务不存在: taskId={}", taskId);
-            throw new ServiceException("任务不存在");
+            log.error(Messages.get("log.application_core.rps.service.impl.task_resume_service_impl.3", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            log.error("统一续生归属校验失败: taskId={}, owner={}, req={}", taskId, task.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.error(Messages.get(
+                    "log.application_core.rps.service.impl.task_resume_service_impl.4",
+                    taskId,
+                    task.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
 
         String taskType = task.getTaskType();
         if (StrUtil.isBlank(taskType)) {
-            log.error("统一续生任务类型为空: taskId={}", taskId);
-            throw new ServiceException("类型不支持");
+            log.error(Messages.get("log.application_core.rps.service.impl.task_resume_service_impl.5", taskId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         if (isSupportedTaskType(taskType) && isActiveStatus(task.getStatus())) {
-            log.info("统一续生活跃任务直接返回: taskId={}, taskType={}, status={}", taskId, taskType, task.getStatus());
+            log.info(Messages.get(
+                    "log.application_core.rps.service.impl.task_resume_service_impl.6",
+                    taskId,
+                    taskType,
+                    task.getStatus()));
             return buildActiveResponse(task);
         }
         BatchTaskSlotReservation resumeReservation = reserveLogicalSlotForResume(task);
-        log.info("统一续生分发: taskId={}, taskType={}, userId={}", taskId, taskType, userId);
+        log.info(Messages.get(
+                "log.application_core.rps.service.impl.task_resume_service_impl.7", taskId, taskType, userId));
         try {
             return dispatchResume(taskType, taskId, userId);
         } catch (RuntimeException ex) {
@@ -145,7 +160,9 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
             case TASK_TYPE_STORYBOARD_IMAGE_GENERATE -> storyboardImageGenerationService.resumeImage(taskId, userId);
             case TASK_TYPE_FORM_GENERATE_BATCH, TASK_TYPE_FORM_IMAGE_BATCH, TASK_TYPE_FORM_CARD_IMAGE_BATCH ->
                 assetExtractService.resumeFormBatchTask(taskId, userId);
-            default -> throw new ServiceException("类型不支持");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         };
     }
 
@@ -176,7 +193,8 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
                 update.set(RightHandExtractTask::getResultData, resumedResultData);
             }
             if (!extractTaskService.update(update)) {
-                throw new ServiceException("任务状态已变化");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.task_resume_service_impl.1"));
             }
             task.setInputSnapshot(updatedSnapshot);
             return reservation;
@@ -198,7 +216,7 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
             result.remove("chainCancelled");
             return JSON.toJSONString(result);
         } catch (Exception ex) {
-            throw new ServiceException("任务状态异常");
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
     }
 
@@ -220,26 +238,26 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
             }
         } catch (Exception ex) {
             if (!TASK_TYPE_ASSET_EXTRACT.equals(task.getTaskType())) {
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
         }
         if (!TASK_TYPE_ASSET_EXTRACT.equals(task.getTaskType())) {
-            throw new ServiceException("任务状态异常");
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         String rawSnapshot = StrUtil.trim(task.getInputSnapshot());
         if (StrUtil.isBlank(rawSnapshot)) {
-            throw new ServiceException("任务状态异常");
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         LinkedHashSet<String> extractTypes = new LinkedHashSet<>();
         for (String part : rawSnapshot.split(",")) {
             String type = StrUtil.trim(part);
             if (!Set.of("character", "scene", "prop").contains(type)) {
-                throw new ServiceException("任务状态异常");
+                throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
             }
             extractTypes.add(type);
         }
         if (extractTypes.isEmpty()) {
-            throw new ServiceException("任务状态异常");
+            throw new ServiceException(Messages.get("error.application_core.rps.queue.batch_task_slot_service.2"));
         }
         JSONObject compatible = new JSONObject();
         compatible.put("extractTypes", new ArrayList<>(extractTypes));
@@ -292,7 +310,8 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
         if (StrUtil.isNotBlank(logicalType)) {
             return List.of(logicalType);
         }
-        log.warn("旧形态任务无法恢复资产类型，继续占用兼容槽: taskId={}, taskType={}", task.getId(), task.getTaskType());
+        log.warn(Messages.get(
+                "log.application_core.rps.service.impl.task_resume_service_impl.8", task.getId(), task.getTaskType()));
         return List.of(imageTask ? BatchTaskLogicalType.FORM_IMAGE_BATCH : BatchTaskLogicalType.FORM_GENERATE_BATCH);
     }
 
@@ -305,7 +324,7 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
             List<RightHandRolePropScene> assets = rpsService.listByIds(assetIds);
             return resolveSingleAssetType(assets, assetIds.size());
         } catch (Exception ex) {
-            log.warn("旧形态任务资产类型查询失败: err={}", ex.getMessage());
+            log.warn(Messages.get("log.application_core.rps.service.impl.task_resume_service_impl.9", ex.getMessage()));
             return null;
         }
     }
@@ -330,7 +349,8 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
             List<RightHandRolePropScene> assets = rpsService.listByIds(assetIds);
             return resolveSingleAssetType(assets, assetIds.size());
         } catch (Exception ex) {
-            log.warn("旧形态图任务资产类型查询失败: err={}", ex.getMessage());
+            log.warn(
+                    Messages.get("log.application_core.rps.service.impl.task_resume_service_impl.10", ex.getMessage()));
             return null;
         }
     }
@@ -435,17 +455,20 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
                 if (storyboardId != null) {
                     target.add(storyboardId);
                 } else {
-                    throw new ServiceException("任务数据异常");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
                 }
             } else if (raw instanceof Map<?, ?> map) {
                 Object value = map.get("storyboardId");
                 if (value instanceof Number number) {
                     target.add(number.longValue());
                 } else {
-                    throw new ServiceException("任务数据异常");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
                 }
             } else {
-                throw new ServiceException("任务数据异常");
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.21"));
             }
         }
     }
@@ -454,15 +477,17 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
     public BillingQuoteVO quoteResume(Long taskId, Long userId) {
         RightHandExtractTask task = loadOwnedTask(taskId, userId);
         if (isActiveStatus(task.getStatus())) {
-            throw new ServiceException("状态不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.50"));
         }
         if (Objects.nonNull(task.getProjectId())
                 && userProjectBusinessService.selectUserProjectById(task.getProjectId(), userId) == null) {
-            throw new ServiceException("项目不存在");
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         String taskType = task.getTaskType();
         if (StrUtil.isBlank(taskType)) {
-            throw new ServiceException("类型不支持");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
         return switch (taskType) {
             case TASK_TYPE_ASSET_EXTRACT -> assetExtractService.quoteResumeExtract(taskId, userId);
@@ -478,20 +503,25 @@ public class TaskResumeServiceImpl implements ITaskResumeService {
                 storyboardImageGenerationService.quoteResumeImage(taskId, userId);
             case TASK_TYPE_FORM_GENERATE_BATCH, TASK_TYPE_FORM_IMAGE_BATCH, TASK_TYPE_FORM_CARD_IMAGE_BATCH ->
                 assetExtractService.quoteResumeFormBatchTask(taskId, userId);
-            default -> throw new ServiceException("类型不支持");
+            default ->
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         };
     }
 
     private RightHandExtractTask loadOwnedTask(Long taskId, Long userId) {
         if (Objects.isNull(taskId) || taskId <= 0 || Objects.isNull(userId) || userId <= 0) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandExtractTask task = extractTaskService.getById(taskId);
         if (Objects.isNull(task) || !DEL_FLAG_NORMAL.equals(task.getDelFlag())) {
-            throw new ServiceException("任务不存在");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.audio.official_audio_task_access.1"));
         }
         if (!Objects.equals(userId, task.getUserId())) {
-            throw new ServiceException("无权访问");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return task;
     }

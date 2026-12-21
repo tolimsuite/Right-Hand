@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaTextGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
@@ -94,7 +95,8 @@ public final class GeminiFileUploadSupport {
                 String name = file.path("name").asText(null);
                 String uri = file.path("uri").asText(null);
                 if (StrUtil.isBlank(name) || StrUtil.isBlank(uri)) {
-                    throw new ServiceException("媒体上传失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.gemini_file_upload_support.1"));
                 }
                 uploadedName = name;
                 file = awaitActive(name, file);
@@ -107,16 +109,18 @@ public final class GeminiFileUploadSupport {
                 Thread.currentThread().interrupt();
                 deleteRemote(uploadedName);
                 deleteTemp(temp);
-                throw new ServiceException("媒体上传失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.1"));
             } catch (Exception error) {
-                log.error(
-                        "Gemini 输入文件转换失败: modelCode={}, type={}, errorType={}",
+                log.error(Messages.get(
+                        "log.application_core.media.provider.gemini_file_upload_support.1",
                         model == null ? null : model.getModelCode(),
                         part.getType(),
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
                 deleteRemote(uploadedName);
                 deleteTemp(temp);
-                throw new ServiceException("媒体上传失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.1"));
             }
         }
 
@@ -124,7 +128,8 @@ public final class GeminiFileUploadSupport {
             long declaredLimit = capabilityFileLimitBytes(part.getType());
             long maxBytes = declaredLimit > 0L ? declaredLimit : DEFAULT_DOWNLOAD_LIMIT_BYTES;
             if (part.getSizeBytes() != null && part.getSizeBytes() > maxBytes) {
-                throw new ServiceException("媒体文件过大");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.2"));
             }
             HttpRequest download = HttpRequest.newBuilder(
                             URI.create(part.getUrl().trim()))
@@ -135,7 +140,8 @@ public final class GeminiFileUploadSupport {
             HttpResponse<InputStream> response = HTTP.send(download, HttpResponse.BodyHandlers.ofInputStream());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 closeQuietly(response.body());
-                throw new ServiceException("媒体读取失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.3"));
             }
             String responseMime = response.headers()
                     .firstValue("Content-Type")
@@ -143,13 +149,15 @@ public final class GeminiFileUploadSupport {
                     .orElse(null);
             if (StrUtil.isNotBlank(responseMime) && !mimeMatchesType(responseMime, part.getType())) {
                 closeQuietly(response.body());
-                throw new ServiceException("媒体格式不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.4"));
             }
             long contentLength =
                     response.headers().firstValueAsLong("Content-Length").orElse(-1L);
             if (contentLength > maxBytes) {
                 closeQuietly(response.body());
-                throw new ServiceException("媒体文件过大");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.2"));
             }
             Path temp = Files.createTempFile(
                     cn.tolim.righthand.communal.config.RightHandAppConfig.getTemporaryDirectory(),
@@ -166,7 +174,8 @@ public final class GeminiFileUploadSupport {
                     }
                     total += read;
                     if (total > maxBytes) {
-                        throw new ServiceException("媒体文件过大");
+                        throw new ServiceException(
+                                Messages.get("error.application_core.media.provider.gemini_file_upload_support.2"));
                     }
                     output.write(buffer, 0, read);
                 }
@@ -197,12 +206,14 @@ public final class GeminiFileUploadSupport {
             if (startResponse.statusCode() < 200
                     || startResponse.statusCode() >= 300
                     || !startResponse.body().complete()) {
-                throw new ServiceException("媒体上传失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.1"));
             }
             String uploadUrl =
                     startResponse.headers().firstValue("X-Goog-Upload-URL").orElse(null);
             if (StrUtil.isBlank(uploadUrl)) {
-                throw new ServiceException("媒体上传失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.1"));
             }
             HttpRequest finish = HttpRequest.newBuilder(URI.create(uploadUrl))
                     .timeout(Duration.ofMinutes(10))
@@ -215,7 +226,8 @@ public final class GeminiFileUploadSupport {
             if (finishResponse.statusCode() < 200
                     || finishResponse.statusCode() >= 300
                     || !finishResponse.body().complete()) {
-                throw new ServiceException("媒体上传失败");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.1"));
             }
             JsonNode root = MAPPER.readTree(finishResponse.body().body());
             return root.path("file").isObject() ? root.path("file") : root;
@@ -230,7 +242,8 @@ public final class GeminiFileUploadSupport {
                     return file;
                 }
                 if ("FAILED".equals(state)) {
-                    throw new ServiceException("媒体处理失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.gemini_file_upload_support.5"));
                 }
                 Thread.sleep(2000L);
                 HttpRequest poll = HttpRequest.newBuilder(URI.create(apiOrigin() + "/v1beta/" + name))
@@ -243,12 +256,14 @@ public final class GeminiFileUploadSupport {
                 if (response.statusCode() < 200
                         || response.statusCode() >= 300
                         || !response.body().complete()) {
-                    throw new ServiceException("媒体处理失败");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.gemini_file_upload_support.5"));
                 }
                 JsonNode root = MAPPER.readTree(response.body().body());
                 file = root.path("file").isObject() ? root.path("file") : root;
             }
-            throw new ServiceException("媒体处理超时");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.gemini_file_upload_support.6"));
         }
 
         private long capabilityFileLimitBytes(String type) {
@@ -267,14 +282,16 @@ public final class GeminiFileUploadSupport {
 
         private void requireConfig() {
             if (model == null || StrUtil.isBlank(model.getBaseUrl()) || StrUtil.isBlank(model.getApiKey())) {
-                throw new ServiceException("模型配置缺失");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.7"));
             }
         }
 
         private String apiOrigin() {
             URI base = URI.create(model.getBaseUrl().trim());
             if (StrUtil.isBlank(base.getScheme()) || StrUtil.isBlank(base.getAuthority())) {
-                throw new ServiceException("模型配置缺失");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.gemini_file_upload_support.7"));
             }
             return base.getScheme() + "://" + base.getAuthority();
         }
@@ -306,15 +323,18 @@ public final class GeminiFileUploadSupport {
                         .build();
                 HttpResponse<Void> response = HTTP.send(delete, HttpResponse.BodyHandlers.discarding());
                 if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                    log.warn("Gemini 临时文件删除失败: modelCode={}, status={}", model.getModelCode(), response.statusCode());
+                    log.warn(Messages.get(
+                            "log.application_core.media.provider.gemini_file_upload_support.2",
+                            model.getModelCode(),
+                            response.statusCode()));
                 }
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
             } catch (Exception error) {
-                log.warn(
-                        "Gemini 临时文件删除异常: modelCode={}, errorType={}",
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.gemini_file_upload_support.3",
                         model == null ? null : model.getModelCode(),
-                        error.getClass().getSimpleName());
+                        error.getClass().getSimpleName()));
             }
         }
     }
@@ -361,10 +381,10 @@ public final class GeminiFileUploadSupport {
         try {
             Files.deleteIfExists(temp);
         } catch (Exception error) {
-            log.warn(
-                    "Gemini 本地临时文件删除失败: file={}, errorType={}",
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.gemini_file_upload_support.4",
                     temp.getFileName(),
-                    error.getClass().getSimpleName());
+                    error.getClass().getSimpleName()));
         }
     }
 

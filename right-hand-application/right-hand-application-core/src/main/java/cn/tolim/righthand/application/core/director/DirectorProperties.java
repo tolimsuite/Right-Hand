@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.director;
 
+import cn.tolim.righthand.support.i18n.Messages;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -74,6 +75,8 @@ public class DirectorProperties {
     }
 
     public void requireEnabled() {
-        if (!enabled) throw new DirectorException("FEATURE_DISABLED", 503, "功能暂未启用");
+        if (!enabled)
+            throw new DirectorException(
+                    "FEATURE_DISABLED", 503, Messages.get("error.application_core.director.director_properties.1"));
     }
 }

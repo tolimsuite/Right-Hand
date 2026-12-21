@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.media.event.MediaTaskOssPersistedEven
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.storyboard.service.IStoryboardImageGenerationService;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +57,8 @@ public class StoryboardImageGenEventListener {
             return;
         }
         if (StrUtil.isBlank(mt.getOssUrl())) {
-            log.warn("分镜出图 ossPersisted 事件 ossUrl 仍为空, mediaTaskId={}", mt.getId());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.listener.storyboard_image_gen_event_listener.1", mt.getId()));
             return;
         }
         storyboardImageGenerationService.onMediaImageTaskTerminal(mt.getId(), true, mt.getOssUrl());

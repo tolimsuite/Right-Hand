@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,9 +37,10 @@ public class HeartOrchestrationService {
     private final HeartGatewayHttpClient httpClient;
 
     public ProviderSubmitResult submit(RightHandMediaTask task, AiModelConfigVo modelConfig) {
-        if (task == null || modelConfig == null) throw new ServiceException("Heart 编排请求缺少任务或模型", 400);
+        if (task == null || modelConfig == null)
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_orchestration_service.1"), 400);
         if (!ModelInvocationModes.isHeart(modelConfig.getInvocationMode())) {
-            throw new ServiceException("模型未启用 HEART 完整编排", 400);
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_orchestration_service.2"), 400);
         }
         Map<String, Object> payload = buildPayload(task, modelConfig);
         JsonNode response = httpClient.createGenerationTask(payload, "right-hand-" + task.getId());
@@ -49,7 +51,8 @@ public class HeartOrchestrationService {
         JSONObject request = JSONUtil.parseObj(StrUtil.blankToDefault(task.getRequestJson(), "{}"));
         String mediaType = StrUtil.blankToDefault(task.getMediaType(), "TEXT").toUpperCase();
         String rawPrompt = rawPrompt(request, mediaType, task);
-        if (StrUtil.isBlank(rawPrompt)) throw new ServiceException("Heart 编排缺少原始提示词", 400);
+        if (StrUtil.isBlank(rawPrompt))
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_orchestration_service.3"), 400);
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("tenant_id", StrUtil.blankToDefault(properties.getTenantId(), "right-hand"));

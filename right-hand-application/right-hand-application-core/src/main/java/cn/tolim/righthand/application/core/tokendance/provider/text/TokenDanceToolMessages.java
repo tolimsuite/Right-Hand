@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.media.provider.TextNativeToolProtocol
 import cn.tolim.righthand.application.core.media.provider.TextResponseValidationException;
 import cn.tolim.righthand.application.core.tokendance.provider.common.TokenDanceProtocols;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -74,25 +75,31 @@ public final class TokenDanceToolMessages {
         String protocol = TextNativeToolProtocol.canonicalProtocol(sourceProtocol);
         if ("deepseek:chat-completions".equals(sourceProtocol)) reasoningLimit = DEEPSEEK_TURN_CHARS;
         if (!tree(config.getCapabilityJson()).path("supportsToolCalling").asBoolean(false))
-            throw new ServiceException("模型不支持工具调用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.1"));
         if (!Set.of(
                         TokenDanceProtocols.OPENAI_CHAT_COMPLETIONS,
                         TokenDanceProtocols.OPENAI_RESPONSES,
                         TokenDanceProtocols.ANTHROPIC_MESSAGES)
-                .contains(protocol)) throw new ServiceException("工具协议尚未适配");
+                .contains(protocol))
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.2"));
         Object rawTools =
                 request.getOptions() == null ? null : request.getOptions().get("tools");
         Set<String> toolNames = new HashSet<>();
         if (rawTools != null) {
             if (!(rawTools instanceof java.util.Collection<?> definitions) || definitions.size() > 128)
-                throw new ServiceException("工具定义无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.3"));
             for (Object definition : definitions) {
                 JsonNode value = JSON.valueToTree(definition);
                 boolean anthropic = TokenDanceProtocols.ANTHROPIC_MESSAGES.equals(protocol);
                 if (!anthropic && !"function".equals(value.path("type").asText())
                         || anthropic
                                 && value.hasNonNull("type")
-                                && !"custom".equals(value.path("type").asText())) throw new ServiceException("工具类型不支持");
+                                && !"custom".equals(value.path("type").asText()))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.4"));
                 JsonNode function =
                         TokenDanceProtocols.OPENAI_CHAT_COMPLETIONS.equals(protocol) ? value.path("function") : value;
                 String name = function.path("name").asText();
@@ -102,7 +109,9 @@ public final class TokenDanceToolMessages {
                                         ? "[A-Za-z0-9_-]{1,128}"
                                         : "[A-Za-z0-9_-]{1,64}")
                         || !toolNames.add(name)
-                        || (schema == null ? anthropic : !schema.isObject())) throw new ServiceException("工具定义无效");
+                        || (schema == null ? anthropic : !schema.isObject()))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.3"));
             }
         }
         Object choice =
@@ -113,7 +122,8 @@ public final class TokenDanceToolMessages {
                 && !"none".equals(choice)
                 && !"auto".equals(choice)
                 && (!(rawTools instanceof java.util.Collection<?> definitions) || definitions.isEmpty()))
-            throw new ServiceException("缺少工具定义");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.5"));
         Set<String> pending = new HashSet<>();
         Set<String> seen = new HashSet<>();
         boolean previous = TokenDanceProtocols.OPENAI_RESPONSES.equals(protocol)
@@ -127,7 +137,9 @@ public final class TokenDanceToolMessages {
                     item.getRole() == null ? "user" : item.getRole().trim().toLowerCase(java.util.Locale.ROOT);
             item.setRole(role);
             if (!Set.of("system", "developer", "user", "assistant", "tool").contains(role))
-                throw new ServiceException("消息角色不支持");
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.tokendance.provider.text.token_dance_anthropic_messages_text_provider_client.2"));
             if ("tool".equals(role)) {
                 requireId(item.getToolCallId());
                 if ((!pending.remove(item.getToolCallId()) && (!previous || seen.contains(item.getToolCallId())))
@@ -137,51 +149,73 @@ public final class TokenDanceToolMessages {
                         || hasCalls(item)
                         || item.getReasoningContent() != null
                         || item.getThinkingBlocks() != null
-                        || item.getResponseItems() != null) throw new ServiceException("工具结果关联无效");
+                        || item.getResponseItems() != null)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.6"));
                 continue;
             }
-            if (!pending.isEmpty()) throw new ServiceException("工具结果尚未补齐");
-            if (item.getToolCallId() != null) throw new ServiceException("工具结果角色无效");
-            if (item.getToolError() != null) throw new ServiceException("工具结果角色无效");
+            if (!pending.isEmpty())
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.7"));
+            if (item.getToolCallId() != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.8"));
+            if (item.getToolError() != null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.8"));
             if (item.getResponseItems() != null) {
                 if (!"assistant".equals(role) || !TokenDanceProtocols.OPENAI_RESPONSES.equals(protocol))
-                    throw new ServiceException("响应消息协议不符");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.9"));
                 validateResponseItems(item.getResponseItems());
                 TextMessageItem restored = sync(
                         JSON.createObjectNode().set("output", JSON.valueToTree(item.getResponseItems())), protocol);
                 if (restored == null
                         || !JSON.valueToTree(restored.getToolCalls()).equals(JSON.valueToTree(item.getToolCalls())))
-                    throw new ServiceException("工具上下文不一致");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.10"));
             }
             if (hasCalls(item)) {
-                if (!"assistant".equals(role)) throw new ServiceException("工具调用角色无效");
+                if (!"assistant".equals(role))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.11"));
                 checkCalls(item);
                 for (TextToolCall call : item.getToolCalls()) {
-                    if (!seen.add(call.getId())) throw new ServiceException("工具标识重复");
+                    if (!seen.add(call.getId()))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.tokendance.provider.text.token_dance_tool_messages.12"));
                     pending.add(call.getId());
                 }
             }
             if (item.getReasoningContent() != null
                     && (!"assistant".equals(role) || !TokenDanceProtocols.OPENAI_CHAT_COMPLETIONS.equals(protocol)))
-                throw new ServiceException("思考消息协议不符");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.13"));
             if (item.getThinkingBlocks() != null) {
                 if (!"assistant".equals(role) || !TokenDanceProtocols.ANTHROPIC_MESSAGES.equals(protocol))
-                    throw new ServiceException("思考消息协议不符");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.13"));
                 for (TextThinkingBlock block : item.getThinkingBlocks()) thinking(block);
             }
-            if (string(item.getReasoningContent()).length() > reasoningLimit) throw new ServiceException("思考上下文过长");
+            if (string(item.getReasoningContent()).length() > reasoningLimit)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.14"));
         }
-        if (!pending.isEmpty()) throw new ServiceException("工具结果尚未补齐");
+        if (!pending.isEmpty())
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.7"));
     }
 
     private static void validateOpenAiChatToolChoice(Object choice, Set<String> toolNames) {
         if (choice == null) return;
         if (choice instanceof String value) {
             if (!Set.of("auto", "none", "required").contains(value)) {
-                throw new ServiceException("工具选择无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.15"));
             }
             if ("required".equals(value) && toolNames.isEmpty()) {
-                throw new ServiceException("缺少工具定义");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.5"));
             }
             return;
         }
@@ -192,7 +226,8 @@ public final class TokenDanceToolMessages {
                 || function.size() != 1
                 || !(function.get("name") instanceof String name)
                 || !toolNames.contains(name)) {
-            throw new ServiceException("工具选择无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.15"));
         }
     }
 
@@ -207,9 +242,13 @@ public final class TokenDanceToolMessages {
             return;
         }
         Set<String> ids = new HashSet<>();
-        if (item.getToolCalls().size() > 128) throw new ServiceException("工具调用数量超限");
+        if (item.getToolCalls().size() > 128)
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.16"));
         for (TextToolCall call : item.getToolCalls()) {
-            if (call == null) throw new ServiceException("工具调用结果无效");
+            if (call == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.17"));
             requireId(call.getId());
             if (!ids.add(call.getId())
                     || call.getName() == null
@@ -217,7 +256,8 @@ public final class TokenDanceToolMessages {
                     || call.getArguments() == null
                     || call.getArguments().length() > MAX_TURN_CHARS
                     || validateArguments && !tree(call.getArguments()).isObject())
-                throw new ServiceException("工具调用结果无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.17"));
         }
     }
 
@@ -300,7 +340,9 @@ public final class TokenDanceToolMessages {
             message.setContent(nativeMessage.path("content").asText(null));
             message.setReasoningContent(nativeMessage.path("reasoning_content").asText(null));
             for (JsonNode call : nativeMessage.path("tool_calls")) {
-                if (!"function".equals(call.path("type").asText())) throw new ServiceException("工具类型不支持");
+                if (!"function".equals(call.path("type").asText()))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.4"));
                 calls.add(call(
                         call.path("id").asText(),
                         call.path("function").path("name").asText(),
@@ -387,7 +429,9 @@ public final class TokenDanceToolMessages {
                     var target = blocks.computeIfAbsent(
                             index, key -> JSON.createObjectNode().put("type", "function"));
                     if (call.hasNonNull("type")
-                            && !"function".equals(call.path("type").asText())) throw new ServiceException("工具类型不支持");
+                            && !"function".equals(call.path("type").asText()))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.tokendance.provider.text.token_dance_tool_messages.4"));
                     copy(target, call, "id");
                     var function = target.withObject("/function");
                     copy(function, call.path("function"), "name");
@@ -408,7 +452,9 @@ public final class TokenDanceToolMessages {
                             .contains(block.path("type").asText())) {
                         count(block.toString().length());
                         if (blocks.putIfAbsent(index, (com.fasterxml.jackson.databind.node.ObjectNode) block.deepCopy())
-                                != null) throw new ServiceException("工具流顺序无效");
+                                != null)
+                            throw new ServiceException(Messages.get(
+                                    "error.application_core.tokendance.provider.text.token_dance_tool_messages.18"));
                     }
                 } else if ("content_block_delta".equals(type)) {
                     var target = blocks.get(event.path("index").asInt(-1));
@@ -470,7 +516,8 @@ public final class TokenDanceToolMessages {
             if (source.hasNonNull(key)) {
                 String value = source.path(key).asText();
                 if (target.hasNonNull(key) && !target.path(key).asText().equals(value))
-                    throw new ServiceException("工具流标识冲突");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.19"));
                 count(value.length());
                 target.put(key, value);
             }
@@ -492,16 +539,22 @@ public final class TokenDanceToolMessages {
 
         private void count(int value) {
             chars += value;
-            if (chars > characterLimit) throw new ServiceException("工具上下文过长");
+            if (chars > characterLimit)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.text_tool_result_support.1"));
         }
 
         private void requireIndex(int index) {
-            if (index < 0 || index >= 128) throw new ServiceException("工具序号无效");
+            if (index < 0 || index >= 128)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.20"));
         }
     }
 
     private static Map<String, Object> thinking(TextThinkingBlock block) {
-        if (block == null) throw new ServiceException("思考块无效");
+        if (block == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.21"));
         if ("thinking".equals(block.getType())
                 && block.getThinking() != null
                 && block.getSignature() != null
@@ -513,23 +566,30 @@ public final class TokenDanceToolMessages {
                 && !block.getData().isBlank()
                 && block.getData().length() <= MAX_TURN_CHARS)
             return Map.of("type", "redacted_thinking", "data", block.getData());
-        throw new ServiceException("思考签名无效");
+        throw new ServiceException(
+                Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.22"));
     }
 
     private static void validateResponseItems(List<Map<String, Object>> items) {
         if (items.size() > 256 || JSON.valueToTree(items).toString().length() > MAX_TURN_CHARS)
-            throw new ServiceException("工具上下文过长");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.text_tool_result_support.1"));
         for (Map<String, Object> item : items) {
-            if (item == null) throw new ServiceException("响应内容无效");
+            if (item == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.23"));
             String type = String.valueOf(item.get("type"));
             Set<String> keys = switch (type) {
                 case "reasoning" -> Set.of("type", "id", "summary", "encrypted_content", "status", "content");
                 case "message" -> Set.of("type", "id", "role", "content", "status", "phase");
                 case "function_call" -> Set.of("type", "id", "call_id", "name", "arguments", "status");
-                default -> throw new ServiceException("响应工具类型不支持");
+                default ->
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.tokendance.provider.text.token_dance_tool_messages.24"));
             };
             if (!keys.containsAll(item.keySet()) || "message".equals(type) && !"assistant".equals(item.get("role")))
-                throw new ServiceException("响应内容无效");
+                throw new ServiceException(
+                        Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.23"));
         }
     }
 
@@ -542,7 +602,9 @@ public final class TokenDanceToolMessages {
     }
 
     private static void requireId(String id) {
-        if (id == null || !id.matches("[A-Za-z0-9_-]{1,256}")) throw new ServiceException("工具标识无效");
+        if (id == null || !id.matches("[A-Za-z0-9_-]{1,256}"))
+            throw new ServiceException(
+                    Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.25"));
     }
 
     private static String string(String value) {
@@ -555,6 +617,7 @@ public final class TokenDanceToolMessages {
             if (node != null) return node;
         } catch (Exception ignored) {
         }
-        throw new ServiceException("工具消息无效");
+        throw new ServiceException(
+                Messages.get("error.application_core.tokendance.provider.text.token_dance_tool_messages.26"));
     }
 }

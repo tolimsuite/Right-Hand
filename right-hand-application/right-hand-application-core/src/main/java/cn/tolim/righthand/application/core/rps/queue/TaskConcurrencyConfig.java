@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.rps.queue;
 import cn.hutool.core.util.StrUtil;
 import cn.tolim.righthand.application.core.platform.domain.RightHandConfig;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.Map;
@@ -77,7 +78,11 @@ public class TaskConcurrencyConfig {
                 return v > 0 ? v : defaultValue;
             }
         } catch (Exception e) {
-            log.warn("读取并发配置失败, configName={}, 用默认值 {}: {}", configName, defaultValue, e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.rps.queue.task_concurrency_config.1",
+                    configName,
+                    defaultValue,
+                    e.getMessage()));
         }
         return defaultValue;
     }

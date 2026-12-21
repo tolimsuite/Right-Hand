@@ -6,6 +6,7 @@ import cn.tolim.righthand.application.core.media.util.MediaBytesFetcher;
 import cn.tolim.righthand.communal.integration.image.ManagedImageIO;
 import cn.tolim.righthand.communal.oss.factory.OssFactory;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import java.awt.Graphics2D;
@@ -58,7 +59,8 @@ public final class ImageEditAssetSupport {
 
     static BinaryImage readUncached(String source, String label) {
         if (source == null || source.isBlank()) {
-            throw new ServiceException(label + "不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.1"));
         }
         byte[] bytes = dataUri(source);
         if (bytes == null) {
@@ -68,7 +70,8 @@ public final class ImageEditAssetSupport {
                 content = MediaBytesFetcher.fetch(source, MAX_INPUT_BYTES, REQUIRED_IMAGE_TIMEOUT_MS);
             }
             if (content.isEmpty() || content.truncated()) {
-                log.warn("图片编辑素材读取失败, label={}, truncated={}", label, content.truncated());
+                log.warn(Messages.get(
+                        "log.application_core.media.provider.image_edit_asset_support.1", label, content.truncated()));
                 throw assetReadFailure(label, content);
             }
             bytes = content.bytes();
@@ -77,7 +80,8 @@ public final class ImageEditAssetSupport {
             validateEncodedDimensions(bytes, label);
             BufferedImage image = ManagedImageIO.read(new ByteArrayInputStream(bytes));
             if (image == null) {
-                throw new ServiceException(label + "格式不支持");
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.2"));
             }
             image = normalizeOrientation(bytes, image, label);
             validatePixels(image, label);
@@ -85,8 +89,10 @@ public final class ImageEditAssetSupport {
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn("图片编辑素材解码失败, label={}, error={}", label, ex.getMessage());
-            throw new ServiceException(label + "解析失败");
+            log.warn(Messages.get(
+                    "log.application_core.media.provider.image_edit_asset_support.2", label, ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.3"));
         }
     }
 
@@ -154,11 +160,13 @@ public final class ImageEditAssetSupport {
             throw assetReadFailure(label, content);
         }
         if (!Long.valueOf(content.bytes().length).equals(snapshot.getFileSize())) {
-            throw new ServiceException(label + "内容已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.4"));
         }
         BinaryImage image = decodeBinary(content.bytes(), label);
         if (image.image().getWidth() != snapshot.getWidth() || image.image().getHeight() != snapshot.getHeight()) {
-            throw new ServiceException(label + "尺寸已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.5"));
         }
         return image;
     }
@@ -167,14 +175,17 @@ public final class ImageEditAssetSupport {
         try {
             validateEncodedDimensions(bytes, label);
             BufferedImage image = ManagedImageIO.read(new ByteArrayInputStream(bytes));
-            if (image == null) throw new ServiceException(label + "格式不支持");
+            if (image == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.2"));
             image = normalizeOrientation(bytes, image, label);
             validatePixels(image, label);
             return new BinaryImage(bytes, image);
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException(label + "解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.3"));
         }
     }
 
@@ -190,16 +201,16 @@ public final class ImageEditAssetSupport {
         if (snapshot == null) {
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode
                     .MEDIA_INPUT_METADATA_REQUIRED
-                    .reject(label + "可信元数据缺失");
+                    .reject(Messages.get("error.application_core.media.provider.image_edit_asset_support.26", label));
         }
         snapshot.requireValid(locator, label);
         if (snapshot.getFileSize() > MAX_INPUT_BYTES) {
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MEDIA_INPUTS_INVALID
-                    .reject(label + "文件过大");
+                    .reject(Messages.get("error.application_core.media.provider.image_edit_asset_support.27", label));
         }
         if ((long) snapshot.getWidth() > MAX_PIXELS / snapshot.getHeight()) {
             throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MEDIA_INPUTS_INVALID
-                    .reject(label + "像素数量过大");
+                    .reject(Messages.get("error.application_core.media.provider.image_edit_asset_support.28", label));
         }
         return new Dimensions(snapshot.getWidth(), snapshot.getHeight());
     }
@@ -210,7 +221,7 @@ public final class ImageEditAssetSupport {
             Dimensions mask = authorizedDimensions(request, true, "蒙版");
             if (source.width() != mask.width() || source.height() != mask.height()) {
                 throw cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode.MEDIA_INPUTS_INVALID
-                        .reject("蒙版尺寸必须与原图一致");
+                        .reject(Messages.get("error.application_core.media.provider.image_edit_asset_support.29"));
             }
         }
         return source;
@@ -309,8 +320,9 @@ public final class ImageEditAssetSupport {
                     .uploadSuffix(png(output), ".png", "image/png")
                     .getUrl();
         } catch (Exception ex) {
-            log.error("万相蒙版暂存失败, error={}", ex.getMessage());
-            throw new ServiceException("蒙版转换失败");
+            log.error(Messages.get("log.application_core.media.provider.image_edit_asset_support.3", ex.getMessage()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.6"));
         }
     }
 
@@ -323,7 +335,8 @@ public final class ImageEditAssetSupport {
 
     public static PreparedProtection prepareResultProtection(MediaImageGenerateRequest request) {
         if (!requiresResultProtection(request)) {
-            throw new ServiceException("当前能力不需要像素保护");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.7"));
         }
         BinaryImage source = readReference(request);
         if (isOutpainting(request)) {
@@ -339,7 +352,9 @@ public final class ImageEditAssetSupport {
     }
 
     public static byte[] protectResult(PreparedProtection protection, byte[] generatedBytes) {
-        if (protection == null) throw new ServiceException("图片保护上下文不能为空");
+        if (protection == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.8"));
         MediaImageGenerateRequest request = protection.request();
         BufferedImage source = protection.source();
         BufferedImage generated = decode(generatedBytes, "生成结果");
@@ -405,14 +420,17 @@ public final class ImageEditAssetSupport {
     }
 
     public static byte[] fitWholeImageResult(BufferedImage source, byte[] generatedBytes) {
-        if (source == null) throw new ServiceException("原图不能为空");
+        if (source == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.9"));
         BufferedImage generated = decode(generatedBytes, "生成结果");
         return png(fitCanvas(generated, source.getWidth(), source.getHeight()));
     }
 
     private static BufferedImage fitCanvas(BufferedImage generated, int width, int height) {
         if (width <= 0 || height <= 0 || (long) width * height > MAX_PIXELS) {
-            throw new ServiceException("图片编辑目标尺寸无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.10"));
         }
         if (generated.getWidth() == width && generated.getHeight() == height) return generated;
         BufferedImage fitted = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
@@ -434,7 +452,8 @@ public final class ImageEditAssetSupport {
 
     public static void validateExpand(MediaImageGenerateRequest request, Dimensions dimensions) {
         if (dimensions == null || dimensions.width() <= 0 || dimensions.height() <= 0) {
-            throw new ServiceException("原图尺寸无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.11"));
         }
         validateExpandGeometry(request, dimensions.width(), dimensions.height(), null);
     }
@@ -460,16 +479,20 @@ public final class ImageEditAssetSupport {
                 || sourceY < 0
                 || (long) sourceX + sourceWidth > targetWidth
                 || (long) sourceY + sourceHeight > targetHeight) {
-            throw new ServiceException("扩图区域无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.12"));
         }
         if ((long) targetWidth * targetHeight > MAX_PIXELS) {
-            throw new ServiceException("扩图尺寸过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.13"));
         }
         if (targetWidth == sourceWidth && targetHeight == sourceHeight && sourceX == 0 && sourceY == 0) {
-            throw new ServiceException("请至少扩展一侧");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.14"));
         }
         if (generated != null && (generated.getWidth() != targetWidth || generated.getHeight() != targetHeight)) {
-            throw new ServiceException("扩图结果尺寸异常");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.15"));
         }
     }
 
@@ -477,39 +500,49 @@ public final class ImageEditAssetSupport {
         try {
             validateEncodedDimensions(bytes, label);
             BufferedImage image = ManagedImageIO.read(new ByteArrayInputStream(bytes));
-            if (image == null) throw new ServiceException(label + "格式不支持");
+            if (image == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.2"));
             validatePixels(image, label);
             return image;
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException(label + "解析失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.3"));
         }
     }
 
     private static void validatePixels(BufferedImage image, String label) {
         if ((long) image.getWidth() * image.getHeight() > MAX_PIXELS) {
-            throw new ServiceException(label + "尺寸过大");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.16"));
         }
     }
 
     private static void validateEncodedDimensions(byte[] bytes, String label) throws Exception {
         try (ImageInputStream input = ManagedImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-            if (input == null) throw new ServiceException(label + "格式不支持");
+            if (input == null)
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.2"));
             java.util.Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-            if (!readers.hasNext()) throw new ServiceException(label + "格式不支持");
+            if (!readers.hasNext())
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.2"));
             ImageReader reader = readers.next();
             try {
                 reader.setInput(input, true, true);
                 String format = reader.getFormatName();
                 String normalizedFormat = format == null ? "" : format.trim().toLowerCase(Locale.ROOT);
                 if (!java.util.Set.of("png", "jpeg", "jpg", "webp").contains(normalizedFormat)) {
-                    throw new ServiceException(label + "仅支持 PNG、JPEG 或 WebP");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.image_edit_asset_support.17"));
                 }
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width <= 0 || height <= 0 || (long) width * height > MAX_PIXELS) {
-                    throw new ServiceException(label + "尺寸过大");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.media.provider.image_edit_asset_support.16"));
                 }
             } finally {
                 reader.dispose();
@@ -519,7 +552,9 @@ public final class ImageEditAssetSupport {
 
     private static void validateAlphaEncoding(BufferedImage mask, boolean alphaEncoding) {
         if (!alphaEncoding) return;
-        if (!mask.getColorModel().hasAlpha()) throw new ServiceException("蒙版缺少透明通道");
+        if (!mask.getColorModel().hasAlpha())
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.18"));
     }
 
     private static void validateNonEmptySelection(BufferedImage mask, boolean alphaEncoding) {
@@ -533,19 +568,23 @@ public final class ImageEditAssetSupport {
                 }
             }
         }
-        if (!hasEditArea) throw new ServiceException("蒙版编辑区为空");
+        if (!hasEditArea)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.19"));
     }
 
     private static void requireSameSize(BufferedImage left, BufferedImage right) {
         if (left.getWidth() != right.getWidth() || left.getHeight() != right.getHeight()) {
-            throw new ServiceException("蒙版尺寸不一致");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.20"));
         }
     }
 
     private static boolean isAlpha(String value) {
         String normalized = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
         if (!"ALPHA".equals(normalized) && !"BLACK_WHITE".equals(normalized)) {
-            throw new ServiceException("蒙版语义无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.21"));
         }
         return "ALPHA".equals(normalized);
     }
@@ -582,10 +621,13 @@ public final class ImageEditAssetSupport {
                 orientation = directory.getInt(ExifIFD0Directory.TAG_ORIENTATION);
             }
         } catch (Exception ex) {
-            log.debug("图片方向元数据读取失败，按标准方向处理, label={}, error={}", label, ex.getMessage());
+            log.debug(Messages.get(
+                    "log.application_core.media.provider.image_edit_asset_support.4", label, ex.getMessage()));
         }
         if (orientation <= 1) return source;
-        if (orientation > 8) throw new ServiceException(label + "方向信息无效");
+        if (orientation > 8)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.22"));
         int sourceWidth = source.getWidth();
         int sourceHeight = source.getHeight();
         boolean swap = orientation >= 5;
@@ -647,12 +689,15 @@ public final class ImageEditAssetSupport {
     private static byte[] png(BufferedImage image) {
         try {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            if (!ManagedImageIO.write(image, "png", output)) throw new ServiceException("图片编码失败");
+            if (!ManagedImageIO.write(image, "png", output))
+                throw new ServiceException(
+                        Messages.get("error.application_core.media.provider.image_edit_asset_support.23"));
             return output.toByteArray();
         } catch (ServiceException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new ServiceException("图片编码失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.23"));
         }
     }
 
@@ -660,15 +705,19 @@ public final class ImageEditAssetSupport {
         if (source == null || !source.regionMatches(true, 0, "data:", 0, 5)) return null;
         int comma = source.indexOf(',');
         if (comma < 0 || !source.substring(0, comma).toLowerCase(Locale.ROOT).contains(";base64")) {
-            throw new ServiceException("图片地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.24"));
         }
         byte[] bytes;
         try {
             bytes = Base64.getDecoder().decode(source.substring(comma + 1));
         } catch (IllegalArgumentException ex) {
-            throw new ServiceException("图片地址无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.24"));
         }
-        if (bytes.length == 0 || bytes.length > MAX_INPUT_BYTES) throw new ServiceException("图片文件过大");
+        if (bytes.length == 0 || bytes.length > MAX_INPUT_BYTES)
+            throw new ServiceException(
+                    Messages.get("error.application_core.media.provider.image_edit_asset_support.25"));
         return bytes;
     }
 }

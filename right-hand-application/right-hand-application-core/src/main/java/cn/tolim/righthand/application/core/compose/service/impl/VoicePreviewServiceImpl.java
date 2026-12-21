@@ -19,6 +19,7 @@ import cn.tolim.righthand.application.core.voice.service.VoicePreviewLimitServic
 import cn.tolim.righthand.application.core.voice.util.VoiceEmotionCapability;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
 import cn.tolim.righthand.communal.utils.SecurityUtils;
+import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -55,15 +56,20 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
     @Override
     public VoicePreviewResult preview(VoicePreviewRequest request) {
         if (Objects.isNull(request) || StrUtil.isBlank(request.getText())) {
-            log.info("试听入参为空");
-            throw new RuntimeException("参数有误");
+            log.info(Messages.get("log.application_core.compose.service.impl.voice_preview_service_impl.1"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         assertPreviewRateAllowed();
         String text = request.getText().trim();
         int maxTextLength = voicePreviewLimitService.getLimit().estimatedMaxChars();
         if (text.length() > maxTextLength) {
-            log.info("试听文本超长, textLen={}, max={}", text.length(), maxTextLength);
-            throw new RuntimeException("字数超限");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.2",
+                    text.length(),
+                    maxTextLength));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.1"));
         }
         AiModelConfigVo modelConfig = resolveModel(request.getVoiceModelId());
         AudioProviderClient client = resolveAudioClient(modelConfig);
@@ -80,8 +86,11 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
 
         ProviderSubmitResult submitResult = client.submit(modelConfig, req);
         if (Objects.isNull(submitResult)) {
-            log.error("试听提交失败, 无响应, modelCode={}", modelConfig.getModelCode());
-            throw new RuntimeException("试听失败");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.3",
+                    modelConfig.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.2"));
         }
         if (StrUtil.isNotBlank(submitResult.getAudioBase64())) {
             return base64Result(submitResult.getAudioBase64(), submitResult.getAudioDurationMs());
@@ -96,15 +105,23 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
         if (StrUtil.isBlank(providerTaskId)) {
             TaskErrorResult providerError = TaskErrorSnapshot.read(submitResult.getErrorDetailJson());
             if (providerError != null) {
-                log.warn(
-                        "试听上游拒绝, modelCode={}, errorCode={}", modelConfig.getModelCode(), providerError.getErrorCode());
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.voice_preview_service_impl.4",
+                        modelConfig.getModelCode(),
+                        providerError.getErrorCode()));
                 if (TaskErrorCode.UPSTREAM_SERVICE_NOT_OPEN.name().equals(providerError.getErrorCode())) {
-                    throw new RuntimeException("音色服务未开通或未授权，请联系管理员");
+                    throw new RuntimeException(
+                            Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.3"));
                 }
-                throw new RuntimeException(StrUtil.blankToDefault(providerError.getUserMessage(), "试听失败，请稍后重试"));
+                throw new RuntimeException(StrUtil.blankToDefault(
+                        providerError.getUserMessage(),
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.9")));
             }
-            log.error("试听提交缺少音频结果和 providerTaskId, modelCode={}", modelConfig.getModelCode());
-            throw new RuntimeException("试听返回结果不完整，请稍后重试");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.5",
+                    modelConfig.getModelCode()));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.4"));
         }
         return pollResult(client, modelConfig, providerTaskId);
     }
@@ -116,12 +133,13 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
         }
         List<String> supportedEmotions = VoiceEmotionCapability.parseModelEmotions(modelConfig.getCapabilityJson());
         if (CollectionUtil.isNotEmpty(supportedEmotions) && !supportedEmotions.contains(emotion)) {
-            log.info(
-                    "试听情感不在模型白名单, modelCode={}, emotion={}, supported={}",
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.6",
                     modelConfig.getModelCode(),
                     emotion,
-                    supportedEmotions);
-            throw new RuntimeException("情感不支持");
+                    supportedEmotions));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.5"));
         }
         req.setEmotion(emotion);
         req.setEmotionScale(request.getEmotionScale());
@@ -138,12 +156,18 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
                 redisCache.expire(key, PREVIEW_RATE_WINDOW_SECONDS, TimeUnit.SECONDS);
             }
         } catch (Exception e) {
-            log.warn("试听频控判定异常，放行本次请求, msg={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.7", e.getMessage()));
             return;
         }
         if (Objects.nonNull(count) && count > PREVIEW_RATE_MAX_PER_WINDOW) {
-            log.info("试听频控拦截, userId={}, count={}, max={}", userId, count, PREVIEW_RATE_MAX_PER_WINDOW);
-            throw new RuntimeException("试听过于频繁");
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.8",
+                    userId,
+                    count,
+                    PREVIEW_RATE_MAX_PER_WINDOW));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.6"));
         }
     }
 
@@ -154,8 +178,10 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
                 Thread.sleep(POLL_INTERVAL_MS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                log.error("试听轮询被中断, providerTaskId={}", providerTaskId);
-                throw new RuntimeException("试听失败");
+                log.error(Messages.get(
+                        "log.application_core.compose.service.impl.voice_preview_service_impl.9", providerTaskId));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.2"));
             }
             ProviderTaskResult result = client.query(modelConfig, providerTaskId);
             if (Objects.isNull(result)) {
@@ -166,12 +192,18 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
                 return urlResult(result.getResultUrl());
             }
             if (MediaTaskStatus.FAILED.name().equals(result.getStatus())) {
-                log.info("试听上游失败, providerTaskId={}, err={}", providerTaskId, result.getErrorMessage());
-                throw new RuntimeException("试听失败");
+                log.info(Messages.get(
+                        "log.application_core.compose.service.impl.voice_preview_service_impl.10",
+                        providerTaskId,
+                        result.getErrorMessage()));
+                throw new RuntimeException(
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.2"));
             }
         }
-        log.info("试听轮询超时, providerTaskId={}", providerTaskId);
-        throw new RuntimeException("试听超时");
+        log.info(Messages.get(
+                "log.application_core.compose.service.impl.voice_preview_service_impl.11", providerTaskId));
+        throw new RuntimeException(
+                Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.7"));
     }
 
     private VoicePreviewResult urlResult(String url) {
@@ -191,13 +223,16 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
 
     private AiModelConfigVo resolveModel(Long voiceModelId) {
         if (Objects.isNull(voiceModelId)) {
-            log.info("试听模型ID为空");
-            throw new RuntimeException("参数有误");
+            log.info(Messages.get("log.application_core.compose.service.impl.voice_preview_service_impl.12"));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelId(voiceModelId, "audio");
         if (Objects.isNull(modelConfig) || StrUtil.isBlank(modelConfig.getModelCode())) {
-            log.error("试听模型不存在, voiceModelId={}", voiceModelId);
-            throw new RuntimeException("模型异常");
+            log.error(Messages.get(
+                    "log.application_core.compose.service.impl.voice_preview_service_impl.13", voiceModelId));
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.22"));
         }
         return modelConfig;
     }
@@ -207,7 +242,9 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
             var candidates = audioProviderClients.stream()
                     .filter(client -> client.supportsProtocol(modelConfig.getProtocol()))
                     .toList();
-            if (candidates.size() != 1) throw new cn.tolim.righthand.support.exception.ServiceException("音频协议不可用");
+            if (candidates.size() != 1)
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.8"));
             return candidates.get(0);
         }
         String providerCode = modelConfig.getProviderCode();
@@ -223,7 +260,8 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
                         .filter(it -> it.supportsProtocol(modelConfig.getProtocol()))
                         .toList();
                 if (byProtocol.size() == 1) return byProtocol.get(0);
-                throw new cn.tolim.righthand.support.exception.ServiceException("音频协议不可用");
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.8"));
             }
         }
         List<AudioProviderClient> byModel = audioProviderClients.stream()
@@ -232,7 +270,11 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
         if (byModel.size() == 1) {
             return byModel.get(0);
         }
-        log.error("试听未命中唯一音频 provider, providerCode={}, modelCode={}", providerCode, modelConfig.getModelCode());
-        throw new RuntimeException("模型异常");
+        log.error(Messages.get(
+                "log.application_core.compose.service.impl.voice_preview_service_impl.14",
+                providerCode,
+                modelConfig.getModelCode()));
+        throw new RuntimeException(
+                Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.22"));
     }
 }

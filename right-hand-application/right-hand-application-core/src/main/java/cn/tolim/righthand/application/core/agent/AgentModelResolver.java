@@ -9,6 +9,7 @@ import cn.tolim.righthand.application.core.platform.domain.RightHandComicProject
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicProjectService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -48,8 +49,8 @@ public class AgentModelResolver {
                 .select(RightHandComicProject::getId, RightHandComicProject::getDefaultGenMode)
                 .eq(RightHandComicProject::getId, projectId));
         if (Objects.isNull(project)) {
-            log.info("Agent模型解析失败, 项目不存在: projectId={}", projectId);
-            throw new RuntimeException("项目不存在");
+            log.info(Messages.get("log.application_core.agent.agent_model_resolver.1", projectId));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
 
         String mode = StrUtil.blankToDefault(project.getDefaultGenMode(), DEFAULT_MODE);
@@ -61,51 +62,51 @@ public class AgentModelResolver {
         if (resolved == null || StrUtil.isBlank(resolved.getModelCode())) {
             AgentModelDefault legacy = readConfigSafely(legacyKey);
             if (legacy != null && StrUtil.isNotBlank(legacy.getModelCode())) {
-                log.info("Agent模型解析: 主key未配置, 走旧key兜底, primaryKey={}, legacyKey={}", primaryKey, legacyKey);
+                log.info(Messages.get("log.application_core.agent.agent_model_resolver.2", primaryKey, legacyKey));
                 resolved = legacy;
             }
         }
 
         if (resolved == null || StrUtil.isBlank(resolved.getModelCode())) {
-            log.error("Agent模型解析失败, 主key与旧key均未配置: primaryKey={}, legacyKey={}", primaryKey, legacyKey);
-            throw new RuntimeException("模型未配置");
+            log.error(Messages.get("log.application_core.agent.agent_model_resolver.3", primaryKey, legacyKey));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.2"));
         }
 
         String modelCode = resolved.getModelCode();
 
         AiModelConfigVo modelConfig = aiModelConfigService.selectByModelCode(modelCode);
         if (Objects.isNull(modelConfig)) {
-            log.error("Agent模型解析失败, 模型不存在或不可用: modelCode={}", modelCode);
-            throw new RuntimeException("模型不可用");
+            log.error(Messages.get("log.application_core.agent.agent_model_resolver.4", modelCode));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
 
         if (!Objects.equals(scene.getModelType(), modelConfig.getModelType())) {
-            log.error(
-                    "Agent模型解析失败, 模型类型不匹配: scene={}, expectedType={}, actualType={}, modelCode={}",
+            log.error(Messages.get(
+                    "log.application_core.agent.agent_model_resolver.5",
                     scene.getKey(),
                     scene.getModelType(),
                     modelConfig.getModelType(),
-                    modelCode);
-            throw new RuntimeException("模型配置错误");
+                    modelCode));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         }
 
         if ((Objects.equals("image", scene.getModelType()) || Objects.equals("video", scene.getModelType()))
                 && !Boolean.TRUE.equals(modelConfig.getSupportsImageInput())) {
-            log.error(
-                    "Agent模型解析失败, 该分类默认模型必须支持图生图/图生视频: scene={}, modelCode={}, supportsImageInput={}",
+            log.error(Messages.get(
+                    "log.application_core.agent.agent_model_resolver.6",
                     scene.getKey(),
                     modelCode,
-                    modelConfig.getSupportsImageInput());
-            throw new RuntimeException("模型配置错误");
+                    modelConfig.getSupportsImageInput()));
+            throw new RuntimeException(Messages.get("error.application_core.agent.agent_model_resolver.4"));
         }
 
-        log.info(
-                "Agent模型解析: projectId={}, scene={}, mode={}, modelCode={}, defaultParams={}",
+        log.info(Messages.get(
+                "log.application_core.agent.agent_model_resolver.7",
                 projectId,
                 scene.getKey(),
                 mode,
                 modelCode,
-                resolved.getDefaultParams());
+                resolved.getDefaultParams()));
         return resolved;
     }
 
@@ -118,14 +119,11 @@ public class AgentModelResolver {
         } catch (RuntimeException e) {
             String msg = e.getMessage();
             if (msg != null && msg.contains(CONFIG_NOT_CONFIGURED_MARKER)) {
-                log.info("right_hand_config 未配置: category={}, configKey={}", CONFIG_CATEGORY, configKey);
+                log.info(Messages.get("log.application_core.agent.agent_model_resolver.8", CONFIG_CATEGORY, configKey));
                 return null;
             }
             log.error(
-                    "right_hand_config 读取失败, 非'未配置'异常: category={}, configKey={}, err={}",
-                    CONFIG_CATEGORY,
-                    configKey,
-                    msg);
+                    Messages.get("log.application_core.agent.agent_model_resolver.9", CONFIG_CATEGORY, configKey, msg));
             throw e;
         }
         return parseConfigValue(raw);
@@ -155,10 +153,8 @@ public class AgentModelResolver {
                 }
                 return new AgentModelDefault(modelCode, defaultParams);
             } catch (JSONException e) {
-                log.error(
-                        "right_hand_config agent_model JSON 解析失败, 回退按纯 modelCode 处理: configLen={}, err={}",
-                        StrUtil.length(trimmed),
-                        e.getMessage());
+                log.error(Messages.get(
+                        "log.application_core.agent.agent_model_resolver.10", StrUtil.length(trimmed), e.getMessage()));
             }
         }
         return new AgentModelDefault(trimmed);

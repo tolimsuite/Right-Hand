@@ -10,6 +10,7 @@ import cn.tolim.righthand.application.core.media.service.TaskCompletionService;
 import cn.tolim.righthand.application.core.media.service.TaskDispatchService;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -49,11 +50,15 @@ public class ImsCallbackServiceImpl implements ImsCallbackService {
                 }
             }
             if (task == null) {
-                log.warn("IMS回调未匹配任务, jobId={}", resolvedJobId);
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.ims_callback_service_impl.1", resolvedJobId));
                 return;
             }
             if (!MpsConfigManager.MODE_ALIYUN_IMS.equals(task.getProtocol())) {
-                log.warn("IMS回调任务协议不匹配, taskId={}, protocol={}", task.getId(), task.getProtocol());
+                log.warn(Messages.get(
+                        "log.application_core.compose.service.impl.ims_callback_service_impl.2",
+                        task.getId(),
+                        task.getProtocol()));
                 return;
             }
             ProviderTaskResult result = null;
@@ -61,7 +66,10 @@ public class ImsCallbackServiceImpl implements ImsCallbackService {
                 result = providerClient.query(null, resolvedJobId);
                 if (!isSafeRecoveredProviderTask(task, resolvedJobId, callbackUserData, result)
                         || !bindRecoveredProviderTask(task, resolvedJobId, callbackUserData)) {
-                    log.warn("IMS回调无法认领待确认任务, taskId={}, jobId={}", task.getId(), resolvedJobId);
+                    log.warn(Messages.get(
+                            "log.application_core.compose.service.impl.ims_callback_service_impl.3",
+                            task.getId(),
+                            resolvedJobId));
                     return;
                 }
             }
@@ -80,7 +88,8 @@ public class ImsCallbackServiceImpl implements ImsCallbackService {
                             .set(RightHandMediaTask::getNextPollTime, new Date())
                             .set(RightHandMediaTask::getUpdateTime, new Date()));
         } catch (Exception e) {
-            log.warn("IMS回调处理异常, error={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.ims_callback_service_impl.4", e.getMessage()));
         }
     }
 
@@ -116,7 +125,8 @@ public class ImsCallbackServiceImpl implements ImsCallbackService {
                             .equals(normalizeObjectPath(
                                     URI.create(result.getResultUrl()).getPath()));
         } catch (Exception e) {
-            log.warn("IMS回调恢复任务输出路径校验失败, taskId={}, jobId={}", task.getId(), jobId);
+            log.warn(Messages.get(
+                    "log.application_core.compose.service.impl.ims_callback_service_impl.5", task.getId(), jobId));
             return false;
         }
     }
@@ -166,7 +176,8 @@ public class ImsCallbackServiceImpl implements ImsCallbackService {
                         .set(RightHandMediaTask::getNextPollTime, task.getNextPollTime())
                         .set(RightHandMediaTask::getUpdateTime, new Date()));
         if (updated == 1) {
-            log.info("IMS回调已恢复提交任务, taskId={}, jobId={}", task.getId(), jobId);
+            log.info(Messages.get(
+                    "log.application_core.compose.service.impl.ims_callback_service_impl.6", task.getId(), jobId));
             return true;
         }
         return false;

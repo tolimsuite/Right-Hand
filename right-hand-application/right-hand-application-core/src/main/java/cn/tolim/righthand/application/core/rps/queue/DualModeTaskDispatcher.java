@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.rps.queue;
 
 import cn.tolim.righthand.communal.integration.rocketmq.config.RocketMqConfigManager;
+import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,7 +19,7 @@ public class DualModeTaskDispatcher {
         try {
             return rocketMqConfigManager.isEnabled();
         } catch (Exception e) {
-            log.warn("读取MQ配置失败，默认走本地模式: {}", e.getMessage());
+            log.warn(Messages.get("log.application_core.rps.queue.dual_mode_task_dispatcher.1", e.getMessage()));
             return false;
         }
     }
@@ -71,7 +72,7 @@ public class DualModeTaskDispatcher {
             return taskQueueService.submitLocalTaskNow(
                     taskId, projectId, episodeId, userId, modelCode, taskType, localJob, dispatchToken);
         }
-        log.error("派发模式不支持: taskId={}, dispatchMode={}", taskId, dispatchMode);
+        log.error(Messages.get("log.application_core.rps.queue.dual_mode_task_dispatcher.2", taskId, dispatchMode));
         return false;
     }
 }

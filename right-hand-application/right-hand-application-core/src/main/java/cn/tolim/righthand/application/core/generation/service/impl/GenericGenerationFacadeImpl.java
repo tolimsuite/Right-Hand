@@ -36,6 +36,7 @@ import cn.tolim.righthand.application.core.media.service.MediaTextStreamSink;
 import cn.tolim.righthand.application.core.project.service.ProjectStyleSnapshotService;
 import cn.tolim.righthand.communal.integration.json.JsonSafeId;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -383,19 +384,23 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         GenerationRequests.ImageEdit edit = request.getImageEdit();
         if (edit == null) {
             if (isImageEditFunction(request.getFuncCode())) {
-                throw new ServiceException("图片编辑参数缺失");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.1"));
             }
             return null;
         }
         if (StrUtil.isBlank(edit.getOperation())
                 || edit.getSourceResourceId() == null
                 || edit.getSourceResourceId() <= 0) {
-            throw new ServiceException("图片编辑操作或原图资源缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.2"));
         }
         rejectImageEditProviderOverrides(request.getParameters());
         String operation = edit.getOperation().trim().toUpperCase(java.util.Locale.ROOT);
         boolean hasMask = edit.getMaskResourceId() != null;
-        if (hasMask && edit.getMaskResourceId() <= 0) throw new ServiceException("蒙版资源错误");
+        if (hasMask && edit.getMaskResourceId() <= 0)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.3"));
         boolean structuredEdit = Set.of("TOUCH_EDIT", "EMOTION", "PORTRAIT_TEXTURE", "MULTI_VIEW", "STYLE_APPLY")
                 .contains(operation);
         if (hasMask
@@ -403,14 +408,16 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                         || "RELIGHT".equals(operation)
                         || "LAYER_SPLIT".equals(operation)
                         || structuredEdit)) {
-            throw new ServiceException("当前操作不支持蒙版");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.4"));
         }
         if (("ERASE".equals(operation)
                         || "EXPAND".equals(operation)
                         || "LAYER_SPLIT".equals(operation)
                         || structuredEdit)
                 && CollectionUtil.isNotEmpty(request.getReferences())) {
-            throw new ServiceException("当前操作不支持额外参考图");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.5"));
         }
         String capabilityCode = switch (operation) {
             case "REDRAW" -> hasMask ? "image_inpainting" : "image_edit";
@@ -419,7 +426,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             case "RELIGHT" -> "image_edit";
             case "LAYER_SPLIT" -> "image_layer_decomposition";
             case "TOUCH_EDIT", "EMOTION", "PORTRAIT_TEXTURE", "MULTI_VIEW", "STYLE_APPLY" -> "image_edit";
-            default -> throw new ServiceException("图片编辑操作错误");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.6"));
         };
         String funcCode = switch (operation) {
             case "REDRAW" -> "canvas.image.redraw";
@@ -432,25 +441,32 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             case "PORTRAIT_TEXTURE" -> "canvas.image.portrait_texture";
             case "MULTI_VIEW" -> "canvas.image.multi_view";
             case "STYLE_APPLY" -> "canvas.image.style_apply";
-            default -> throw new ServiceException("图片编辑操作错误");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.6"));
         };
         if (StrUtil.isNotBlank(request.getCapabilityCode()) && !capabilityCode.equals(request.getCapabilityCode())) {
-            throw new ServiceException("模型能力与操作不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.7"));
         }
         if (StrUtil.isNotBlank(request.getFuncCode()) && !funcCode.equals(request.getFuncCode())) {
-            throw new ServiceException("功能编码与操作不匹配");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.8"));
         }
         if (("ERASE".equals(operation) || hasMask)
                 && (edit.getMaskResourceId() == null || StrUtil.isBlank(edit.getMaskEncoding()))) {
-            throw new ServiceException("蒙版资源或语义缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.9"));
         }
         if (hasMask
                 && !Set.of("BLACK_WHITE", "ALPHA")
                         .contains(edit.getMaskEncoding().trim().toUpperCase(java.util.Locale.ROOT))) {
-            throw new ServiceException("蒙版语义错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.10"));
         }
         if (!hasMask && StrUtil.isNotBlank(edit.getMaskEncoding())) {
-            throw new ServiceException("蒙版资源缺失");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.11"));
         }
         GenerationResourceResolver.ResolvedResource source =
                 resourceResolver.resolveImage(workspaceId, edit.getSourceResourceId(), "SOURCE", userId);
@@ -463,10 +479,12 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             Set<String> supported = seedream55 ? Set.of("textRecognition", "output_format", "watermark") : Set.of();
             if (StrUtil.isNotBlank(request.getNegativePrompt())
                     || !supported.containsAll(target.getOptions().keySet())) {
-                throw new ServiceException("图层分离不支持负向提示词或附加参数");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.12"));
             }
             if (!seedream55 && request.getExpectedImageCount() != null && request.getExpectedImageCount() != 17) {
-                throw new ServiceException("图层分离预估输出数量必须为 17");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.13"));
             }
             target.setExpectedImageCount(
                     seedream55 ? cn.tolim.righthand.application.core.media.util.Seedream55.layerCount(target) : 17);
@@ -478,7 +496,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         target.setBusinessFuncCode(funcCode);
         if (hasMask) {
             if (Objects.equals(edit.getSourceResourceId(), edit.getMaskResourceId())) {
-                throw new ServiceException("蒙版不能与原图相同");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.14"));
             }
             GenerationResourceResolver.ResolvedResource mask =
                     resourceResolver.resolveImage(workspaceId, edit.getMaskResourceId(), "MASK", userId);
@@ -487,7 +506,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             target.setMaskEncoding(edit.getMaskEncoding().trim().toUpperCase(java.util.Locale.ROOT));
         }
         if ("EXPAND".equals(operation)) {
-            if (edit.getExpand() == null) throw new ServiceException("扩图参数缺失");
+            if (edit.getExpand() == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.15"));
             validateExpand(edit.getExpand());
             target.setTargetWidth(edit.getExpand().getTargetWidth());
             target.setTargetHeight(edit.getExpand().getTargetHeight());
@@ -495,14 +516,18 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             target.setSourceY(edit.getExpand().getSourceY());
             applyExpandOutputSize(target);
         } else if (edit.getExpand() != null) {
-            throw new ServiceException("当前操作不支持扩图参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.16"));
         }
         if ("RELIGHT".equals(operation)) {
-            if (edit.getLighting() == null) throw new ServiceException("灯光参数缺失");
+            if (edit.getLighting() == null)
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.17"));
             validateLighting(edit.getLighting());
             applyLighting(edit.getLighting(), target);
         } else if (edit.getLighting() != null) {
-            throw new ServiceException("当前操作不支持灯光参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.18"));
         }
         if ("ERASE".equals(operation) && StrUtil.isBlank(request.getPrompt())) {
             target.setPrompt("移除蒙版选区中的物体，并根据周围内容自然补全背景");
@@ -513,7 +538,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 || edit.getPortrait() != null
                 || edit.getCamera() != null
                 || edit.getStyle() != null) {
-            throw new ServiceException("当前操作包含不适用的编辑参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.19"));
         }
         return source;
     }
@@ -532,19 +558,26 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 || (edit.getPortrait() != null && !"PORTRAIT_TEXTURE".equals(operation))
                 || (edit.getCamera() != null && !"MULTI_VIEW".equals(operation))
                 || (edit.getStyle() != null && !"STYLE_APPLY".equals(operation))) {
-            throw new ServiceException("当前操作包含不适用的编辑参数");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.19"));
         }
         String instruction;
         switch (operation) {
             case "TOUCH_EDIT" -> {
                 if (CollectionUtil.isEmpty(edit.getSelections())
-                        || edit.getSelections().size() > 8) throw new ServiceException("请选择1至8个编辑区域");
+                        || edit.getSelections().size() > 8)
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generic_generation_facade_impl.20"));
                 List<String> parts = new ArrayList<>();
                 int index = 0;
                 for (GenerationRequests.ImageRegion region : edit.getSelections()) {
                     validateRegion(region);
-                    if (StrUtil.isBlank(region.getInstruction())) throw new ServiceException("区域编辑要求不能为空");
-                    if (region.getInstruction().length() > 2000) throw new ServiceException("区域编辑要求过长");
+                    if (StrUtil.isBlank(region.getInstruction()))
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.21"));
+                    if (region.getInstruction().length() > 2000)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.22"));
                     parts.add("区域" + (++index) + "（原图归一化坐标" + regionText(region) + "）："
                             + region.getInstruction().trim());
                 }
@@ -552,13 +585,17 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             }
             case "EMOTION" -> {
                 if (CollectionUtil.isEmpty(edit.getFaces()) || edit.getFaces().size() > 8)
-                    throw new ServiceException("请提供1至8个人脸区域");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generic_generation_facade_impl.23"));
                 List<String> parts = new ArrayList<>();
                 int index = 0;
                 for (GenerationRequests.FaceExpression face : edit.getFaces()) {
                     if (face == null || face.getRegion() == null || StrUtil.isBlank(face.getExpression()))
-                        throw new ServiceException("人脸区域或目标表情缺失");
-                    if (face.getExpression().length() > 80) throw new ServiceException("表情描述过长");
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.24"));
+                    if (face.getExpression().length() > 80)
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.25"));
                     validateRegion(face.getRegion());
                     parts.add("人脸" + (++index) + "（原图归一化坐标" + regionText(face.getRegion()) + "）调整为"
                             + face.getExpression().trim());
@@ -570,10 +607,27 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 if (portrait == null
                         || (portrait.getSkinTexture() == null
                                 && portrait.getSurfaceTexture() == null
-                                && portrait.getSharpness() == null)) throw new ServiceException("人像质感参数缺失");
-                requireRange(portrait.getSkinTexture(), -100, 100, "肤质");
-                requireRange(portrait.getSurfaceTexture(), -100, 100, "表面纹理");
-                requireRange(portrait.getSharpness(), -100, 100, "清晰度");
+                                && portrait.getSharpness() == null))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generic_generation_facade_impl.26"));
+                requireRange(
+                        portrait.getSkinTexture(),
+                        -100,
+                        100,
+                        Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.56"));
+                requireRange(
+                        portrait.getSurfaceTexture(),
+                        -100,
+                        100,
+                        Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.57"));
+                requireRange(
+                        portrait.getSharpness(),
+                        -100,
+                        100,
+                        Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.58"));
                 instruction = "调整人像质感，尽量保持人物身份和画面构图；肤质="
                         + Objects.toString(portrait.getSkinTexture(), "保持") + "，表面纹理="
                         + Objects.toString(portrait.getSurfaceTexture(), "保持") + "，清晰度="
@@ -586,9 +640,20 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                         || camera.getPitch() == null
                         || camera.getFraming() == null
                         || !Set.of("WIDE", "MEDIUM", "CLOSE").contains(camera.getFraming()))
-                    throw new ServiceException("机位参数缺失或景别错误");
-                requireRange(camera.getYaw(), 0, 359, "水平角");
-                requireRange(camera.getPitch(), -90, 90, "垂直角");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generic_generation_facade_impl.27"));
+                requireRange(
+                        camera.getYaw(),
+                        0,
+                        359,
+                        Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.59"));
+                requireRange(
+                        camera.getPitch(),
+                        -90,
+                        90,
+                        Messages.get(
+                                "error.application_core.generation.service.impl.generic_generation_facade_impl.60"));
                 String framing = switch (camera.getFraming()) {
                     case "WIDE" -> "远景";
                     case "MEDIUM" -> "中景";
@@ -602,14 +667,20 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 if (style == null
                         || style.getStyleAssetId() == null
                         || style.getStyleAssetId() <= 0
-                        || StrUtil.isBlank(style.getStyleSource())) throw new ServiceException("请选择有效风格");
+                        || StrUtil.isBlank(style.getStyleSource()))
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generic_generation_facade_impl.28"));
                 var resolved = styleSnapshotService.resolve(style.getStyleSource(), style.getStyleAssetId(), userId);
                 instruction = "将原图转换为所选风格，尽量保持主体与构图。风格：" + resolved.styleName() + "。风格描述：" + resolved.publicPrompt();
             }
-            default -> throw new ServiceException("图片编辑操作错误");
+            default ->
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.6"));
         }
         String combined = StrUtil.isBlank(userPrompt) ? instruction : instruction + "\n补充要求：" + userPrompt.trim();
-        if (combined.length() > 100000) throw new ServiceException("编辑要求过长");
+        if (combined.length() > 100000)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.29"));
         target.setPrompt(combined);
     }
 
@@ -629,7 +700,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 || region.getHeight() <= 0
                 || region.getX() + region.getWidth() > 1
                 || region.getY() + region.getHeight() > 1) {
-            throw new ServiceException("选区坐标须为原图归一化范围内的矩形");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.30"));
         }
     }
 
@@ -639,27 +711,31 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
 
     private void requireLayerSourceNode(Long workspaceId, GenerationRequests.ImageEdit edit) {
         if (StrUtil.isBlank(edit.getSourceObjectId()) || edit.getSourceExpectedVersion() == null) {
-            throw new ServiceException("图片编辑需要源节点 ID 和版本");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.31"));
         }
         CanvasObject sourceNode = canvasMapper.selectCanvasObject(workspaceId, edit.getSourceObjectId());
         if (sourceNode == null
                 || !"NODE".equals(sourceNode.getObjectType())
                 || !Objects.equals(sourceNode.getDeleted(), 0)
                 || !Objects.equals(sourceNode.getObjectVersion(), edit.getSourceExpectedVersion())) {
-            throw new ServiceException("源节点版本已变化");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.10"));
         }
         com.alibaba.fastjson2.JSONObject content;
         try {
             content = com.alibaba.fastjson2.JSON.parseObject(sourceNode.getContentJson());
         } catch (RuntimeException invalid) {
-            throw new ServiceException("源节点内容无效");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.canvas.service.impl.canvas_image_layer_merge_service_impl.11"));
         }
         com.alibaba.fastjson2.JSONArray resourceIds = content == null ? null : content.getJSONArray("resourceIds");
         if (resourceIds == null
                 || resourceIds.stream()
                         .noneMatch(
                                 id -> Objects.equals(String.valueOf(id), String.valueOf(edit.getSourceResourceId())))) {
-            throw new ServiceException("源节点未引用原图资源");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.32"));
         }
     }
 
@@ -672,22 +748,48 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 || expand.getSourceX() < 0
                 || expand.getSourceY() == null
                 || expand.getSourceY() < 0) {
-            throw new ServiceException("扩图参数错误");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.33"));
         }
     }
 
     private void validateLighting(GenerationRequests.Lighting lighting) {
-        requireRange(lighting.getBrightness(), -100, 100, "亮度");
-        requireRange(lighting.getColorTemperature(), 1000, 20000, "色温");
-        requireRange(lighting.getKeyLightAzimuth(), 0, 359, "主光方位角");
-        requireRange(lighting.getKeyLightElevation(), -90, 90, "主光高度角");
-        requireRange(lighting.getRimLightAzimuth(), 0, 359, "轮廓光方位角");
-        requireRange(lighting.getRimLightElevation(), -90, 90, "轮廓光高度角");
+        requireRange(
+                lighting.getBrightness(),
+                -100,
+                100,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.61"));
+        requireRange(
+                lighting.getColorTemperature(),
+                1000,
+                20000,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.62"));
+        requireRange(
+                lighting.getKeyLightAzimuth(),
+                0,
+                359,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.63"));
+        requireRange(
+                lighting.getKeyLightElevation(),
+                -90,
+                90,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.64"));
+        requireRange(
+                lighting.getRimLightAzimuth(),
+                0,
+                359,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.65"));
+        requireRange(
+                lighting.getRimLightElevation(),
+                -90,
+                90,
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.66"));
     }
 
     private void requireRange(Integer value, int min, int max, String label) {
         if (value != null && (value < min || value > max)) {
-            throw new ServiceException(label + "参数超出范围");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.34"));
         }
     }
 
@@ -714,7 +816,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                         .replace("-", "_");
                 if (Set.of("function", "base_image_url", "mask_image_url", "image_url", "images")
                         .contains(key)) {
-                    throw new ServiceException("图片编辑参数包含供应商保留字段");
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.generation.service.impl.generic_generation_facade_impl.35"));
                 }
                 rejectImageEditProviderOverrides(entry.getValue());
             }
@@ -726,19 +829,22 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
     private void applyExpandOutputSize(MediaImageGenerateRequest target) {
         String expected = target.getTargetWidth() + "x" + target.getTargetHeight();
         if (StrUtil.isNotBlank(target.getSize()) && !expected.equals(normalizeDimensions(target.getSize()))) {
-            throw new ServiceException("扩图目标尺寸与输出尺寸冲突");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.36"));
         }
         Map<String, Object> options = target.getOptions();
         if (options != null) {
             Object optionSize = options.get("size");
             if (optionSize != null && !expected.equals(normalizeDimensions(String.valueOf(optionSize)))) {
-                throw new ServiceException("扩图目标尺寸与输出尺寸冲突");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.36"));
             }
             Object ratio =
                     options.containsKey("aspectRatio") ? options.get("aspectRatio") : options.get("aspect_ratio");
             if (ratio != null
                     && !matchesRatio(target.getTargetWidth(), target.getTargetHeight(), String.valueOf(ratio))) {
-                throw new ServiceException("扩图目标尺寸与画幅比例冲突");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.37"));
             }
         }
     }
@@ -776,7 +882,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         target.setRimLightEnabled(lighting.getRimLightEnabled());
         target.setRimLightAzimuth(lighting.getRimLightAzimuth());
         target.setRimLightElevation(lighting.getRimLightElevation());
-        StringBuilder instruction = new StringBuilder(StrUtil.blankToDefault(target.getPrompt(), "调整图片灯光"));
+        StringBuilder instruction = new StringBuilder(StrUtil.blankToDefault(
+                target.getPrompt(),
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.67")));
         appendLighting(instruction, "亮度", lighting.getBrightness());
         appendLighting(instruction, "色温", lighting.getColorTemperature());
         appendLighting(instruction, "主光方位角", lighting.getKeyLightAzimuth());
@@ -947,14 +1055,16 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             Long episodeId,
             boolean quoteOnly) {
         if (CollectionUtil.isNotEmpty(request.getNodeReferences()) && request.getCanvasNode() == null && !quoteOnly) {
-            throw new ServiceException("节点引用仅支持画布节点生成");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.38"));
         }
         String nodeContext = resourceResolver.resolveCanvasTextReferences(
                 workspaceId, request.getNodeReferences(), context.getUserId());
         if (StrUtil.isBlank(request.getPrompt())
                 && CollectionUtil.isEmpty(request.getMessages())
                 && nodeContext.isEmpty()) {
-            throw new ServiceException("文本消息不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.39"));
         }
         MediaTextGenerateRequest target = new MediaTextGenerateRequest();
         target.setModelName(request.getModelName());
@@ -966,7 +1076,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         if (IMAGE_DESCRIBE_FUNC.equals(request.getFuncCode())
                 && (promptResources.size() != 1
                         || !"IMAGE".equals(promptResources.get(0).mediaType()))) {
-            throw new ServiceException("图片反推文字仅接受一张图片资源");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.40"));
         }
         String resolvedPrompt = resourceResolver.resolveMentions(request.getPrompt(), promptResources);
         if (!nodeContext.isEmpty()) resolvedPrompt = (resolvedPrompt == null ? "" : resolvedPrompt) + nodeContext;
@@ -1023,33 +1134,40 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                     || CollectionUtil.isNotEmpty(request.getMessages())
                     || CollectionUtil.isNotEmpty(request.getNodeReferences())
                     || (request.getResultFormat() != null && !"TEXT".equals(request.getResultFormat()))) {
-                throw new ServiceException("提示词增强需要指定模型和单轮纯文本提示词");
+                throw new ServiceException(Messages.get(
+                        "error.application_core.generation.service.impl.generic_generation_facade_impl.41"));
             }
             return;
         }
         if (!IMAGE_DESCRIBE_FUNC.equals(request.getFuncCode())) {
-            throw new ServiceException("文本功能编码不可用: " + request.getFuncCode());
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.42"));
         }
         if ((!quoteOnly && request.getCanvasNode() == null) || request.getWorkspaceId() == null) {
-            throw new ServiceException("图片反推文字必须指定画布结果节点和工作区");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.43"));
         }
         if (StrUtil.isBlank(request.getModelName())) {
-            throw new ServiceException("图片反推文字必须选择业务模型");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.44"));
         }
         if (StrUtil.isBlank(request.getPrompt())
                 || request.getSession() != null
                 || CollectionUtil.isNotEmpty(request.getMessages())
                 || CollectionUtil.isNotEmpty(request.getNodeReferences())) {
-            throw new ServiceException("图片反推文字需要文字要求和一张图片，不接受会话、消息或节点引用");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.45"));
         }
         if (request.getReferences() == null
                 || request.getReferences().size() != 1
                 || request.getReferences().get(0) == null
                 || !"REFERENCE".equalsIgnoreCase(request.getReferences().get(0).getRole())) {
-            throw new ServiceException("图片反推文字需要一张已登记的参考图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.46"));
         }
         if (request.getResultFormat() != null && !"TEXT".equals(request.getResultFormat())) {
-            throw new ServiceException("图片反推文字仅支持纯文本结果");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.47"));
         }
     }
 
@@ -1122,7 +1240,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
     private static void rejectNonImage(List<ResolvedResource> resources) {
         if (resources.stream()
                 .anyMatch(resource -> !"IMAGE".equals(resource.mediaType()) || !"REFERENCE".equals(resource.role()))) {
-            throw new ServiceException("图片生成仅支持参考图片");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.48"));
         }
     }
 
@@ -1140,7 +1259,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
     private static GenerationInvocationContext canvasContext(
             GenerationRequests.Base request, GenerationInvocationContext context, String mediaType) {
         if (request.getCanvasNode() == null) return context;
-        if (request.getWorkspaceId() == null) throw new ServiceException("画布节点生成必须指定工作区");
+        if (request.getWorkspaceId() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.49"));
         String callId = "canvas:" + request.getWorkspaceId() + ":" + request.getClientRequestId();
         return GenerationInvocationContext.builder()
                 .userId(context.getUserId())
@@ -1182,9 +1303,12 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
     }
 
     private static void requireQuoteRequest(GenerationRequests.Base request) {
-        if (request == null) throw new ServiceException("请求不能为空");
+        if (request == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.50"));
         if (request.getCanvasNode() != null) {
-            throw new ServiceException("报价请求不能携带画布编辑租约");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.51"));
         }
     }
 
@@ -1196,8 +1320,13 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                             ? full
                             : CanvasPlainText.normalize(full, request.getResultFormat()));
         } else if ("FAILED".equals(task.getStatus()) || "CANCELLED".equals(task.getStatus())) {
-            sink.onFailed(StrUtil.blankToDefault(
-                    task.getUserMessage(), StrUtil.blankToDefault(task.getErrorMessage(), "生成失败")));
+            sink.onFailed(
+                    StrUtil.blankToDefault(
+                            task.getUserMessage(),
+                            StrUtil.blankToDefault(
+                                    task.getErrorMessage(),
+                                    Messages.get(
+                                            "error.application_core.rps.service.impl.rps_form_image_business_service_impl.3"))));
         } else {
             sink.onDetached(task.getTaskId());
         }
@@ -1205,7 +1334,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
 
     private static GenerationInvocationContext requireContext(GenerationInvocationContext context) {
         if (context == null || context.getUserId() == null || context.getUserId() <= 0) {
-            throw new ServiceException("用户身份无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.52"));
         }
         return context;
     }
@@ -1237,7 +1367,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 conversationStore.findExisting(session, request.getClientRequestId(), requestHash);
         if (existing == null) return null;
         MediaTaskResponse task = mediaGenerationService.queryTaskLocal(existing.mediaTaskId());
-        if (task == null) throw new ServiceException("关联任务不存在");
+        if (task == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.53"));
         if (request.getCanvasNode() != null) {
             task = targetBindingService.visibleNodeTask(request.getWorkspaceId(), existing.mediaTaskId(), userId);
         }
@@ -1250,7 +1382,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             GenerationStreamSink sink,
             GenerationRequests.Text request) {
         MediaTaskResponse task = mediaGenerationService.queryTaskLocal(existing.mediaTaskId());
-        if (task == null) throw new ServiceException("关联任务不存在");
+        if (task == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.53"));
         sink.onPrepared(task.getTaskId(), session.sessionId(), existing.assistantMessageId());
         if ("SUCCEEDED".equals(task.getStatus())) {
             String full = task.getTextContent() == null ? "" : task.getTextContent();
@@ -1259,7 +1393,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                             ? full
                             : CanvasPlainText.normalize(full, request.getResultFormat()));
         } else if ("FAILED".equals(task.getStatus()) || "CANCELLED".equals(task.getStatus())) {
-            sink.onFailed(StrUtil.blankToDefault(task.getErrorMessage(), "生成失败"));
+            sink.onFailed(StrUtil.blankToDefault(
+                    task.getErrorMessage(),
+                    Messages.get("error.application_core.rps.service.impl.rps_form_image_business_service_impl.3")));
         } else {
             sink.onDetached(task.getTaskId());
         }
@@ -1306,7 +1442,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         try {
             return SecureUtil.sha256(FINGERPRINT_MAPPER.writeValueAsString(canonical));
         } catch (Exception error) {
-            throw new ServiceException("请求摘要计算失败");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.54"));
         }
     }
 
@@ -1319,7 +1456,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 try {
                     metadata.putAll(com.alibaba.fastjson2.JSON.parseObject(resource.metadataJson()));
                 } catch (RuntimeException error) {
-                    throw new ServiceException("素材元数据无效");
+                    throw new ServiceException(
+                            Messages.get("error.application_core.generation.service.generation_resource_resolver.29"));
                 }
             }
             parts.add(new StoredPart(
@@ -1352,7 +1490,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 ? "new:" + context.getUserId() + ":" + createKey(mediaType, request.getClientRequestId())
                 : "id:" + request.getSession().getSessionId();
         RLock lock = redissonClient.getLock("generation:session:" + scope);
-        if (!lock.tryLock()) throw new ServiceException("会话正在处理上一条消息");
+        if (!lock.tryLock())
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.55"));
         try {
             return action.get();
         } finally {
@@ -1366,7 +1506,9 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
                 .mapToInt(
                         message -> message.parts() == null ? 0 : message.parts().size())
                 .sum();
-        if (messages.size() > 20 || parts > 256) throw new ServiceException("会话单轮消息内容过多");
+        if (messages.size() > 20 || parts > 256)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.generation.service.impl.generation_conversation_store_impl.6"));
     }
 
     private void requireSessionIdle(SessionState session) {
@@ -1381,7 +1523,8 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
             conversationStore.complete(task);
             if (conversationStore.activeTaskId(session.sessionId()) == null) return;
         }
-        throw new ServiceException("会话正在处理上一条消息");
+        throw new ServiceException(
+                Messages.get("error.application_core.generation.service.impl.generic_generation_facade_impl.55"));
     }
 
     private void refreshConversationTask(SessionState session, MediaTaskResponse task) {
@@ -1389,7 +1532,11 @@ public class GenericGenerationFacadeImpl implements IGenericGenerationFacade {
         try {
             conversationStore.complete(mediaGenerationService.queryTaskLocal(task.getTaskId()));
         } catch (RuntimeException error) {
-            log.error("通用会话任务状态复核失败, taskId={}", task.getTaskId(), error);
+            log.error(
+                    Messages.get(
+                            "log.application_core.generation.service.impl.generic_generation_facade_impl.1",
+                            task.getTaskId()),
+                    error);
         }
     }
 

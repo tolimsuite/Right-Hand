@@ -62,6 +62,7 @@ import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.communal.utils.DateUtils;
 import cn.tolim.righthand.communal.utils.StringUtils;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -661,7 +662,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             }
             return result.isEmpty() ? null : result;
         } catch (Exception e) {
-            log.warn("分镜参考图快照解析失败(降级为无参考图): recordId={}, err={}", record.getId(), e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.1",
+                    record.getId(),
+                    e.getMessage()));
             return null;
         }
     }
@@ -680,12 +684,13 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             boolean sameScope = Objects.equals(sourceStoryboard.getProjectId(), request.getProjectId())
                     && Objects.equals(sourceStoryboard.getEpisodeId(), episodeId);
             if (!sameScope) {
-                log.error(
-                        "复制分镜范围不一致, sourceStoryboardId={}, projectId={}, episodeId={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.2",
                         sourceStoryboard.getId(),
                         request.getProjectId(),
-                        episodeId);
-                throw new ServiceException("分镜范围不一致");
+                        episodeId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.1"));
             }
         }
 
@@ -732,8 +737,12 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         storyboard.setCreateBy(String.valueOf(userId));
         storyboard.setCreateTime(DateUtils.getNowDate());
         if (!rightHandStoryboardService.save(storyboard)) {
-            log.error("创建分镜失败, projectId={}, episodeId={}", request.getProjectId(), episodeId);
-            throw new ServiceException("创建分镜失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.3",
+                    request.getProjectId(),
+                    episodeId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.2"));
         }
         if (Objects.nonNull(sourceStoryboard)) {
             cloneStoryboardMediaRecords(sourceStoryboard, storyboard, userId);
@@ -782,8 +791,12 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         for (RightHandGenRecord sourceRecord : sourceRecords) {
             RightHandGenRecord cloned = copyStoryboardMediaRecord(sourceRecord, target, now, operator);
             if (!rightHandGenRecordService.save(cloned) || Objects.isNull(cloned.getId())) {
-                log.error("复制分镜产物失败, sourceStoryboardId={}, sourceRecordId={}", source.getId(), sourceRecord.getId());
-                throw new ServiceException("复制分镜失败");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.4",
+                        source.getId(),
+                        sourceRecord.getId()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.3"));
             }
             clonedIdBySourceId.put(sourceRecord.getId(), cloned.getId());
             clonedRecordBySourceId.put(sourceRecord.getId(), cloned);
@@ -800,8 +813,12 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 cloned.setUpdateTime(now);
                 cloned.setUpdateBy(operator);
                 if (!rightHandGenRecordService.updateById(cloned)) {
-                    log.error("复制分镜产物依赖失败, sourceRecordId={}, clonedRecordId={}", sourceRecord.getId(), cloned.getId());
-                    throw new ServiceException("复制分镜失败");
+                    log.error(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.5",
+                            sourceRecord.getId(),
+                            cloned.getId()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.3"));
                 }
             }
         }
@@ -812,8 +829,12 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         target.setUpdateTime(now);
         target.setUpdateBy(operator);
         if (!rightHandStoryboardService.updateById(target)) {
-            log.error("复制分镜指针失败, sourceStoryboardId={}, targetStoryboardId={}", source.getId(), target.getId());
-            throw new ServiceException("复制分镜失败");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.6",
+                    source.getId(),
+                    target.getId()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.3"));
         }
     }
 
@@ -849,26 +870,42 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         List<Long> ids =
                 request.getIds().stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
         if (CollectionUtil.isEmpty(ids)) {
-            log.error("分镜批量删除拒绝：ids 去空后为空, rawIds={}, userId={}", request.getIds(), userId);
-            throw new ServiceException("分镜不能为空");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.7",
+                    request.getIds(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.rps.assembler.storyboard_video_prompt_continuity_assembler.1"));
         }
         if (ids.size() > MAX_BATCH_DELETE) {
-            log.error("分镜批量删除超过上限: size={}, max={}, userId={}", ids.size(), MAX_BATCH_DELETE, userId);
-            throw new ServiceException("删除数量超限");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.8",
+                    ids.size(),
+                    MAX_BATCH_DELETE,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.4"));
         }
         List<RightHandStoryboard> list = rightHandStoryboardService.list(Wrappers.<RightHandStoryboard>lambdaQuery()
                 .select(RightHandStoryboard::getId, RightHandStoryboard::getUserId)
                 .in(RightHandStoryboard::getId, ids)
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL));
         if (list.size() != ids.size()) {
-            log.error(
-                    "分镜批量删除校验失败-数量不符: requested={}, found={}, ids={}, userId={}", ids.size(), list.size(), ids, userId);
-            throw new ServiceException("分镜不存在");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.9",
+                    ids.size(),
+                    list.size(),
+                    ids,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         boolean allOwned = list.stream().allMatch(s -> Objects.equals(s.getUserId(), userId));
         if (!allOwned) {
-            log.error("分镜批量删除校验失败-越权: ids={}, userId={}", ids, userId);
-            throw new ServiceException("无权操作");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.10", ids, userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         generationArtifactCleanupService.cleanupByStoryboardIds(ids);
         int affected = rightHandStoryboardService
@@ -877,8 +914,14 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                         .in(RightHandStoryboard::getId, ids)
                         .eq(RightHandStoryboard::getUserId, userId));
         if (affected != ids.size()) {
-            log.error("分镜批量删除并发冲突：affected={}, expected={}, ids={}, userId={}", affected, ids.size(), ids, userId);
-            throw new ServiceException("删除失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.11",
+                    affected,
+                    ids.size(),
+                    ids,
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.6"));
         }
         return affected;
     }
@@ -892,18 +935,28 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     public void sortStoryboards(StoryboardSortRequest request, Long userId) {
         List<Long> sortedIds = request.getSortedIds();
         if (CollectionUtil.isEmpty(sortedIds)) {
-            log.info("分镜排序列表为空, userId={}", userId);
-            throw new ServiceException("参数有误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.12", userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         if (sortedIds.size() > MAX_BATCH_SORT) {
-            log.info("分镜排序数量超上限, size={}, max={}", sortedIds.size(), MAX_BATCH_SORT);
-            throw new ServiceException("排序数量过多");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.13",
+                    sortedIds.size(),
+                    MAX_BATCH_SORT));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.5"));
         }
         List<Long> distinctIds =
                 sortedIds.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
         if (distinctIds.size() != sortedIds.size()) {
-            log.info("分镜排序列表含空元素或重复ID, raw={}, distinct={}", sortedIds.size(), distinctIds.size());
-            throw new ServiceException("参数有误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.14",
+                    sortedIds.size(),
+                    distinctIds.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         List<RightHandStoryboard> storyboards =
                 rightHandStoryboardService.list(Wrappers.<RightHandStoryboard>lambdaQuery()
@@ -915,16 +968,22 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                         .eq(RightHandStoryboard::getUserId, userId)
                         .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL));
         if (storyboards.size() != distinctIds.size()) {
-            log.info("分镜排序存在无效ID, expect={}, actual={}", distinctIds.size(), storyboards.size());
-            throw new ServiceException("分镜不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.15",
+                    distinctIds.size(),
+                    storyboards.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         long scopeCount = storyboards.stream()
                 .map(s -> s.getProjectId() + ":" + s.getEpisodeId())
                 .distinct()
                 .count();
         if (scopeCount > 1) {
-            log.info("分镜排序跨项目/剧集混传被拒绝, scopes={}", scopeCount);
-            throw new ServiceException("参数有误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.16", scopeCount));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
         RightHandStoryboard scope = storyboards.get(0);
         long activeCount = rightHandStoryboardService.count(Wrappers.<RightHandStoryboard>lambdaQuery()
@@ -933,13 +992,14 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 .eq(RightHandStoryboard::getUserId, userId)
                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL));
         if (activeCount != sortedIds.size()) {
-            log.info(
-                    "分镜排序必须提交完整列表, projectId={}, episodeId={}, expect={}, actual={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.17",
                     scope.getProjectId(),
                     scope.getEpisodeId(),
                     activeCount,
-                    sortedIds.size());
-            throw new ServiceException("排序列表不完整");
+                    sortedIds.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.6"));
         }
         Date updateTime = DateUtils.getNowDate();
         List<RightHandStoryboard> sortUpdates = new ArrayList<>(sortedIds.size());
@@ -952,12 +1012,13 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             sortUpdates.add(update);
         }
         if (!rightHandStoryboardService.updateBatchById(sortUpdates, SORT_UPDATE_BATCH_SIZE)) {
-            log.error(
-                    "分镜排序批量写入失败, projectId={}, episodeId={}, size={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.18",
                     scope.getProjectId(),
                     scope.getEpisodeId(),
-                    sortedIds.size());
-            throw new ServiceException("排序失败，请重试");
+                    sortedIds.size()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.7"));
         }
         synchronizeStoryboardNumberFieldsByIds(sortedIds, userId);
     }
@@ -1024,8 +1085,12 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         }
         if (CollectionUtil.isNotEmpty(updates)
                 && !rightHandStoryboardService.updateBatchById(updates, SORT_UPDATE_BATCH_SIZE)) {
-            log.error("分镜编号批量同步失败, size={}, userId={}", updates.size(), userId);
-            throw new ServiceException("排序失败，请重试");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.19",
+                    updates.size(),
+                    userId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.7"));
         }
     }
 
@@ -1042,8 +1107,14 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                     params.putAll(parsed);
                 }
             } catch (Exception e) {
-                log.error("分镜编号同步失败, sortOrder={}, err={}", sortOrder, e.getMessage(), e);
-                throw new ServiceException("分镜编号失败");
+                log.error(
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.20",
+                                sortOrder,
+                                e.getMessage()),
+                        e);
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.helper.storyboard_timeline_numbering.1"));
             }
         }
         String expectedShotNumber = formatGlobalShotNumber(sortOrder);
@@ -1140,7 +1211,9 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         edited.keySet().removeAll(SHOT_META_SKIP_KEYS);
         if (edited.isEmpty()) {
             storyboard.setStoryScript(renderShotReadable(params));
-            log.info("分镜编辑仅包含编号元数据，已忽略: storyboardId={}", storyboard.getId());
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.21",
+                    storyboard.getId()));
             return false;
         }
         boolean changed = false;
@@ -1156,7 +1229,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             }
         }
         if (changed) {
-            log.info("分镜脚本结构化字段已变更，派生提示词将失效: storyboardId={}, field={}", storyboard.getId(), changedKey);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.22",
+                    storyboard.getId(),
+                    changedKey));
         }
         params.putAll(edited);
         if (Objects.nonNull(storyboard.getSortOrder())) {
@@ -1176,7 +1252,9 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                     JSON.parseObject(json, new com.alibaba.fastjson2.TypeReference<LinkedHashMap<String, Object>>() {});
             return map == null ? new LinkedHashMap<>() : map;
         } catch (Exception e) {
-            log.warn("分镜 script_params 解析失败（按空处理）: err={}", e.getMessage());
+            log.warn(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.23",
+                    e.getMessage()));
             return new LinkedHashMap<>();
         }
     }
@@ -1280,8 +1358,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
 
         GenTypeEnum genTypeEnum = GenTypeEnum.getByValue(request.getGenType());
         if (Objects.isNull(genTypeEnum)) {
-            log.error("生成类型不合法, genType={}", request.getGenType());
-            throw new ServiceException("生成类型不支持");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.24",
+                    request.getGenType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.8"));
         }
 
         boolean isImageType =
@@ -1294,8 +1375,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
 
         RightHandComicProject project = rightHandComicProjectService.getById(storyboard.getProjectId());
         if (project == null) {
-            log.error("生成媒体项目缺失, projectId={}, storyboardId={}", storyboard.getProjectId(), storyboard.getId());
-            throw new ServiceException("项目不存在");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.25",
+                    storyboard.getProjectId(),
+                    storyboard.getId()));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.1"));
         }
         boolean isEconomyMode = "economy".equals(project.getDefaultGenMode());
 
@@ -1304,37 +1388,55 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             case GRID:
                 if (request.getGenParams() == null
                         || StringUtils.isEmpty(request.getGenParams().getImagePrompt())) {
-                    log.info("生图缺少画面描述, storyboardId={}", request.getStoryboardId());
-                    throw new ServiceException("画面描述不能为空");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.26",
+                            request.getStoryboardId()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.1"));
                 }
                 break;
             case I2V:
                 if (Objects.isNull(request.getBaseImageId())) {
-                    log.error("图生视频缺少底图, storyboardId={}", request.getStoryboardId());
-                    throw new ServiceException("请选择底图");
+                    log.error(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.27",
+                            request.getStoryboardId()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.9"));
                 }
                 if (request.getGenParams() == null
                         || StringUtils.isEmpty(request.getGenParams().getVideoPrompt())) {
-                    log.info("图生视频缺少动作描述, storyboardId={}", request.getStoryboardId());
-                    throw new ServiceException("动作描述不能为空");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.28",
+                            request.getStoryboardId()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.4"));
                 }
                 break;
             case MULTI:
                 if (request.getGenParams() == null
                         || StringUtils.isEmpty(request.getGenParams().getVideoPrompt())) {
-                    log.info("多参视频缺少动作描述, storyboardId={}", request.getStoryboardId());
-                    throw new ServiceException("动作描述不能为空");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.29",
+                            request.getStoryboardId()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.4"));
                 }
                 break;
             case EDGE:
                 if (Objects.isNull(request.getFirstImageId()) || Objects.isNull(request.getLastImageId())) {
-                    log.error("首尾帧视频缺少首尾图, storyboardId={}", request.getStoryboardId());
-                    throw new ServiceException("请选择首尾帧");
+                    log.error(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.30",
+                            request.getStoryboardId()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.10"));
                 }
                 if (request.getGenParams() == null
                         || StringUtils.isEmpty(request.getGenParams().getVideoPrompt())) {
-                    log.info("首尾帧视频缺少动作描述, storyboardId={}", request.getStoryboardId());
-                    throw new ServiceException("动作描述不能为空");
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.31",
+                            request.getStoryboardId()));
+                    throw new ServiceException(
+                            Messages.get("error.application_core.service.impl.media_generation_biz_service_impl.4"));
                 }
                 break;
             default:
@@ -1417,7 +1519,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 imageRequest.setOptions(options);
 
                 taskResponse = mediaGenerationService.generateImage(imageRequest);
-                log.info("大模型生图任务已提交, taskId={}, status={}", taskResponse.getTaskId(), taskResponse.getStatus());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.32",
+                        taskResponse.getTaskId(),
+                        taskResponse.getStatus()));
             } else {
                 RightHandGenRecord baseImageRecord = null;
                 String baseImageUrl = null;
@@ -1427,23 +1532,31 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                             : request.getFirstImageId();
                     baseImageRecord = rightHandGenRecordService.getById(baseId);
                     if (baseImageRecord == null) {
-                        log.info("底图记录不存在, baseId={}, storyboardId={}", baseId, request.getStoryboardId());
-                        throw new ServiceException("底图数据不存在");
+                        log.info(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.33",
+                                baseId,
+                                request.getStoryboardId()));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.11"));
                     }
                     if (!Objects.equals(userId, baseImageRecord.getUserId())
                             || !Objects.equals(request.getStoryboardId(), baseImageRecord.getStoryboardId())) {
-                        log.error(
-                                "底图记录归属校验失败, baseId={}, ownerId={}, userId={}, recordStoryboardId={}, storyboardId={}",
+                        log.error(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.34",
                                 baseId,
                                 baseImageRecord.getUserId(),
                                 userId,
                                 baseImageRecord.getStoryboardId(),
-                                request.getStoryboardId());
-                        throw new ServiceException("底图数据不存在");
+                                request.getStoryboardId()));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.11"));
                     }
                     if (StringUtils.isEmpty(baseImageRecord.getFileUrl())) {
-                        log.info("底图未生成完成, baseId={}", baseId);
-                        throw new ServiceException("请等待底图生成完成");
+                        log.info(Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.35",
+                                baseId));
+                        throw new ServiceException(Messages.get(
+                                "error.application_core.service.impl.media_generation_biz_service_impl.3"));
                     }
                     baseImageUrl = baseImageRecord.getFileUrl();
                 }
@@ -1481,7 +1594,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 options.put("payloadSnapshot", JSON.toJSONString(payload));
 
                 taskResponse = mediaGenerationService.generateVideo(videoRequest);
-                log.info("大模型生视频任务已提交, taskId={}, status={}", taskResponse.getTaskId(), taskResponse.getStatus());
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.36",
+                        taskResponse.getTaskId(),
+                        taskResponse.getStatus()));
             }
 
             if (taskResponse.getTaskId() != null) {
@@ -1489,28 +1605,33 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             }
             if (MediaTaskStatus.SUCCEEDED.name().equals(taskResponse.getStatus())) {
                 if (StringUtils.isEmpty(taskResponse.getOssUrl())) {
-                    log.error(
-                            "直出生成成功但 ossUrl 为空, taskId={}, originUrl={}",
+                    log.error(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.37",
                             taskResponse.getTaskId(),
-                            taskResponse.getOriginUrl());
-                    throw new ServiceException("保存失败，请重试");
+                            taskResponse.getOriginUrl()));
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.6"));
                 }
                 record.setFileUrl(taskResponse.getOssUrl());
                 record.setStatus(1);
             } else if (MediaTaskStatus.FAILED.name().equals(taskResponse.getStatus())) {
-                log.error("大模型生成失败, taskId={}, error={}", taskResponse.getTaskId(), taskResponse.getErrorMessage());
-                throw new ServiceException("生成失败，请重新生成");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.38",
+                        taskResponse.getTaskId(),
+                        taskResponse.getErrorMessage()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.12"));
             } else {
                 record.setStatus(0);
             }
             rightHandGenRecordService.save(record);
 
-            log.info(
-                    "生成记录已创建, recordId={}, storyboardId={}, userId={}, status={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.39",
                     record.getId(),
                     request.getStoryboardId(),
                     userId,
-                    record.getStatus());
+                    record.getStatus()));
 
             if (costCredits != null && costCredits.compareTo(BigDecimal.ZERO) > 0) {
                 accountUpdateService.settle(userId, costCredits, stableTraceId, BIZ_TYPE_CREATE, "画面生成结算");
@@ -1524,10 +1645,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                     accountUpdateService.refund(userId, costCredits, stableTraceId, BIZ_TYPE_CREATE, "画面生成失败退款");
                 } catch (Exception refundEx) {
                     log.error(
-                            "画面生成失败退款异常, userId={}, amount={}, traceId={}",
-                            userId,
-                            costCredits,
-                            stableTraceId,
+                            Messages.get(
+                                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.40",
+                                    userId,
+                                    costCredits,
+                                    stableTraceId),
                             refundEx);
                 }
             }
@@ -1546,7 +1668,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         BillingCalcResult result =
                 billingPreHoldCalculationService.calculate(prepared.modelConfig(), prepared.billingInput());
         if (result == null || !result.isMatched()) {
-            throw new ServiceException(result == null ? "计费规则缺失" : result.getErrorMessage());
+            throw new ServiceException(
+                    result == null
+                            ? Messages.get("error.application_core.billing.service.impl.billing_facade_service_impl.4")
+                            : result.getErrorMessage());
         }
         return billingQuoteAssembler.single("STORYBOARD_AUDIO", prepared.modelConfig(), result, 1);
     }
@@ -1554,7 +1679,8 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     private PreparedAudioBillingPlan prepareAudioBillingPlan(
             GenerateAudioRequest request, Long userId, Long parentTaskId, String parentExecutionTraceId) {
         if (request == null || userId == null) {
-            throw new ServiceException("参数错误");
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandStoryboard storyboard = getStoryboardWithOwnerCheck(request.getStoryboardId(), userId);
         creationStepService.checkStepUnlocked(
@@ -1564,30 +1690,37 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         validateCommonAudioParams(request);
         String ttsText = DialogueTextSanitizer.sanitize(request.getTtsText());
         if (StrUtil.isBlank(ttsText)) {
-            log.info("generateAudio 台词清洗后为空: userId={}, rawLen={}", userId, StrUtil.length(request.getTtsText()));
-            throw new ServiceException("配音文字无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.41",
+                    userId,
+                    StrUtil.length(request.getTtsText())));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.13"));
         }
         if (ttsText.length() > TTS_TEXT_MAX_LENGTH) {
-            log.info(
-                    "generateAudio 文本超长: userId={}, modelCode={}, textLen={}, max={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.42",
                     userId,
                     resolved.modelCode,
                     ttsText.length(),
-                    TTS_TEXT_MAX_LENGTH);
-            throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_TOO_LONG, "文本过长，请精简");
+                    TTS_TEXT_MAX_LENGTH));
+            throw TaskErrorPresentation.fromCode(
+                    TaskErrorCode.USER_INPUT_TOO_LONG,
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.28"));
         }
 
         String requestedEmotion = StrUtil.trimToEmpty(request.getEmotion());
         if (StrUtil.isNotBlank(requestedEmotion)
                 && CollectionUtil.isNotEmpty(resolved.supportedEmotions)
                 && !resolved.supportedEmotions.contains(requestedEmotion)) {
-            log.info(
-                    "generateAudio 情感不在模型白名单, userId={}, modelCode={}, emotion={}, supported={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.43",
                     userId,
                     resolved.modelCode,
                     requestedEmotion,
-                    resolved.supportedEmotions);
-            throw new ServiceException("情感不支持");
+                    resolved.supportedEmotions));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.5"));
         }
 
         MediaAudioGenerateRequest mediaReq = new MediaAudioGenerateRequest();
@@ -1662,7 +1795,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         try {
             mediaResp = mediaGenerationService.generateAudio(mediaReq);
         } catch (Exception ex) {
-            log.error("配音提交失败, audioRecordId={}", task.getId(), ex);
+            log.error(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.44",
+                            task.getId()),
+                    ex);
             ServiceException presented = TaskErrorPresentation.fromThrowable(ex, "配音失败");
             task.setStatus(MediaTaskStatus.FAILED.name());
             task.setErrorMessage(presented.getMessage());
@@ -1678,15 +1815,18 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 task.setAudioUrl(mediaResp.getOssUrl());
                 task.setStatus(MediaTaskStatus.SUCCEEDED.name());
             } else {
-                log.info(
-                        "generateAudio 同步返回 SUCCEEDED 但 ossUrl 未就绪, 保持 PROCESSING 等事件回填, audioRecordId={}, mediaTaskId={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.45",
                         task.getId(),
-                        mediaResp.getTaskId());
+                        mediaResp.getTaskId()));
                 task.setStatus(MediaTaskStatus.PROCESSING.name());
             }
         } else if (MediaTaskStatus.FAILED.name().equals(mediaResp.getStatus())) {
             task.setStatus(MediaTaskStatus.FAILED.name());
-            String fallbackMessage = StrUtil.blankToDefault(mediaResp.getUserMessage(), "配音失败");
+            String fallbackMessage = StrUtil.blankToDefault(
+                    mediaResp.getUserMessage(),
+                    Messages.get(
+                            "error.application_core.storyboard.service.impl.storyboard_audio_batch_service_impl.7"));
             task.setErrorMessage(TaskErrorPresentation.toUserMessage(mediaResp.getErrorMessage(), fallbackMessage));
         } else {
             task.setStatus(MediaTaskStatus.PROCESSING.name());
@@ -1712,17 +1852,28 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     @Override
     public AudioTaskVO queryAudioTask(Long taskId, Long userId) {
         if (Objects.isNull(taskId) || Objects.isNull(userId)) {
-            log.info("queryAudioTask 参数缺失, taskId={}, userId={}", taskId, userId);
-            throw new ServiceException("参数错误");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.46",
+                    taskId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.1"));
         }
         RightHandAudioRecord task = rightHandAudioRecordService.getById(taskId);
         if (Objects.isNull(task) || !Objects.equals(DEL_FLAG_NORMAL, task.getDelFlag())) {
-            log.info("queryAudioTask 记录不存在, taskId={}", taskId);
-            throw new ServiceException("数据不存在");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.47", taskId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(task.getUserId(), userId)) {
-            log.info("queryAudioTask 无权访问, taskId={}, owner={}, reqUser={}", taskId, task.getUserId(), userId);
-            throw new ServiceException("无权访问");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.48",
+                    taskId,
+                    task.getUserId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.3"));
         }
         return buildAudioTaskVO(task);
     }
@@ -1750,20 +1901,27 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             if (Objects.isNull(voice)
                     || !Objects.equals(STATUS_NORMAL, voice.getStatus())
                     || !Objects.equals(DEL_FLAG_NORMAL, voice.getDelFlag())) {
-                log.info("generateAudio 音色库记录不可用, voiceLibraryId={}", request.getVoiceLibraryId());
-                throw new ServiceException("音色不可用");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.49",
+                        request.getVoiceLibraryId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
             }
             if (Objects.nonNull(voice.getOfflineTime())
                     && voice.getOfflineTime().getTime() <= System.currentTimeMillis()) {
-                log.info(
-                        "generateAudio 音色已下架, voiceLibraryId={}, offlineTime={}",
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.50",
                         request.getVoiceLibraryId(),
-                        voice.getOfflineTime());
-                throw new ServiceException("音色已下架");
+                        voice.getOfflineTime()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.27"));
             }
             if (StrUtil.isBlank(voice.getVoiceCode())) {
-                log.info("generateAudio 音色编码为空, voiceLibraryId={}", request.getVoiceLibraryId());
-                throw new ServiceException("音色不可用");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.51",
+                        request.getVoiceLibraryId()));
+                throw new ServiceException(
+                        Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
             }
             RightHandAiModel model = getAvailableAudioModel(voice.getModelId());
             r.voiceLibraryId = voice.getId();
@@ -1781,11 +1939,12 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             return r;
         }
         if (Objects.isNull(request.getVoiceModelId()) || StrUtil.isBlank(request.getTimbreCode())) {
-            log.info(
-                    "generateAudio 音色参数缺失, voiceModelId={}, timbreCode={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.52",
                     request.getVoiceModelId(),
-                    request.getTimbreCode());
-            throw new ServiceException("音色不可用");
+                    request.getTimbreCode()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.3"));
         }
         RightHandAiModel model = getAvailableAudioModel(request.getVoiceModelId());
         r.modelId = model.getId();
@@ -1803,34 +1962,52 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     private void validateCommonAudioParams(GenerateAudioRequest request) {
         if (Objects.nonNull(request.getEmotionScale())
                 && (request.getEmotionScale() < 1 || request.getEmotionScale() > 5)) {
-            log.info("generateAudio 情感强度非法: value={}", request.getEmotionScale());
-            throw new ServiceException("情感强度无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.53",
+                    request.getEmotionScale()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.14"));
         }
         if (Objects.nonNull(request.getSpeechRate())
                 && (request.getSpeechRate() < -50 || request.getSpeechRate() > 100)) {
-            log.info("generateAudio 语速非法: value={}", request.getSpeechRate());
-            throw new ServiceException("语速无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.54",
+                    request.getSpeechRate()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.15"));
         }
         if (Objects.nonNull(request.getLoudnessRate())
                 && (request.getLoudnessRate() < -50 || request.getLoudnessRate() > 100)) {
-            log.info("generateAudio 音量非法: value={}", request.getLoudnessRate());
-            throw new ServiceException("音量无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.55",
+                    request.getLoudnessRate()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.16"));
         }
         if (Objects.nonNull(request.getPitch()) && (request.getPitch() < -12 || request.getPitch() > 12)) {
-            log.info("generateAudio 音调非法: value={}", request.getPitch());
-            throw new ServiceException("音调无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.56",
+                    request.getPitch()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.17"));
         }
         if (StrUtil.isNotBlank(request.getAudioFormat())) {
             String format = request.getAudioFormat().trim().toLowerCase(Locale.ROOT);
             if (!TTS_AUDIO_FORMATS.contains(format)) {
-                log.info("generateAudio 音频格式非法: value={}", request.getAudioFormat());
-                throw new ServiceException("音频格式无效");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.57",
+                        request.getAudioFormat()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.18"));
             }
             request.setAudioFormat(format);
         }
         if (Objects.nonNull(request.getSampleRate()) && !TTS_SAMPLE_RATES.contains(request.getSampleRate())) {
-            log.info("generateAudio 采样率非法: value={}", request.getSampleRate());
-            throw new ServiceException("采样率无效");
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.58",
+                    request.getSampleRate()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.19"));
         }
     }
 
@@ -1846,32 +2023,41 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             if (Objects.isNull(targetRecord)
                     || !Objects.equals(DEL_FLAG_NORMAL, targetRecord.getDelFlag())
                     || !Objects.equals(targetRecord.getStoryboardId(), request.getStoryboardId())) {
-                log.error(
-                        "生成记录不存在或不属于该分镜, recordId={}, storyboardId={}, delFlag={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.59",
                         recordId,
                         request.getStoryboardId(),
-                        Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null);
-                throw new ServiceException("数据不存在");
+                        Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
             }
             if (!Objects.equals(targetRecord.getUserId(), userId)) {
-                log.error("生成记录归属异常, recordId={}, owner={}, requester={}", recordId, targetRecord.getUserId(), userId);
-                throw new ServiceException("数据不存在");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.60",
+                        recordId,
+                        targetRecord.getUserId(),
+                        userId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
             }
 
             List<String> validGenTypes =
                     Objects.equals(RECORD_TYPE_IMAGE, recordType) ? IMAGE_GEN_TYPES : VIDEO_GEN_TYPES;
             if (!validGenTypes.contains(targetRecord.getGenType())) {
-                log.error(
-                        "生成记录类型与产物类型不匹配, recordId={}, genType={}, expectedTypes={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.61",
                         recordId,
                         targetRecord.getGenType(),
-                        validGenTypes);
-                throw new ServiceException("类型不匹配");
+                        validGenTypes));
+                throw new ServiceException(
+                        Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.4"));
             }
 
             if (StrUtil.isBlank(targetRecord.getFileUrl())) {
-                log.error("产物尚未生成完成, recordId={}, fileUrl为空", recordId);
-                throw new ServiceException("生成未完成");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.62", recordId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.20"));
             }
 
             boolean composeTarget = GenTypeEnum.COMPOSE.getValue().equals(targetRecord.getGenType());
@@ -1923,25 +2109,37 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             if (Objects.isNull(targetAudio)
                     || !Objects.equals(DEL_FLAG_NORMAL, targetAudio.getDelFlag())
                     || !Objects.equals(targetAudio.getStoryboardId(), request.getStoryboardId())) {
-                log.error(
-                        "配音记录不存在或不属于该分镜, recordId={}, storyboardId={}, delFlag={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.63",
                         recordId,
                         request.getStoryboardId(),
-                        Objects.nonNull(targetAudio) ? targetAudio.getDelFlag() : null);
-                throw new ServiceException("数据不存在");
+                        Objects.nonNull(targetAudio) ? targetAudio.getDelFlag() : null));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
             }
             if (!Objects.equals(targetAudio.getUserId(), userId)) {
-                log.error("配音记录归属异常, recordId={}, owner={}, requester={}", recordId, targetAudio.getUserId(), userId);
-                throw new ServiceException("数据不存在");
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.64",
+                        recordId,
+                        targetAudio.getUserId(),
+                        userId));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
             }
             if (StrUtil.isBlank(targetAudio.getAudioUrl())) {
-                log.info("配音未生成完成，不可选定, recordId={}, status={}", recordId, targetAudio.getStatus());
-                throw new ServiceException("请等待配音完成");
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.65",
+                        recordId,
+                        targetAudio.getStatus()));
+                throw new ServiceException(Messages.get(
+                        "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.21"));
             }
             storyboard.setFinalAudioId(recordId);
         } else {
-            log.error("产物类型不合法, recordType={}", recordType);
-            throw new ServiceException("类型不支持");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.66", recordType));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
 
         storyboard.setUpdateTime(DateUtils.getNowDate());
@@ -1959,12 +2157,18 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     private RightHandStoryboard getStoryboardWithOwnerCheck(Long storyboardId, Long userId) {
         RightHandStoryboard storyboard = rightHandStoryboardService.getById(storyboardId);
         if (Objects.isNull(storyboard) || !Objects.equals(DEL_FLAG_NORMAL, storyboard.getDelFlag())) {
-            log.error("分镜不存在, storyboardId={}", storyboardId);
-            throw new ServiceException("分镜不存在");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.67", storyboardId));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
         }
         if (!Objects.equals(storyboard.getUserId(), userId)) {
-            log.error("无权操作该分镜, storyboardId={}, userId={}", storyboardId, userId);
-            throw new ServiceException("无权操作");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.68",
+                    storyboardId,
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         return storyboard;
     }
@@ -1974,8 +2178,9 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         if (Objects.isNull(model)
                 || !Objects.equals(STATUS_NORMAL, model.getStatus())
                 || !Objects.equals(DEL_FLAG_NORMAL, model.getDelFlag())) {
-            log.error("模型不可用, modelId={}", modelId);
-            throw new ServiceException("模型不可用");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.69", modelId));
+            throw new ServiceException(Messages.get("error.application_core.agent.agent_model_resolver.3"));
         }
         return model;
     }
@@ -1987,12 +2192,18 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         if (!Objects.equals(
                 MediaType.AUDIO.name().toLowerCase(Locale.ROOT),
                 StrUtil.blankToDefault(model.getModelType(), "").toLowerCase(Locale.ROOT))) {
-            log.error("配音模型类型错误, modelId={}, modelType={}", modelId, model.getModelType());
-            throw new ServiceException("模型类型错误");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.70",
+                    modelId,
+                    model.getModelType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.23"));
         }
         if (modelDefinitions.definitions(model.getId()).isEmpty()) return model;
         RightHandAiModel selected = modelDefinitions.project(model, "audio");
-        if (selected == null) throw new ServiceException("模型未启用语音合成能力");
+        if (selected == null)
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.22"));
         return selected;
     }
 
@@ -2131,11 +2342,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         }
 
         if (isEconomyMode) {
-            log.info("经济模式：跳过资产和摄影参数校验");
+            log.info(Messages.get("log.application_core.service.impl.media_generation_biz_service_impl.11"));
             return;
         }
 
-        log.info("性能模式：开始校验所有生成参数");
+        log.info(Messages.get("log.application_core.service.impl.media_generation_biz_service_impl.12"));
 
         validateAssetIdsExistForProject(genParams);
 
@@ -2167,8 +2378,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         Set<Long> missingIds = new LinkedHashSet<>(allAssetIds);
         missingIds.removeAll(existIds);
         if (!missingIds.isEmpty()) {
-            log.error("生成引用的资产不存在或已删除, missingIds={}", missingIds);
-            throw new ServiceException("资产不存在");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.71", missingIds));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.42"));
         }
     }
 
@@ -2220,8 +2433,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             }
         }
         if (!invalidItems.isEmpty()) {
-            log.error("生成引用的摄影参数不在提示词库中, invalidItems={}", invalidItems);
-            throw new ServiceException("参数不支持");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.72", invalidItems));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.23"));
         }
     }
 
@@ -2235,7 +2450,8 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 try {
                     target.add(Long.parseLong(trimmed));
                 } catch (NumberFormatException e) {
-                    log.warn("资产ID解析失败，跳过: {}", trimmed);
+                    log.warn(Messages.get(
+                            "log.application_core.service.impl.media_generation_biz_service_impl.10", trimmed));
                 }
             }
         }
@@ -2248,14 +2464,16 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                         .eq(RightHandComicProject::getUserId, userId)
                         .eq(RightHandComicProject::getDelFlag, DEL_FLAG_NORMAL));
         if (project == null) {
-            throw new ServiceException("项目不存在或无权限操作");
+            throw new ServiceException(
+                    Messages.get("error.application_core.project.service.impl.user_project_business_service_impl.8"));
         }
         boolean isMovie = ProjectTypeEnum.MOVIE.getValue().equals(project.getProjectType());
         if (isMovie) {
             return 0L;
         }
         if (episodeId == null || episodeId <= 0) {
-            throw new ServiceException("剧集不能为空");
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.23"));
         }
         RightHandComicEpisode episode =
                 rightHandComicEpisodeService.getOne(Wrappers.<RightHandComicEpisode>lambdaQuery()
@@ -2263,7 +2481,8 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                         .eq(RightHandComicEpisode::getProjectId, projectId)
                         .eq(RightHandComicEpisode::getDelFlag, DEL_FLAG_NORMAL));
         if (episode == null) {
-            throw new ServiceException("剧集不存在或不属于该项目");
+            throw new ServiceException(
+                    Messages.get("error.application_core.generation.service.generation_resource_resolver.3"));
         }
         return episodeId;
     }
@@ -2465,12 +2684,20 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         try {
             List<AiModelVO> models = aiModelBusinessService.listAvailableModelsByFuncCode(funcCode);
             if (CollectionUtil.isEmpty(models) || StrUtil.isBlank(models.get(0).getModelCode())) {
-                log.warn("分镜详情默认视频模型池为空: storyboardMode={}, funcCode={}", creationMode, funcCode);
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.73",
+                        creationMode,
+                        funcCode));
                 return null;
             }
             return aiModelConfigService.selectByModelCode(models.get(0).getModelCode());
         } catch (Exception e) {
-            log.warn("分镜详情默认视频时长解析失败: storyboardMode={}, funcCode={}", creationMode, funcCode, e);
+            log.warn(
+                    Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.74",
+                            creationMode,
+                            funcCode),
+                    e);
             return null;
         }
     }
@@ -2521,7 +2748,9 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 .eq(RightHandGenRecord::getStatus, 1)
                 .in(RightHandGenRecord::getGenType, ORIGINAL_VIDEO_GEN_TYPES)
                 .last("LIMIT 1"));
-        if (source == null || StrUtil.isBlank(source.getFileUrl())) throw new ServiceException("分镜源视频不可用");
+        if (source == null || StrUtil.isBlank(source.getFileUrl()))
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.24"));
         var parameters = new java.util.LinkedHashMap<String, Object>();
         if (input.request().getParameters() != null)
             parameters.putAll(input.request().getParameters());
@@ -2547,12 +2776,18 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     public GenRecordVO getGenRecordDetail(GenRecordDetailRequest request, Long userId) {
         RightHandGenRecord record = rightHandGenRecordService.getById(request.getId());
         if (Objects.isNull(record) || !Objects.equals(DEL_FLAG_NORMAL, record.getDelFlag())) {
-            log.error("生成记录不存在, recordId={}", request.getId());
-            throw new ServiceException("数据不存在");
+            log.error(Messages.get(
+                    "log.application_core.service.impl.gen_result_callback_service_impl.3", request.getId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(record.getUserId(), userId)) {
-            log.error("无权查看该记录, recordId={}, userId={}", request.getId(), userId);
-            throw new ServiceException("无权操作");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.75",
+                    request.getId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.compose.service.impl.episode_final_video_download_service_impl.4"));
         }
         return buildGenRecordVO(record);
     }
@@ -2574,12 +2809,13 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         } else if (TYPE_COMPOSE.equals(type)) {
             genTypes = COMPOSE_VIDEO_GEN_TYPES;
         } else {
-            log.info(
-                    "分镜内容列表类型不合法, projectId={}, episodeId={}, type={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.76",
                     request.getProjectId(),
                     normalizedEpisodeId,
-                    type);
-            throw new ServiceException("类型不支持");
+                    type));
+            throw new ServiceException(
+                    Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.43"));
         }
 
         LambdaQueryWrapper<RightHandGenRecord> wrapper = Wrappers.lambdaQuery();
@@ -2799,7 +3035,10 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             try {
                 failure = mediaGenerationService.queryTaskLocal(task.getTtsMediaTaskId());
             } catch (RuntimeException ex) {
-                log.warn("配音失败详情关联统一任务不可用: audioRecordId={}, mediaTaskId={}", task.getId(), task.getTtsMediaTaskId());
+                log.warn(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.77",
+                        task.getId(),
+                        task.getTtsMediaTaskId()));
             }
         }
         AudioTaskVO.AudioTaskVOBuilder builder = AudioTaskVO.builder()
@@ -2857,38 +3096,45 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
     public GenRecordVO uploadStoryboardImage(UploadStoryboardImageRequest request, Long userId) {
         boolean isVideo = Objects.equals("video", request.getMediaType());
         if (isVideo && Objects.isNull(request.getVideoDuration())) {
-            log.error("用户上传分镜视频未传时长, storyboardId={}, userId={}", request.getStoryboardId(), userId);
-            throw new ServiceException("请上传秒数");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.78",
+                    request.getStoryboardId(),
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.25"));
         }
         Long normalizedEpisodeId = validateProjectAndEpisode(request.getProjectId(), request.getEpisodeId(), userId);
 
         RightHandStoryboard storyboard = getStoryboardWithOwnerCheck(request.getStoryboardId(), userId);
 
         if (!Objects.equals(storyboard.getProjectId(), request.getProjectId())) {
-            log.error(
-                    "分镜与项目不匹配, storyboardId={}, storyboard.projectId={}, request.projectId={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.79",
                     request.getStoryboardId(),
                     storyboard.getProjectId(),
-                    request.getProjectId());
-            throw new ServiceException("分镜不匹配");
+                    request.getProjectId()));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.26"));
         }
         if (!Objects.equals(storyboard.getEpisodeId(), normalizedEpisodeId)) {
-            log.error(
-                    "分镜与剧集不匹配, storyboardId={}, storyboard.episodeId={}, normalizedEpisodeId={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.80",
                     request.getStoryboardId(),
                     storyboard.getEpisodeId(),
-                    normalizedEpisodeId);
-            throw new ServiceException("剧集不匹配");
+                    normalizedEpisodeId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.storyboard.service.impl.storyboard_workbench_service_impl.27"));
         }
 
         String relativeUrl = request.getImageUrl();
         if (!UploadedMediaPathValidator.isLegalRelativePath(relativeUrl)) {
-            log.error(
-                    "用户上传分镜图路径非法(非本站相对路径/疑似穿越), storyboardId={}, userId={}, imageUrl={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.81",
                     request.getStoryboardId(),
                     userId,
-                    relativeUrl);
-            throw new ServiceException("图片格式有误");
+                    relativeUrl));
+            throw new ServiceException(
+                    Messages.get("error.application_core.asset.service.impl.user_comic_asset_service_impl.3"));
         }
         String fullImageUrl = mediaUrlResolver.toFullUrl(relativeUrl);
         if (!isVideo) {
@@ -2898,12 +3144,13 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                     || "cos".equalsIgnoreCase(uploadMode)
                     || "qiniu".equalsIgnoreCase(uploadMode);
             if (cloudMode && !managedImageResourceValidator.isReadableImage(fullImageUrl)) {
-                log.error(
-                        "用户上传分镜图校验不通过, storyboardId={}, userId={}, imageUrl={}",
+                log.error(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.82",
                         request.getStoryboardId(),
                         userId,
-                        fullImageUrl);
-                throw new ServiceException("图片不可用");
+                        fullImageUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.rps.service.impl.asset_extract_service_impl.61"));
             }
 
             userImageUploadModerationGuard.checkUploadedOrThrow(fullImageUrl, "storyboard_upload", userId);
@@ -2926,13 +3173,13 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         record.setCreateTime(DateUtils.getNowDate());
         rightHandGenRecordService.save(record);
 
-        log.info(
-                "用户上传分镜媒体, mediaType={}, recordId={}, storyboardId={}, userId={}, fileUrl={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.83",
                 isVideo ? "video" : "image",
                 record.getId(),
                 storyboard.getId(),
                 userId,
-                record.getFileUrl());
+                record.getFileUrl()));
 
         return buildGenRecordVO(record);
     }
@@ -2946,32 +3193,38 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         if (Objects.isNull(targetRecord)
                 || !Objects.equals(DEL_FLAG_NORMAL, targetRecord.getDelFlag())
                 || !Objects.equals(targetRecord.getStoryboardId(), request.getStoryboardId())) {
-            log.error(
-                    "生成记录不存在或不属于该分镜, recordId={}, storyboardId={}, delFlag={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.59",
                     request.getRecordId(),
                     request.getStoryboardId(),
-                    Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null);
-            throw new ServiceException("数据不存在");
+                    Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(targetRecord.getUserId(), userId)) {
-            log.error(
-                    "生成记录归属异常, recordId={}, owner={}, requester={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.60",
                     request.getRecordId(),
                     targetRecord.getUserId(),
-                    userId);
-            throw new ServiceException("数据不存在");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!IMAGE_GEN_TYPES.contains(targetRecord.getGenType())) {
-            log.error("生成记录类型不是图片, recordId={}, genType={}", request.getRecordId(), targetRecord.getGenType());
-            throw new ServiceException("类型不匹配");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.84",
+                    request.getRecordId(),
+                    targetRecord.getGenType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.4"));
         }
 
         if (!Objects.equals(storyboard.getFinalImageId(), request.getRecordId())) {
-            log.info(
-                    "分镜当前最终图不是该记录, 忽略取消, storyboardId={}, finalImageId={}, recordId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.85",
                     request.getStoryboardId(),
                     storyboard.getFinalImageId(),
-                    request.getRecordId());
+                    request.getRecordId()));
             return;
         }
 
@@ -2991,11 +3244,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         sbWrapper.set(RightHandStoryboard::getUpdateTime, DateUtils.getNowDate());
         rightHandStoryboardService.update(sbWrapper);
 
-        log.info(
-                "取消分镜最终图, storyboardId={}, recordId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.86",
                 request.getStoryboardId(),
                 request.getRecordId(),
-                userId);
+                userId));
     }
 
     @Override
@@ -3007,24 +3260,30 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         if (Objects.isNull(targetRecord)
                 || !Objects.equals(DEL_FLAG_NORMAL, targetRecord.getDelFlag())
                 || !Objects.equals(targetRecord.getStoryboardId(), request.getStoryboardId())) {
-            log.error(
-                    "生成记录不存在或不属于该分镜, recordId={}, storyboardId={}, delFlag={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.59",
                     request.getRecordId(),
                     request.getStoryboardId(),
-                    Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null);
-            throw new ServiceException("数据不存在");
+                    Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(targetRecord.getUserId(), userId)) {
-            log.error(
-                    "生成记录归属异常, recordId={}, owner={}, requester={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.60",
                     request.getRecordId(),
                     targetRecord.getUserId(),
-                    userId);
-            throw new ServiceException("数据不存在");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!VIDEO_GEN_TYPES.contains(targetRecord.getGenType())) {
-            log.error("生成记录类型不是视频, recordId={}, genType={}", request.getRecordId(), targetRecord.getGenType());
-            throw new ServiceException("类型不匹配");
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.87",
+                    request.getRecordId(),
+                    targetRecord.getGenType()));
+            throw new ServiceException(
+                    Messages.get("error.application_core.agent.impl.right_hand_agent_service_impl.4"));
         }
 
         if (GenTypeEnum.COMPOSE.getValue().equals(targetRecord.getGenType())) {
@@ -3034,20 +3293,20 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             composeReset.set(RightHandGenRecord::getUpdateBy, String.valueOf(userId));
             composeReset.set(RightHandGenRecord::getUpdateTime, DateUtils.getNowDate());
             rightHandGenRecordService.update(composeReset);
-            log.info(
-                    "取消分镜配音视频选中, storyboardId={}, recordId={}, userId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.88",
                     request.getStoryboardId(),
                     request.getRecordId(),
-                    userId);
+                    userId));
             return;
         }
 
         if (!Objects.equals(storyboard.getFinalVideoId(), request.getRecordId())) {
-            log.info(
-                    "分镜当前最终视频不是该记录, 忽略取消, storyboardId={}, finalVideoId={}, recordId={}",
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.89",
                     request.getStoryboardId(),
                     storyboard.getFinalVideoId(),
-                    request.getRecordId());
+                    request.getRecordId()));
             return;
         }
 
@@ -3067,11 +3326,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         sbWrapper.set(RightHandStoryboard::getUpdateTime, DateUtils.getNowDate());
         rightHandStoryboardService.update(sbWrapper);
 
-        log.info(
-                "取消分镜最终视频, storyboardId={}, recordId={}, userId={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.90",
                 request.getStoryboardId(),
                 request.getRecordId(),
-                userId);
+                userId));
     }
 
     @Override
@@ -3107,7 +3366,11 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             String recordType) {
         BatchOperationResultVO result = new BatchOperationResultVO();
         if (CollectionUtil.isEmpty(items)) {
-            log.info("批量最终产物：入参为空, userId={}, isSet={}, recordType={}", userId, isSet, recordType);
+            log.info(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.91",
+                    userId,
+                    isSet,
+                    recordType));
             return result.summarize();
         }
         Long normalizedEpisodeId = validateProjectAndEpisode(projectId, episodeId, userId);
@@ -3128,21 +3391,24 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                                 .eq(RightHandStoryboard::getDelFlag, DEL_FLAG_NORMAL)
                                 .last("LIMIT 1"));
                 if (Objects.isNull(probe)) {
-                    result.addFailure(recId, "分镜不存在");
+                    result.addFailure(
+                            recId,
+                            Messages.get("error.application_core.compose.service.impl.video_compose_service_impl.5"));
                     continue;
                 }
                 if (!Objects.equals(probe.getProjectId(), projectId)
                         || !Objects.equals(probe.getEpisodeId(), normalizedEpisodeId)) {
-                    log.info(
-                            "批量最终产物-项目不匹配: sbId={}, recId={}, sbProjectId={}, sbEpisodeId={}, "
-                                    + "reqProjectId={}, reqEpisodeId={}",
+                    log.info(Messages.get(
+                            "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.92",
                             sbId,
                             recId,
                             probe.getProjectId(),
                             probe.getEpisodeId(),
                             projectId,
-                            normalizedEpisodeId);
-                    result.addFailure(recId, "项目不匹配");
+                            normalizedEpisodeId));
+                    result.addFailure(
+                            recId,
+                            Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.26"));
                     continue;
                 }
                 if (isSet) {
@@ -3164,20 +3430,24 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 result.addSuccess(recId);
             } catch (RuntimeException e) {
                 log.error(
-                        "批量最终产物-单条失败: sbId={}, recId={}, isSet={}, recordType={}, userId={}, err={}",
-                        sbId,
-                        recId,
-                        isSet,
-                        recordType,
-                        userId,
-                        e.getMessage(),
+                        Messages.get(
+                                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.93",
+                                sbId,
+                                recId,
+                                isSet,
+                                recordType,
+                                userId,
+                                e.getMessage()),
                         e);
-                result.addFailure(recId, TaskErrorPresentation.toUserMessage(e.getMessage(), "操作失败"));
+                result.addFailure(
+                        recId,
+                        TaskErrorPresentation.toUserMessage(
+                                e.getMessage(),
+                                Messages.get("error.application_core.rps.service.impl.rps_business_service_impl.25")));
             }
         }
-        log.info(
-                "批量最终产物完成: userId={}, projectId={}, episodeId={}, isSet={}, recordType={}, "
-                        + "total={}, success={}, fail={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.94",
                 userId,
                 projectId,
                 normalizedEpisodeId,
@@ -3185,7 +3455,7 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                 recordType,
                 items.size(),
                 result.getSuccessIds().size(),
-                result.getFailures().size());
+                result.getFailures().size()));
         return result.summarize();
     }
 
@@ -3198,20 +3468,22 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         if (Objects.isNull(targetRecord)
                 || !Objects.equals(DEL_FLAG_NORMAL, targetRecord.getDelFlag())
                 || !Objects.equals(targetRecord.getStoryboardId(), request.getStoryboardId())) {
-            log.error(
-                    "生成记录不存在或不属于该分镜, recordId={}, storyboardId={}, delFlag={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.59",
                     request.getRecordId(),
                     request.getStoryboardId(),
-                    Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null);
-            throw new ServiceException("数据不存在");
+                    Objects.nonNull(targetRecord) ? targetRecord.getDelFlag() : null));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
         if (!Objects.equals(targetRecord.getUserId(), userId)) {
-            log.error(
-                    "生成记录归属异常, recordId={}, owner={}, requester={}",
+            log.error(Messages.get(
+                    "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.60",
                     request.getRecordId(),
                     targetRecord.getUserId(),
-                    userId);
-            throw new ServiceException("数据不存在");
+                    userId));
+            throw new ServiceException(Messages.get(
+                    "error.application_core.asset.audio.service.impl.audio_asset_business_service_impl.2"));
         }
 
         boolean isFinalImage = Objects.equals(storyboard.getFinalImageId(), request.getRecordId());
@@ -3238,18 +3510,21 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
                     .eq(RightHandGenRecord::getFileUrl, fileUrl)
                     .eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL));
             if (refCount > 0) {
-                log.info("OSS 文件仍被 {} 条记录引用，跳过物理删除, fileUrl={}", refCount, fileUrl);
+                log.info(Messages.get(
+                        "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.95",
+                        refCount,
+                        fileUrl));
             } else {
                 mediaOssCleanupService.cleanupFiles(java.util.Collections.singletonList(fileUrl));
             }
         }
 
-        log.info(
-                "物理删除分镜生成记录, recordId={}, storyboardId={}, userId={}, isFinalImage={}, isFinalVideo={}",
+        log.info(Messages.get(
+                "log.application_core.storyboard.service.impl.storyboard_workbench_service_impl.96",
                 request.getRecordId(),
                 request.getStoryboardId(),
                 userId,
                 isFinalImage,
-                isFinalVideo);
+                isFinalVideo));
     }
 }

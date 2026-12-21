@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.runtime.mapper.AssistantSkillDirector
 import cn.tolim.righthand.application.core.runtime.mapper.RightHandRuntimeRunMapper;
 import cn.tolim.righthand.application.core.runtime.service.RuntimeToolRegistry;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -73,14 +74,19 @@ public class AssistantSkillDirectoryToolProvider implements RuntimeToolProvider 
         if (invocation == null
                 || !CODE.equals(invocation.getToolCode())
                 || invocation.getRunId() == null
-                || invocation.getUserId() == null) throw new ServiceException("目录访问范围无效");
+                || invocation.getUserId() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.1"));
         JSONObject input = JSON.parseObject(invocation.getArgumentsJson());
-        if (input == null) throw new ServiceException("目录查询参数无效");
+        if (input == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.2"));
         int page = input.containsKey("pageNum") ? input.getIntValue("pageNum") : 1;
         int size = input.containsKey("pageSize") ? input.getIntValue("pageSize") : 20;
         String keyword = input.getString("keyword");
         if (page < 1 || page > 1000 || size < 1 || size > 20 || keyword != null && keyword.length() > 100)
-            throw new ServiceException("目录查询参数无效");
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.2"));
         RightHandRuntimeRun run = runs.selectOne(Wrappers.<RightHandRuntimeRun>lambdaQuery()
                 .select(
                         RightHandRuntimeRun::getId,
@@ -92,7 +98,9 @@ public class AssistantSkillDirectoryToolProvider implements RuntimeToolProvider 
                 .eq(RightHandRuntimeRun::getDelFlag, "0"));
         if (run == null
                 || !Objects.equals(run.getUserId(), invocation.getUserId())
-                || !"ASSISTANT_LOOP".equals(run.getExecutorStrategy())) throw new ServiceException("目录访问范围无效");
+                || !"ASSISTANT_LOOP".equals(run.getExecutorStrategy()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.1"));
         RightHandAssistantSession session = sessions.selectOne(Wrappers.<RightHandAssistantSession>lambdaQuery()
                 .select(
                         RightHandAssistantSession::getId,
@@ -103,7 +111,9 @@ public class AssistantSkillDirectoryToolProvider implements RuntimeToolProvider 
                 .eq(RightHandAssistantSession::getSessionType, "ASSISTANT"));
         if (session == null
                 || !Objects.equals(session.getUserId(), invocation.getUserId())
-                || !"UNIVERSAL".equals(session.getModuleCode())) throw new ServiceException("目录访问范围无效");
+                || !"UNIVERSAL".equals(session.getModuleCode()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.assistant.service.assistant_skill_directory_service.1"));
         keyword = keyword == null || keyword.isBlank()
                 ? null
                 : keyword.trim().replace("=", "==").replace("%", "=%").replace("_", "=_");

@@ -17,6 +17,7 @@ import cn.tolim.righthand.application.core.skill.domain.RightHandSkillVersion;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillMapper;
 import cn.tolim.righthand.application.core.skill.mapper.RightHandSkillVersionMapper;
 import cn.tolim.righthand.support.exception.ServiceException;
+import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.result.ApiErrorDetails.DependencyReference;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
@@ -78,13 +79,17 @@ public class BusinessGroupService {
                 .eq(RightHandBusinessGroup::getGroupCode, groupCode)
                 .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
                 .last("limit 1"));
-        if (group == null) throw new ServiceException("业务分组不存在");
+        if (group == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
         return group;
     }
 
     public RightHandBusinessGroup requireGroup(Long id) {
         RightHandBusinessGroup group = groupMapper.selectById(id);
-        if (group == null || !NORMAL.equals(group.getDelFlag())) throw new ServiceException("业务分组不存在");
+        if (group == null || !NORMAL.equals(group.getDelFlag()))
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
         return group;
     }
 
@@ -96,20 +101,29 @@ public class BusinessGroupService {
                         .eq(RightHandBusinessGroup::getId, request.getId())
                         .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
                         .last("FOR UPDATE"));
-        if (request.getId() != null && existing == null) throw new ServiceException("业务分组不存在");
+        if (request.getId() != null && existing == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
         if (existing != null && !Objects.equals(existing.getGroupCode(), request.getGroupCode())) {
-            throw new ServiceException("业务分组编码不可修改");
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.2"));
         }
         if (request.getParentId() != null) {
-            if (Objects.equals(request.getParentId(), request.getId())) throw new ServiceException("分组不能以自身为父级");
+            if (Objects.equals(request.getParentId(), request.getId()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.3"));
             RightHandBusinessGroup parent = requireGroup(request.getParentId());
             if (existing != null) {
                 Long ancestorId = parent.getId();
                 for (int depth = 0; ancestorId != null && depth < 32; depth++) {
-                    if (Objects.equals(ancestorId, existing.getId())) throw new ServiceException("分组层级不能形成环");
+                    if (Objects.equals(ancestorId, existing.getId()))
+                        throw new ServiceException(
+                                Messages.get("error.application_core.businessgroup.service.business_group_service.4"));
                     RightHandBusinessGroup ancestor = groupMapper.selectById(ancestorId);
                     ancestorId = ancestor == null ? null : ancestor.getParentId();
-                    if (depth == 31 && ancestorId != null) throw new ServiceException("分组层级过深");
+                    if (depth == 31 && ancestorId != null)
+                        throw new ServiceException(
+                                Messages.get("error.application_core.businessgroup.service.business_group_service.5"));
                 }
             }
         }
@@ -133,10 +147,12 @@ public class BusinessGroupService {
             try {
                 groupMapper.insert(value);
             } catch (DuplicateKeyException error) {
-                throw new ServiceException("业务分组编码已存在");
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.6"));
             }
         } else if (groupMapper.updateById(value) != 1) {
-            throw new ServiceException("业务分组已变化");
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.7"));
         }
         return value;
     }
@@ -147,7 +163,9 @@ public class BusinessGroupService {
                 .eq(RightHandBusinessGroup::getId, id)
                 .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
                 .last("FOR UPDATE"));
-        if (group == null) throw new ServiceException("业务分组不存在");
+        if (group == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
         long children = groupMapper.selectCount(Wrappers.<RightHandBusinessGroup>lambdaQuery()
                 .eq(RightHandBusinessGroup::getParentId, id)
                 .eq(RightHandBusinessGroup::getDelFlag, NORMAL));
@@ -320,12 +338,16 @@ public class BusinessGroupService {
                 .eq(RightHandBusinessGroup::getId, request.getGroupId())
                 .eq(RightHandBusinessGroup::getDelFlag, NORMAL)
                 .last("FOR UPDATE"));
-        if (writableGroup == null) throw new ServiceException("业务分组不存在");
+        if (writableGroup == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.1"));
         if ("SKILL".equals(request.getMemberType())) {
             RightHandSkill skill = skillMapper.selectOne(Wrappers.<RightHandSkill>lambdaQuery()
                     .eq(RightHandSkill::getId, request.getMemberId())
                     .last("FOR UPDATE"));
-            if (skill == null || !NORMAL.equals(skill.getDelFlag())) throw new ServiceException("Skill不存在");
+            if (skill == null || !NORMAL.equals(skill.getDelFlag()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.8"));
             if (skill.getCurrentVersionId() != null) {
                 RightHandSkillVersion version = skillVersionMapper.selectById(skill.getCurrentVersionId());
                 if (version != null)
@@ -339,7 +361,9 @@ public class BusinessGroupService {
             RightHandRuntimeAgent agent = agentMapper.selectOne(Wrappers.<RightHandRuntimeAgent>lambdaQuery()
                     .eq(RightHandRuntimeAgent::getId, request.getMemberId())
                     .last("FOR UPDATE"));
-            if (agent == null || !NORMAL.equals(agent.getDelFlag())) throw new ServiceException("Agent不存在");
+            if (agent == null || !NORMAL.equals(agent.getDelFlag()))
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.9"));
             if (!LegacyRuntimeAgentRequests.LEGACY_PLAN.equals(agent.getAgentFamily()))
                 throw new ServiceException("AGENT_FAMILY_MISMATCH", 409);
         }
@@ -365,7 +389,8 @@ public class BusinessGroupService {
             if (member.getId() == null) memberMapper.insert(member);
             else memberMapper.updateById(member);
         } catch (DuplicateKeyException error) {
-            throw new ServiceException("成员已加入分组");
+            throw new ServiceException(
+                    Messages.get("error.application_core.businessgroup.service.business_group_service.10"));
         }
         return member;
     }
@@ -424,7 +449,8 @@ public class BusinessGroupService {
             if (version == null || !NORMAL.equals(version.getDelFlag())) continue;
             if (!Objects.equals(schema(inputSchema), schema(version.getInputSchemaJson()))
                     || !Objects.equals(schema(outputSchema), schema(version.getOutputSchemaJson()))) {
-                throw new ServiceException("分组内 Skill 输入输出结构必须一致：" + peer.getSkillCode());
+                throw new ServiceException(
+                        Messages.get("error.application_core.businessgroup.service.business_group_service.11"));
             }
         }
     }
