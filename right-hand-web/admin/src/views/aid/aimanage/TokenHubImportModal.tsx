@@ -137,6 +137,10 @@ export default function TokenHubImportModal({ open, provider, onCancel, onImport
       message.warning('所选 Heart 路由暂不支持导入');
       return;
     }
+    // 官方供应商要求平台模型编码与真实型号一致，不能使用通用的 tokenhub- 编码前缀。
+    if (provider.providerCategory === 'OFFICIAL') {
+      payload.modelCode = payload.realModelCode;
+    }
     setImporting(true);
     try {
       await addModel(payload);

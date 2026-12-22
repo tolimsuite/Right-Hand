@@ -161,187 +161,6 @@ export function getTokenDancePaymentStatus(providerId: number, paymentId: number
   })
 }
 
-// ==================== TokenDance 在线模型目录 ====================
-
-export type TokenDanceCatalogCompatibilityStatus =
-  | 'AID_INCOMPATIBLE'
-  | 'IMPORTABLE'
-  | 'UPGRADE_REQUIRED'
-  | 'PROTOCOL_UNSUPPORTED'
-  | 'CAPABILITY_UNSUPPORTED'
-  | 'PRICING_INCOMPLETE'
-  | 'CATALOG_UNVERIFIED'
-  | 'DEPRECATED'
-  | 'IMPORTED'
-  | 'UPDATE_AVAILABLE'
-
-export interface TokenDanceCatalogCompatibility {
-  status: TokenDanceCatalogCompatibilityStatus;
-  importable: boolean;
-  selectable: boolean;
-  reason: string;
-  minimumAppVersion: string;
-  currentAppVersion: string;
-  capabilityContractVersion: number;
-  billingContractVersion: number;
-  requiredFeatures: string[];
-  missingFeatures: string[];
-}
-
-export interface TokenDanceCatalogStatus {
-  catalogId: 'tokendance';
-  catalogVersion: string;
-  publishedAt: string;
-  loadedAt: string;
-  source: 'REMOTE' | 'CACHE' | 'BUNDLED';
-  sourceUrl?: string;
-  manifestUrl?: string;
-  currentAppVersion: string;
-  minimumAppVersion: string;
-  modelCount: number;
-  stale: boolean;
-  checkedAt?: string;
-  checkError?: string;
-}
-
-export interface TokenDanceCatalogArchitecture {
-  modality?: string;
-  input_modalities?: string[];
-  output_modalities?: string[];
-}
-
-export interface TokenDanceCatalogPlan {
-  rate: string | number;
-  unit?: string;
-  range?: Record<string, unknown>;
-}
-
-export interface TokenDanceCatalogSkuCost {
-  rate: string | number;
-  unit?: string;
-  description?: string;
-  specs?: Record<string, unknown>;
-}
-
-export interface TokenDanceCatalogCostItem {
-  id: string;
-  mode?: string;
-  plans?: TokenDanceCatalogPlan[];
-  skus?: TokenDanceCatalogSkuCost[];
-}
-
-export interface TokenDanceCapabilityEvidence {
-  modelId: string;
-  protocol: string;
-  evidenceStatus: string;
-  coverageStatus: string;
-  verificationStatus: string;
-  capabilityTemplate?: Record<string, unknown>;
-  requirements?: Record<string, unknown>[];
-  evidence?: Array<{ title: string; url: string }>;
-  activationBlockers?: string[];
-  autoActivationAllowed?: boolean;
-}
-
-export interface TokenDanceCatalogSummary {
-  modelId: string;
-  name: string;
-  sourceUrl?: string;
-  fetchedAt?: string;
-  bestEndpointSlug?: string;
-  supportedProtocols: string[];
-  architecture?: TokenDanceCatalogArchitecture;
-  contextLength?: number;
-  description?: string;
-  costItemCount: number;
-  priceType?: 'model_call_cost';
-  currency?: string;
-  verificationStatus?: string;
-  pricingComplete?: boolean;
-  pricingCompleteByProtocol?: Record<string, boolean>;
-  catalogVersion?: string;
-  catalogSource?: 'REMOTE' | 'CACHE' | 'BUNDLED';
-  compatibilityByProtocol?: Record<string, TokenDanceCatalogCompatibility>;
-}
-
-export interface TokenDanceCatalogDetail extends Omit<TokenDanceCatalogSummary, 'costItemCount'> {
-  items: TokenDanceCatalogCostItem[];
-  capabilityEvidence?: Record<string, TokenDanceCapabilityEvidence>;
-}
-
-export interface TokenDanceCatalogPreview {
-  modelId: string;
-  protocol: string;
-  localModelCode: string;
-  capability: Record<string, unknown>;
-  billingRule: Record<string, unknown>;
-  pricingComplete: boolean;
-  warnings: string[];
-  verificationStatus: string;
-  importAction: 'CREATE_DISABLED' | 'PRESERVE_EXISTING';
-  existingModelId?: number;
-  configVersion?: number;
-  capabilityChanged?: boolean;
-  billingChanged?: boolean;
-  canRepairEmptyPricing?: boolean;
-  capabilityEvidence?: TokenDanceCapabilityEvidence;
-  catalogVersion?: string;
-  compatibility?: TokenDanceCatalogCompatibility;
-}
-
-export interface TokenDanceCatalogSelection {
-  modelId: string;
-  protocol: string;
-}
-
-export interface TokenDanceCatalogImportResult extends TokenDanceCatalogSelection {
-  localModelId: number;
-  status: 'CREATED_DISABLED' | 'PROTOCOL_ADDED' | 'UNCHANGED';
-}
-
-export function listTokenDanceCatalog(providerId: number, keyword?: string) {
-  return request<TokenDanceCatalogSummary[]>({
-    url: '/aid/tokendance/catalog', method: 'get', params: { providerId, ...(keyword ? { keyword } : {}) }
-  })
-}
-
-export function getTokenDanceCatalogStatus() {
-  return request<TokenDanceCatalogStatus>({ url: '/aid/tokendance/catalog/status', method: 'get' })
-}
-
-export function refreshTokenDanceCatalog() {
-  return request<TokenDanceCatalogStatus>({ url: '/aid/tokendance/catalog/refresh', method: 'post' })
-}
-
-export function getTokenDanceCatalogDetail(modelId: string) {
-  return request<TokenDanceCatalogDetail>({
-    url: `/aid/tokendance/catalog/${encodeURIComponent(modelId)}`, method: 'get'
-  })
-}
-
-export function previewTokenDanceCatalogModel(providerId: number, modelId: string, protocol: string) {
-  return request<TokenDanceCatalogPreview>({
-    url: `/aid/tokendance/catalog/${encodeURIComponent(modelId)}/preview`,
-    method: 'get', params: { providerId, protocol }
-  })
-}
-
-export function importTokenDanceCatalogModels(
-  providerId: number,
-  catalogVersion: string,
-  selections: TokenDanceCatalogSelection[]
-) {
-  return request<TokenDanceCatalogImportResult[]>({
-    url: '/aid/tokendance/catalog/import', method: 'post', data: { providerId, catalogVersion, selections }
-  })
-}
-
-export function repairTokenDanceEmptyPricing(providerId: number, modelId: string, protocol: string, configVersion: number) {
-  return request({
-    url: `/aid/tokendance/catalog/${encodeURIComponent(modelId)}/repair-empty-pricing`,
-    method: 'post', data: { providerId, protocol, configVersion }
-  })
-}
 
 // ==================== 模型接口 ====================
 
@@ -417,6 +236,27 @@ export interface HeartRouteCatalog {
 
 export function listHeartRoutes() {
   return request<HeartRouteCatalog>({ url: '/aid/aidmodel/heart-routes', method: 'get', errorFeedback: 'caller' })
+}
+
+export interface ProviderUpstreamModelCandidate {
+  id: string;
+  ownedBy?: string;
+}
+
+export interface ProviderUpstreamModelList {
+  providerId?: number;
+  providerName?: string;
+  providerCode?: string;
+  endpoint: string;
+  count: number;
+  models: ProviderUpstreamModelCandidate[];
+}
+
+/** Reads an OpenAI-compatible upstream model list with the provider's saved credentials (read-only). */
+export function discoverUpstreamModels(providerId: number) {
+  return request<ProviderUpstreamModelList>({
+    url: `/aid/aidprovider/${providerId}/upstream-models`, method: 'get', errorFeedback: 'caller', timeout: 30000
+  });
 }
 
 export interface ModelPoolBindingPool {

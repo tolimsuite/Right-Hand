@@ -48,6 +48,9 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
     private AdminMediaModelTest adminMediaModelTest;
 
     @org.springframework.beans.factory.annotation.Autowired
+    private HeartModelAdminTester heartModelAdminTester;
+
+    @org.springframework.beans.factory.annotation.Autowired
     private OfficialRelayService relay;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -99,6 +102,15 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
             if (provider == null) {
                 log.error(Messages.get("log.mgt.config.test.ai_model_connectivity_tester.3", model.getProviderId()));
                 return ConfigTestResult.fail(Messages.get("error.mgt.config.test.ai_model_connectivity_tester.3"));
+            }
+            boolean heartManaged =
+                    cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                            model.getInvocationMode());
+            if (heartManaged && !"text".equals(model.getModelType())) {
+                // HEART image/video/audio models have no legacy vendor protocol client; verify against Heart directly.
+                String requestedCapability =
+                        request.getPayload().get("capabilityCode") instanceof String value ? value : null;
+                return heartModelAdminTester.test(model, requestedCapability);
             }
             if ("image".equals(model.getModelType()) || "video".equals(model.getModelType())) {
                 return adminMediaModelTest.execute(modelId, model.getModelType(), request.getPayload());
@@ -159,13 +171,14 @@ public class AiModelConnectivityTester implements ConfigConnectivityTester {
                         && capability.path("supportsReasoningDisable").asBoolean()) {
             request.setReasoningEnabled(false);
         }
+        // Reasoning models can consume the output budget before emitting visible text.
         request.setOptions(
                 completion
                         ? Map.of("suffix", ".", "max_tokens", 16)
                         : Map.of(
                                 cn.tolim.righthand.application.core.media.provider.TextReasoningOptionsResolver
                                         .MAX_OUTPUT_TOKENS_KEY,
-                                32));
+                                512));
         ProviderSubmitResult result;
         try {
             result = client.chatSync(config, request);
