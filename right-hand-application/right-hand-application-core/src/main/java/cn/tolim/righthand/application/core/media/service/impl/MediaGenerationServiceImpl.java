@@ -726,7 +726,12 @@ public class MediaGenerationServiceImpl
         if ("tokendance".equalsIgnoreCase(modelConfig.getProviderCode())
                 && "tokendance:openai:chat-completions".equals(modelConfig.getProtocol())
                 && "pcm16".equalsIgnoreCase(request.getAudioFormat())) request.setAudioFormat("pcm");
+        // Heart audio is driven by the raw Heart parameterSchema (text/voice_setting/...), not the
+        // legacy top-level voiceCode field. Do not reject those requests for the legacy voice rule.
+        boolean heartAudio = cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                modelConfig.getInvocationMode());
         if (StringUtils.isBlank(request.getVoiceCode())
+                && !heartAudio
                 && cn.tolim.righthand.application.core.media.util.AudioModelCapabilityValidator.requiresVoice(
                         modelConfig)) {
             throw MediaPreparationErrorCode.MEDIA_INPUTS_INVALID.reject(
@@ -1246,6 +1251,13 @@ public class MediaGenerationServiceImpl
 
     private cn.tolim.righthand.application.core.media.provider.AudioProviderClient resolveAudioClient(
             String requestModel, AiModelConfigVo modelConfig) {
+        if (modelConfig != null
+                && cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                        modelConfig.getInvocationMode())) {
+            // HEART models are submitted through the Heart gateway, never through a legacy vendor client.
+            return cn.tolim.righthand.application.core.media.provider.HeartMediaRuntimeClients.audio(
+                    modelConfig.getProtocol());
+        }
         if (modelConfig != null && StringUtils.isNotBlank(modelConfig.getCapabilityCode()))
             return getAudioClientByProtocol(modelConfig.getProtocol());
         String providerCode = modelConfig == null ? null : modelConfig.getProviderCode();
@@ -4160,6 +4172,13 @@ public class MediaGenerationServiceImpl
     }
 
     private VideoProviderClient resolveVideoClient(String requestModel, AiModelConfigVo modelConfig) {
+        if (modelConfig != null
+                && cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                        modelConfig.getInvocationMode())) {
+            // HEART models are submitted through the Heart gateway, never through a legacy vendor client.
+            return cn.tolim.righthand.application.core.media.provider.HeartMediaRuntimeClients.video(
+                    modelConfig.getProtocol());
+        }
         if (modelConfig != null && StringUtils.isNotBlank(modelConfig.getCapabilityCode()))
             return getVideoClient(modelConfig.getProtocol());
         VideoProviderClient byProviderCode =
@@ -4185,6 +4204,13 @@ public class MediaGenerationServiceImpl
     }
 
     private ImageProviderClient resolveImageClient(String requestModel, AiModelConfigVo modelConfig) {
+        if (modelConfig != null
+                && cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes.isHeart(
+                        modelConfig.getInvocationMode())) {
+            // HEART models are submitted through the Heart gateway, never through a legacy vendor client.
+            return cn.tolim.righthand.application.core.media.provider.HeartMediaRuntimeClients.image(
+                    modelConfig.getProtocol());
+        }
         if (modelConfig != null && StringUtils.isNotBlank(modelConfig.getCapabilityCode()))
             return getImageClient(modelConfig.getProtocol());
         ImageProviderClient byProviderCode =

@@ -9,11 +9,15 @@ import cn.tolim.righthand.application.core.compose.dto.VoicePreviewRequest;
 import cn.tolim.righthand.application.core.compose.dto.VoicePreviewResult;
 import cn.tolim.righthand.application.core.compose.service.VoicePreviewService;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.heart.HeartOrchestrationService;
 import cn.tolim.righthand.application.core.media.dto.MediaAudioGenerateRequest;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.media.provider.AudioProviderClient;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
+import cn.tolim.righthand.application.core.media.util.MediaTaskPayloadSanitizer;
+import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.application.core.voice.service.VoicePreviewLimitService;
 import cn.tolim.righthand.application.core.voice.util.VoiceEmotionCapability;
@@ -23,6 +27,7 @@ import cn.tolim.righthand.support.i18n.Messages;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +43,9 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
 
     private static final String PREVIEW_RATE_KEY_PREFIX = "voice:preview:rate:";
 
+    /** Ephemeral, negative ids only namespace Heart idempotency keys; previews never create RightHand media rows. */
+    private static final AtomicLong PREVIEW_TASK_IDS = new AtomicLong(-1);
+
     private static final long PREVIEW_RATE_WINDOW_SECONDS = 60L;
 
     private static final int PREVIEW_RATE_MAX_PER_WINDOW = 10;
@@ -47,6 +55,8 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
     private final VoicePreviewLimitService voicePreviewLimitService;
 
     private final List<AudioProviderClient> audioProviderClients;
+
+    private final HeartOrchestrationService heartOrchestrationService;
 
     private final RedisCache redisCache;
 
@@ -72,7 +82,8 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
                     Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.1"));
         }
         AiModelConfigVo modelConfig = resolveModel(request.getVoiceModelId());
-        AudioProviderClient client = resolveAudioClient(modelConfig);
+        boolean heartManaged = ModelInvocationModes.isHeart(modelConfig.getInvocationMode());
+        AudioProviderClient client = heartManaged ? null : resolveAudioClient(modelConfig);
 
         MediaAudioGenerateRequest req = new MediaAudioGenerateRequest();
         req.setModelName(modelConfig.getModelCode());
@@ -84,7 +95,9 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
 
         invocationResolver.normalize(modelConfig, req);
 
-        ProviderSubmitResult submitResult = client.submit(modelConfig, req);
+        ProviderSubmitResult submitResult = heartManaged
+                ? heartOrchestrationService.submit(heartPreviewTask(req, modelConfig, text), modelConfig)
+                : client.submit(modelConfig, req);
         if (Objects.isNull(submitResult)) {
             log.error(Messages.get(
                     "log.application_core.compose.service.impl.voice_preview_service_impl.3",
@@ -123,7 +136,25 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
             throw new RuntimeException(
                     Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.4"));
         }
+        if (client == null) {
+            // HEART executes synchronously. A successful response without any playable URL cannot be polled as a legacy
+            // task.
+            throw new RuntimeException(
+                    Messages.get("error.application_core.compose.service.impl.voice_preview_service_impl.5"));
+        }
         return pollResult(client, modelConfig, providerTaskId);
+    }
+
+    private RightHandMediaTask heartPreviewTask(
+            MediaAudioGenerateRequest req, AiModelConfigVo modelConfig, String text) {
+        RightHandMediaTask task = new RightHandMediaTask();
+        task.setId(PREVIEW_TASK_IDS.getAndDecrement());
+        task.setUserId(SecurityUtils.getUserId());
+        task.setMediaType("AUDIO");
+        task.setModelName(modelConfig.getModelCode());
+        task.setPrompt(text);
+        task.setRequestJson(MediaTaskPayloadSanitizer.serializeRequest(req));
+        return task;
     }
 
     private void applyEmotion(MediaAudioGenerateRequest req, VoicePreviewRequest request, AiModelConfigVo modelConfig) {
@@ -227,7 +258,9 @@ public class VoicePreviewServiceImpl implements VoicePreviewService {
             throw new RuntimeException(
                     Messages.get("error.application_core.compose.service.impl.core_compose_service_impl.2"));
         }
-        AiModelConfigVo modelConfig = aiModelConfigService.selectByModelId(voiceModelId, "audio");
+        // The second argument is a capability code, not a media type. Passing "audio" makes
+        // ModelInvocationResolver reject every real TTS capability; let the model's default capability be resolved.
+        AiModelConfigVo modelConfig = aiModelConfigService.selectByModelId(voiceModelId);
         if (Objects.isNull(modelConfig) || StrUtil.isBlank(modelConfig.getModelCode())) {
             log.error(Messages.get(
                     "log.application_core.compose.service.impl.voice_preview_service_impl.13", voiceModelId));
