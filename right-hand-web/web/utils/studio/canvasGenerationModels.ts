@@ -34,7 +34,21 @@ export function canvasGenerationCapability(kind: CanvasVisualKind, hasImageRefer
 }
 
 /** 普通视频节点可选的生成方式。工具能力（编辑、延长、高清）不进这道选择。 */
+// Heart registry generateMode values are the capability semantics; the vendor API code
+// (wand_*/.../*) is not the canvas capability. Map raw modes to the canvas contract.
+const HEART_VIDEO_MODES: Record<string, string> = {
+  text_to_video: 'text_to_video',
+  image_to_video: 'image_to_video',
+  first_last_frame_to_video: 'start_end_to_video',
+  start_end_to_video: 'start_end_to_video',
+  reference_to_video: 'reference_to_video',
+  omni_video: 'reference_to_video',
+  video_to_video: 'video_to_video',
+}
+
 export function canvasVideoCapabilityCode(code?: string | null, generateMode?: string | null, label?: string | null): string {
+  const mode = String(generateMode || '').trim().toLowerCase()
+  if (HEART_VIDEO_MODES[mode]) return HEART_VIDEO_MODES[mode]
   const value = String(code || generateMode || '').trim()
   const text = String(label || '').trim()
   if (VIDEO_CAPABILITY_LABELS[value] && value !== 'multi_param') return value

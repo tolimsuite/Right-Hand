@@ -18,7 +18,7 @@ export function useCanvasComposerModel(
     ? pickStudioComposerDefaultModel(models, [options.preferredModelCode]) : undefined
   const patch: Partial<StudioNodeData> | undefined = options.draftPatch ?? (model
     ? original.data.kind === 'image' || original.data.kind === 'video'
-      ? studioExplicitModelSelection(original.data.kind, model, original.data.generationOptions ?? {}, Boolean(options.capability))
+      ? studioExplicitModelSelection(original.data.kind, model, original.data.generationOptions ?? {}, Boolean(options.capability), !options.capability)
       : { model: model.modelCode, modelName: model.modelName, modelCostCredits: model.costCredits, modelIsFree: model.isFree }
     : undefined)
   const node = patch ? { ...original, data: { ...original.data, ...patch } } : original

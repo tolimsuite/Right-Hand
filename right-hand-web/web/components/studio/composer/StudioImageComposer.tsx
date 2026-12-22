@@ -1,8 +1,13 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { SelectOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 import { useStudioModels } from '@/hooks/studio/useStudioCatalog'
+import { modelForCapability } from '@/utils/modelCapability'
+import { canvasModelDeclaresParameters } from '@/utils/studio/modelParameterSchema'
+import { StudioSchemaParamsPopover } from './StudioSchemaParamsPopover'
+import { canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
 import { useStudioImageActions } from '@/hooks/studio/useStudioImageActions'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode } from '@/types/studio'
@@ -43,6 +48,23 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
       : actions.pools.storyboard
   const { node, commit: commitModel } = useCanvasComposerModel(original, composerModels, { enabled: Boolean(canvasRuntime), loading: canvasModels.loading, preferredModelCode: canvasModels.defaultModelCode })
   const options = node.data.generationOptions ?? {}
+  const selectedImageModel = composerModels.find(item => item.modelCode === node.data.model)
+  const schemaModel = selectedImageModel
+    ? modelForCapability(selectedImageModel, canvasGenerationCapability('image', hasImageReference)) ?? selectedImageModel
+    : null
+  const schemaDriven = Boolean(schemaModel && canvasModelDeclaresParameters(schemaModel))
+  const schemaErrors = schemaDriven && schemaModel ? canvasModelParameterErrors(schemaModel, options.modelParameters) : {}
+  const schemaErrorMessage = Object.values(schemaErrors)[0]
+  const schemaScope = schemaModel ? `${schemaModel.modelCode}\u0000${schemaModel.capabilityCode ?? ''}` : ''
+  const previousSchemaScope = useRef(schemaScope)
+  useEffect(() => {
+    const previous = previousSchemaScope.current
+    previousSchemaScope.current = schemaScope
+    if (!previous || !schemaScope || previous === schemaScope) return
+    const latest = useStudioUiStore.getState().nodes.find(item => item.id === node.id)?.data.generationOptions
+    if (!latest?.modelParameters) return
+    updateNodeData(node.id, { generationOptions: { ...latest, modelParameters: undefined } })
+  }, [node.id, schemaScope, updateNodeData])
   const sceneCode = resolveStudioComposerGenSceneCode(node.data)
   const submitDisabledReason = canvasRuntime && canvasModels.loading
     ? '正在读取图片模型'
@@ -52,9 +74,9 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
     ? '请选择生成模型'
     : hasComposition
     ? (hasSource ? actions.reasonFor('edit') : '请保留参考图后再生成')
-    : node.data.mediaUrl
+    : (node.data.mediaUrl
       ? actions.reasonFor('edit')
-      : actions.reasonFor('storyboard')
+      : actions.reasonFor('storyboard')) || (schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : undefined)
 
   const togglePicking = () => {
     if (referencePicker?.targetNodeId === node.id) cancelReferencePick()
@@ -101,19 +123,30 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
             syncDefaults={!canvasRuntime}
             preserveInvalidSelection={Boolean(canvasRuntime)}
             onChange={(model, item) => updateNodeData(node.id, canvasRuntime
-              ? studioExplicitModelSelection('image', item, options)
-              : { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree })}
+              ? studioExplicitModelSelection('image', item, options, false, true)
+              : { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree,
+                ...(model !== node.data.model ? { generationOptions: { ...options, modelParameters: undefined } } : {}) })}
           />
-          <StudioParamsPopover
-            mode="image"
-            value={options}
-            modelCode={node.data.model}
-            mediaKind="image"
-            sceneCode={sceneCode}
-            modelOptions={composerModels}
-            syncDefaults={!canvasRuntime}
-            onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
-          />
+          {schemaDriven && schemaModel ? (
+            <StudioSchemaParamsPopover
+              model={schemaModel}
+              mediaKind="image"
+              value={options}
+              disabled={canvasRuntime ? (!canvasRuntime.canMutate || Boolean(canvasRuntime.isNodeBusy(node.id))) : false}
+              onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
+            />
+          ) : (
+            <StudioParamsPopover
+              mode="image"
+              value={options}
+              modelCode={node.data.model}
+              mediaKind="image"
+              sceneCode={sceneCode}
+              modelOptions={composerModels}
+              syncDefaults={!canvasRuntime}
+              onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
+            />
+          )}
           {studioMode !== 'free' ? (
             <StudioBenchPanel
               node={node}

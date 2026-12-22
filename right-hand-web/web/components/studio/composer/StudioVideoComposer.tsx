@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DatabaseOutlined, SelectOutlined, SwapOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/StudioChromeIcon'
 import { useCreationStore } from '@/stores/creation'
@@ -30,6 +30,9 @@ import { StudioComposerFrame } from './StudioComposerFrame'
 import { StudioDisclaimerModal } from './StudioDisclaimerModal'
 import { StudioModelPicker } from './StudioModelPicker'
 import { StudioParamsPopover } from './StudioParamsPopover'
+import { StudioSchemaParamsPopover } from './StudioSchemaParamsPopover'
+import { canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
+import { canvasModelDeclaresParameters } from '@/utils/studio/modelParameterSchema'
 import { useCanvasComposerModel } from '@/hooks/studio/useCanvasComposerModel'
 import { studioExplicitModelSelection } from '@/utils/studio/studioExplicitModelSelection'
 import { StudioPromptAssistant } from './StudioPromptAssistant'
@@ -129,6 +132,20 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
     }
   })
   const projectedVideoModel = selectedVideoModel ? modelForCapability(selectedVideoModel, videoCapability) ?? selectedVideoModel : undefined
+  const schemaModel = canvasRuntime && !specialPurpose ? projectedVideoModel : undefined
+  const schemaDriven = Boolean(schemaModel && canvasModelDeclaresParameters(schemaModel))
+  const schemaErrors = schemaDriven && schemaModel ? canvasModelParameterErrors(schemaModel, options.modelParameters) : {}
+  const schemaErrorMessage = Object.values(schemaErrors)[0]
+  const schemaScope = schemaModel ? `${schemaModel.modelCode}\u0000${schemaModel.capabilityCode ?? ''}` : ''
+  const previousSchemaScope = useRef(schemaScope)
+  useEffect(() => {
+    const previous = previousSchemaScope.current
+    previousSchemaScope.current = schemaScope
+    if (!previous || !schemaScope || previous === schemaScope) return
+    const latest = useStudioUiStore.getState().nodes.find(item => item.id === node.id)?.data.generationOptions
+    if (!latest?.modelParameters) return
+    updateNodeData(node.id, { generationOptions: { ...latest, modelParameters: undefined } })
+  }, [node.id, schemaScope, updateNodeData])
   const specialModel = specialPurpose ? modelForCapability(selectedVideoModel, specialCapability) : null
   const specialSettings = (() => {
     try { return { value: specialModel ? resolveVideoGenerationRequestSettings(options, specialModel) : undefined, error: '' } }
@@ -248,7 +265,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
           ? '未找到源视频节点'
           : specialPurpose === 'reshoot' && !selectedClipRange
             ? '请先在时间轴中截取需要重拍的片段'
-            : null}
+          : schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : null}
         topLeft={
           <>
             <StudioComposerChip
@@ -298,7 +315,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                   'video',
                   modelForCapability(item, nextCapability) ?? item,
                   { ...options, videoCapability: specialPurpose ? options.videoCapability : nextCapability },
-                  Boolean(specialPurpose)
+                  Boolean(specialPurpose), Boolean(canvasRuntime && !specialPurpose)
                 ))
               }}
             />
@@ -308,7 +325,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                 activeKey={videoCapability}
                 onSelect={(code) => {
                   if (videoModeItems.some((item) => item.key === code && item.disabled)) return
-                  commitModel({ generationOptions: { ...options, videoCapability: code } })
+                  commitModel({ generationOptions: { ...options, videoCapability: code, modelParameters: undefined } })
                 }}
                 open={modeOpen}
                 onOpenChange={setModeOpen}
@@ -330,20 +347,30 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                 trigger={<StudioComposerChip className="studio-composer-chip--mode" icon={<StudioChromeIcon name="videoMode" fallback={<SwapOutlined />} />} label={MODE_LABEL[activeMode]} active={modeOpen} />}
               />
             ) : null}
-            <StudioParamsPopover
-              mode="video"
-              singleResultVideo={Boolean(canvasRuntime)}
-              audioControls={Boolean(canvasRuntime && !node.data.videoPurpose)}
-              syncDefaults={!canvasRuntime}
-              allowAutomaticDuration={Boolean(specialPurpose)}
-              value={specialPurpose ? options : { ...options, videoCapability }}
-              modelCode={node.data.model}
-              mediaKind="video"
-              sceneCode={sceneCode}
-              modelOptions={canvasRuntime ? specialPurpose ? canvasVideoModels.map((model) => modelForCapability(model, specialCapability)!) : canvasVideoModels.map((model) => model.modelCode === node.data.model ? projectedVideoModel! : model) : undefined}
-              recommendedDurationSeconds={specialPurpose ? undefined : recommendedDurationSeconds}
-              onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
-            />
+            {schemaDriven && schemaModel ? (
+              <StudioSchemaParamsPopover
+                model={schemaModel}
+                mediaKind="video"
+                value={{ ...options, videoCapability }}
+                disabled={!canvasRuntime?.canMutate || Boolean(canvasRuntime?.isNodeBusy(node.id))}
+                onChange={(generationOptions) => canvasRuntime && commitModel({ generationOptions })}
+              />
+            ) : (
+              <StudioParamsPopover
+                mode="video"
+                singleResultVideo={Boolean(canvasRuntime)}
+                audioControls={Boolean(canvasRuntime && !node.data.videoPurpose)}
+                syncDefaults={!canvasRuntime}
+                allowAutomaticDuration={Boolean(specialPurpose)}
+                value={specialPurpose ? options : { ...options, videoCapability }}
+                modelCode={node.data.model}
+                mediaKind="video"
+                sceneCode={sceneCode}
+                modelOptions={canvasRuntime ? specialPurpose ? canvasVideoModels.map((model) => modelForCapability(model, specialCapability)!) : canvasVideoModels.map((model) => model.modelCode === node.data.model ? projectedVideoModel! : model) : undefined}
+                recommendedDurationSeconds={specialPurpose ? undefined : recommendedDurationSeconds}
+                onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
+              />
+            )}
           </>
         }
       />

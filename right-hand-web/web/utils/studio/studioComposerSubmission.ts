@@ -9,6 +9,13 @@ import type {
 } from '@/types/business-api'
 import type { StudioCanvasNode } from '@/types/studio'
 import { studioCanvasImageParameters } from './studioCanvasGenerationParameters'
+import {
+  booleanFromSchemaValues,
+  canvasModelDeclaresParameters,
+  canvasModelEffectiveParameterValues,
+  numberFromSchemaValues,
+  stringFromSchemaValues
+} from './modelParameterSchema'
 import { parseModelCapability } from '@/utils/modelCapability'
 import {
   readRecommendedDurationSeconds,
@@ -146,6 +153,8 @@ export function buildStudioStoryboardVideoSubmission(input: {
 }): StudioStoryboardVideoSubmission {
   const options = input.node.data.generationOptions ?? {}
   const capability = parseModelCapability(input.model)
+  const schemaDeclared = canvasModelDeclaresParameters(input.model)
+  const schema = schemaDeclared ? canvasModelEffectiveParameterValues(input.model, options.modelParameters) : undefined
   const recommendedDurationSeconds = readRecommendedDurationSeconds(input.node.data)
   const selectedDuration = recommendedDurationSeconds == null
     ? options.duration
@@ -154,17 +163,25 @@ export function buildStudioStoryboardVideoSubmission(input: {
         durationOptions: capability.durationOptions,
         defaultDurationSeconds: capability.defaultDurationSeconds
       })
-  const durationSeconds = capability.supportsDuration
-    ? positiveDuration(selectedDuration)
-    : undefined
+  const schemaDuration = schema ? numberFromSchemaValues(schema, ['duration', 'durationSeconds']) : undefined
+  const durationSeconds = schemaDeclared
+    ? schemaDuration !== undefined && schemaDuration > 0 ? Math.trunc(schemaDuration) : undefined
+    : capability.supportsDuration ? positiveDuration(selectedDuration) : undefined
+  const schemaCount = schema ? numberFromSchemaValues(schema, ['n', 'expectedImageCount']) : undefined
+  const schemaAspectRatio = schema ? stringFromSchemaValues(schema, ['aspect_ratio', 'ratio', 'aspectRatio']) : undefined
+  const schemaResolution = schema ? stringFromSchemaValues(schema, ['resolution', 'quality', 'size', 'area']) : undefined
+  const schemaAudio = schema ? booleanFromSchemaValues(schema, ['audio', 'generate_audio', 'generate_audio_switch']) : undefined
   const common: StoryboardVideoGenerateRequest = {
     storyboardIds: [input.storyboardId],
     videoPrompt: input.prompt,
     modelName: input.model.modelCode,
-    aspectRatio: options.aspectRatio || input.model.defaultAspectRatio || undefined,
-    resolution: options.quality || input.model.defaultSizeCode || undefined,
+    aspectRatio: schemaDeclared ? schemaAspectRatio : options.aspectRatio || input.model.defaultAspectRatio || undefined,
+    resolution: schemaDeclared ? schemaResolution : options.quality || input.model.defaultSizeCode || undefined,
     ...(durationSeconds ? { durationSeconds } : {}),
-    count: positiveInteger(options.count, 1, 4)
+    count: schemaDeclared
+      ? schemaCount !== undefined && schemaCount > 0 ? Math.floor(schemaCount) : 1
+      : positiveInteger(options.count, 1, 4),
+    ...(schemaDeclared && typeof schemaAudio === 'boolean' ? { generateAudio: schemaAudio } : {})
   }
 
   if (input.creationMode === 'auto_grid') {

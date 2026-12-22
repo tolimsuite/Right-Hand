@@ -1,7 +1,7 @@
 'use client'
 
 import { Slider } from 'antd'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AudioClientContract, AudioSchema } from '@/types/audio-model'
 import { audioConstraints, audioDefault, audioFieldContract, audioSchema, audioSchemaType, audioSet } from '@/utils/audioModelContract'
 import type { ParameterConstraint } from '@/utils/modelParameterConstraints'
@@ -26,6 +26,40 @@ export function StudioAudioCapabilityFields({ contract, value, errors, onChange,
   </div>
 }
 
+function StructuredJsonField({ path, title, required, schema, value, error, onChange, disabled }: {
+  path: string; title: string; required: boolean; schema: AudioSchema; value: unknown; error?: string
+  onChange: (value: unknown) => void; disabled?: boolean
+}) {
+  const type = audioSchemaType(schema)
+  const serialized = value === undefined ? '' : JSON.stringify(value, null, 2)
+  const [draft, setDraft] = useState(serialized)
+  const [parseError, setParseError] = useState('')
+  useEffect(() => { setDraft(serialized); setParseError('') }, [serialized])
+  const commit = () => {
+    if (!draft.trim()) { setParseError(''); if (value !== undefined) onChange(undefined); return }
+    try {
+      const parsed: unknown = JSON.parse(draft)
+      if (type === 'array' ? !Array.isArray(parsed) : (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
+        setParseError(type === 'array' ? '请输入 JSON 数组' : '请输入 JSON 对象')
+        return
+      }
+      setParseError('')
+      onChange(parsed)
+    } catch { setParseError('JSON 格式有误，未保存') }
+  }
+  const message = parseError || error
+  return <section className="studio-params-panel__group studio-params-panel__group--stack" data-audio-field={path}>
+    <h4>{title}{required ? ' *' : ''}</h4>
+    <div>
+      <textarea aria-label={title} rows={4} value={draft} disabled={disabled} aria-invalid={!!message} title={schema.description}
+        placeholder={type === 'array' ? '请输入 JSON 数组' : '请输入 JSON 对象'}
+        onChange={event => setDraft(event.target.value)} onBlur={commit} />
+      {schema.description ? <p className="studio-audio-capability__hint">{schema.description}</p> : null}
+      {message ? <p role="alert" className="studio-audio-capability__error">{message}</p> : null}
+    </div>
+  </section>
+}
+
 function SettingGroup({ contract, group, value, errors, constraints, onChange, onUpload, disabled }: {
   contract: AudioClientContract
   group: AudioSettingGroup
@@ -40,6 +74,10 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
   const error = errors[group.path]
   const showTitle = !/^\d+$/.test(group.path.split('.').at(-1) ?? '')
   const title = <h4>{group.title}{group.required ? ' *' : ''}</h4>
+  if (group.kind === 'json') {
+    return <StructuredJsonField path={group.path} title={group.title} required={group.required} schema={group.schema}
+      value={group.value} error={error} disabled={disabled} onChange={write} />
+  }
   if (group.kind === 'segments' || group.kind === 'switch') {
     const options = group.kind === 'switch'
       ? [{ value: true, label: '开启' }, { value: false, label: '关闭' }]

@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { StudioCanvasNode } from '@/types/studio'
 import type { UserModelListItem } from '@/types/business-api'
 import { useStudioUiStore } from '@/stores/studioUi'
 import { useCanvasComposerModel } from '@/hooks/studio/useCanvasComposerModel'
-import { useStudioCanvasModelsByFunc } from '@/hooks/studio/useStudioCatalog'
+import { useStudioCanvasModelsByFunc, useStudioModels } from '@/hooks/studio/useStudioCatalog'
 import { useCanvasQuote } from '@/hooks/studio/useCanvasQuote'
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 import { StudioCanvasDropdownPopover } from '@/components/studio/canvas/StudioCanvasDropdownMenu'
@@ -20,12 +20,20 @@ import { studioAudioUploadTargets, validateStudioAudioAttachment } from '@/utils
 import { CloseOutlined } from '@ant-design/icons'
 import { StudioCanvasTooltip } from '../canvas/StudioCanvasTooltip'
 import { firstCanvasMusicModel, seedAudioDraftUpgrade } from '@/utils/studio/canvasOfficialAudio'
+import { canvasAudioCapabilities, canvasAudioCapabilityDisplayLabel, canvasAudioCapabilityFor, canvasAudioClientContract, canvasAudioModels } from '@/utils/studio/canvasAudioSchema'
 
 export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode }) {
   const runtime = useCanvasProjectRuntime()
   const workspaceId = String(runtime?.project?.workspace.workspaceId ?? '')
   const funcCode = original.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'
-  const models = useStudioCanvasModelsByFunc(funcCode, String(runtime?.project?.projectId ?? ''), !!runtime)
+  const ordinaryAudio = funcCode === 'canvas.audio.generate'
+  const projectId = String(runtime?.project?.projectId ?? '')
+  const specialModels = useStudioCanvasModelsByFunc(funcCode, projectId, !!runtime && !ordinaryAudio)
+  const ordinaryModels = useStudioModels('audio', { canvas: true, enabled: !!runtime && ordinaryAudio })
+  const ordinaryModelData = useMemo(() => canvasAudioModels(ordinaryModels.data), [ordinaryModels.data])
+  const models = ordinaryAudio
+    ? { data: ordinaryModelData, loading: ordinaryModels.loading, error: ordinaryModels.error, defaultModelCode: ordinaryModels.defaultModelCode }
+    : specialModels
   const video = funcCode === 'canvas.video.soundtrack'
   const musicModel = funcCode === 'canvas.audio.generate'
     ? firstCanvasMusicModel(models.data, models.defaultModelCode) : undefined
@@ -44,10 +52,14 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
   })
   const selected = models.data.find(model => model.modelCode === node.data.model)
   const options = node.data.generationOptions ?? {}
-  const capabilities = selected?.availableCapabilities?.filter(cap => cap.audio) ?? []
+  const capabilities = ordinaryAudio
+    ? canvasAudioCapabilities(selected)
+    : (selected?.availableCapabilities?.filter(cap => cap.audio) ?? [])
   const selectedCode = options.audioCapability || selected?.capabilityCode || ''
-  const capability = capabilities.find(cap => cap.code === selectedCode)
-  const contract = capability?.audio
+  const capability = ordinaryAudio
+    ? canvasAudioCapabilityFor(selected, options.audioCapability)
+    : capabilities.find(cap => cap.code === selectedCode)
+  const contract = capability ? canvasAudioClientContract(selected, capability) : undefined
   const resourceAddress = (id: string) => runtime?.nodeResources(node.id).find(item => String(item.resourceId) === id)?.resourceUrl
   const parameters = audioParametersWithFiles(options.audioParameters ?? (contract ? audioInitialParameters(contract) : {}), options.audioFiles, resourceAddress)
   const [draft, setDraft] = useState({ nodeId: node.id, source: node.data.prompt, prompt: node.data.prompt })
@@ -73,7 +85,8 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
         : runtime.isNodeBusy(node.id) ? '该节点正在生成中'
           : models.loading ? '正在读取音频模型'
             : !models.data.length ? '暂无已配置的可用音频模型'
-              : needsMigrationInput ? '请在 Seed Audio 1.5 中重新选择参考素材组合'
+              : needsMigrationInput ? '请重新选择参考素材组合'
+                : !selected ? '当前音频模型不可用，请重新选择'
                 : !contract ? '请选择当前业务可用的音频能力'
                 : invalid ? '请完善音频参数' : ''
   const save = (next: Record<string, unknown>) => {
@@ -95,15 +108,23 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
     const currentOptions = current.data.generationOptions ?? {}
     const currentModel = models.data.find(item => item.modelCode === current.data.model)
     const currentCapability = currentOptions.audioCapability || currentModel?.capabilityCode || ''
-    const currentCapabilityValid = model.availableCapabilities?.some(item => item.code === currentCapability && item.audio)
+    const currentCapabilityValid = ordinaryAudio
+      ? canvasAudioCapabilities(model).some(item => item.code === currentCapability)
+      : model.availableCapabilities?.some(item => item.code === currentCapability && item.audio)
     // Reopening and choosing the current model must not reset authored parameters or attachments.
     if (current.data.model === model.modelCode && currentCapabilityValid && (requestedCapability === undefined || requestedCapability === currentCapability)) return
-    const code = requestedCapability ?? model.capabilityCode ?? ''
-    const cap = model.availableCapabilities?.find(item => item.code === code)
+    const available = ordinaryAudio ? canvasAudioCapabilities(model) : (model.availableCapabilities ?? [])
+    const code = requestedCapability ?? (ordinaryAudio
+      ? (available.find(item => item.code === model.capabilityCode)?.code ?? available[0]?.code ?? '')
+      : model.capabilityCode ?? '')
+    const cap = ordinaryAudio
+      ? canvasAudioCapabilityFor(model, code)
+      : available.find(item => item.code === code)
+    const nextContract = cap ? canvasAudioClientContract(model, cap) : undefined
     commit({ model: model.modelCode, modelName: model.modelName, modelCostCredits: model.costCredits, modelIsFree: model.isFree,
       composerRefs: [], canvasResourceIds: current.data.canvasResourceIds?.filter(id => !(currentOptions.audioResourceIds ?? []).includes(id)), generationOptions: { ...currentOptions, audioCapability: code,
         audioPurpose: cap?.generateMode === 'text_to_music' ? 'music' : undefined,
-        audioParameters: cap?.audio ? audioInitialParameters(cap.audio) : {}, audioFiles: [], audioResourceIds: [] } })
+        audioParameters: nextContract ? audioInitialParameters(nextContract) : {}, audioFiles: [], audioResourceIds: [] } })
   }
   const upload = async (path: string, file: File): Promise<void> => {
     if (uploadInFlight.current) throw new Error('请等待当前附件上传完成')
@@ -151,7 +172,7 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
     headerTools={<StudioAudioAttachmentButton key={`${node.id}:${node.data.model}:${selectedCode}`} contract={contract} value={parameters} uploading={uploading}
       disabledReason={attachmentReason} onUpload={upload} onError={setUploadError} />}
     showCredits attachmentControl={null} allowEmptySubmit={!!contract && !contract.promptPath}
-    placeholder={contract?.promptPath.includes('text') ? '输入要合成的配音文本' : contract?.promptPath ? '描述当前能力要生成的内容' : '在设置中选择素材并填写参数'}
+    placeholder={contract?.promptPath.toLowerCase().includes('text') ? '输入要合成的配音文本' : contract?.promptPath ? '描述当前能力要生成的内容' : '此模型不使用提示词，请在参数设置中填写素材与参数'}
     promptTrailing={<>
       {!!options.audioFiles?.length && <div className="studio-audio-attachments" aria-label="已上传的附件">{options.audioFiles.map(file => {
         const label = targets.find(target => target.path === file.field)?.label ?? '参考素材'
@@ -162,9 +183,11 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
       </span>})}</div>}
       {uploadError ? <p role="alert" className="studio-audio-capability__error">{uploadError}</p> : null}
       {needsMigrationInput ? <p role="alert" className="studio-audio-capability__error">
-        旧草稿的参考组合需要调整。Seed Audio 1.5 的图片参考与音频参考分开使用。
+        旧草稿的参考组合需要调整，请重新选择图片或音频参考。
       </p> : null}
       {contract?.promptPath && errors[contract.promptPath] ? <p role="alert" className="studio-audio-capability__error">{errors[contract.promptPath]}</p> : null}
+      {contract ? Object.entries(errors).filter(([path]) => path !== contract.promptPath).slice(0, 2).map(([path, message]) =>
+        <p key={path} role="alert" className="studio-audio-capability__error">{path.split('.').at(-1)}：{message}</p>) : null}
     </>}
     quoteOverride={quote} onPromptDraftChange={prompt => setDraft({ nodeId: node.id, source: node.data.prompt, prompt })}
     submitDisabledReason={disabledReason}
@@ -189,8 +212,8 @@ export function StudioAudioComposer({ node: original }: { node: StudioCanvasNode
         && capability.generateMode !== 'video_to_music' && <StudioComposerChip arrow={false}
         label="创作音乐" onClick={() => selectModel(musicModel.model, musicModel.capability.code)} />}
       {selected && capabilities.length > 0 && <StudioCanvasDropdownPopover nodePlacement ariaLabel="音频生成能力" activeKey={selectedCode}
-        items={capabilities.map(cap => ({ key: cap.code, label: cap.label || cap.code }))}
-        onSelect={code => selectModel(selected, code)} trigger={<StudioComposerChip label={capability?.label || '选择能力'} title="音频生成能力" />} />}
+        items={capabilities.map(cap => ({ key: cap.code, label: ordinaryAudio ? canvasAudioCapabilityDisplayLabel(cap) : (cap.label || cap.code) }))}
+        onSelect={code => selectModel(selected, code)} trigger={<StudioComposerChip label={capability ? (ordinaryAudio ? canvasAudioCapabilityDisplayLabel(capability) : (capability.label || capability.code)) : '选择能力'} title="音频生成能力" />} />}
       {contract && <StudioAudioParamsPopover contract={contract} value={parameters} errors={errors} onChange={save}
         onUpload={upload} disabled={uploading || !!controlsReason} />}
     </fieldset>} />

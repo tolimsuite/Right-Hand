@@ -8,6 +8,8 @@ import { message } from 'antd'
 import { StudioComposerFrame } from '@/components/studio/composer/StudioComposerFrame'
 import { StudioModelPicker } from '@/components/studio/composer/StudioModelPicker'
 import { StudioParamsPopover } from '@/components/studio/composer/StudioParamsPopover'
+import { StudioSchemaParamsPopover } from '@/components/studio/composer/StudioSchemaParamsPopover'
+import { canvasModelDeclaresParameters, canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
 import { skipsStoryboardImageGeneration } from '@/utils/creationModeUiRules'
 import { userStoryboardUpdate } from '@/utils/businessApi'
 import { isStudioFlowStoryboardStillNode } from '@/utils/studio/studioFlowStoryboardMedia'
@@ -84,6 +86,11 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const actions = useStudioFlowStoryboardImageActions(node)
   const sceneCode = resolveStudioComposerGenSceneCode(node.data)
+  const selectedModel = actions.storyboardModels.find((item) => item.modelCode === node.data.model)
+  const schemaDriven = Boolean(selectedModel && canvasModelDeclaresParameters(selectedModel))
+  const schemaErrorMessage = schemaDriven && selectedModel
+    ? Object.values(canvasModelParameterErrors(selectedModel, node.data.generationOptions?.modelParameters))[0]
+    : undefined
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
@@ -94,7 +101,7 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
       <StudioComposerFrame
         node={node}
         placeholder="确认分镜图提示词后发送，即可生成当前镜头画面"
-        submitDisabledReason={actions.submitDisabledReason}
+        submitDisabledReason={actions.submitDisabledReason || (schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : null)}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.regenerate}
         bottomLeft={(
@@ -108,10 +115,16 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
                 model,
                 modelName: item.modelName,
                 modelCostCredits: item.costCredits,
-                modelIsFree: item.isFree
+                modelIsFree: item.isFree,
+                ...(model !== node.data.model ? { generationOptions: { ...(node.data.generationOptions ?? {}), modelParameters: undefined } } : {})
               })}
             />
-            <StudioParamsPopover
+            {schemaDriven && selectedModel ? <StudioSchemaParamsPopover
+              model={selectedModel}
+              mediaKind="image"
+              value={node.data.generationOptions ?? {}}
+              onChange={(generationOptions) => updateNodeData(node.id, { generationOptions })}
+            /> : <StudioParamsPopover
               mode="image"
               value={node.data.generationOptions ?? {}}
               modelCode={node.data.model}
@@ -119,7 +132,7 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
               sceneCode={sceneCode}
               modelOptions={actions.storyboardModels}
               onChange={(generationOptions) => updateNodeData(node.id, { generationOptions })}
-            />
+            />}
             <StudioComposerChip
               label={node.data.mediaUrl ? '重新出图' : '生成分镜图'}
               arrow={false}

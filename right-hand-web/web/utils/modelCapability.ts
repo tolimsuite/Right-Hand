@@ -1,4 +1,5 @@
 import type { UserModelListItem } from '~/types/business-api'
+import type { ModelParameter } from '~/types/modelParameters'
 import { allowedParameterOptions, modelParameterConstraints } from '~/utils/modelParameterConstraints'
 
 export interface ModelCapabilitySnapshot {
@@ -32,12 +33,15 @@ export interface SelectOption<T extends string | number = string> {
   label: string
 }
 
-const DEFAULT_ASPECT_RATIOS = ['16:9', '9:16', '1:1']
-const DEFAULT_SIZE_OPTIONS = ['1k', '2k', '4k']
-const DEFAULT_VIDEO_SIZE_OPTIONS = ['720p', '1080p']
-const DEFAULT_DURATION_OPTIONS = [5, 10]
-const DEFAULT_MAX_COUNT = 4
 const MAX_STORYBOARD_VIDEO_COUNT = 4
+const MAX_SCHEMA_DURATION_OPTIONS = 100
+const MAX_SCHEMA_COUNT_OPTIONS = 100
+const RATIO_FIELD_NAMES = ['aspect_ratio', 'ratio', 'aspectRatio'] as const
+const VIDEO_QUALITY_FIELD_NAMES = ['resolution', 'quality', 'size'] as const
+const IMAGE_QUALITY_FIELD_NAMES = ['size', 'resolution', 'quality', 'area'] as const
+const DURATION_FIELD_NAMES = ['duration', 'durationSeconds'] as const
+const AUDIO_FIELD_NAMES = ['audio', 'generate_audio', 'generate_audio_switch'] as const
+const COUNT_FIELD_NAMES = ['n', 'expectedImageCount'] as const
 const CONVENTIONAL_PIXEL_RATIO_LABELS: Readonly<Record<string, string>> = {
   '7:3': '21:9',
   '3:7': '9:21'
@@ -150,22 +154,28 @@ function readStringOptions(raw: unknown): string[] {
   return [...new Set(raw.map((v) => String(v ?? '').trim()).filter(Boolean))]
 }
 
-/**
- * 清晰度下拉：以模型 capability.sizeOptions 为准（接口文档要求勿写死）。
- * 兼容个别响应对 sizeOptions 的顶层冗余字段。
- */
+/** 清晰度下拉：legacy capability 优先，缺失时读取当前 parameterSchema 的真实 choices。 */
 export function resolveModelSizeOptions(item?: UserModelListItem | null): string[] {
   const cap = resolveCapabilityRecord(item)
   const fromCap = readStringOptions(cap.sizeOptions)
   if (fromCap.length) return fromCap
   const root = item as (UserModelListItem & { sizeOptions?: unknown }) | null | undefined
-  return readStringOptions(root?.sizeOptions)
+  const fromRoot = readStringOptions(root?.sizeOptions)
+  if (fromRoot.length) return fromRoot
+  const schema = Array.isArray(item?.parameterSchema) ? item.parameterSchema : []
+  if (!item || schema.length === 0) return []
+  const qualityField = selectSchemaFields(item, schema).qualityField
+  return [...new Set(readStringOptions(qualityField?.choices).map(normalizeSizeCode).filter(Boolean))]
 }
 
-/** 比例下拉：以模型 capability.aspectRatioOptions 为准 */
+/** 比例下拉：legacy capability 优先，缺失时读取 aspect_ratio/ratio/aspectRatio 的真实 choices。 */
 export function resolveModelAspectRatioOptions(item?: UserModelListItem | null): string[] {
   const cap = resolveCapabilityRecord(item)
-  return readStringOptions(cap.aspectRatioOptions)
+  const fromCap = readStringOptions(cap.aspectRatioOptions)
+  if (fromCap.length) return fromCap
+  const schema = Array.isArray(item?.parameterSchema) ? item.parameterSchema : []
+  if (schema.length === 0) return []
+  return readStringOptions(findSchemaField(schema, RATIO_FIELD_NAMES)?.choices)
 }
 
 /** 在选项中按忽略大小写匹配；未命中则回退 default → 首项 */
@@ -312,67 +322,502 @@ function formatSizeLabel(code: string): string {
 
 /** 从 listByFunc / model/list 单项解析生成配置下拉数据源 */
 export function parseModelCapability(item?: UserModelListItem | null, parameters?: Record<string, unknown>, allowAutomaticDuration = false): ModelCapabilitySnapshot {
-  const cap = resolveCapabilityRecord(item)
-  const aspectFromCap = resolveModelAspectRatioOptions(item)
-  const sizeFromCap = resolveModelSizeOptions(item).map(normalizeSizeCode).filter(Boolean)
+  const schema = Array.isArray(item?.parameterSchema) ? item.parameterSchema : []
+  return schema.length > 0 && item
+    ? parseSchemaModelCapability(item, schema, parameters)
+    : parseLegacyModelCapability(item ?? undefined, parameters, allowAutomaticDuration)
+}
 
-  const aspectRatioOptions =
-    aspectFromCap.length > 0
-      ? aspectFromCap
-      : item?.supportsAspectRatio === false
-        ? []
-        : [...DEFAULT_ASPECT_RATIOS]
+type SchemaFieldSelection = {
+  ratioField?: ModelParameter
+  qualityField?: ModelParameter
+  durationField?: ModelParameter
+  audioField?: ModelParameter
+  countField?: ModelParameter
+}
 
-  const rawSizes =
-    sizeFromCap.length > 0
-      ? sizeFromCap
-      : item?.defaultSizeCode
-        ? [normalizeSizeCode(String(item.defaultSizeCode))]
-        : [...DEFAULT_SIZE_OPTIONS]
+function isNumericSchemaField(field: ModelParameter): boolean {
+  return field.type === 'number' || field.type === 'integer'
+}
 
-  const sizeOptions = [...new Set(rawSizes.filter(Boolean))]
-  const maxFromItem = Number(item?.maxOutputCount)
-  const maxOutputCount =
-    Number.isFinite(maxFromItem) && maxFromItem > 0
-      ? Math.min(Math.floor(maxFromItem), 9)
-      : DEFAULT_MAX_COUNT
+function readFiniteNumber(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return undefined
+}
 
-  const defaultAspectRatio =
-    String(cap.defaultAspectRatio ?? item?.defaultAspectRatio ?? aspectRatioOptions[0] ?? '16:9').trim() ||
-    '16:9'
+function readPositiveInteger(value: unknown): number | undefined {
+  const parsed = readFiniteNumber(value)
+  return parsed !== undefined && Number.isInteger(parsed) && parsed >= 1 ? parsed : undefined
+}
 
-  const defaultSizeRaw = String(cap.defaultSize ?? item?.defaultSizeCode ?? sizeOptions[0] ?? '2k')
-  const defaultSize = normalizeSizeCode(defaultSizeRaw) || sizeOptions[0] || '2k'
+function findSchemaField(schema: ModelParameter[], names: readonly string[]): ModelParameter | undefined {
+  for (const name of names) {
+    const field = schema.find((candidate) => candidate.name === name)
+    if (field) return field
+  }
+  return undefined
+}
 
-  const defaultOut = Number(item?.defaultOutputCount ?? cap.defaultOutputCount)
-  const defaultOutputCount =
-    Number.isFinite(defaultOut) && defaultOut > 0 ? Math.floor(defaultOut) : 1
+function findSchemaQualityField(schema: ModelParameter[], names: readonly string[]): ModelParameter | undefined {
+  for (const name of names) {
+    const field = schema.find((candidate) => candidate.name === name)
+    if (field && Array.isArray(field.choices) && field.choices.length > 0) return field
+  }
+  return findSchemaField(schema, names)
+}
 
-  const durationFromCap = Array.isArray(cap.durationOptions)
-    ? (cap.durationOptions as number[])
-        .map((n) => Number(n))
-        .filter((n) => Number.isFinite(n) && (n > 0 || allowAutomaticDuration && n === -1))
+function audioFlagFromChoice(value: unknown): boolean | undefined {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === 'true') return true
+    if (normalized === 'false') return false
+  }
+  return undefined
+}
+
+function normalizeAudioParameterValue(value: unknown): unknown {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === 'true' || normalized === 'with_audio') return true
+    if (normalized === 'false' || normalized === 'silent') return false
+  }
+  return value
+}
+
+function isAudioSchemaField(field: ModelParameter): boolean {
+  if (!(AUDIO_FIELD_NAMES as readonly string[]).includes(field.name)) return false
+  if (field.type === 'boolean') return true
+  return Array.isArray(field.choices) && field.choices.some((choice) => audioFlagFromChoice(choice) !== undefined)
+}
+
+function findSchemaAudioField(schema: ModelParameter[]): ModelParameter | undefined {
+  for (const name of AUDIO_FIELD_NAMES) {
+    const field = schema.find((candidate) => candidate.name === name && isAudioSchemaField(candidate))
+    if (field) return field
+  }
+  return undefined
+}
+
+function readAudioFieldFlags(field?: ModelParameter): boolean[] | null {
+  if (!field) return null
+  const choices = Array.isArray(field.choices) ? field.choices : []
+  if (!choices.length) return null
+  const flags = new Set<boolean>()
+  for (const choice of choices) {
+    const flag = audioFlagFromChoice(choice)
+    if (flag !== undefined) flags.add(flag)
+  }
+  return [false, true].filter((flag) => flags.has(flag))
+}
+
+function audioOptionsFromFlags(flags: boolean[]): string[] {
+  return [false, true]
+    .filter((flag) => flags.includes(flag))
+    .map((flag) => (flag ? 'with_audio' : 'silent'))
+}
+
+function filterAudioFlags(flags: boolean[], constraint?: { forbidden?: boolean; choices?: unknown[] }): boolean[] {
+  if (!constraint) return flags
+  if (constraint.forbidden) return []
+  if (constraint.choices == null) return flags
+  const allowed = new Set<boolean>()
+  for (const choice of constraint.choices) {
+    const normalized = normalizeAudioParameterValue(choice)
+    if (typeof normalized === 'boolean') allowed.add(normalized)
+  }
+  return flags.filter((flag) => allowed.has(flag))
+}
+
+function readNumericChoiceValues(field?: ModelParameter): number[] | null {
+  if (!field || !Array.isArray(field.choices) || field.choices.length === 0) return null
+  const values: number[] = []
+  for (const raw of field.choices) {
+    const value = readFiniteNumber(raw)
+    if (value !== undefined) values.push(value)
+  }
+  return values
+}
+
+function enumerateSchemaNumbers(
+  field: ModelParameter,
+  minimum: number,
+  maximum: number,
+  limit: number
+): number[] | null {
+  const step = field.step == null ? 1 : field.step
+  if (typeof step !== 'number' || !Number.isFinite(step) || step <= 0) return null
+  if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum < minimum) return null
+  const start = Math.max(minimum, 1)
+  const offset = Math.ceil((start - minimum) / step - 1e-9)
+  const first = minimum + Math.max(0, offset) * step
+  if (first > maximum + 1e-9) return []
+  const total = Math.floor((maximum - first) / step + 1e-9) + 1
+  if (total > limit) return null
+  const values: number[] = []
+  for (let index = 0; index < total; index += 1) {
+    const value = Math.round((first + index * step) * 1e9) / 1e9
+    if (value >= 1 && value <= maximum + 1e-9) values.push(value)
+  }
+  return [...new Set(values)]
+}
+
+function readSchemaDefaultString(field?: ModelParameter): string {
+  const raw = field?.defaultValue
+  if (typeof raw === 'string') return raw.trim()
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw)
+  return ''
+}
+
+function findOptionIgnoreCase(options: string[], desired: string): string | undefined {
+  if (!desired) return undefined
+  const normalized = desired.toLowerCase()
+  return options.find((option) => option.toLowerCase() === normalized)
+}
+
+function schemaLooksVideo(item: UserModelListItem, schema: ModelParameter[]): boolean {
+  const modelType = String(item.modelType ?? '').toLowerCase()
+  if (modelType === 'video') return true
+  if (modelType === 'image') return false
+  return Boolean(findSchemaField(schema, DURATION_FIELD_NAMES) ?? findSchemaAudioField(schema))
+}
+
+function selectSchemaFields(item: UserModelListItem, schema: ModelParameter[]): SchemaFieldSelection {
+  const qualityNames = schemaLooksVideo(item, schema) ? VIDEO_QUALITY_FIELD_NAMES : IMAGE_QUALITY_FIELD_NAMES
+  return {
+    ratioField: findSchemaField(schema, RATIO_FIELD_NAMES),
+    qualityField: findSchemaQualityField(schema, qualityNames),
+    durationField: findSchemaField(schema, DURATION_FIELD_NAMES),
+    audioField: findSchemaAudioField(schema),
+    countField: findSchemaField(schema, COUNT_FIELD_NAMES)
+  }
+}
+
+function schemaRuleValues(
+  schema: ModelParameter[],
+  parameters: Record<string, unknown> | undefined,
+  fields: SchemaFieldSelection
+): Record<string, unknown> {
+  const source = parameters ?? {}
+  const nested = source.options && typeof source.options === 'object' && !Array.isArray(source.options)
+    ? source.options as Record<string, unknown>
+    : {}
+  const values: Record<string, unknown> = {}
+  const hasSizeField = schema.some((field) => field.name === 'size')
+  const firstDefined = (...candidates: unknown[]): unknown => {
+    for (const candidate of candidates) {
+      if (candidate !== undefined && candidate !== null) return candidate
+    }
+    return undefined
+  }
+  const direct = (name: string): unknown => {
+    const own = Object.hasOwn(source, name) ? source[name] : undefined
+    if (own !== undefined && own !== null) return own
+    const fromOptions = Object.hasOwn(nested, name) ? nested[name] : undefined
+    return fromOptions !== undefined && fromOptions !== null ? fromOptions : undefined
+  }
+  for (const field of schema) {
+    let value = direct(field.name)
+    if (value === undefined) {
+      if (field === fields.ratioField || (RATIO_FIELD_NAMES as readonly string[]).includes(field.name)) {
+        value = firstDefined(source.aspectRatio, nested.aspectRatio, source.ratio, nested.ratio, source.aspect_ratio, nested.aspect_ratio)
+      } else if (field === fields.durationField || (DURATION_FIELD_NAMES as readonly string[]).includes(field.name)) {
+        value = firstDefined(source.durationSeconds, nested.durationSeconds, source.duration, nested.duration)
+      } else if (field === fields.audioField || (AUDIO_FIELD_NAMES as readonly string[]).includes(field.name)) {
+        value = firstDefined(
+          source.generate_audio_switch, nested.generate_audio_switch,
+          source.generate_audio, nested.generate_audio,
+          source.audio, nested.audio
+        )
+      } else if (field === fields.countField || (COUNT_FIELD_NAMES as readonly string[]).includes(field.name)) {
+        value = firstDefined(source.expectedImageCount, nested.expectedImageCount, source.n, nested.n, source.count, nested.count)
+      } else if (field === fields.qualityField) {
+        value = firstDefined(source.quality, nested.quality, source.resolution, nested.resolution)
+        if (value === undefined) {
+          if (field.name === 'size') value = firstDefined(source.size, nested.size)
+          else if (field.name === 'area') value = firstDefined(source.area, nested.area)
+        }
+        if (value === undefined && field.name !== 'size' && !hasSizeField) {
+          value = firstDefined(source.size, nested.size)
+        }
+      }
+    }
+    if (value !== undefined && value !== null) {
+      if (field === fields.audioField || (AUDIO_FIELD_NAMES as readonly string[]).includes(field.name)) {
+        value = normalizeAudioParameterValue(value)
+      }
+      if (typeof value === 'string') {
+        if (isNumericSchemaField(field)) {
+          const numeric = readFiniteNumber(value)
+          if (numeric !== undefined) value = numeric
+        } else if (Array.isArray(field.choices)) {
+          const canonical = field.choices.find((choice) => typeof choice === 'string' && choice.trim().toLowerCase() === String(value).trim().toLowerCase())
+          if (typeof canonical === 'string') value = canonical
+        }
+      }
+      values[field.name] = value
+    }
+  }
+  return values
+}
+
+function resolveSchemaDefaultOutputCount(
+  item: UserModelListItem,
+  countField: ModelParameter | undefined,
+  countOptions: number[] | undefined,
+  maxOutputCount: number,
+  countConstraint: { forbidden?: boolean; choices?: unknown[]; minimum?: number; maximum?: number; step?: number; stepBase?: number } | undefined
+): number {
+  const isAllowed = (value: number): boolean => {
+    if (!Number.isInteger(value) || value < 1 || maxOutputCount < 1 || value > maxOutputCount) return false
+    if (countOptions && !countOptions.includes(value)) return false
+    if (countConstraint && allowedParameterOptions([value], countConstraint).length === 0) return false
+    return true
+  }
+  for (const candidate of [item.defaultOutputCount, countField?.defaultValue]) {
+    const value = readPositiveInteger(candidate)
+    if (value !== undefined && isAllowed(value)) return value
+  }
+  if (countOptions && countOptions.length > 0) return countOptions[0] ?? 1
+  if (maxOutputCount >= 1) {
+    let fallback = 1
+    const minimum = readFiniteNumber(countConstraint?.minimum) ?? readFiniteNumber(countField?.minimum)
+    if (minimum !== undefined) fallback = Math.max(fallback, Math.ceil(minimum))
+    if (fallback > maxOutputCount) fallback = Math.max(1, maxOutputCount)
+    return fallback
+  }
+  return 1
+}
+
+function parseSchemaModelCapability(
+  item: UserModelListItem,
+  schema: ModelParameter[],
+  parameters: Record<string, unknown> | undefined
+): ModelCapabilitySnapshot {
+  const fields = selectSchemaFields(item, schema)
+  const { ratioField, qualityField, durationField, audioField, countField } = fields
+
+  const initialRatioOptions = ratioField ? readStringOptions(ratioField.choices) : []
+  let aspectRatioOptions = [...initialRatioOptions]
+  let defaultAspectRatio = ''
+  if (aspectRatioOptions.length > 0) {
+    const configured = readSchemaDefaultString(ratioField)
+    defaultAspectRatio = findOptionIgnoreCase(aspectRatioOptions, configured) ?? aspectRatioOptions[0] ?? ''
+  }
+
+  const initialSizeOptions = qualityField
+    ? [...new Set(readStringOptions(qualityField.choices).map(normalizeSizeCode).filter(Boolean))]
     : []
-  const durationOptions =
-    durationFromCap.length > 0
-      ? [...new Set(durationFromCap)]
-      : item?.supportsDuration === false
-        ? []
-        : [...DEFAULT_DURATION_OPTIONS]
+  let sizeOptions = [...initialSizeOptions]
+  let defaultSize = ''
+  const normalizedDefaultSize = normalizeSizeCode(readSchemaDefaultString(qualityField))
+  if (normalizedDefaultSize) {
+    const matchedSize = findOptionIgnoreCase(sizeOptions, normalizedDefaultSize)
+    if (matchedSize) defaultSize = matchedSize
+    else if (!sizeOptions.length) defaultSize = normalizedDefaultSize
+  }
+  if (!defaultSize && sizeOptions.length > 0) defaultSize = sizeOptions[0] ?? ''
 
-  const defaultDur = Number(cap.defaultDurationSeconds ?? item?.defaultDurationSeconds)
-  const defaultDurationSeconds =
-    Number.isFinite(defaultDur) && (defaultDur > 0 || allowAutomaticDuration && defaultDur === -1) && durationOptions.includes(defaultDur)
-      ? Math.floor(defaultDur)
-      : durationOptions[0] ?? 5
+  let durationOptions: number[] = []
+  if (durationField) {
+    const numericChoices = readNumericChoiceValues(durationField)
+    if (numericChoices !== null) {
+      durationOptions = [...new Set(numericChoices.filter((value) => value > 0 || value === -1))]
+    } else if (isNumericSchemaField(durationField)) {
+      const minimum = readFiniteNumber(durationField.minimum)
+      const maximum = readFiniteNumber(durationField.maximum)
+      if (minimum !== undefined && maximum !== undefined) {
+        durationOptions = enumerateSchemaNumbers(durationField, minimum, maximum, MAX_SCHEMA_DURATION_OPTIONS) ?? []
+      }
+    }
+  }
+  let defaultDurationSeconds = 0
+  if (durationField && durationOptions.length > 0) {
+    const configured = readFiniteNumber(durationField.defaultValue)
+    defaultDurationSeconds = configured !== undefined && durationOptions.includes(configured)
+      ? configured
+      : durationOptions[0] ?? 0
+  }
+  let supportsDuration = Boolean(durationField) && durationOptions.length > 0 && item.supportsDuration !== false
 
-  const supportsDuration = item?.supportsDuration !== false && durationOptions.length > 0
-  const supportsAudio = resolveModelSupportsAudio(item)
+  let audioFlags = audioField ? (readAudioFieldFlags(audioField) ?? [false, true]) : []
+  let audioOptions: string[] | undefined = audioField ? audioOptionsFromFlags(audioFlags) : undefined
+  let supportsAudio = Boolean(audioField)
+
+  let maxOutputCount = 1
+  const itemMax = readFiniteNumber(item.maxOutputCount)
+  if (itemMax !== undefined && itemMax > 0) {
+    maxOutputCount = Math.max(1, Math.floor(itemMax))
+    const fieldMax = readFiniteNumber(countField?.maximum)
+    if (fieldMax !== undefined && fieldMax > 0) maxOutputCount = Math.min(maxOutputCount, Math.floor(fieldMax))
+  }
+  let countOptions: number[] | undefined
+  if (countField) {
+    const numericChoices = readNumericChoiceValues(countField)
+    const countChoices = numericChoices === null
+      ? []
+      : [...new Set(numericChoices.filter((value) => Number.isInteger(value) && value >= 1))]
+    if (Array.isArray(countField.choices) && countField.choices.length > 0) {
+      countOptions = countChoices.filter((value) => value <= maxOutputCount)
+    } else if (isNumericSchemaField(countField)) {
+      const minimum = readFiniteNumber(countField.minimum)
+      const maximum = readFiniteNumber(countField.maximum)
+      if (minimum !== undefined && maximum !== undefined) {
+        const enumerated = enumerateSchemaNumbers(
+          countField,
+          minimum,
+          Math.min(maximum, maxOutputCount),
+          MAX_SCHEMA_COUNT_OPTIONS
+        )
+        if (enumerated) countOptions = enumerated.filter((value) => Number.isInteger(value))
+      }
+    }
+  }
+
+  const constraints = modelParameterConstraints(item, schemaRuleValues(schema, parameters, fields))
+  const ratioConstraint = ratioField ? constraints.get(ratioField.name) : undefined
+  if (ratioConstraint) {
+    aspectRatioOptions = allowedParameterOptions(aspectRatioOptions, ratioConstraint)
+    if (!aspectRatioOptions.includes(defaultAspectRatio)) defaultAspectRatio = aspectRatioOptions[0] ?? ''
+  }
+
+  const qualityConstraint = qualityField ? constraints.get(qualityField.name) : undefined
+  if (qualityConstraint) {
+    sizeOptions = allowedParameterOptions(sizeOptions, qualityConstraint)
+    if (sizeOptions.length > 0) {
+      if (!sizeOptions.includes(defaultSize)) defaultSize = sizeOptions[0] ?? ''
+    } else if (initialSizeOptions.length > 0 || qualityConstraint.forbidden) {
+      defaultSize = ''
+    }
+  }
+
+  const durationConstraint = durationField ? constraints.get(durationField.name) : undefined
+  if (durationConstraint) durationOptions = allowedParameterOptions(durationOptions, durationConstraint)
+  supportsDuration = Boolean(durationField) && item.supportsDuration !== false && durationOptions.length > 0
+  if (!durationOptions.includes(defaultDurationSeconds)) defaultDurationSeconds = durationOptions[0] ?? 0
+
+  if (audioField) {
+    const audioConstraint = constraints.get(audioField.name)
+    if (audioConstraint) {
+      if (audioConstraint.forbidden) {
+        supportsAudio = false
+        audioOptions = []
+      } else {
+        audioFlags = filterAudioFlags(audioFlags, audioConstraint)
+        audioOptions = audioOptionsFromFlags(audioFlags)
+      }
+    }
+  }
+
+  const countConstraint = countField ? constraints.get(countField.name) : undefined
+  if (countConstraint) {
+    if (countConstraint.forbidden) {
+      countOptions = []
+      maxOutputCount = 0
+    } else {
+      if (countConstraint.maximum != null && Number.isFinite(countConstraint.maximum)) {
+        const cappedMax = Math.floor(countConstraint.maximum)
+        if (cappedMax >= 0) maxOutputCount = Math.min(maxOutputCount, cappedMax)
+      }
+      const constraintCountChoices = (countConstraint.choices ?? [])
+        .map((choice) => readFiniteNumber(choice))
+        .filter((value): value is number => value !== undefined && Number.isInteger(value) && value >= 1)
+      if (constraintCountChoices.length > 0) {
+        maxOutputCount = Math.min(maxOutputCount, Math.max(...constraintCountChoices))
+      }
+      if (countOptions) {
+        countOptions = allowedParameterOptions(
+          countOptions.filter((value) => value >= 1 && value <= maxOutputCount),
+          countConstraint
+        )
+      } else {
+        const hasCountConstraint = countConstraint.choices != null
+          || countConstraint.minimum != null
+          || countConstraint.maximum != null
+          || countConstraint.step != null
+        if (hasCountConstraint && maxOutputCount >= 1 && maxOutputCount <= MAX_SCHEMA_COUNT_OPTIONS) {
+          const base = Array.from({ length: maxOutputCount }, (_, index) => index + 1)
+          countOptions = allowedParameterOptions(base, countConstraint)
+        }
+      }
+    }
+  }
+  const defaultOutputCount = resolveSchemaDefaultOutputCount(
+    item,
+    countField,
+    countOptions,
+    maxOutputCount,
+    countConstraint
+  )
 
   const snapshot: ModelCapabilitySnapshot = {
     aspectRatioOptions,
+    aspectRatioFromPixelSize: item.supportsAspectRatio === false && sizeOptions.some((size) => /^\d+x\d+$/.test(size)),
+    sizeOptions,
+    maxOutputCount,
+    defaultAspectRatio,
+    defaultSize,
+    defaultOutputCount,
+    durationOptions,
+    defaultDurationSeconds,
+    supportsDuration,
+    supportsAudio
+  }
+  if (countOptions !== undefined) snapshot.countOptions = countOptions
+  if (audioOptions !== undefined) snapshot.audioOptions = audioOptions
+  if (item.supportsAspectRatio !== false && initialRatioOptions.length > 0 && aspectRatioOptions.length > 0) {
+    snapshot.fixedImageSizeRatios = [...aspectRatioOptions]
+  }
+  return snapshot
+}
+
+function parseLegacyModelCapability(
+  item: UserModelListItem | undefined,
+  parameters: Record<string, unknown> | undefined,
+  allowAutomaticDuration: boolean
+): ModelCapabilitySnapshot {
+  const cap = resolveCapabilityRecord(item)
+  const aspectFromCap = resolveModelAspectRatioOptions(item)
+  const sizeFromCap = resolveModelSizeOptions(item).map(normalizeSizeCode).filter(Boolean)
+  const aspectRatioOptions = aspectFromCap.length > 0 ? aspectFromCap : []
+  const rawSizes = sizeFromCap.length > 0
+    ? sizeFromCap
+    : item?.defaultSizeCode ? [normalizeSizeCode(String(item.defaultSizeCode))] : []
+  const sizeOptions = [...new Set(rawSizes.filter(Boolean))]
+  const maxFromItem = Number(item?.maxOutputCount)
+  const maxOutputCount = Number.isFinite(maxFromItem) && maxFromItem > 0
+    ? Math.min(Math.floor(maxFromItem), 9)
+    : 1
+  const defaultAspectRatio = String(cap.defaultAspectRatio ?? item?.defaultAspectRatio ?? '').trim()
+    || aspectRatioOptions[0]
+    || ''
+  const defaultSizeRaw = String(cap.defaultSize ?? item?.defaultSizeCode ?? sizeOptions[0] ?? '')
+  const defaultSize = normalizeSizeCode(defaultSizeRaw) || sizeOptions[0] || ''
+  const defaultOut = Number(item?.defaultOutputCount ?? cap.defaultOutputCount)
+  const defaultOutputCount = Number.isFinite(defaultOut) && defaultOut > 0 ? Math.floor(defaultOut) : 1
+  const durationFromCap = Array.isArray(cap.durationOptions)
+    ? (cap.durationOptions as number[])
+        .map((value) => Number(value))
+        .filter((value) => Number.isFinite(value) && (value > 0 || allowAutomaticDuration && value === -1))
+    : []
+  const durationOptions = durationFromCap.length > 0 ? [...new Set(durationFromCap)] : []
+  const defaultDur = Number(cap.defaultDurationSeconds ?? item?.defaultDurationSeconds)
+  const defaultDurationSeconds = Number.isFinite(defaultDur)
+    && (defaultDur > 0 || allowAutomaticDuration && defaultDur === -1)
+    && durationOptions.includes(defaultDur)
+    ? Math.floor(defaultDur)
+    : durationOptions[0] ?? 0
+  const supportsDuration = item?.supportsDuration !== false && durationOptions.length > 0
+  const supportsAudio = resolveModelSupportsAudio(item)
+  const snapshot: ModelCapabilitySnapshot = {
+    aspectRatioOptions,
     aspectRatioFromPixelSize: item?.supportsAspectRatio === false && sizeOptions.some((size) => /^\d+x\d+$/.test(size)),
-    sizeOptions: sizeOptions.length ? sizeOptions : [...DEFAULT_SIZE_OPTIONS],
+    sizeOptions,
     maxOutputCount,
     defaultAspectRatio,
     defaultSize,
@@ -389,34 +834,45 @@ export function parseModelCapability(item?: UserModelListItem | null, parameters
     const configured = aspectFromCap.length ? aspectFromCap : readStringOptions(ratioConstraint?.choices)
     snapshot.fixedImageSizeRatios = allowedParameterOptions(configured, ratioConstraint)
   }
-  snapshot.sizeOptions = allowedParameterOptions(snapshot.sizeOptions, constraints.get('size') ?? constraints.get('options.size') ?? constraints.get('options.resolution'))
+  snapshot.sizeOptions = allowedParameterOptions(
+    snapshot.sizeOptions,
+    constraints.get('size') ?? constraints.get('options.size') ?? constraints.get('options.resolution')
+  )
   snapshot.durationOptions = allowedParameterOptions(snapshot.durationOptions, constraints.get('durationSeconds'))
   snapshot.supportsDuration = item?.supportsDuration !== false && snapshot.durationOptions.length > 0
-  if (!snapshot.durationOptions.includes(snapshot.defaultDurationSeconds)) snapshot.defaultDurationSeconds = snapshot.durationOptions[0] ?? 5
+  if (!snapshot.durationOptions.includes(snapshot.defaultDurationSeconds)) {
+    snapshot.defaultDurationSeconds = snapshot.durationOptions[0] ?? 0
+  }
   const countConstraint = constraints.get('expectedImageCount')
-  if (countConstraint) snapshot.countOptions = allowedParameterOptions(Array.from({ length: snapshot.maxOutputCount }, (_, index) => index + 1), countConstraint)
+  if (countConstraint) {
+    snapshot.countOptions = allowedParameterOptions(
+      Array.from({ length: snapshot.maxOutputCount }, (_, index) => index + 1),
+      countConstraint
+    )
+  }
   const audioConstraint = constraints.get('audio')
   if (audioConstraint) {
-    snapshot.audioOptions = allowedParameterOptions([false, true], audioConstraint).map((value) => value ? 'with_audio' : 'silent')
+    snapshot.audioOptions = allowedParameterOptions([false, true], audioConstraint)
+      .map((value) => (value ? 'with_audio' : 'silent'))
     if (audioConstraint.forbidden) snapshot.supportsAudio = false
   }
   return snapshot
 }
 
-/** 视频模型音画同出：仅 capability.supportsAudio === true 视为支持（未配置按 false） */
+/** 视频模型音画同出：schema 声明 audio 字段，或 legacy capability.supportsAudio === true */
 export function resolveModelSupportsAudio(item?: UserModelListItem | null): boolean {
+  const schema = Array.isArray(item?.parameterSchema) ? item.parameterSchema : []
+  if (schema.length > 0) return Boolean(findSchemaAudioField(schema))
   const cap = resolveCapabilityRecord(item)
   return cap.supportsAudio === true
 }
 
-/** 视频画质：优先 capability.sizeOptions（720P/1080P），否则回退默认 */
+/** 视频画质：只返回模型当前真实声明的清晰度，不再补默认档 */
 export function parseVideoQualityOptions(item?: UserModelListItem | null): string[] {
   const snapshot = parseModelCapability(item)
-  const sizes = snapshot.sizeOptions
-    .map((s) => String(s || '').trim())
+  return snapshot.sizeOptions
+    .map((size) => String(size || '').trim())
     .filter(Boolean)
-  if (sizes.length) return sizes
-  return [...DEFAULT_VIDEO_SIZE_OPTIONS]
 }
 
 export function buildAspectRatioSelectOptions(

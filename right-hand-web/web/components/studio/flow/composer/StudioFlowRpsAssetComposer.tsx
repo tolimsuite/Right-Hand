@@ -6,6 +6,8 @@ import { useStudioUiStore } from '@/stores/studioUi'
 import { StudioComposerFrame } from '@/components/studio/composer/StudioComposerFrame'
 import { StudioModelPicker } from '@/components/studio/composer/StudioModelPicker'
 import { StudioParamsPopover } from '@/components/studio/composer/StudioParamsPopover'
+import { StudioSchemaParamsPopover } from '@/components/studio/composer/StudioSchemaParamsPopover'
+import { canvasModelDeclaresParameters, canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
 import { resolveStudioComposerGenSceneCode } from '@/utils/studio/studioComposerDefaultModel'
 import { StudioFlowComposerHeader } from './StudioFlowComposerShared'
 
@@ -14,6 +16,11 @@ export function StudioFlowRpsAssetComposer({ node }: { node: StudioCanvasNode })
   const actions = useStudioFlowRpsAssetActions(node)
   const assetType = node.data.flowBinding?.assetType
   const sceneCode = resolveStudioComposerGenSceneCode(node.data)
+  const selectedModel = actions.models.find((item) => item.modelCode === node.data.model)
+  const schemaDriven = Boolean(selectedModel && canvasModelDeclaresParameters(selectedModel))
+  const schemaErrorMessage = schemaDriven && selectedModel
+    ? Object.values(canvasModelParameterErrors(selectedModel, node.data.generationOptions?.modelParameters))[0]
+    : undefined
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
@@ -21,7 +28,7 @@ export function StudioFlowRpsAssetComposer({ node }: { node: StudioCanvasNode })
       <StudioComposerFrame
         node={node}
         placeholder="描述素材外观、风格与构图"
-        submitDisabledReason={actions.submitDisabledReason}
+        submitDisabledReason={actions.submitDisabledReason || (schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : null)}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.generate}
         bottomLeft={(
@@ -35,10 +42,16 @@ export function StudioFlowRpsAssetComposer({ node }: { node: StudioCanvasNode })
                 model,
                 modelName: item.modelName,
                 modelCostCredits: item.costCredits,
-                modelIsFree: item.isFree
+                modelIsFree: item.isFree,
+                ...(model !== node.data.model ? { generationOptions: { ...(node.data.generationOptions ?? {}), modelParameters: undefined } } : {})
               })}
             />
-            <StudioParamsPopover
+            {schemaDriven && selectedModel ? <StudioSchemaParamsPopover
+              model={selectedModel}
+              mediaKind="image"
+              value={node.data.generationOptions ?? {}}
+              onChange={(generationOptions) => updateNodeData(node.id, { generationOptions })}
+            /> : <StudioParamsPopover
               mode="image"
               value={node.data.generationOptions ?? {}}
               modelCode={node.data.model}
@@ -46,7 +59,7 @@ export function StudioFlowRpsAssetComposer({ node }: { node: StudioCanvasNode })
               sceneCode={sceneCode}
               modelOptions={actions.models}
               onChange={(generationOptions) => updateNodeData(node.id, { generationOptions })}
-            />
+            />}
           </>
         )}
       />

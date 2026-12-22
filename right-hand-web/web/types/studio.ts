@@ -530,6 +530,8 @@ export interface StudioNodeData extends Record<string, unknown> {
     /** 智能引用 AutoLink；缺省视为 true（默认开） */
     autoLink?: boolean
     /** 当前业务目录中的能力与完整官方参数；切换能力时显式重置。 */
+    /** Explicit values for the selected model's Heart parameterSchema fields; cleared on model/capability switch. */
+    modelParameters?: Record<string, unknown>
     audioCapability?: string
     audioFunction?: import('./../utils/studio/canvasOfficialAudio').CanvasAudioFunction
     audioParameters?: Record<string, unknown>
