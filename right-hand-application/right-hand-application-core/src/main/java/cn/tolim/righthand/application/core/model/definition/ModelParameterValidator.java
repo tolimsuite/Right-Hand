@@ -459,6 +459,61 @@ public final class ModelParameterValidator {
         return partial;
     }
 
+    public static Map<String, Object> preview(ModelCapabilityDefinition definition, Map<String, Object> parameters) {
+        if (definition == null) {
+            fail(Messages.get("error.application_core.model.definition.model_parameter_validator.1"));
+        }
+        validateDefinition(definition);
+        Map<String, Object> requested =
+                parameters == null ? new LinkedHashMap<>() : JSON.parseObject(JSON.toJSONString(parameters));
+        ModelCapabilityDefinition effective =
+                JSON.parseObject(JSON.toJSONString(definition), ModelCapabilityDefinition.class);
+        Map<String, Object> probe = JSON.parseObject(JSON.toJSONString(requested));
+        applyDefaults(effective.getParameters(), probe);
+        for (String path : forbiddenFields(effective.getRules(), probe)) {
+            clearDefault(effective.getParameters(), path);
+        }
+        normalize(effective, requested);
+        return requested;
+    }
+
+    public static void validateRules(ModelCapabilityDefinition definition, Map<String, Object> values) {
+        if (definition == null || values == null) return;
+        for (ModelParameterRule rule : safe(definition.getRules())) {
+            if (knownRuleTruth(rule, values) != KnownTruth.TRUE) continue;
+            for (ModelParameterRule.Action action : safe(rule.getActions())) {
+                validateKnownAction(action, values);
+            }
+        }
+    }
+
+    private static Set<String> forbiddenFields(List<ModelParameterRule> rules, Map<String, Object> values) {
+        Set<String> forbidden = new HashSet<>();
+        for (ModelParameterRule rule : safe(rules)) {
+            boolean applies = "any".equals(rule.getMatch())
+                    ? rule.getConditions().stream().anyMatch(condition -> matches(condition, values))
+                    : rule.getConditions().stream().allMatch(condition -> matches(condition, values));
+            if (!applies) continue;
+            for (ModelParameterRule.Action action : safe(rule.getActions())) {
+                if ("forbidden".equals(action.getOperator())) forbidden.add(action.getField());
+            }
+        }
+        return forbidden;
+    }
+
+    private static void clearDefault(List<ModelParameter> fields, String path) {
+        if (fields == null) return;
+        int separator = path.indexOf('.');
+        String name = separator < 0 ? path : path.substring(0, separator);
+        String nestedPath = separator < 0 ? null : path.substring(separator + 1);
+        for (ModelParameter field : fields) {
+            if (!Objects.equals(field.getName(), name)) continue;
+            if (nestedPath == null) field.setDefaultValue(null);
+            else clearDefault(field.getProperties(), nestedPath);
+            return;
+        }
+    }
+
     private static boolean usesPrompt(ModelParameterRule.Condition condition) {
         return "prompt".equals(condition.getField())
                 || safe(condition.getConditions()).stream().anyMatch(ModelParameterValidator::usesPrompt);
@@ -782,8 +837,19 @@ public final class ModelParameterValidator {
 
     private static boolean allowed(Object value, List<?> choices) {
         return value instanceof List<?> list
-                ? list.stream().allMatch(item -> choices.stream().anyMatch(choice -> same(item, choice)))
-                : choices.stream().anyMatch(choice -> same(value, choice));
+                ? list.stream().allMatch(item -> choices.stream().anyMatch(choice -> choiceMatches(choice, item)))
+                : choices.stream().anyMatch(choice -> choiceMatches(choice, value));
+    }
+
+    private static boolean choiceMatches(Object choice, Object value) {
+        if (choice instanceof Boolean || value instanceof Boolean) {
+            String left = String.valueOf(choice).trim();
+            String right = String.valueOf(value).trim();
+            return ("true".equalsIgnoreCase(left) || "false".equalsIgnoreCase(left))
+                    && ("true".equalsIgnoreCase(right) || "false".equalsIgnoreCase(right))
+                    && left.equalsIgnoreCase(right);
+        }
+        return same(choice, value);
     }
 
     private static BigDecimal magnitude(Object value) {

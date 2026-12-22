@@ -7,9 +7,12 @@ import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.MissingNode;
+import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -303,6 +306,7 @@ public final class ModelInputCapabilityValidator {
 
     private static void validateVideoParameterCapabilities(
             AiModelConfigVo modelConfig, MediaVideoGenerateRequest request) {
+        validateAutomaticDurationSelection(modelConfig, request);
         boolean lipSync = isLipSyncRequest(modelConfig, request);
         if (!lipSync
                 && Boolean.FALSE.equals(modelConfig.getSupportsDuration())
@@ -346,6 +350,52 @@ public final class ModelInputCapabilityValidator {
                     Messages.get("error.application_core.media.util.model_input_capability_validator.14"),
                     Messages.get("error.application_core.media.util.model_input_capability_validator.15"));
         }
+    }
+
+    static void validateAutomaticDurationSelection(AiModelConfigVo modelConfig, MediaVideoGenerateRequest request) {
+        boolean supportsAutomatic = declaresAutomaticDuration(modelConfig.getResolvedDefinition());
+        validateDurationValue(modelConfig, request.getDurationSeconds(), supportsAutomatic);
+        Map<String, Object> options = request.getOptions();
+        if (options == null) return;
+        for (String key : List.of("duration", "durationSeconds")) {
+            validateDurationValue(modelConfig, options.get(key), supportsAutomatic);
+        }
+    }
+
+    private static void validateDurationValue(AiModelConfigVo modelConfig, Object raw, boolean supportsAutomatic) {
+        if (raw == null) return;
+        BigDecimal value;
+        try {
+            value = new BigDecimal(String.valueOf(raw).trim());
+        } catch (NumberFormatException ignored) {
+            return;
+        }
+        if (value.signum() >= 0) return;
+        if (supportsAutomatic && value.compareTo(BigDecimal.ONE.negate()) == 0) return;
+        reject(
+                modelConfig,
+                "parameter",
+                Messages.get("error.application_core.media.util.model_input_capability_validator.33"),
+                Messages.get("error.application_core.media.util.model_input_capability_validator.34"));
+    }
+
+    private static boolean declaresAutomaticDuration(ModelCapabilityDefinition definition) {
+        if (definition == null || definition.getParameters() == null) return false;
+        for (ModelParameter parameter : definition.getParameters()) {
+            if (!"duration".equals(parameter.getName()) && !"durationSeconds".equals(parameter.getName())) continue;
+            if (parameter.getChoices() == null) continue;
+            for (Object choice : parameter.getChoices()) {
+                if (choice == null) continue;
+                try {
+                    if (new BigDecimal(String.valueOf(choice)).compareTo(BigDecimal.ONE.negate()) == 0) {
+                        return true;
+                    }
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isVerifiedSourceProcessingResolution(

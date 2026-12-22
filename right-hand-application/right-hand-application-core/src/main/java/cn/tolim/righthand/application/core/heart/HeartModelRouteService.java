@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.heart;
 
+import cn.tolim.righthand.application.core.model.definition.ModelCapabilityOverrideService;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import cn.tolim.righthand.application.core.platform.service.support.MediaCapabilityNormalizer;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Service;
 public class HeartModelRouteService {
     private final HeartGatewayHttpClient httpClient;
     private final ObjectMapper objectMapper;
+    private final ModelCapabilityOverrideService capabilityOverrides;
     private static final TypeReference<List<ModelCapabilityDefinition>> DEFINITIONS = new TypeReference<>() {};
     private static final long CATALOG_CACHE_NANOS = TimeUnit.SECONDS.toNanos(5);
     private volatile CachedCatalog cachedCatalog;
@@ -77,6 +79,7 @@ public class HeartModelRouteService {
             if (!keys.contains(key)) continue;
             result.put(key, parseDefinitions(view));
         }
+        capabilityOverrides.applyAll(result);
         return result;
     }
 

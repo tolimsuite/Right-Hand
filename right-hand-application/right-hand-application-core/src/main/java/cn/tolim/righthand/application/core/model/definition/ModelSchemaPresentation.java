@@ -94,7 +94,13 @@ public final class ModelSchemaPresentation {
             if (count.getDefaultValue() != null)
                 BeanUtil.setProperty(target, "defaultOutputCount", count.getDefaultValue());
         }
-        if (fields.containsKey("audio") && !Boolean.FALSE.equals(capability.get("supportsAudio")))
+        // Heart video schemas declare the audio switch under vendor names too (generate_audio /
+        // generate_audio_switch). An explicit choices/default on that field is the model's current
+        // capability declaration; project it into normalized supportsAudio for validation and DTOs.
+        boolean audioDeclared = fields.keySet().stream()
+                .anyMatch(name ->
+                        "audio".equals(name) || "generate_audio".equals(name) || "generate_audio_switch".equals(name));
+        if (audioDeclared && !Boolean.FALSE.equals(capability.get("supportsAudio")))
             capability.put("supportsAudio", true);
         for (var field : fields.values()) {
             if ("first_frame".equals(field.getMaterialRole())) BeanUtil.setProperty(target, "supportsFirstFrame", true);

@@ -11,6 +11,7 @@ import cn.tolim.righthand.application.core.platform.domain.model.ModelCapability
 import cn.tolim.righthand.application.core.platform.mapper.RightHandAiModelAliasMapper;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiModelService;
 import cn.tolim.righthand.application.core.platform.service.IRightHandAiProviderService;
+import cn.tolim.righthand.application.core.platform.service.IRightHandConfigService;
 import cn.tolim.righthand.support.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
@@ -20,17 +21,20 @@ import org.junit.jupiter.api.Test;
 class ModelDefinitionServiceTest {
     private final IRightHandAiModelService models = mock(IRightHandAiModelService.class);
     private final HeartModelRouteService heartRoutes = mock(HeartModelRouteService.class);
+    private final IRightHandConfigService configService = mock(IRightHandConfigService.class);
     private ModelDefinitionService service;
 
     @BeforeEach
     void setUp() {
+        ObjectMapper objectMapper = new ObjectMapper();
         service = new ModelDefinitionService(
                 models,
                 mock(RightHandAiModelAliasMapper.class),
                 mock(ModelBusinessBindingService.class),
                 mock(IRightHandAiProviderService.class),
-                new ObjectMapper(),
-                heartRoutes);
+                objectMapper,
+                heartRoutes,
+                new ModelCapabilityOverrideService(configService, objectMapper));
     }
 
     @Test

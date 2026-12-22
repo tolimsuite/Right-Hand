@@ -178,6 +178,8 @@ public class ModelInvocationResolver {
                     promptPending ? ModelParameterValidator.withDeferredPrompt(definition) : definition,
                     parameters,
                     true);
+        } else if (request instanceof MediaVideoGenerateRequest video) {
+            ModelParameterValidator.validateRules(definition, videoSchemaValues(definition, video));
         }
         for (var parameter :
                 definition.getParameters() == null ? List.<ModelParameter>of() : definition.getParameters()) {
@@ -218,6 +220,35 @@ public class ModelInvocationResolver {
                         protocol -> protocol.toLowerCase(java.util.Locale.ROOT).startsWith("tokenhub-"));
     }
 
+    private static Map<String, Object> videoSchemaValues(
+            ModelCapabilityDefinition definition, MediaVideoGenerateRequest request) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        if (request.getOptions() != null) values.putAll(request.getOptions());
+        Set<String> declared = new java.util.HashSet<>();
+        if (definition.getParameters() != null) {
+            for (ModelParameter parameter : definition.getParameters()) declared.add(parameter.getName());
+        }
+        if (request.getDurationSeconds() != null) {
+            putIfDeclared(values, declared, "duration", request.getDurationSeconds());
+            putIfDeclared(values, declared, "durationSeconds", request.getDurationSeconds());
+        }
+        if (request.getAspectRatio() != null && !request.getAspectRatio().isBlank()) {
+            for (String name : List.of("ratio", "aspect_ratio", "aspectRatio")) {
+                putIfDeclared(values, declared, name, request.getAspectRatio());
+            }
+        }
+        if (request.getAudio() != null) {
+            for (String name : List.of("audio", "generate_audio", "generate_audio_switch")) {
+                putIfDeclared(values, declared, name, request.getAudio());
+            }
+        }
+        return values;
+    }
+
+    private static void putIfDeclared(Map<String, Object> values, Set<String> declared, String name, Object value) {
+        if (declared.contains(name)) values.putIfAbsent(name, value);
+    }
+
     public static void applyPresentation(Object target, Map<String, Object> presentation) {
         if (presentation == null) return;
         for (String field : PRESENTATION_FIELDS)
@@ -232,11 +263,32 @@ public class ModelInvocationResolver {
     }
 
     private static void writeParameter(Object request, String name, Object value) {
-        var field = cn.hutool.core.util.ReflectUtil.getField(request.getClass(), name);
+        String target = name;
+        var field = cn.hutool.core.util.ReflectUtil.getField(request.getClass(), target);
+        if (field == null) {
+            // Heart capability schemas use vendor field names (duration / aspect_ratio / generate_audio ...).
+            // Only map aliases that correspond to a real transport field on this request DTO. Other
+            // schema-only fields remain in `options` and must not crash quote/preparation.
+            target = switch (name) {
+                case "duration", "durationSeconds" -> "durationSeconds";
+                case "ratio", "aspect_ratio", "aspectRatio" -> "aspectRatio";
+                case "generate_audio", "generate_audio_switch", "audio" -> "audio";
+                case "expectedImageCount", "n" -> "expectedImageCount";
+                case "size" -> "size";
+                case "negative_prompt", "negativePrompt" -> "negativePrompt";
+                default -> null;
+            };
+            if (target == null) return;
+            field = cn.hutool.core.util.ReflectUtil.getField(request.getClass(), target);
+            if (field == null) return;
+            // Never let a schema default overwrite an explicit transport value already built by the caller.
+            if (cn.hutool.core.util.ReflectUtil.getField(request.getClass(), name) == null
+                    && BeanUtil.getProperty(request, target) != null) return;
+        }
         if (field != null && (value instanceof Map<?, ?> || value instanceof List<?>)) {
             value = JSON.parseObject(JSON.toJSONString(value), field.getGenericType());
         }
-        BeanUtil.setProperty(request, name, value);
+        BeanUtil.setProperty(request, target, value);
     }
 
     @SuppressWarnings("unchecked")
