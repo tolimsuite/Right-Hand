@@ -246,7 +246,7 @@ const UserMenuDropdown = forwardRef<FloatingPanelHandle, UserMenuDropdownProps>(
             <img src={submitIconUrl} alt="" width={16} height={16} className="user-menu-dropdown__item-icon" />
             <span>我的投稿</span>
           </button>
-          <button
+          {onAccountSettings && <button
             type="button"
             className="user-menu-dropdown__item"
             role="menuitem"
@@ -254,8 +254,8 @@ const UserMenuDropdown = forwardRef<FloatingPanelHandle, UserMenuDropdownProps>(
           >
             <SettingOutlined aria-hidden />
             <span>账号设置</span>
-          </button>
-          <button
+          </button>}
+          {onRecharge && <button
             type="button"
             className="user-menu-dropdown__item"
             role="menuitem"
@@ -263,7 +263,7 @@ const UserMenuDropdown = forwardRef<FloatingPanelHandle, UserMenuDropdownProps>(
           >
             <WalletOutlined />
             <span>积分充值</span>
-          </button>
+          </button>}
           <button
             type="button"
             className="user-menu-dropdown__item"

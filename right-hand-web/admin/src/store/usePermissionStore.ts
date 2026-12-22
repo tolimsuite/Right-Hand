@@ -3,6 +3,7 @@ import { lazy, ComponentType, LazyExoticComponent } from 'react';
 
 import { getRouters } from '@/api/menu';
 import type { BackendRoute } from '@/types/common';
+import { excludedAdminViews } from '@/utils/adminNavigation';
 
 export interface AppRoute {
   name?: string;
@@ -39,6 +40,8 @@ const viewModules = import.meta.glob('/src/views/**/*.{tsx,jsx}');
 
 /** 根据后端返回的 component 字段找到对应的 React 组件 */
 function loadView(view: string): ComponentType<any> {
+  // Removed businesses must not be reachable by direct URL either: render a real 404 page.
+  if (excludedAdminViews.has(view)) return lazy(() => import('@/views/error/404'));
   const candidates = [
     `/src/views/${view}.tsx`,
     `/src/views/${view}/index.tsx`,

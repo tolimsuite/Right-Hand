@@ -33,10 +33,10 @@ export interface UserMenuDropdownProps {
   floatingStyle?: Record<string, string>
   onFaq: () => void
   onBilling: () => void
-  onRecharge: () => void
+  onRecharge?: () => void
   onCreditConsume: () => void
   onNotifications: () => void
-  onInvite: () => void
+  onInvite?: () => void
   onLogout: () => void
 }
 
@@ -160,7 +160,7 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
         ) : null}
         <div className="user-menu-dropdown__list">
           <ThemePreference />
-          <button
+          {onRecharge && <button
             type="button"
             className="user-menu-dropdown__item"
             role="menuitem"
@@ -168,8 +168,8 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
           >
             <WalletOutlined aria-hidden />
             <span>积分充值</span>
-          </button>
-          {invitePromotionEnabled ? (
+          </button>}
+          {invitePromotionEnabled && onInvite ? (
             <button
               type="button"
               className="user-menu-dropdown__item"

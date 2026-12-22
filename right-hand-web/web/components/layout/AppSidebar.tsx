@@ -1,7 +1,6 @@
 'use client'
 
 import { Modal, message } from 'antd'
-import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { openCreditConsume } from '~/components/common/recharge/CreditConsumeHost'
@@ -10,15 +9,12 @@ import HomeNewSidebar, { type HomeNewSidebarHandle } from '~/components/layout/H
 import { useHomeGuestAccess } from '~/hooks/useHomeGuestAccess'
 import { useOnboardingModalPause } from '~/hooks/useOnboardingModalPause'
 import { useStudioNotifications } from '~/hooks/studio/useStudioNotifications'
-import { openAccountSettings } from '~/stores/accountSettings'
 import { openLoginModal } from '~/stores/loginModal'
 import { useUserStore } from '~/stores/user'
 import { retainFloatingPosition } from '~/utils/reactUpdateGuards'
 import { toLayoutPx } from '~/utils/viewportZoom'
 import { authLogout } from '~/utils/business/auth'
 import { startBrainIdLogout } from '~/utils/brainIdAuth'
-
-const RechargeModal = dynamic(() => import('~/components/common/RechargeModal'), { ssr: false })
 
 export function AppSidebar({ flow = false, navigate }: {
   flow?: boolean
@@ -33,33 +29,13 @@ export function AppSidebar({ flow = false, navigate }: {
   const sidebar = useRef<HomeNewSidebarHandle>(null)
   const dropdown = useRef<FloatingPanelHandle>(null)
   const [menu, setMenu] = useState<{ path: string; token: string; position: Record<string, string> } | null>(null)
-  const [recharge, setRecharge] = useState(false)
-  const [rechargeReady, setRechargeReady] = useState(false)
   const menuOpen = Boolean(menu && token && menu.token === token && menu.path === pathname)
   const gallery = pathname === '/'
 
   useEffect(() => {
-    if (recharge) setRechargeReady(true)
-  }, [recharge])
-
-  useEffect(() => {
-    setPaused('recharge', recharge)
-    return () => setPaused('recharge', false)
-  }, [recharge, setPaused])
-  useEffect(() => {
     setPaused('user-menu', menuOpen)
     return () => setPaused('user-menu', false)
   }, [menuOpen, setPaused])
-
-  useEffect(() => {
-    function openRecharge() {
-      if (useUserStore.getState().token) setRecharge(true)
-      else if (flow) openLoginModal()
-      else goToLogin()
-    }
-    window.addEventListener('open-recharge-modal', openRecharge)
-    return () => window.removeEventListener('open-recharge-modal', openRecharge)
-  }, [flow, goToLogin])
 
   function getMenuPosition() {
     const rect = sidebar.current?.userMenuTriggerRef?.getBoundingClientRect()
@@ -119,13 +95,6 @@ export function AppSidebar({ flow = false, navigate }: {
     setMenu(!menuOpen && position ? { path: pathname, token, position } : null)
   }
 
-  function openRecharge() {
-    setMenu(null)
-    if (token) setRecharge(true)
-    else if (flow) openLoginModal()
-    else goToLogin()
-  }
-
   function handleLogout() {
     setMenu(null)
     Modal.confirm({
@@ -157,19 +126,12 @@ export function AppSidebar({ flow = false, navigate }: {
         galleryActive={gallery}
         worksActive={pathname.startsWith('/works')}
         assetsActive={pathname.startsWith('/assets')}
-        inviteActive={pathname.startsWith('/invite')}
         onGallery={openGallery}
         onWorks={() => go('/works', true)}
         onAssets={() => go('/assets', true)}
-        onInvite={() => go('/invite', true)}
-        onRecharge={openRecharge}
         onLogin={flow ? () => openLoginModal() : goToLogin}
         onToggleUserMenu={toggleMenu}
       />
-      {rechargeReady ? <RechargeModal open={recharge} onOpenChange={setRecharge} onPaid={() => {
-        void useUserStore.getState().fetchProfile()
-        message.success('充值已到账')
-      }} /> : null}
       <UserMenuDropdown
         ref={dropdown}
         open={menuOpen}
@@ -177,10 +139,8 @@ export function AppSidebar({ flow = false, navigate }: {
         onMySubmissions={() => go('/works?tab=submission', true)}
         onFaq={() => go('/faq')}
         onBilling={() => go('/billing')}
-        onRecharge={openRecharge}
         onCreditConsume={() => { setMenu(null); openCreditConsume() }}
         onNotifications={() => { setMenu(null); notifications.client.open() }}
-        onAccountSettings={() => { setMenu(null); openAccountSettings() }}
         onLogout={handleLogout}
       />
     </>

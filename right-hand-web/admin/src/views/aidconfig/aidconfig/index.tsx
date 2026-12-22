@@ -70,7 +70,6 @@ import AdminEntrySection from './AdminEntrySection';
 import DefaultAvatarSection from './DefaultAvatarSection';
 import AdminBrandSection from './AdminBrandSection';
 import BasicConfigSection from './BasicConfigSection';
-import WechatNotifySection from './WechatNotifySection';
 import {
   CATEGORY_NAMES,
   CONFIG_SECTIONS,
@@ -104,9 +103,6 @@ const DEFAULT_AVATAR_CATEGORY = 'default_avatar';
 
 /** 后台品牌图片：走专用 AdminBrandSection（平台 LOGO + 页签图标上传） */
 const ADMIN_BRAND_CATEGORY = 'admin_brand';
-
-/** 微信公众号推送分类：走专用 WechatNotifySection（模板 JSON 表单化维护） */
-const WECHAT_NOTIFY_CATEGORY = 'wx_notify';
 
 /** 基础配置分类：走分组化信息架构，但沿用页面统一保存流程。 */
 const BASIC_CATEGORY = 'basic';
@@ -480,7 +476,6 @@ export default function AidconfigPage() {
   const isAdminEntry = activeCategory === ADMIN_ENTRY_CATEGORY;
   const isDefaultAvatar = activeCategory === DEFAULT_AVATAR_CATEGORY;
   const isAdminBrand = activeCategory === ADMIN_BRAND_CATEGORY;
-  const isWechatNotify = activeCategory === WECHAT_NOTIFY_CATEGORY;
   const isBasic = activeCategory === BASIC_CATEGORY;
   /** 走专用区块（自带保存/操作）的分类：隐藏通用的保存/同步/测试/刷新头部按钮 */
   const isSpecialSection =
@@ -492,8 +487,7 @@ export default function AidconfigPage() {
     isTencentAsr ||
     isAdminEntry ||
     isDefaultAvatar ||
-    isAdminBrand ||
-    isWechatNotify;
+    isAdminBrand;
 
   const filteredItems = useMemo(() => {
     if (!currentGroup) return [];
@@ -968,16 +962,6 @@ export default function AidconfigPage() {
             <DefaultAvatarSection />
           ) : isAdminBrand ? (
             <AdminBrandSection />
-          ) : isWechatNotify ? (
-            <WechatNotifySection
-              onJumpToWxLogin={() => {
-                if (groups.some((g) => g.category === 'wxLogin')) {
-                  setActiveCategory('wxLogin');
-                  return;
-                }
-                message.warning('当前配置列表中没有微信公众号配置');
-              }}
-            />
           ) : loading ? (
             <div className="config-page__center">
               <Spin size="large" />

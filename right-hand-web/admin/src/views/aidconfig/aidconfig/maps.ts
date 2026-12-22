@@ -9,7 +9,6 @@ export const CATEGORY_NAMES: Record<string, string> = {
   security: '安全配置',
   upload: '上传配置',
   sms: '短信配置',
-  wx_notify: '微信公众号推送',
   payment: '支付配置',
   storage: '存储配置',
   realAuth: '实名认证配置',
@@ -59,7 +58,7 @@ export const CONFIG_SECTIONS: ConfigSection[] = [
   { key: 'basic', name: '基础配置', categories: ['basic', 'admin_brand'] },
   { key: 'storage', name: '文件存储', categories: ['oss'] },
   { key: 'payment', name: '支付管理', categories: ['alipay', 'wxpay'] },
-  { key: 'notify', name: '消息通知', categories: ['sms', 'mail', 'wx_notify'] },
+  { key: 'notify', name: '消息通知', categories: ['sms', 'mail'] },
   {
     key: 'account',
     name: '登录与认证',
