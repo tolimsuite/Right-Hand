@@ -25,7 +25,6 @@ import type { Model, Provider } from './types';
 import './style.less';
 
 const TokenDanceAccountModal = lazy(() => import('./TokenDanceAccountModal'));
-const TokenDanceCatalogModal = lazy(() => import('./TokenDanceCatalogModal'));
 const ProviderDialog = lazy(() => import('./ProviderDialog'));
 const ModelDialog = lazy(() => import('./ModelDialog'));
 const TokenHubImportModal = lazy(() => import('./TokenHubImportModal'));
@@ -56,7 +55,7 @@ export default function AimanagePage() {
   const poolBindingSubmitRef = useRef<Promise<void> | null>(null);
   const relayOwnerNavigation = useRef<number>();
   const bindingRequest = useRef<object>();
-  const [tokenDanceAction, setTokenDanceAction] = useState<'account' | 'catalog' | null>(null);
+  const [tokenDanceAction, setTokenDanceAction] = useState<'account' | null>(null);
   const providerRequest = useManagementListing('providers', async () => (await listManagementProviders()).data ?? [], providerRevision);
   const providerList = useMemo(() => [...(providerRequest.data ?? EMPTY_PROVIDERS)].sort(compareProviders), [providerRequest.data]);
   const providerLoading = providerRequest.loading;
@@ -371,7 +370,6 @@ export default function AimanagePage() {
     <>
       <Suspense fallback={null}>
         {tokenDanceAction === 'account' && <TokenDanceAccountModal open provider={tokenDanceProvider} onClose={() => setTokenDanceAction(null)} />}
-        {tokenDanceAction === 'catalog' && <TokenDanceCatalogModal open provider={tokenDanceProvider} onClose={() => setTokenDanceAction(null)} onImported={async () => refreshProviders(tokenDanceProvider?.id)} />}
       </Suspense>
       <div className="aimanage">
       <ProviderPanel

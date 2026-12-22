@@ -28,7 +28,7 @@ interface Props {
   /** 行内开关：直接启用/停用服务商，无需进入编辑弹窗 */
   onToggleStatus: (p: Provider, enabled: boolean) => Promise<void>;
   /** 聚合供应商区与侧栏共用一个弹窗入口。 */
-  onTokenDanceAction: (action: 'account' | 'catalog') => void;
+  onTokenDanceAction: (action: 'account') => void;
   onProviderChanged: () => void;
 }
 
@@ -208,7 +208,6 @@ export default function ProviderPanel(props: Props) {
                   <ProviderConnectivityTestButton providerId={p.id} providerName={p.providerName} />
                   <Button size="small" icon={<EditOutlined />} onClick={onEdit}>编辑</Button>
                   {isTokenDance && <Button size="small" icon={<SafetyCertificateOutlined />} onClick={() => onTokenDanceAction('account')}>账户</Button>}
-                  {isTokenDance && <Button size="small" icon={<DatabaseOutlined />} onClick={() => onTokenDanceAction('catalog')}>目录</Button>}
                   {p.integrationType === 'NEW_API' && p.newApiSystemTokenEnabled && <Button size="small" icon={<DatabaseOutlined />} onClick={() => setNewApiOpen(true)}>账户与模型</Button>}
                   {!isTokenDance && activeOperations.balance && <Button size="small" icon={<DollarCircleOutlined />} onClick={() => openOperations('balance')}>余额</Button>}
                   {activeOperations.upstreamTasks && <Button size="small" icon={<UnorderedListOutlined />} onClick={() => openOperations('tasks')}>任务</Button>}

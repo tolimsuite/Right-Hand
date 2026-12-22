@@ -90,7 +90,8 @@ export function runConfigTest(
     url: '/system/config/test',
     method: 'post',
     data: { testKey, payload },
-    ...(testKey === 'ai-model' ? { timeout: 360000 } : {})
+    // HEART image/video generation is synchronous in Heart and can wait for an upstream media job for minutes.
+    ...(testKey === 'ai-model' ? { timeout: 1900000 } : {})
   });
 }
 
