@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cn.tolim.righthand.application.core.model.definition.ModelCapabilityOverrideService;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,7 +50,8 @@ class HeartModelRouteServiceTest {
         catalog.setModels(List.of(view));
         when(client.fetchRouteCatalog()).thenReturn(catalog);
 
-        HeartModelRouteService service = new HeartModelRouteService(client, objectMapper);
+        HeartModelRouteService service =
+                new HeartModelRouteService(client, objectMapper, mock(ModelCapabilityOverrideService.class));
         List<ModelCapabilityDefinition> definitions = service.definitions("right-hand.image.seedream-edit");
 
         assertEquals(1, definitions.size());

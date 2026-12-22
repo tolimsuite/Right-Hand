@@ -559,6 +559,14 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         vo.setDefaultAspectRatio(model.getDefaultAspectRatio());
         vo.setDefaultDurationSeconds(model.getDefaultDurationSeconds());
         vo.setCapability(parseOrDefaultCapability(model.getModelType(), model.getCapabilityJson()));
+        if (vo.getParameterSchema() != null
+                && vo.getCapability() != null
+                && vo.getParameterSchema().stream()
+                        .anyMatch(p -> "audio".equals(p.getName())
+                                || "generate_audio".equals(p.getName())
+                                || "generate_audio_switch".equals(p.getName()))) {
+            vo.getCapability().setSupportsAudio(Boolean.TRUE);
+        }
         vo.setMaxPromptCharacters(vo.getCapability().getMaxPromptCharacters());
         vo.setMaxPromptCharactersCjk(vo.getCapability().getMaxPromptCharactersCjk());
         applyCapabilityDefaults(vo);

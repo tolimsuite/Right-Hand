@@ -5,6 +5,7 @@ import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
 import cn.tolim.righthand.application.core.heart.HeartModelCapabilityHydrator;
 import cn.tolim.righthand.application.core.media.service.ConcurrencyConfigValidator;
 import cn.tolim.righthand.application.core.model.definition.ModelManagementQueryService;
+import cn.tolim.righthand.application.core.model.definition.ModelParameterPreviewRequest;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
 import cn.tolim.righthand.application.core.orchestration.IAiOrchestrationService;
 import cn.tolim.righthand.application.core.orchestration.dto.ModelPoolBindingChangeRequest;
@@ -20,6 +21,7 @@ import cn.tolim.righthand.support.i18n.Messages;
 import cn.tolim.righthand.support.page.TableDataInfo;
 import cn.tolim.righthand.support.result.AjaxResult;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -224,6 +226,20 @@ public class RightHandAiModelController extends BaseController {
     @GetMapping(value = "/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id) {
         return success(modelDefinitions.detail(id));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:list')")
+    @GetMapping("/protocol-options")
+    @io.swagger.v3.oas.annotations.Operation(summary = "Lists call protocols declared by Heart for a model type")
+    public AjaxResult protocolOptions(@RequestParam(required = false) String modelType) {
+        return success(modelDefinitions.protocolOptions(modelType));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit')")
+    @PostMapping("/parameter-preview")
+    @io.swagger.v3.oas.annotations.Operation(summary = "预览并校验模型能力参数")
+    public AjaxResult previewParameters(@Valid @RequestBody ModelParameterPreviewRequest request) {
+        return success(modelDefinitions.previewParameters(request.getDefinition(), request.getParameters()));
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:add')")

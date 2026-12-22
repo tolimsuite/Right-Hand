@@ -39,6 +39,7 @@ public class ModelDefinitionService {
     private final IRightHandAiProviderService providers;
     private final ObjectMapper objectMapper;
     private final HeartModelRouteService heartModelRoutes;
+    private final ModelCapabilityOverrideService capabilityOverrides;
 
     public void preload(List<RightHandAiModel> models) {
         if (models == null || models.isEmpty()) return;
@@ -147,6 +148,42 @@ public class ModelDefinitionService {
         return model;
     }
 
+    /**
+     * Lists call protocols that the Heart registry actually declares for the given model type, plus any legacy
+     * protocol still stored on RightHand models. Used by the admin model capability editor; never invents options.
+     */
+    public List<Map<String, String>> protocolOptions(String modelType) {
+        String type = modelType == null ? "" : modelType.trim().toLowerCase(Locale.ROOT);
+        if (!Set.of("image", "video", "text", "audio").contains(type)) return List.of();
+        List<RightHandAiModel> rows = models.list(Wrappers.<RightHandAiModel>lambdaQuery()
+                .select(RightHandAiModel::getId, RightHandAiModel::getHeartRouteKey, RightHandAiModel::getProtocol)
+                .eq(RightHandAiModel::getModelType, type)
+                .eq(RightHandAiModel::getDelFlag, "0"));
+        Set<String> protocols = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (RightHandAiModel row : rows) {
+            if (row.getProtocol() != null && !row.getProtocol().isBlank()) {
+                protocols.add(row.getProtocol().trim());
+            }
+        }
+        List<String> routeKeys = rows.stream()
+                .map(RightHandAiModel::getHeartRouteKey)
+                .filter(key -> key != null && !key.isBlank())
+                .distinct()
+                .toList();
+        Map<String, List<ModelCapabilityDefinition>> definitions = heartModelRoutes.definitionsByRouteKey(routeKeys);
+        for (List<ModelCapabilityDefinition> list : definitions.values()) {
+            for (ModelCapabilityDefinition definition : list) {
+                if (definition.getBindings() == null) continue;
+                for (ModelProtocolBinding binding : definition.getBindings()) {
+                    if (binding.getProtocol() != null && !binding.getProtocol().isBlank()) {
+                        protocols.add(binding.getProtocol().trim());
+                    }
+                }
+            }
+        }
+        return protocols.stream().map(p -> Map.of("value", p, "label", p)).toList();
+    }
+
     public boolean isUnchanged(RightHandAiModel request) {
         if (request.getDedicatedApiKey() != null
                 && !request.getDedicatedApiKey().isBlank()) return false;
@@ -242,7 +279,12 @@ public class ModelDefinitionService {
         List<ModelCapabilityDefinition> heartDefinitions = heartModelRoutes.definitionsFresh(model.getHeartRouteKey());
         if (heartDefinitions.isEmpty())
             fail(Messages.get("error.application_core.model.definition.model_definition_service.2"));
-        assertCapabilitiesUnchanged(model, heartDefinitions, create);
+        ModelCapabilityOverrideService.PreparedOverride preparedOverride = null;
+        if (model.getCapabilities() != null
+                && !(create && model.getCapabilities().isEmpty())) {
+            preparedOverride =
+                    capabilityOverrides.prepare(model.getHeartRouteKey(), heartDefinitions, model.getCapabilities());
+        }
         if (!create
                 && (model.getProviderId() != null && !Objects.equals(model.getProviderId(), current.getProviderId())
                         || model.getModelCode() != null
@@ -282,21 +324,17 @@ public class ModelDefinitionService {
             if (model.getStatus() == null || model.getStatus().isBlank()) model.setStatus("0");
         }
         int changed = create ? models.insertRightHandAiModel(model) : models.updateRightHandAiModel(model);
-        if (changed > 0 && model.getBusinessBindings() != null)
-            businessBindings.replaceForModel(
-                    model.getId(), model.getBusinessBindings(), create ? model.getCreateBy() : model.getUpdateBy());
+        if (changed > 0) {
+            if (preparedOverride != null) capabilityOverrides.store(preparedOverride);
+            if (model.getBusinessBindings() != null)
+                businessBindings.replaceForModel(
+                        model.getId(), model.getBusinessBindings(), create ? model.getCreateBy() : model.getUpdateBy());
+        }
         return changed;
     }
 
-    private void assertCapabilitiesUnchanged(
-            RightHandAiModel model, List<ModelCapabilityDefinition> heartDefinitions, boolean create) {
-        if (model.getCapabilities() == null || create && model.getCapabilities().isEmpty()) return;
-        JsonNode submitted = objectMapper.valueToTree(model.getCapabilities());
-        JsonNode existing = objectMapper.valueToTree(heartDefinitions);
-        if (submitted.equals(existing)) return;
-        log.info(Messages.get(
-                "log.application_core.model.definition.model_definition_service.1", model.getModelCode(), create));
-        fail(Messages.get("error.application_core.model.definition.model_definition_service.6"));
+    public Map<String, Object> previewParameters(ModelCapabilityDefinition definition, Map<String, Object> parameters) {
+        return ModelParameterValidator.preview(definition, parameters);
     }
 
     private void validateInvocationMode(RightHandAiModel model, RightHandAiModel current) {
@@ -305,7 +343,8 @@ public class ModelDefinitionService {
                 : current == null ? null : current.getHeartRouteKey();
         if (routeKey == null || routeKey.isBlank())
             fail(Messages.get("error.application_core.model.definition.model_definition_service.7"));
-        if (!routeKey.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,127}"))
+        // Heart route keys are vendor:model_name; upstream model names may contain '/'.
+        if (!routeKey.matches("[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}"))
             fail(Messages.get("error.application_core.model.definition.model_definition_service.8"));
         model.setHeartRouteKey(routeKey);
         model.setInvocationMode(ModelInvocationModes.HEART);
