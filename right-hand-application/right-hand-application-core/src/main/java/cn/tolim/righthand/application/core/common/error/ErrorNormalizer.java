@@ -321,6 +321,10 @@ public class ErrorNormalizer {
                 "overdue balance",
                 "serviceoverdue",
                 "arrearage",
+                "in arrears",
+                "arrears",
+                "has been isolated",
+                "top up the account",
                 "account is overdue",
                 "account is in good standing")) {
             return TaskErrorResult.of(TaskErrorCode.MERCHANT_QUOTA_EXHAUSTED, rawMessage);
@@ -548,6 +552,7 @@ public class ErrorNormalizer {
             return messageResult;
         }
         TaskErrorCode statusCode = switch (httpStatus) {
+            case 402 -> TaskErrorCode.MERCHANT_QUOTA_EXHAUSTED;
             case 401, 403 -> TaskErrorCode.UPSTREAM_AUTH_INVALID;
             case 404 -> TaskErrorCode.UPSTREAM_SERVICE_NOT_OPEN;
             case 429 -> TaskErrorCode.UPSTREAM_RATE_LIMITED;
