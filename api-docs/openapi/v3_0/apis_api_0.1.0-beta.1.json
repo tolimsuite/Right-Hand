@@ -48,6 +48,8 @@
   }, {
     "name" : "AudioAssetController"
   }, {
+    "name" : "AuthPublicConfigController"
+  }, {
     "name" : "BillingController"
   }, {
     "name" : "BillingDetailController"
@@ -203,6 +205,8 @@
   }, {
     "name" : "ProviderConnectivityTestController"
   }, {
+    "name" : "ProviderUpstreamAdminController"
+  }, {
     "name" : "Public Discover content",
     "description" : "Discover masonry feed and detail endpoints that do not require login"
   }, {
@@ -341,6 +345,8 @@
   }, {
     "name" : "User onboarding progress",
     "description" : "Onboarding progress retrieval, reporting, synchronization, reset, and global switch"
+  }, {
+    "name" : "UserBalanceController"
   }, {
     "name" : "UserEpisodeController"
   }, {
@@ -4404,6 +4410,84 @@
         "tags" : [ "BrainID sign-in" ],
         "summary" : "Log out",
         "operationId" : "brainIdSsoController_logout",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/auth/public-config" : {
+      "get" : {
+        "tags" : [ "AuthPublicConfigController" ],
+        "summary" : "Gets anonymous public site configuration",
+        "operationId" : "authPublicConfigController_publicConfig_get",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "AuthPublicConfigController" ],
+        "summary" : "Gets anonymous public site configuration",
+        "operationId" : "authPublicConfigController_publicConfig_post",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23810,6 +23894,68 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/model/parameter-preview" : {
+      "post" : {
+        "tags" : [ "RightHandAiModelController" ],
+        "summary" : "预览并校验模型能力参数",
+        "operationId" : "rightHandAiModelController_previewParameters",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "required" : [ "definition" ],
+                "type" : "object",
+                "properties" : {
+                  "definition" : {
+                    "$ref" : "#/components/schemas/ModelCapabilityDefinition"
+                  },
+                  "parameters" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/model/pool-bindings/bind" : {
       "post" : {
         "tags" : [ "RightHandAiModelController" ],
@@ -24075,6 +24221,54 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/model/protocol-options" : {
+      "get" : {
+        "tags" : [ "RightHandAiModelController" ],
+        "summary" : "Lists call protocols declared by Heart for a model type",
+        "operationId" : "rightHandAiModelController_protocolOptions",
+        "parameters" : [ {
+          "name" : "modelType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -34059,6 +34253,104 @@
           },
           "required" : false
         },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/provider/{providerId}/upstream-models" : {
+      "get" : {
+        "tags" : [ "ProviderUpstreamAdminController" ],
+        "summary" : "Upstream Models",
+        "operationId" : "providerUpstreamAdminController_upstreamModels",
+        "parameters" : [ {
+          "name" : "providerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/provider/{providerId}/verify-models" : {
+      "post" : {
+        "tags" : [ "ProviderUpstreamAdminController" ],
+        "summary" : "Verify Models",
+        "operationId" : "providerUpstreamAdminController_verifyModels",
+        "parameters" : [ {
+          "name" : "providerId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -58020,6 +58312,46 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/user/balance" : {
+      "post" : {
+        "tags" : [ "UserBalanceController" ],
+        "summary" : "Query current user's balance",
+        "operationId" : "userBalanceController_balance",
         "responses" : {
           "200" : {
             "description" : "OK",
