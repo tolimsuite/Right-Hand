@@ -420,7 +420,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
             <div className="skeleton-sidebar-footer" />
           ) : (
             <>
-              {invitePromotionEnabled ? (
+              {invitePromotionEnabled && onInvite ? (
                 <button
                   type="button"
                   className={`home-new-invite-gift${inviteActive ? ' is-active' : ''}`}
@@ -432,13 +432,11 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
               ) : null}
               <div className={isLoggedIn ? 'home-new-user' : 'home-new-user home-new-user--guest'}>
                 {isLoggedIn ? (
-                  <div className="home-new-credit-card" role="group" aria-label="积分与充值">
+                  <div className="home-new-credit-card" role="group" aria-label="当前积分">
                     <span className="home-new-credit-card__balance">
                       <img src={assetUrl(starlightCoinUrl)} alt="" className="home-new-points-ico" width={10} height={10} />
                       <span className="home-new-points-num">{railPoints}</span>
                     </span>
-                    <button type="button" className="home-new-credit-card__recharge" onClick={onRecharge}
-                      aria-label={`积分充值，当前余额 ${displayPoints}`}>积分充值</button>
                   </div>
                 ) : null}
                 <button

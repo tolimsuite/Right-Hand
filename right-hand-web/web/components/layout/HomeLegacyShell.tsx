@@ -9,7 +9,6 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Modal, message } from 'antd'
 import { HtmlShellClass } from '@/components/app/HtmlShellClass'
-import { RechargeModal } from '@/components/common/RechargeModal'
 import { openCreditConsume } from '@/components/common/recharge/CreditConsumeHost'
 import UserMenuDropdown, {
   type UserMenuDropdownHandle
@@ -238,16 +237,13 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
     void loadPublicConfig()
     const onDocumentClick = (event: MouseEvent) => handleDocumentClickRef.current(event)
     const onReposition = () => updateUserMenuPositionRef.current()
-    const onOpenRecharge = () => handleOpenRechargeByEventRef.current()
     document.addEventListener('click', onDocumentClick)
     window.addEventListener('resize', onReposition)
     window.addEventListener('scroll', onReposition, true)
-    window.addEventListener('open-recharge-modal', onOpenRecharge as EventListener)
     return () => {
       document.removeEventListener('click', onDocumentClick)
       window.removeEventListener('resize', onReposition)
       window.removeEventListener('scroll', onReposition, true)
-      window.removeEventListener('open-recharge-modal', onOpenRecharge as EventListener)
     }
   }, [loadPublicConfig])
 
@@ -316,12 +312,9 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
 
           <div className="spacer" />
 
-          <div className="wallet" role="group" aria-label="积分与充值">
+          <div className="wallet" role="group" aria-label="当前积分">
             <img src={starlightCoinUrl} alt="" />
             <span className="points-num">{displayPoints}</span>
-            <button type="button" className="recharge" onClick={onRecharge}>
-              充值
-            </button>
           </div>
 
           {isLoggedIn ? (
@@ -394,21 +387,14 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
         onModelValueChange={homeCreateModal.patchGlobalSettingDraftStyle}
         onConfirm={onHomeCreateFirstConfirm}
       />
-      <RechargeModal
-        open={showRechargeModal}
-        onOpenChange={setShowRechargeModal}
-        onPaid={handleRechargePaid}
-      />
       <UserMenuDropdown
         ref={userMenuDropdownRef}
         open={showUserMenuCard}
         floatingStyle={userMenuCardStyle}
         onFaq={openFaq}
         onBilling={openBilling}
-        onRecharge={openRechargeFromMenu}
         onCreditConsume={openCreditConsumeFromMenu}
         onNotifications={() => { closeUserMenu(); notifications.client.open() }}
-        onInvite={openInvite}
         onLogout={handleLogout}
       />
     </div>

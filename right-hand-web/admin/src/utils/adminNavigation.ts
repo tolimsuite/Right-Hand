@@ -37,7 +37,9 @@ const sections = [
   ] },
 ];
 
-const excluded = new Set(['system/notice/index', 'commercial/skill/index']);
+// Removed/unsupported admin businesses stay unreachable from both menu and route loading.
+export const excludedAdminViews = new Set(['system/notice/index', 'commercial/skill/index', 'monitor/logininfor/index']);
+const excluded = excludedAdminViews;
 
 export interface NavigationItem<T> {
   key: string;

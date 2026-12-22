@@ -102,13 +102,6 @@ export function StudioUserMenu({
           <strong title={name}>{name}</strong>
           <small title={accountLabel}>{accountLabel}</small>
         </span>
-        <button
-          type="button"
-          className="studio-user-menu__account-shortcut"
-          onClick={() => closeThen(() => openAccountSettings())}
-        >
-          账户设置
-        </button>
       </header>
 
       <div className="studio-user-menu__benefits">
@@ -120,7 +113,6 @@ export function StudioUserMenu({
         <span>
           <small>积分余额</small>
           <strong>{Number(user?.balance ?? 0).toLocaleString('zh-CN')}</strong>
-          <button type="button" onClick={() => closeThen(() => window.dispatchEvent(new Event('open-recharge-modal')))}>充值</button>
         </span>
       </div>
 
@@ -138,9 +130,6 @@ export function StudioUserMenu({
             {onlineCount ? <em>{onlineCount}</em> : null}
           </button>
         ) : null}
-        <button type="button" onClick={() => closeThen(() => openAccountSettings())}>
-          <span className="studio-user-menu__item-icon" aria-hidden><UserOutlined /></span><span className="studio-user-menu__item-copy"><strong>个人中心</strong><small>账号与安全设置</small></span>
-        </button>
         <button type="button" onClick={() => closeThen(() => router.push('/works?tab=canvas&from=studio'))}>
           <span className="studio-user-menu__item-icon" aria-hidden><FolderOpenOutlined /></span><span className="studio-user-menu__item-copy"><strong>我的作品</strong><small>查看画布与创作项目</small></span>
         </button>
@@ -150,12 +139,6 @@ export function StudioUserMenu({
         <button type="button" onClick={toggleTheme}>
           <span className="studio-user-menu__item-icon" aria-hidden><BgColorsOutlined /></span><span className="studio-user-menu__item-copy"><strong>界面风格</strong><small>{themeName}</small></span>
           <i aria-hidden>{theme === 'opal' ? '明' : '暗'}</i>
-        </button>
-        <button type="button" onClick={() => closeThen(() => openAccountSettings('sessions'))}>
-          <span className="studio-user-menu__item-icon" aria-hidden><SafetyCertificateOutlined /></span><span className="studio-user-menu__item-copy"><strong>登录设备</strong><small>管理登录会话</small></span>
-        </button>
-        <button type="button" onClick={() => closeThen(() => window.dispatchEvent(new Event('open-recharge-modal')))}>
-          <span className="studio-user-menu__item-icon" aria-hidden><WalletOutlined /></span><span className="studio-user-menu__item-copy"><strong>积分充值</strong><small>补充创作积分</small></span>
         </button>
         <button type="button" className="studio-user-menu__logout" onClick={logout}>
           <span className="studio-user-menu__item-icon" aria-hidden><LogoutOutlined /></span><span className="studio-user-menu__item-copy"><strong>退出登录</strong></span>

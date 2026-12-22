@@ -11,7 +11,6 @@ import { StudioLeftPanel } from './shell/StudioLeftPanel'
 import { StudioRightPanel } from './shell/StudioRightPanel'
 import { useStudioCanvasModelPreload } from '@/hooks/studio/useStudioCatalog'
 import { StudioTopbar } from './shell/StudioTopbar'
-import { StudioRechargeHost } from './shell/StudioRechargeHost'
 import type { StudioMode } from '@/types/studio'
 import { StudioFirstVisitGuide } from './StudioFirstVisitGuide'
 import { DirectorStageBoundary, DirectorStageLoading } from './director/DirectorStageTransition'
@@ -150,7 +149,6 @@ function StudioWorkspaceContent({
       ) : null}
       {studioMode === 'free' && !effectiveReadOnly ? <StudioCanvasEmptyOrb /> : null}
       {!effectiveReadOnly ? <StudioFirstVisitGuide scopeKey={scopeKey} studioMode={studioMode} /> : null}
-      {!effectiveReadOnly ? <StudioRechargeHost /> : null}
       {studioMode === 'free' && !effectiveReadOnly ? <StudioSmartEditEditor scopeKey={scopeKey} /> : null}
       {!effectiveReadOnly && directorOpenNodeId ? (
         <DirectorStageBoundary key={directorOpenNodeId} onClose={closeDirector}>
