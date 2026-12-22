@@ -49,6 +49,9 @@ public class RightHandNoticeServiceImpl extends ServiceImpl<RightHandNoticeMappe
     @Override
     public int insertRightHandNotice(RightHandNotice rightHandNotice) {
         rightHandNotice.setContent(RichTextSanitizer.sanitize(rightHandNotice.getContent()));
+        if (StrUtil.isBlank(rightHandNotice.getDelFlag())) {
+            rightHandNotice.setDelFlag("0");
+        }
         rightHandNotice.setCreateTime(DateUtils.getNowDate());
         rightHandNotice.setCreateBy(SecurityUtils.getUsername());
         return this.save(rightHandNotice) ? 1 : 0;

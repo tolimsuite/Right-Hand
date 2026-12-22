@@ -133,7 +133,8 @@ public class OfficialPromptServiceImpl implements IOfficialPromptService {
         wrapper.eq(RightHandPromptLib::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.last("LIMIT 1");
 
-        RightHandPromptLib entity = rightHandPromptLibService.getOne(wrapper);
+        RightHandPromptLib entity =
+                rightHandPromptLibService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(entity)) {
             log.error(Messages.get(
                     "log.application_core.prompt.service.impl.official_prompt_service_impl.3", request.getId()));

@@ -4314,7 +4314,8 @@ public class StoryboardScriptServiceImpl implements IStoryboardScriptService {
             wrapper.eq(RightHandConfig::getDelFlag, DEL_FLAG_NORMAL);
             wrapper.select(RightHandConfig::getConfigValue);
             wrapper.last("LIMIT 1");
-            RightHandConfig cfg = rightHandConfigService.getOne(wrapper, false);
+            RightHandConfig cfg =
+                    rightHandConfigService.list(wrapper).stream().findFirst().orElse(null);
             if (Objects.nonNull(cfg) && StrUtil.isNotBlank(cfg.getConfigValue())) {
                 JsonNode node = OBJECT_MAPPER.readTree(cfg.getConfigValue());
                 int cps = node.path("charsPerShot").asInt(0);

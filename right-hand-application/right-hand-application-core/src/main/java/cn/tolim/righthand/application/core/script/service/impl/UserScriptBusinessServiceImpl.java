@@ -74,7 +74,8 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
         if (forUpdate) {
             wrapper.last("FOR UPDATE");
         }
-        RightHandComicProject project = rightHandComicProjectService.getOne(wrapper);
+        RightHandComicProject project =
+                rightHandComicProjectService.list(wrapper).stream().findFirst().orElse(null);
         if (project == null) {
             log.info(Messages.get(
                     "log.application_core.script.service.impl.user_script_business_service_impl.1", projectId, userId));
@@ -142,7 +143,7 @@ public class UserScriptBusinessServiceImpl implements IUserScriptBusinessService
                 .eq(RightHandComicScript::getDelFlag, "0")
                 .orderByDesc(RightHandComicScript::getId);
         wrapper.last(forUpdate ? "LIMIT 1 FOR UPDATE" : "LIMIT 1");
-        return rightHandComicScriptService.getOne(wrapper);
+        return rightHandComicScriptService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private RightHandComicScript getAndCheckScript(Long id, Long userId) {

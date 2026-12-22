@@ -66,14 +66,18 @@ public class CanvasConversationService {
                 connection -> {
                     PreparedStatement statement = connection.prepareStatement(
                             "INSERT INTO right_hand_canvas_agent_session(workspace_id,user_id,title) VALUES(?,?,?)",
-                            Statement.RETURN_GENERATED_KEYS);
+                            new String[] {"id"});
                     statement.setLong(1, workspaceId);
                     statement.setLong(2, userId);
                     statement.setString(3, "新对话");
                     return statement;
                 },
                 key);
-        return view(key.getKey().longValue(), userId);
+        Number generatedId = key.getKey();
+        if (generatedId == null) {
+            throw new ServiceException(Messages.get("error.consumer.canvas.service.canvas_conversation_service.17"));
+        }
+        return view(generatedId.longValue(), userId);
     }
 
     public void requireScope(Long sessionId, Long workspaceId, Long userId) {

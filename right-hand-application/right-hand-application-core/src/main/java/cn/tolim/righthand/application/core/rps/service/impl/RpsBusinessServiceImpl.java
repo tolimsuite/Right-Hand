@@ -1624,7 +1624,8 @@ public class RpsBusinessServiceImpl implements IRpsBusinessService {
         if (forUpdate) {
             wrapper.last("FOR UPDATE");
         }
-        RightHandRolePropScene asset = rpsService.getOne(wrapper);
+        RightHandRolePropScene asset =
+                rpsService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(asset)) {
             log.info(Messages.get("log.application_core.rps.service.impl.rps_business_service_impl.63", assetId));
             throw new RuntimeException(

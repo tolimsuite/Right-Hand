@@ -155,7 +155,8 @@ public class AssetExtractHelper {
         wrapper.orderByDesc(RightHandComicScript::getUpdateTime);
         wrapper.orderByDesc(RightHandComicScript::getId);
         wrapper.last("LIMIT 1");
-        RightHandComicScript script = scriptService.getOne(wrapper, false);
+        RightHandComicScript script =
+                scriptService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(script)) {
             return null;
         }

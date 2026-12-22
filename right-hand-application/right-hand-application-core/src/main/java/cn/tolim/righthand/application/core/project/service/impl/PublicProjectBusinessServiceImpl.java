@@ -383,7 +383,8 @@ public class PublicProjectBusinessServiceImpl implements IPublicProjectBusinessS
         wrapper.eq(RightHandEpisodeEditor::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.orderByDesc(RightHandEpisodeEditor::getId);
         wrapper.last("LIMIT 1");
-        RightHandEpisodeEditor editor = rightHandEpisodeEditorService.getOne(wrapper);
+        RightHandEpisodeEditor editor =
+                rightHandEpisodeEditorService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(editor)) {
             return null;
         }

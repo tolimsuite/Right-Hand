@@ -72,7 +72,8 @@ public class TaskConcurrencyConfig {
             wrapper.eq(RightHandConfig::getConfigName, configName);
             wrapper.select(RightHandConfig::getConfigValue);
             wrapper.last("LIMIT 1");
-            RightHandConfig cfg = rightHandConfigService.getOne(wrapper, false);
+            RightHandConfig cfg =
+                    rightHandConfigService.list(wrapper).stream().findFirst().orElse(null);
             if (cfg != null && StrUtil.isNotBlank(cfg.getConfigValue())) {
                 int v = Integer.parseInt(cfg.getConfigValue().trim());
                 return v > 0 ? v : defaultValue;

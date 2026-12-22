@@ -540,7 +540,8 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
                 RightHandAiModel::getDelFlag);
         wrapper.eq(RightHandAiModel::getId, modelId);
         wrapper.last("LIMIT 1");
-        RightHandAiModel model = rightHandAiModelService.getOne(wrapper, false);
+        RightHandAiModel model =
+                rightHandAiModelService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(model)) {
             log.info(Messages.get(
                     "log.application_core.voice.service.impl.voice_library_business_service_impl.31", modelId));
@@ -583,7 +584,9 @@ public class VoiceLibraryBusinessServiceImpl implements IVoiceLibraryBusinessSer
         wrapper.eq(RightHandAiVoiceLibrary::getVoiceCode, voiceCode);
         wrapper.eq(RightHandAiVoiceLibrary::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.last("LIMIT 1");
-        RightHandAiVoiceLibrary conflict = rightHandAiVoiceLibraryService.getOne(wrapper, false);
+        RightHandAiVoiceLibrary conflict = rightHandAiVoiceLibraryService.list(wrapper).stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.nonNull(conflict) && !Objects.equals(conflict.getId(), selfId)) {
             log.info(Messages.get(
                     "log.application_core.voice.service.impl.voice_library_business_service_impl.35",

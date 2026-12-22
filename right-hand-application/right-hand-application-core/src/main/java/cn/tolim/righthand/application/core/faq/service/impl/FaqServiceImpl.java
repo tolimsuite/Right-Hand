@@ -99,7 +99,8 @@ public class FaqServiceImpl implements IFaqService {
         wrapper.eq(RightHandFaq::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.last("LIMIT 1");
 
-        RightHandFaq entity = rightHandFaqService.getOne(wrapper);
+        RightHandFaq entity =
+                rightHandFaqService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(entity)) {
             log.error(Messages.get("log.application_core.faq.service.impl.faq_service_impl.2", request.getId()));
             throw new ServiceException(Messages.get("error.application_core.faq.service.impl.faq_service_impl.1"));

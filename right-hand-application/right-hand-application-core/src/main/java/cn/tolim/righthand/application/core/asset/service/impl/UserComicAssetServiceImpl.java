@@ -454,7 +454,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         wrapper.eq(RightHandUserComicAsset::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.eq(RightHandUserComicAsset::getStatus, STATUS_NORMAL);
         wrapper.last("LIMIT 1");
-        RightHandUserComicAsset entity = rightHandUserComicAssetService.getOne(wrapper);
+        RightHandUserComicAsset entity = rightHandUserComicAssetService.list(wrapper).stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(entity)) {
             log.error(Messages.get(
                     "log.application_core.asset.service.impl.user_comic_asset_service_impl.15",
@@ -486,7 +488,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         queryWrapper.eq(RightHandUserComicAsset::getDelFlag, DEL_FLAG_NORMAL);
         queryWrapper.eq(RightHandUserComicAsset::getStatus, STATUS_NORMAL);
         queryWrapper.last("LIMIT 1");
-        RightHandUserComicAsset existed = rightHandUserComicAssetService.getOne(queryWrapper);
+        RightHandUserComicAsset existed = rightHandUserComicAssetService.list(queryWrapper).stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(existed)) {
             log.error(Messages.get(
                     "log.application_core.asset.service.impl.user_comic_asset_service_impl.17",
@@ -613,7 +617,9 @@ public class UserComicAssetServiceImpl implements IUserComicAssetService {
         queryWrapper.eq(RightHandUserComicAsset::getDelFlag, DEL_FLAG_NORMAL);
         queryWrapper.eq(RightHandUserComicAsset::getStatus, STATUS_NORMAL);
         queryWrapper.last("LIMIT 1");
-        RightHandUserComicAsset existed = rightHandUserComicAssetService.getOne(queryWrapper);
+        RightHandUserComicAsset existed = rightHandUserComicAssetService.list(queryWrapper).stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(existed)) {
             log.error(Messages.get(
                     "log.application_core.asset.service.impl.user_comic_asset_service_impl.26",

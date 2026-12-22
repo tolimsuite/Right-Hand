@@ -299,7 +299,7 @@ public class RightHandPromptLibServiceImpl extends ServiceImpl<RightHandPromptLi
         wrapper.eq(RightHandPromptLib::getRemark, remark);
         wrapper.eq(RightHandPromptLib::getDelFlag, "0");
         wrapper.last("LIMIT 1");
-        RightHandPromptLib existing = this.getOne(wrapper);
+        RightHandPromptLib existing = this.list(wrapper).stream().findFirst().orElse(null);
         if (existing == null) {
             throw new RuntimeException(
                     Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.5"));

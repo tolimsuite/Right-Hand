@@ -376,7 +376,7 @@ public class UserTaskController extends BaseController {
                 RightHandExtractTask::getCreateTime,
                 RightHandExtractTask::getUpdateTime);
         wrapper.last("LIMIT 1");
-        return extractTaskService.getOne(wrapper);
+        return extractTaskService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private RightHandExtractTask findOwnTaskForStream(Long taskId, Long userId) {
@@ -399,7 +399,7 @@ public class UserTaskController extends BaseController {
                 RightHandExtractTask::getTaskType,
                 RightHandExtractTask::getModelCode);
         wrapper.last("LIMIT 1");
-        return extractTaskService.getOne(wrapper);
+        return extractTaskService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private void trySendComplete(SseEmitter emitter, Long taskId, String resultData) {

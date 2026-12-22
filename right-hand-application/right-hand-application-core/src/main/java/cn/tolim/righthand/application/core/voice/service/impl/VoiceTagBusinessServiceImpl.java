@@ -250,7 +250,8 @@ public class VoiceTagBusinessServiceImpl implements IVoiceTagBusinessService {
         wrapper.eq(RightHandAiVoiceTag::getTagCode, tagCode);
         wrapper.eq(RightHandAiVoiceTag::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.last("LIMIT 1");
-        RightHandAiVoiceTag conflict = rightHandAiVoiceTagService.getOne(wrapper, false);
+        RightHandAiVoiceTag conflict =
+                rightHandAiVoiceTagService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.nonNull(conflict) && !Objects.equals(conflict.getId(), selfId)) {
             log.info(Messages.get(
                     "log.application_core.voice.service.impl.voice_tag_business_service_impl.15",

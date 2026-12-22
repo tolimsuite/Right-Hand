@@ -101,7 +101,8 @@ public class NoticeServiceImpl implements INoticeService {
         wrapper.eq(RightHandNotice::getId, request.getId());
         wrapper.last("LIMIT 1");
 
-        RightHandNotice entity = rightHandNoticeService.getOne(wrapper);
+        RightHandNotice entity =
+                rightHandNoticeService.list(wrapper).stream().findFirst().orElse(null);
         if (Objects.isNull(entity)) {
             log.error(Messages.get("log.application_core.notice.service.impl.notice_service_impl.2", request.getId()));
             throw new ServiceException(

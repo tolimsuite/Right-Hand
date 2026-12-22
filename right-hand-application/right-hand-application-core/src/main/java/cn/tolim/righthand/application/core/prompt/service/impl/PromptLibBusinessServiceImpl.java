@@ -552,7 +552,8 @@ public class PromptLibBusinessServiceImpl implements IPromptLibBusinessService, 
         wrapper.eq(RightHandPromptLib::getDelFlag, "0");
         wrapper.last("LIMIT 1");
 
-        RightHandPromptLib promptLib = rightHandPromptLibService.getOne(wrapper);
+        RightHandPromptLib promptLib =
+                rightHandPromptLibService.list(wrapper).stream().findFirst().orElse(null);
         if (promptLib == null) {
             throw new RuntimeException(
                     Messages.get("error.application_core.platform.service.impl.right_hand_prompt_lib_service_impl.5"));
