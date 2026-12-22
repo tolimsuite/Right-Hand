@@ -104,7 +104,8 @@ public class UserEpisodeBusinessServiceImpl implements IUserEpisodeBusinessServi
         wrapper.eq(RightHandComicProject::getUserId, userId);
         wrapper.eq(RightHandComicProject::getDelFlag, "0");
         wrapper.last(forUpdate, "FOR UPDATE");
-        RightHandComicProject project = rightHandComicProjectService.getOne(wrapper);
+        RightHandComicProject project =
+                rightHandComicProjectService.list(wrapper).stream().findFirst().orElse(null);
         if (project == null) {
             log.info(Messages.get(
                     "log.application_core.episode.service.impl.user_episode_business_service_impl.1",

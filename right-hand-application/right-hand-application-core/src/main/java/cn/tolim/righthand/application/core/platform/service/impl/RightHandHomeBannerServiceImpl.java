@@ -41,6 +41,9 @@ public class RightHandHomeBannerServiceImpl extends ServiceImpl<RightHandHomeBan
 
     @Override
     public int insertRightHandHomeBanner(RightHandHomeBanner rightHandHomeBanner) {
+        if (StrUtil.isBlank(rightHandHomeBanner.getDelFlag())) {
+            rightHandHomeBanner.setDelFlag("0");
+        }
         rightHandHomeBanner.setCreateTime(DateUtils.getNowDate());
         rightHandHomeBanner.setCreateBy(SecurityUtils.getUsername());
         return this.save(rightHandHomeBanner) ? 1 : 0;

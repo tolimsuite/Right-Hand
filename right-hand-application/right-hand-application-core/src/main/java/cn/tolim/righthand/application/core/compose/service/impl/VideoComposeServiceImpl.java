@@ -1025,7 +1025,9 @@ public class VideoComposeServiceImpl implements VideoComposeService {
         }
         wrapper.orderByDesc(RightHandEpisodeEditor::getId);
         wrapper.last("LIMIT 1");
-        RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper.selectOne(wrapper);
+        RightHandEpisodeEditor editor = rightHandEpisodeEditorMapper.selectList(wrapper).stream()
+                .findFirst()
+                .orElse(null);
         if (Objects.isNull(editor)) {
             log.info(Messages.get(
                     "log.application_core.compose.service.impl.video_compose_service_impl.36",
@@ -1076,7 +1078,9 @@ public class VideoComposeServiceImpl implements VideoComposeService {
                 if (updated == 1) {
                     composeBatchSlotCoordinator.releaseExport(editor.getId(), editor.getExportTaskId());
                 }
-                RightHandEpisodeEditor refreshed = rightHandEpisodeEditorMapper.selectOne(wrapper);
+                RightHandEpisodeEditor refreshed = rightHandEpisodeEditorMapper.selectList(wrapper).stream()
+                        .findFirst()
+                        .orElse(null);
                 log.info(Messages.get(
                         "log.application_core.compose.service.impl.video_compose_service_impl.37", editor.getId()));
                 return Objects.nonNull(refreshed) ? refreshed : editor;
@@ -1138,7 +1142,9 @@ public class VideoComposeServiceImpl implements VideoComposeService {
             } else {
                 return editor;
             }
-            RightHandEpisodeEditor refreshed = rightHandEpisodeEditorMapper.selectOne(wrapper);
+            RightHandEpisodeEditor refreshed = rightHandEpisodeEditorMapper.selectList(wrapper).stream()
+                    .findFirst()
+                    .orElse(null);
             return Objects.nonNull(refreshed) ? refreshed : editor;
         } catch (Exception ex) {
             log.error(

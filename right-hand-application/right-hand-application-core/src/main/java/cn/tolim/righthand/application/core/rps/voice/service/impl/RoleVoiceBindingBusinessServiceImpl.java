@@ -568,7 +568,7 @@ public class RoleVoiceBindingBusinessServiceImpl implements IRoleVoiceBindingBus
         wrapper.eq(RightHandRoleVoiceBinding::getAssetId, assetId);
         wrapper.eq(RightHandRoleVoiceBinding::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.last("limit 1");
-        return bindingService.getOne(wrapper, false);
+        return bindingService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private boolean updateBinding(RightHandRoleVoiceBinding entity, String previousSampleUrl) {

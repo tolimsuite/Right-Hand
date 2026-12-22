@@ -75,7 +75,7 @@ public class RightHandUserProfileServiceImpl extends ServiceImpl<RightHandUserPr
             return null;
         }
         LambdaQueryWrapper<RightHandUserProfile> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(RightHandUserProfile::getUserId, userId).last("limit 1");
+        wrapper.eq(RightHandUserProfile::getUserId, userId);
         return this.getOne(wrapper);
     }
 
@@ -90,8 +90,7 @@ public class RightHandUserProfileServiceImpl extends ServiceImpl<RightHandUserPr
                         RightHandUserProfile::getFrozenBalance,
                         RightHandUserProfile::getTotalConsumption)
                 .eq(RightHandUserProfile::getUserId, userId)
-                .eq(RightHandUserProfile::getDelFlag, "0")
-                .last("limit 1");
+                .eq(RightHandUserProfile::getDelFlag, "0");
         return this.getOne(wrapper);
     }
 

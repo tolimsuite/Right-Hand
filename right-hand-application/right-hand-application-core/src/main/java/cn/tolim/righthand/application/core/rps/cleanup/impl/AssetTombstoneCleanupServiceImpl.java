@@ -234,7 +234,7 @@ public class AssetTombstoneCleanupServiceImpl implements IAssetTombstoneCleanupS
         if (forUpdate) {
             query.last("FOR UPDATE");
         }
-        return assetService.getOne(query, false);
+        return assetService.list(query).stream().findFirst().orElse(null);
     }
 
     private boolean hasProtectedAssociation(RightHandRolePropScene root) {

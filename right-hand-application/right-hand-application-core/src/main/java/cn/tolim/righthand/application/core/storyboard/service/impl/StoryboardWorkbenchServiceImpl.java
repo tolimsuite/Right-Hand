@@ -629,7 +629,7 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         wrapper.in(RightHandGenRecord::getGenType, COMPOSE_VIDEO_GEN_TYPES);
         wrapper.orderByDesc(RightHandGenRecord::getId);
         wrapper.last("LIMIT 1");
-        return rightHandGenRecordService.getOne(wrapper, false);
+        return rightHandGenRecordService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private List<StoryboardRefImageVO> parseReferenceImages(RightHandGenRecord record) {
@@ -718,7 +718,9 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
             maxWrapper.eq(RightHandStoryboard::getEpisodeId, episodeId);
             maxWrapper.orderByDesc(RightHandStoryboard::getSortOrder);
             maxWrapper.last("LIMIT 1");
-            RightHandStoryboard last = rightHandStoryboardService.getOne(maxWrapper);
+            RightHandStoryboard last = rightHandStoryboardService.list(maxWrapper).stream()
+                    .findFirst()
+                    .orElse(null);
             nextSort = (last != null && last.getSortOrder() != null) ? last.getSortOrder() + 1 : 1;
         }
 
@@ -2588,7 +2590,7 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         wrapper.in(RightHandGenRecord::getGenType, IMAGE_GEN_TYPES);
         wrapper.orderByDesc(RightHandGenRecord::getId);
         wrapper.last("LIMIT 1");
-        return rightHandGenRecordService.getOne(wrapper, false);
+        return rightHandGenRecordService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private RightHandGenRecord resolveFinalVideoRecord(RightHandStoryboard storyboard) {
@@ -2604,7 +2606,7 @@ public class StoryboardWorkbenchServiceImpl implements IStoryboardWorkbenchServi
         wrapper.eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL);
         wrapper.in(RightHandGenRecord::getGenType, ORIGINAL_VIDEO_GEN_TYPES);
         wrapper.last("LIMIT 1");
-        return rightHandGenRecordService.getOne(wrapper, false);
+        return rightHandGenRecordService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     @Override

@@ -187,7 +187,7 @@ public class ViduCallbackServiceImpl implements ViduCallbackService {
                 MediaTaskStatus.WAIT_POLL.name(),
                 MediaTaskStatus.PROCESSING.name());
         wrapper.last("LIMIT 1");
-        return rightHandMediaTaskService.getOne(wrapper, false);
+        return rightHandMediaTaskService.list(wrapper).stream().findFirst().orElse(null);
     }
 
     private AiModelConfigVo resolveModelConfig(String modelCode, Long userId) {

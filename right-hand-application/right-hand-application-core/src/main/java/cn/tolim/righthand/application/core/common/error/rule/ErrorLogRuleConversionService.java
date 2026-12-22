@@ -114,7 +114,8 @@ public class ErrorLogRuleConversionService {
         if (forUpdate) {
             query.last("FOR UPDATE");
         }
-        RightHandErrorLog sample = errorLogMapper.selectOne(query);
+        RightHandErrorLog sample =
+                errorLogMapper.selectList(query).stream().findFirst().orElse(null);
         if (Objects.isNull(sample)) {
             log.info(Messages.get(
                     "log.application_core.common.error.rule.error_log_rule_conversion_service.6", errorLogId));

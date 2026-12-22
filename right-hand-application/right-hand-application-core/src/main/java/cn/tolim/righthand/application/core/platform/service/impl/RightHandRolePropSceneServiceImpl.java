@@ -209,7 +209,8 @@ public class RightHandRolePropSceneServiceImpl extends ServiceImpl<RightHandRole
         LambdaQueryWrapper<RightHandRolePropScene> storedQuery = Wrappers.lambdaQuery();
         storedQuery.eq(RightHandRolePropScene::getId, rightHandRolePropScene.getId());
         storedQuery.last("FOR UPDATE");
-        RightHandRolePropScene stored = this.getOne(storedQuery, false);
+        RightHandRolePropScene stored =
+                this.list(storedQuery).stream().findFirst().orElse(null);
         if (stored == null) {
             return 0;
         }

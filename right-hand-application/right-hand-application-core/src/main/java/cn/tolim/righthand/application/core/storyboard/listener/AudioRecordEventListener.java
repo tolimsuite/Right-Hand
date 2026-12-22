@@ -407,7 +407,9 @@ public class AudioRecordEventListener {
                     RightHandMediaResult::getId, RightHandMediaResult::getTaskId, RightHandMediaResult::getFileSize);
             wrapper.eq(RightHandMediaResult::getTaskId, mediaTaskId);
             wrapper.last("LIMIT 1");
-            RightHandMediaResult result = rightHandMediaResultMapper.selectOne(wrapper);
+            RightHandMediaResult result = rightHandMediaResultMapper.selectList(wrapper).stream()
+                    .findFirst()
+                    .orElse(null);
             if (Objects.nonNull(result)) {
                 asset.setFileSize(result.getFileSize());
             }

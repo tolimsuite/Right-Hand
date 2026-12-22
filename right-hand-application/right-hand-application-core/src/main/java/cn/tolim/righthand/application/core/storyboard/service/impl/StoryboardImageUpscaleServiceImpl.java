@@ -270,7 +270,8 @@ public class StoryboardImageUpscaleServiceImpl implements IStoryboardImageUpscal
         q.eq(RightHandGenRecord::getId, recordId);
         q.eq(RightHandGenRecord::getDelFlag, DEL_FLAG_NORMAL);
         q.last("limit 1");
-        RightHandGenRecord record = rightHandGenRecordService.getOne(q, false);
+        RightHandGenRecord record =
+                rightHandGenRecordService.list(q).stream().findFirst().orElse(null);
         if (Objects.isNull(record)) {
             log.info(Messages.get(
                     "log.application_core.storyboard.service.impl.storyboard_image_upscale_service_impl.6", recordId));

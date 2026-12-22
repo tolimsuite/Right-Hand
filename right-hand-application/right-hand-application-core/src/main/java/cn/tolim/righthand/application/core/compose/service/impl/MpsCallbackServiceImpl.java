@@ -215,7 +215,9 @@ public class MpsCallbackServiceImpl implements MpsCallbackService {
                     MediaTaskStatus.PROCESSING.name(),
                     MediaTaskStatus.PENDING.name());
             wrapper.last("LIMIT 1");
-            RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(wrapper);
+            RightHandMediaTask task = rightHandMediaTaskMapper.selectList(wrapper).stream()
+                    .findFirst()
+                    .orElse(null);
             if (task != null) {
                 return task;
             }

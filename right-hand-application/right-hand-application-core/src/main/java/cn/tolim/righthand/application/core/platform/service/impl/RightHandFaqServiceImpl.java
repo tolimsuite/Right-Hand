@@ -43,6 +43,9 @@ public class RightHandFaqServiceImpl extends ServiceImpl<RightHandFaqMapper, Rig
     @Override
     public int insertRightHandFaq(RightHandFaq rightHandFaq) {
         rightHandFaq.setContent(RichTextSanitizer.sanitize(rightHandFaq.getContent()));
+        if (StrUtil.isBlank(rightHandFaq.getDelFlag())) {
+            rightHandFaq.setDelFlag("0");
+        }
         rightHandFaq.setCreateTime(DateUtils.getNowDate());
         rightHandFaq.setCreateBy(SecurityUtils.getUsername());
         return this.save(rightHandFaq) ? 1 : 0;

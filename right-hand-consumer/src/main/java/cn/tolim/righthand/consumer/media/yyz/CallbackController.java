@@ -81,7 +81,9 @@ public class CallbackController {
                 MediaTaskStatus.PROCESSING.name());
         wrapper.last("LIMIT 1");
 
-        RightHandMediaTask task = rightHandMediaTaskMapper.selectOne(wrapper);
+        RightHandMediaTask task = rightHandMediaTaskMapper.selectList(wrapper).stream()
+                .findFirst()
+                .orElse(null);
         if (task == null) {
             log.info(Messages.get("log.consumer.media.yyz.callback_controller.5", request.getProviderTaskId()));
             return AjaxResult.success();

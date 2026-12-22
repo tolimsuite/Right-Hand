@@ -1473,7 +1473,8 @@ public class AssetExtractConsumer implements RocketMQListener<String>, RocketMQP
                 query.eq(RightHandExtractTask::getStatus, requiredStatus);
             }
             query.last("LIMIT 1");
-            return Objects.nonNull(extractTaskService.getOne(query, false));
+            return Objects.nonNull(
+                    extractTaskService.list(query).stream().findFirst().orElse(null));
         } catch (Exception e) {
             log.error(Messages.get("log.consumer.asset_extract_consumer.100", taskId), e);
             return false;

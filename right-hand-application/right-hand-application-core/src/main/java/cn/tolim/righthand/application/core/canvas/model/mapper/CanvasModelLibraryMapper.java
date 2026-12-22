@@ -11,7 +11,7 @@ public interface CanvasModelLibraryMapper {
     int activeCategory(String id);
 
     @Select(
-            "SELECT id,name,status,sort_order AS sortOrder FROM right_hand_canvas_model_category WHERE status<>'DELETED' ORDER BY sort_order,name LIMIT 200")
+            "SELECT id,name,status,sort_order AS \"sortOrder\" FROM right_hand_canvas_model_category WHERE status<>'DELETED' ORDER BY sort_order,name LIMIT 200")
     List<Map<String, Object>> categories();
 
     @Select("SELECT id,name,status FROM right_hand_canvas_model_category WHERE id=#{id} FOR UPDATE")

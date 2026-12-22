@@ -4213,7 +4213,8 @@ public class AssetExtractServiceImpl
             query.eq(RightHandRolePropScene::getDelFlag, DEL_FLAG_NORMAL);
             query.orderByAsc(RightHandRolePropScene::getId);
             query.last("LIMIT 1");
-            RightHandRolePropScene existing = rpsService.getOne(query, false);
+            RightHandRolePropScene existing =
+                    rpsService.list(query).stream().findFirst().orElse(null);
 
             if (Objects.isNull(existing)) {
                 log.info(Messages.get(
@@ -10994,7 +10995,8 @@ public class AssetExtractServiceImpl
             wrapper.eq(RightHandPromptLib::getDelFlag, "0");
             wrapper.eq(RightHandPromptLib::getStatus, "0");
             wrapper.last("LIMIT 1");
-            RightHandPromptLib promptLib = promptLibService.getOne(wrapper, false);
+            RightHandPromptLib promptLib =
+                    promptLibService.list(wrapper).stream().findFirst().orElse(null);
             if (Objects.nonNull(promptLib) && StrUtil.isNotBlank(promptLib.getPromptContent())) {
                 return promptLib.getPromptContent();
             }

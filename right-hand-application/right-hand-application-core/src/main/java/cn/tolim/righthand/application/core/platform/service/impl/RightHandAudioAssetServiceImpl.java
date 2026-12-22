@@ -154,6 +154,6 @@ public class RightHandAudioAssetServiceImpl extends ServiceImpl<RightHandAudioAs
                 RightHandAudioAsset::getDelFlag);
         wrapper.eq(RightHandAudioAsset::getAudioRecordId, audioRecordId);
         wrapper.last("LIMIT 1");
-        return this.getOne(wrapper, false);
+        return this.list(wrapper).stream().findFirst().orElse(null);
     }
 }

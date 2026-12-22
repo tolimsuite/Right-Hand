@@ -209,7 +209,7 @@ public class ComposeAudioReadyListener {
         query.eq(RightHandMediaTask::getMediaType, ComposeConstants.MEDIA_TYPE_COMPOSE);
         query.orderByDesc(RightHandMediaTask::getId);
         query.last("LIMIT 1");
-        return rightHandMediaTaskMapper.selectOne(query);
+        return rightHandMediaTaskMapper.selectList(query).stream().findFirst().orElse(null);
     }
 
     private void persistBatchFailed(String batchId, String errorMessage) {
