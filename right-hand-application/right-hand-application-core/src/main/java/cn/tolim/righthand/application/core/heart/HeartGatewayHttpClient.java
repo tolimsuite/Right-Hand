@@ -133,6 +133,11 @@ public class HeartGatewayHttpClient {
         return node != null && node.isBoolean() ? node.asBoolean() : null;
     }
 
+    private Duration generationTimeout() {
+        return Duration.ofMillis(
+                Math.max(100, Math.max(properties.getRequestTimeoutMillis(), properties.getGenerationTimeoutMillis())));
+    }
+
     private HttpRequest.Builder requestBuilder(URI uri) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(Duration.ofMillis(Math.max(100, properties.getRequestTimeoutMillis())))
@@ -231,11 +236,55 @@ public class HeartGatewayHttpClient {
         }
     }
 
+    /** HTTP outcome of a test-only Heart generation call, including the error body for diagnostics. */
+    public record GenerationTestResponse(int statusCode, JsonNode body) {}
+
+    /**
+     * Sends a test generation request and returns the gateway's status and JSON body even for 4xx/5xx errors,
+     * so the admin model verification can report the real reason (routing, capability or upstream).
+     */
+    public GenerationTestResponse createGenerationTaskForTest(Object payload, String idempotencyKey) {
+        URI uri = endpoint("/api/v1/generation/tasks");
+        try {
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest.Builder builder = requestBuilder(uri)
+                    .timeout(generationTimeout())
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json");
+            if (StrUtil.isNotBlank(idempotencyKey)) {
+                builder.header("Idempotency-Key", idempotencyKey.trim());
+            }
+            HttpResponse<byte[]> response = httpClient.send(
+                    builder.POST(HttpRequest.BodyPublishers.ofString(json)).build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            byte[] bytes = response.body();
+            JsonNode body = null;
+            if (bytes != null && bytes.length > 0 && bytes.length <= MAX_RESPONSE_BYTES) {
+                try {
+                    body = objectMapper.readTree(bytes);
+                } catch (IOException ignored) {
+                    // Keep body null; the caller reports HTTP status + empty/non-JSON response.
+                }
+            }
+            return new GenerationTestResponse(response.statusCode(), body);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
+        } catch (IOException | IllegalArgumentException failure) {
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
+                    "Heart 模型验证",
+                    failure.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.6"), 502);
+        }
+    }
+
     public JsonNode createGenerationTask(Object payload, String idempotencyKey) {
         URI uri = endpoint("/api/v1/generation/tasks");
         try {
             String json = objectMapper.writeValueAsString(payload);
             HttpRequest.Builder builder = requestBuilder(uri)
+                    .timeout(generationTimeout())
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json");
             if (StrUtil.isNotBlank(idempotencyKey)) {

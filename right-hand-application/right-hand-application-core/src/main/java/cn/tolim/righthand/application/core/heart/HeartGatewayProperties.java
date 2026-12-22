@@ -27,6 +27,13 @@ public class HeartGatewayProperties {
     @Min(100)
     private int requestTimeoutMillis = 60000;
 
+    /**
+     * Generation is synchronous on Heart and may wait for an asynchronous upstream media job.
+     * Keep this above Heart's TokenHub poll timeout (30 minutes by default), not the short control timeout.
+     */
+    @Min(100)
+    private int generationTimeoutMillis = 1900000;
+
     public String relayBaseUrl(String routeKey) {
         String base = baseUrl == null ? "" : baseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);

@@ -74,6 +74,37 @@ class HeartOrchestrationServiceTest {
         assertEquals("default", sent.path("binding_code").asText());
     }
 
+    @Test
+    void forwardsVideoSchemaValuesToHeartPayload() throws IOException {
+        HeartOrchestrationService service = service();
+        AiModelConfigVo config = modelConfig();
+        config.setHeartRouteKey("tencent:kling-video-v4.5-preview");
+        config.setRealModelCode("kling-video-v4.5-preview");
+        config.setModelCode("kling-video-v4.5-preview");
+        config.setCapabilityCode("video_generation");
+        RightHandMediaTask task = new RightHandMediaTask();
+        task.setId(43L);
+        task.setUserId(7L);
+        task.setMediaType("VIDEO");
+        task.setPrompt("draw");
+        task.setRequestJson(
+                "{\"prompt\":\"draw\",\"durationSeconds\":8,\"aspectRatio\":\"16:9\",\"options\":{\"resolution\":\"1080p\"},\"audio\":true}");
+
+        service.submit(task, config);
+
+        JsonNode sent = new ObjectMapper().readTree(body.get());
+        assertEquals("draw", sent.path("raw_prompt").asText());
+        assertEquals("tokenhub.video", sent.path("product").asText());
+        assertEquals(8000, sent.path("duration_ms").asInt());
+        assertEquals("16:9", sent.path("aspect_ratio").asText());
+        assertEquals(true, sent.path("audio").path("enabled").asBoolean());
+        assertEquals(8, sent.path("parameters").path("durationSeconds").asInt());
+        assertEquals("16:9", sent.path("parameters").path("aspectRatio").asText());
+        assertEquals(
+                "1080p",
+                sent.path("parameters").path("options").path("resolution").asText());
+    }
+
     private HeartOrchestrationService service() {
         HeartGatewayProperties properties = new HeartGatewayProperties();
         properties.setEnabled(true);

@@ -51,6 +51,9 @@ public class HeartOrchestrationService {
         JSONObject request = JSONUtil.parseObj(StrUtil.blankToDefault(task.getRequestJson(), "{}"));
         String mediaType = StrUtil.blankToDefault(task.getMediaType(), "TEXT").toUpperCase();
         String rawPrompt = rawPrompt(request, mediaType, task);
+        // Audio capabilities such as dubbing may have no natural-language prompt field at all.
+        // Heart still requires a non-blank orchestration prompt; model parameters are forwarded separately.
+        if (StrUtil.isBlank(rawPrompt) && "AUDIO".equals(mediaType)) rawPrompt = "音频生成";
         if (StrUtil.isBlank(rawPrompt))
             throw new ServiceException(Messages.get("error.application_core.heart.heart_orchestration_service.3"), 400);
 
@@ -92,6 +95,14 @@ public class HeartOrchestrationService {
         if ("AUDIO".equals(mediaType)) {
             String text = request.getStr("ttsText");
             if (StrUtil.isNotBlank(text)) return text;
+            // Raw Heart audio schema keeps the prompt under options (text / ttsText / prompt / lyrics).
+            JSONObject options = request.getJSONObject("options");
+            if (options != null) {
+                for (String field : List.of("text", "ttsText", "prompt", "preview_text", "lyrics")) {
+                    String value = options.getStr(field);
+                    if (StrUtil.isNotBlank(value)) return value;
+                }
+            }
         }
         String prompt = request.getStr("prompt");
         if (StrUtil.isNotBlank(prompt)) return prompt;
