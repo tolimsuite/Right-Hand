@@ -15,7 +15,7 @@ interface AdminBrandState extends AdminBrandConfig {
   load: (force?: boolean) => Promise<void>;
 }
 
-export const DEFAULT_SITE_NAME = 'AID';
+export const DEFAULT_SITE_NAME = '右手 AI';
 const DEFAULT_FAVICON = '/favicon.ico';
 
 /** 动态替换浏览器页签图标 */

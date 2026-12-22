@@ -457,9 +457,11 @@ export default function UpgradeConfigPage() {
     // The shared store may still contain the snapshot from before navigation.
     // Always read the updater's current task on entry so an in-flight upgrade
     // restores its terminal, progress and log polling after returning here.
-    loadStatus(false).catch(() => undefined);
+    loadStatus(false).then((next) => {
+      if (next?.updater?.ready) loadDeployment();
+      else setDeploymentLoading(false);
+    }).catch(() => setDeploymentLoading(false));
     loadSource();
-    loadDeployment();
     loadAssetsStatus();
   }, [loadAssetsStatus, loadDeployment, loadSource, loadStatus]);
 
@@ -2242,7 +2244,7 @@ export default function UpgradeConfigPage() {
         </div>
         <div className="upgrade-page__terminal-title">
           <CodeOutlined />
-          <span>AID Upgrade Console</span>
+              <span>右手 AI 升级控制台</span>
           <Tag
             color={
               terminalStateMeta.alert === 'error' ? 'red' : terminalStateMeta.alert === 'success' ? 'green' : 'blue'
