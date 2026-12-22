@@ -150,6 +150,8 @@ export default function ModelCapabilitiesEditor({ value, modelType, upstreamMode
       <Space wrap>
         <label>能力可用 <Switch aria-label="能力可用" checkedChildren="启用" unCheckedChildren="停用" checked={definition.enabled} onChange={(enabled) => update({ enabled })} /></label>
         <Radio disabled={!definition.enabled} checked={definition.enabled && definition.defaultCapability} onClick={() => onChange(value.map((d, i) => ({ ...d, defaultCapability: i === index })))}>默认能力</Radio>
+        <label>最大输出数 <InputNumber aria-label="最大输出数" min={1} precision={0} value={typeof definition.presentation?.maxOutputCount === 'number' ? definition.presentation.maxOutputCount : undefined} onChange={(value) => update({ presentation: { ...(definition.presentation || {}), maxOutputCount: typeof value === 'number' ? value : null } })} /></label>
+        <label>默认输出数 <InputNumber aria-label="默认输出数" min={1} precision={0} max={typeof definition.presentation?.maxOutputCount === 'number' ? definition.presentation.maxOutputCount : undefined} value={typeof definition.presentation?.defaultOutputCount === 'number' ? definition.presentation.defaultOutputCount : undefined} onChange={(value) => update({ presentation: { ...(definition.presentation || {}), defaultOutputCount: typeof value === 'number' ? value : null } })} /></label>
       </Space>
       <Collapse items={[{ key: 'identity', label: '能力名称、编码与核验资料', children:
       <Row gutter={12}>

@@ -115,6 +115,18 @@ export function definitionErrors(definitions: ModelCapabilityDefinition[]): stri
     if (!/^[a-z][a-z0-9_-]{0,95}$/.test(definition.code) || codes.has(definition.code)) errors.push('能力编码无效或重复');
     codes.add(definition.code);
     if (!definition.label || !definition.generateMode) errors.push('请填写能力名称并选择能力类型');
+    const presentation = definition.presentation || {};
+    const maxOutputCount = Number(presentation.maxOutputCount);
+    const defaultOutputCount = Number(presentation.defaultOutputCount);
+    if (presentation.maxOutputCount != null && (!Number.isInteger(maxOutputCount) || maxOutputCount < 1)) errors.push(`${definition.label}：最大输出数必须为大于 0 的整数`);
+    if (presentation.defaultOutputCount != null) {
+      if (!Number.isInteger(defaultOutputCount) || defaultOutputCount < 1) errors.push(`${definition.label}：默认输出数必须为大于 0 的整数`);
+      else if (presentation.maxOutputCount != null && Number.isInteger(maxOutputCount) && defaultOutputCount > maxOutputCount) errors.push(`${definition.label}：默认输出数不能大于最大输出数`);
+      else {
+        const countField = definition.parameters?.find((field) => field.name === 'expectedImageCount');
+        if (countField?.maximum != null && defaultOutputCount > countField.maximum) errors.push(`${definition.label}：默认输出数不能大于数量参数的最大值`);
+      }
+    }
     if (definition.enabled) {
       const defaultCount = definition.bindings.filter((route) => route.enabled && route.defaultBinding).length;
       if (defaultCount === 0) errors.push(`${definition.label}：请选择一个默认协议`);

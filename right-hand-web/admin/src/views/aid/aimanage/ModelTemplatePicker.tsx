@@ -55,16 +55,6 @@ export default function ModelTemplatePicker({ modelId, modelType, upstreamModel,
       catch { setError('模型模板读取失败，请重试'); }
       finally { setLoading(false); }
     }}>选择已有模型模板</Button>
-    {modelType === 'image' && <Button disabled={!modelId} onClick={async () => {
-      if (!modelId) return;
-      setOfficialOpen(true); setOfficialLoading(true); setOfficialError(''); setOfficialTemplate(undefined);
-      try {
-        const result = await sharedReadRequest(`/aid/aidmodel/image-capability-template/${modelId}`);
-        setOfficialTemplate(result.data || result);
-      } catch { setOfficialError('官方图片能力读取失败，请检查模型真实标识和调用协议后重试'); }
-      finally { setOfficialLoading(false); }
-    }}>补齐官方图片能力</Button>}
-    {modelType === 'image' && !modelId && <Typography.Text type="secondary">请先保存模型，再根据真实标识补齐官方能力</Typography.Text>}
     </Space>
     <Modal open={open} title="预览模型模板" confirmLoading={loading} okButtonProps={{ disabled: !template || !canApply }} onCancel={() => setOpen(false)} onOk={() => {
       const next = additions.map((capability) => ({ ...structuredClone(capability), defaultCapability: current.length === 0 && capability.defaultCapability,
