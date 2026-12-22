@@ -157,8 +157,6 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
           <span className="model-table__subtitle">模型配置 <span>·</span> {loading ? '加载中' : `当前 ${total} 个模型`}</span>
         </div>
         <Space size={8} wrap>
-          {hasPermi('aid:aidmodel:edit') && canEditPools && <Button size="small" onClick={() => setMigrationOpen(true)}>模型统一迁移</Button>}
-          {hasPermi('aid:aidmodel:edit') && canEditPools && <Button size="small" onClick={() => setMigrationHistoryOpen(true)}>迁移记录</Button>}
           {onOpenOverview && <Button icon={<GlobalOutlined />} onClick={onOpenOverview}>真实模型总览</Button>}
           <TokenHubConnectivityButton />
           {onImportTokenHub && <Button icon={<ImportOutlined />} onClick={onImportTokenHub}>导入 TokenHub 路由</Button>}

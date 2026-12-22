@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Col, Form, Input, InputNumber, Modal, Row, Select, Space, Switch, Tabs, Tag, message } from 'antd';
+import { Alert, Button, Col, Empty, Form, Input, InputNumber, List, Modal, Row, Select, Space, Spin, Switch, Tabs, Tag, message } from 'antd';
 import { MODEL_TYPE_OPTIONS, ENABLE_STATUS_OPTIONS } from '@/utils/enums';
 import ImageUpload from '@/components/ImageUpload';
 import { resolveProviderLogo } from '@/utils/builtinImages';
@@ -17,6 +17,7 @@ import {
   existingModelUpdatePayload, modelEditChanged, modelEditableBaseline,
   modelEditSnapshot, type ModelEditableBaseline
 } from './modelUpdatePayload';
+import { discoverUpstreamModels, type ProviderUpstreamModelList } from '@/api/aid/aimanage';
 
 interface Props {
   open: boolean;
@@ -37,6 +38,11 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
   const [tab, setTab] = useState('basic');
   const [saving, setSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryData, setDiscoveryData] = useState<ProviderUpstreamModelList | null>(null);
+  const [discoveryError, setDiscoveryError] = useState('');
+  const [discoveryKeyword, setDiscoveryKeyword] = useState('');
   const errorSummary = useRef<HTMLDivElement>(null);
   const savingRef = useRef(false);
   const initialDraft = useRef('');
@@ -51,6 +57,11 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
   useEffect(() => {
     if (!open) return;
     setValidationErrors([]);
+    setDiscoveryOpen(false);
+    setDiscoveryLoading(false);
+    setDiscoveryData(null);
+    setDiscoveryError('');
+    setDiscoveryKeyword('');
     const next = { modelType: manualNewApi ? 'text' : '', priority: 1, status: '0', billingMultiplier: 1,
       ...(manualNewApi ? { newApiInputPrice: 1, newApiOutputPrice: 1, newApiImagePrice: 1 } : {}),
       ...data, isFree: data?.isFree === true } as Model;
@@ -70,6 +81,55 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
       maxConcurrency: parseMaxConcurrency(next.scheduleStrategyJson) });
     setTab(data?.id ? 'capabilities' : 'basic');
   }, [open, data, form, manualNewApi]);
+
+  const modelCodeFromUpstream = (upstreamId: string) => {
+    const prefix = String(provider?.providerCode || provider?.id || 'provider').trim();
+    const normalized = `${prefix}-${upstreamId}`.trim().toLowerCase()
+      .replace(/[^a-z0-9._:-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100);
+    return normalized || `model-${Date.now()}`;
+  };
+
+  const openUpstreamDiscovery = async () => {
+    if (discoveryLoading) return;
+    if (!provider?.id) {
+      message.warning('请先保存供应商与 API Key，再从上游识别模型');
+      return;
+    }
+    setDiscoveryOpen(true);
+    setDiscoveryLoading(true);
+    setDiscoveryData(null);
+    setDiscoveryError('');
+    setDiscoveryKeyword('');
+    try {
+      const response: any = await discoverUpstreamModels(provider.id);
+      setDiscoveryData((response?.data ?? response) as ProviderUpstreamModelList);
+    } catch (cause: any) {
+      setDiscoveryError(cause?.message || '读取上游模型列表失败');
+    } finally {
+      setDiscoveryLoading(false);
+    }
+  };
+
+  const chooseUpstreamModel = (upstreamId: string) => {
+    const currentName = form.getFieldValue('modelName');
+    const currentCode = form.getFieldValue('modelCode');
+    const patch: Record<string, any> = { realModelCode: upstreamId };
+    if (!manualNewApi) {
+      if (!currentName) patch.modelName = upstreamId.slice(0, 100);
+      if (!currentCode) patch.modelCode = modelCodeFromUpstream(upstreamId);
+    }
+    form.setFieldsValue(patch);
+    setModel((current) => ({ ...current, ...patch }));
+    setDiscoveryOpen(false);
+    message.success('已填入上游模型标识，请确认模型分类、能力与计费后保存');
+  };
+
+  const visibleDiscoveryModels = (discoveryData?.models || []).filter((item) => {
+    const keyword = discoveryKeyword.trim().toLowerCase();
+    return !keyword || String(item.id || '').toLowerCase().includes(keyword)
+      || String(item.ownedBy || '').toLowerCase().includes(keyword);
+  });
+  const canDiscoverUpstream = Boolean(provider?.id) && !data?.id && !officialModel;
 
   const save = async () => {
     if (savingRef.current) return;
@@ -177,7 +237,8 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
       : billingOverview.fixedRouteCount > 0 ? <Tag color="blue">固定价</Tag> : null}
     {billingOverview.issueCount > 0 && <Tag color="error">待补价格</Tag>}
   </Space>;
-  return <Modal open={open} title={title} width={1280} style={{ top: 24 }} destroyOnClose maskClosable={false}
+  return <>
+  <Modal open={open} title={title} width={1280} style={{ top: 24 }} destroyOnClose maskClosable={false}
     confirmLoading={saving} onOk={save} onCancel={() => { if (!savingRef.current) onCancel(); }}>
     <Form form={form} layout="vertical" onValuesChange={(changed) => setModel((current) => ({ ...current, ...changed }))}>
       {validationErrors.length > 0 && <div ref={errorSummary} tabIndex={-1} role="alert" style={{ marginBottom: 16 }}><Alert type="error" showIcon message="请修正以下配置后保存" description={<ul>{validationErrors.map((error) => <li key={error}>{error}</li>)}</ul>} /></div>}
@@ -202,6 +263,12 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
               tooltip={officialModel ? '官方型号同时用于模型代码与真实型号。已有记录的身份通过「模型统一迁移」修改。' : '填写上游实际接收的型号。Endpoint ID 等路由参数在调用配置中维护。'}>
               <Input disabled={officialModel && Boolean(data?.id)} maxLength={newOfficialModel ? 100 : 255} placeholder="如：kling-3.0-omni" /></Form.Item></Col>
             </>}
+            {canDiscoverUpstream && <Col span={24}>
+              <Space wrap>
+                <Button loading={discoveryLoading} onClick={() => void openUpstreamDiscovery()}>从上游识别模型</Button>
+                <span style={{ color: '#64748b', fontSize: 12 }}>使用已保存的 API Key 读取 OpenAI 兼容的 /models 列表；只填入模型标识，不会自动保存或发起生成。</span>
+              </Space>
+            </Col>}
             <Col span={24}><Form.Item name="logoUrl" label="模型图标" extra="可选。未上传时使用所属服务商图标；服务商也未上传时使用内置图标。"><ImageUpload maxCount={1} maxSize={5} accept="image/*" /></Form.Item>{!model.logoUrl && resolveProviderLogo(provider?.providerCode, provider?.logoUrl) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -16, marginBottom: 12, color: '#64748b' }}><img src={resolveProviderLogo(provider?.providerCode, provider?.logoUrl)} width={24} height={24} alt="默认模型图标" style={{ objectFit: 'contain' }} />当前默认图标</div>}</Col>
             <Col span={24}><Form.Item name="dedicatedConnectionEnabled" label="使用模型专属连接" valuePropName="checked"
               tooltip="启用后使用本模型的基础地址和 API Key。">
@@ -234,5 +301,60 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
         ...(canEditBindings && !manualNewApi ? [{ key: 'business', label: '业务绑定', children: <div style={bodyStyle}><ModelBusinessBindingEditor value={model.businessBindings || []} capabilities={definitions} modelType={model.modelType || ''} onChange={(businessBindings) => setModel((current) => ({ ...current, businessBindings }))} /></div> }] : [])
       ]} />
     </Form>
-  </Modal>;
+  </Modal>
+  <Modal
+    open={discoveryOpen}
+    title="从上游识别模型"
+    width={720}
+    footer={null}
+    destroyOnClose
+    maskClosable={!discoveryLoading}
+    onCancel={() => { if (!discoveryLoading) setDiscoveryOpen(false); }}
+  >
+    {discoveryLoading && (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '28px 0' }}>
+        <Spin /> 正在使用已保存的 API Key 读取上游模型列表…
+      </div>
+    )}
+    {!discoveryLoading && discoveryError && (
+      <Alert type="error" showIcon message="未能读取上游模型列表" description={discoveryError} />
+    )}
+    {!discoveryLoading && !discoveryError && discoveryData && (
+      <>
+        <Alert
+          type={discoveryData.count > 0 ? 'info' : 'warning'}
+          showIcon
+          message={discoveryData.count > 0 ? `上游返回 ${discoveryData.count} 个模型` : '上游返回了空模型列表'}
+          description={<span>来源：{discoveryData.endpoint}。选择后会填入「真实模型标识」；不会自动保存，也不会发起模型生成或扣费。</span>}
+        />
+        {discoveryData.count > 0 && (
+          <>
+            <Input.Search
+              allowClear
+              style={{ margin: '16px 0 8px' }}
+              placeholder="搜索模型标识或所属方"
+              value={discoveryKeyword}
+              onChange={(event) => setDiscoveryKeyword(event.target.value)}
+            />
+            {visibleDiscoveryModels.length === 0 ? <Empty description="没有匹配的模型" /> : (
+              <List
+                dataSource={visibleDiscoveryModels}
+                style={{ maxHeight: 420, overflowY: 'auto' }}
+                renderItem={(candidate) => (
+                  <List.Item style={{ cursor: 'pointer', padding: '10px 4px' }}
+                    onClick={() => chooseUpstreamModel(String(candidate.id))}>
+                    <div style={{ wordBreak: 'break-all' }}>
+                      <strong>{candidate.id}</strong>
+                      {candidate.ownedBy && <Tag style={{ marginLeft: 8 }}>{candidate.ownedBy}</Tag>}
+                    </div>
+                  </List.Item>
+                )}
+              />
+            )}
+          </>
+        )}
+      </>
+    )}
+  </Modal>
+  </>;
 }
