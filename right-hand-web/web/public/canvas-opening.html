@@ -7,14 +7,33 @@
     <title>正在打开画布</title>
   </head>
   <body>
-    <main><p role="status">正在打开画布…</p></main>
+    <main>
+      <p role="status">正在打开画布…</p>
+      <p id="recovery" hidden><a href="/works?tab=canvas">返回作品列表</a> <button type="button" id="close-opening">关闭此标签页</button></p>
+    </main>
     <script>
       (() => {
         var KEY = 'right-hand:canvas-opening-target';
+        var TRANSFER_PREFIX = 'right-hand:canvas-opening-transfer:v1:';
+        var openingId = new URLSearchParams(window.location.search).get('opening') || '';
+        var transferKey = /^[A-Za-z0-9_-]{1,100}$/.test(openingId) ? TRANSFER_PREFIX + openingId : '';
         var statusText = document.querySelector('[role="status"]');
+        var recovery = document.getElementById('recovery');
+        document.getElementById('close-opening').addEventListener('click', function () { window.close(); });
+        function readSharedTarget() {
+          if (!transferKey) return '';
+          try {
+            var record = JSON.parse(window.localStorage.getItem(transferKey) || 'null');
+            if (!record || typeof record.href !== 'string' || !Number.isFinite(record.createdAt)
+              || Date.now() - record.createdAt > 30 * 60 * 1000) return '';
+            window.localStorage.removeItem(transferKey);
+            return record.href;
+          } catch (ignore) { return ''; }
+        }
         function leaveWhenReady() {
           var raw;
-          try { raw = window.sessionStorage.getItem(KEY); } catch (ignore) { return; }
+          try { raw = window.sessionStorage.getItem(KEY); } catch (ignore) { raw = null; }
+          if (!raw) raw = readSharedTarget();
           if (!raw) return;
           try {
             var target = new URL(raw, window.location.origin);
@@ -28,8 +47,10 @@
         leaveWhenReady();
         window.setInterval(leaveWhenReady, 100);
         window.setTimeout(function () {
-          try { if (window.sessionStorage.getItem(KEY)) return; } catch (ignore) { return; }
+          try { if (window.sessionStorage.getItem(KEY)) return; } catch (ignore) { /* check shared channel below */ }
+          try { if (transferKey && window.localStorage.getItem(transferKey)) return; } catch (ignore) { /* show recovery below */ }
           if (statusText) statusText.textContent = '画布仍在打开中，请返回作品列表重试，或关闭此标签页。';
+          if (recovery) recovery.hidden = false;
         }, 20000);
       })();
     </script>

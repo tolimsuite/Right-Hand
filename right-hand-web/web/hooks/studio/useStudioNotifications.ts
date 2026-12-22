@@ -7,11 +7,15 @@ import { StudioNotificationClient } from '@/utils/studio/studioNotificationClien
 import { useCanvasGatewayIdentity } from './useCanvasGatewayIdentity'
 import { canvasQuoteIdentity } from '@/utils/canvas/canvasQuote'
 import { canvasCollaborationWebsocketUrl } from '@/utils/canvas/canvasCollaborationSocket'
+import { useUserStore } from '@/stores/user'
 
 const NotificationContext = createContext<{ client: StudioNotificationClient; connected: boolean } | null>(null)
 
 export function StudioNotificationProvider({ children }: { children: ReactNode }) {
   const { identity, connected } = useCanvasGatewayIdentity()
+  // Backend/admin users are not C-end accounts: the notification API intentionally rejects them.
+  const isAdmin = useUserStore((state) => state.user?.role === 'admin')
+  const userRoleLoaded = useUserStore((state) => Boolean(state.user?.role))
   const client = useMemo(() => new StudioNotificationClient(studioNotificationApi,
     () => connected && canvasQuoteIdentity() === identity, ticket => {
       if (ticket.websocketPath !== '/ws/notification') throw new Error('通知通道地址无效')
@@ -19,11 +23,12 @@ export function StudioNotificationProvider({ children }: { children: ReactNode }
     }), [identity, connected])
   useEffect(() => {
     // Strict Mode's probe cannot consume a one-use ticket or duplicate bootstrap reads.
-    const timer = setTimeout(() => { if (connected) client.start() }, 0)
-    const visible = () => { if (connected && document.visibilityState === 'visible') client.retry() }
+    if (!userRoleLoaded || isAdmin) { client.stop(); return }
+    const timer = setTimeout(() => { if (connected && !isAdmin) client.start() }, 0)
+    const visible = () => { if (connected && !isAdmin && document.visibilityState === 'visible') client.retry() }
     document.addEventListener('visibilitychange', visible)
     return () => { clearTimeout(timer); client.stop(); document.removeEventListener('visibilitychange', visible) }
-  }, [client, connected])
+  }, [client, connected, isAdmin, userRoleLoaded])
   const value = useMemo(() => ({ client, connected }), [client, connected])
   return createElement(NotificationContext.Provider, { value }, children, createElement(NotificationHost, { client }))
 }
