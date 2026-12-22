@@ -99,17 +99,10 @@ export function useSmartEditExport(scopeKey: string) {
       const route = routeSmartEditCompose({ timeline: edit.timeline, hiddenTracks: edit.hiddenTracks,
         fileSizeByResourceId: sizes, fileSizeBySourceUrl: sourceSizes })
       if (route.route === 'server') {
-        if (edit.compose) throw new Error('该节点已有未完成的成片任务')
-        try {
-          await submitSmartEditCompose(runtime, scopeKey, nodeId, mode)
-          notify('info', '素材较大，已交给服务端合成；关闭剪辑台或离开画布不会中断，回来后可查看进度')
-        } catch (error) {
-          const detail = error instanceof Error ? error.message : ''
-          if (!/接口不存在|404/.test(detail)) throw error
-          throw new Error(route.reason === 'over-limit'
-            ? '素材总大小超过 500 MB，当前环境暂不支持服务端合成，可导出 FCPXML'
-            : '无法确认部分素材大小，当前环境暂不支持服务端合成，可重新选择素材或导出 FCPXML')
-        }
+        // RightHand currently ships browser composition only. Fail explicitly instead of calling a missing endpoint.
+        throw new Error(route.reason === 'over-limit'
+          ? '素材总大小超过 500 MB，当前版本仅支持浏览器合成，请减小素材或导出 FCPXML'
+          : '无法确认部分素材大小，当前版本仅支持浏览器合成，请重新选择素材或导出 FCPXML')
         return
       }
       const lease = await runtime.acquireNodeEditLease(nodeId)
