@@ -1,6 +1,8 @@
 import { canvasCollaborationWebsocketUrl } from './canvasCollaborationSocket'
 import type { AssistantTransport } from '@/utils/business/assistant'
+import type { ApiEnvelope } from '@/types/business-api'
 import { canvasApiAuthHeaders, canvasApiBaseUrl, canvasApiPost, hasCanvasGatewaySession } from './canvasApiClient'
+import { userProfileResponse } from '@/utils/business/auth'
 
 let previousAuthorization = ''
 let authGeneration = 0
@@ -18,5 +20,8 @@ export const canvasAssistantTransport: AssistantTransport = {
     try { base = canvasApiBaseUrl() } catch { base = 'unconfigured' }
     return 'canvas:' + base + ':' + authGeneration
   },
-  post: (path, body) => canvasApiPost(path, body, { requestTimeoutMs: 30000 })
+  post: <T>(path: string, body: unknown): Promise<ApiEnvelope<T>> => path === '/api/user/profile'
+    && body != null && typeof body === 'object' && Object.keys(body).length === 0
+    ? userProfileResponse() as unknown as Promise<ApiEnvelope<T>>
+    : canvasApiPost<T>(path, body, { requestTimeoutMs: 30000 })
 }
