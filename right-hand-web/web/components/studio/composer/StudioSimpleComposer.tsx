@@ -77,7 +77,7 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
               ? '暂无可用的文本模型'
             : canGenerateText && !textModels.data.some(model => model.modelCode === node.data.model)
               ? '请先选择当前业务可用的文本模型'
-          : null}
+            : null}
       bottomLeft={
         <>
           <StudioModelPicker
@@ -91,7 +91,10 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
             syncDefaults={!canvasRuntime}
             preserveInvalidSelection={Boolean(canvasRuntime)}
             selectedModelMeta={{ modelName: node.data.modelName, isFree: node.data.modelIsFree, costCredits: node.data.modelCostCredits }}
-            onChange={(model, item) => updateNodeData(node.id, { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree })}
+            onChange={(model, item) => updateNodeData(node.id, {
+              model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree,
+              ...(model !== node.data.model ? { generationOptions: { ...node.data.generationOptions, modelParameters: undefined } } : {}),
+            })}
           />
           {showLayoutRatio && (
             <StudioCanvasTooltip title={layoutRatioDisabled ? '当前节点不可调整布局比例' : '调整空白文本节点的宽高比例'}>

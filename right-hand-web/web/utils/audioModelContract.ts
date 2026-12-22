@@ -122,6 +122,8 @@ function sealHiddenAudioParameters(contract: AudioClientContract, parameters: Re
       return
     }
     if (!CONTROL_FIELDS.has(name) || typeof audioGet(result, path) === 'number') return
+    // Raw Heart schema only carries real defaults; never invent a control value it did not declare.
+    if (contract.rawSchema && schema.default === undefined) return
     result = audioSet(result, path, controlDefault(schema))
   }
   walk(contract.schema, '', true, 0)
@@ -134,7 +136,12 @@ export function audioParametersWithPrompt(contract: AudioClientContract, paramet
     result = audioSet(result, contract.promptPath, prompt)
   }
   for (const managed of contract.managedFields) result = audioSet(result, managed, undefined)
-  return sealHiddenAudioParameters(contract, result)
+  let sealed = sealHiddenAudioParameters(contract, result)
+  if (contract.rawSchema) {
+    const declared = contract.schema.properties ?? {}
+    sealed = Object.fromEntries(Object.entries(sealed).filter(([name]) => Object.hasOwn(declared, name)))
+  }
+  return sealed
 }
 
 export function audioFieldContract(contract: AudioClientContract, path: string) {
@@ -143,7 +150,11 @@ export function audioFieldContract(contract: AudioClientContract, path: string) 
 
 /** 前端负责即时字段提示，最终契约与组合规则始终由服务端再次校验。 */
 export function audioConstraints(contract: AudioClientContract, values: Record<string, unknown>) {
-  return modelParameterConstraints({ id: 0, modelCode: '', modelName: '', modelType: 'audio', parameterRules: contract.rules }, { options: values })
+  // Legacy official contracts address fields as options.*; raw model rules use bare field names.
+  return modelParameterConstraints(
+    { id: 0, modelCode: '', modelName: '', modelType: 'audio', parameterRules: contract.rules },
+    { ...values, options: values }
+  )
 }
 
 export function audioParameterErrors(contract: AudioClientContract, values: Record<string, unknown>): Record<string, string> {
@@ -182,7 +193,7 @@ export function audioParameterErrors(contract: AudioClientContract, values: Reco
       if (!Array.isArray(value)) { errors[path] = '需要列表'; return }
       if (schema.minItems != null && value.length < schema.minItems) errors[path] = `至少 ${schema.minItems} 项`
       if (schema.maxItems != null && value.length > schema.maxItems) errors[path] = `最多 ${schema.maxItems} 项`
-      value.forEach((item, index) => walk(schema.items ?? {}, item, `${path}.${index}`, true, depth + 1))
+      if (schema.items) value.forEach((item, index) => walk(schema.items!, item, `${path}.${index}`, true, depth + 1))
     } else if (type === 'string') {
       if (typeof value !== 'string') { errors[path] = '需要文本'; return }
       if (schema.minLength != null && [...value].length < schema.minLength) errors[path] = `至少 ${schema.minLength} 个字符`

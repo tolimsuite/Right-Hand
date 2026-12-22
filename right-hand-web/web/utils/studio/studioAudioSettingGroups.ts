@@ -25,7 +25,7 @@ const LABELS: Record<string, string> = {
   speed: '语速', vol: '音量', channel: '声道', speaker: '说话人'
 }
 
-const SUMMARY = ['language_code', 'audio_sample_rate', 'sample_rate', 'format', 'output_format', 'duration', 'music_length_ms']
+const SUMMARY = ['language_code', 'language', 'audio_sample_rate', 'sample_rate', 'sampleRate', 'format', 'audioFormat', 'output_format', 'voiceCode', 'speechRate', 'emotion', 'duration', 'music_length_ms']
 const RANK: Record<string, number> = {
   language_code: 0, voice_id: 1, vocal_id: 1, audio_sample_rate: 2, sample_rate: 2,
   format: 3, output_format: 3, bitrate: 4, duration: 5, music_length_ms: 5, lyrics: 6
@@ -37,7 +37,7 @@ export interface AudioSettingGroup {
   path: string
   title: string
   required: boolean
-  kind: 'segments' | 'switch' | 'number' | 'text' | 'menu' | 'slider' | 'list' | 'field'
+  kind: 'segments' | 'switch' | 'number' | 'text' | 'menu' | 'slider' | 'list' | 'field' | 'json'
   value: unknown
   schema: AudioSchema
   options?: AudioSettingOption[]
@@ -104,6 +104,14 @@ function pushGroup(
   const title = label === '采样率' && !schema.enum?.length && !contract.sharedChoices[name]?.length ? '采样率（Hz）' : label
   const file = audioFieldContract(contract, path)
   if (file || isImplicitAudioField(name, required)) return
+  const valueType = audioSchemaType(schema)
+  // Raw Heart schema objects have no properties and arrays have placeholder item descriptors.
+  // Do not render empty nested forms or pretend arrays are primitive lists: edit and pass the JSON value as-is.
+  if ((valueType === 'object' && !schema.properties && !schema.oneOf?.length && !schema.anyOf?.length)
+    || (valueType === 'array' && !schema.items)) {
+    groups.push({ path, title, required, kind: 'json', value: current, schema })
+    return
+  }
   if (schema.oneOf?.length || schema.anyOf?.length || name === 'segments' && audioSchemaType(schema) === 'string') {
     groups.push({ path, title, required, kind: 'field', value: current, schema })
     return

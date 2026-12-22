@@ -51,6 +51,8 @@ export interface AudioClientContract {
   initialParameters?: Record<string, unknown>
   rules?: import('./modelParameters').ModelParameterRule[]
   minimumBillableSeconds?: number
+  /** True when this contract was projected from Heart's raw parameterSchema instead of a legacy audio contract. */
+  rawSchema?: boolean
 }
 
 export interface AudioCapabilityOption {

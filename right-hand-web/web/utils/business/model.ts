@@ -62,7 +62,7 @@ export async function canvasUserModelList(body: UserModelListRequest = {}, force
     const groups = await canvasUserModelListByFuncCodes(poolCodes, undefined, force)
     const seen = new Set<string>()
     const videoCapability = body.modelType === 'video' ? body.generateMode?.trim().toLowerCase().replaceAll('-', '_') : undefined
-    return groups.flatMap(({ models, defaultModelCode }) => {
+    const pooled = groups.flatMap(({ models, defaultModelCode }) => {
       const ordered = [...(models ?? [])]
       const index = ordered.findIndex(model => model.modelCode === defaultModelCode)
       if (index > 0) ordered.unshift(...ordered.splice(index, 1))
@@ -73,6 +73,9 @@ export async function canvasUserModelList(body: UserModelListRequest = {}, force
         return true
       })
     })
+    // RightHand can import all Heart models without creating business pools. An empty
+    // pool must not hide that catalog. Once an admin binds models, that pool stays authoritative.
+    if (pooled.length > 0) return pooled
   }
   const identity = canvasQuoteIdentity()
   const key = `${identity}:${modelRequestKey(body)}`
@@ -88,6 +91,8 @@ function canvasCatalogPools({ modelType, generateMode }: UserModelListRequest): 
   const mode = generateMode?.trim().toLowerCase().replaceAll('-', '_')
   if (modelType === 'text' && (!mode || mode === 'text')) return ['canvas.text.generate']
   if (modelType === 'video') return ['canvas.video.generate']
+  // Audio uses its business pool when bound; an empty pool falls back to the imported audio catalog.
+  if (modelType === 'audio') return ['canvas.audio.generate']
   // Generic image generation and upscaling use the model directory by capability.
   return []
 }

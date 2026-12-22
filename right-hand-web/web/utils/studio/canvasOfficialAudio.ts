@@ -2,14 +2,15 @@ import type { UserModelListItem } from '@/types/business-api'
 import type { StudioNodeData } from '@/types/studio'
 import { audioInitialParameters } from '@/utils/audioModelContract'
 import type { AudioFileReference } from '@/types/audio-model'
+import { canvasAudioCapabilities, canvasAudioModeKind } from './canvasAudioSchema'
 
 export type CanvasAudioFunction = 'canvas.audio.generate' | 'canvas.audio.separation' | 'canvas.video.soundtrack'
 
 export function firstCanvasMusicModel(models: UserModelListItem[], preferredModelCode?: string) {
-  const candidates = models.flatMap(model => {
-    const capability = model.availableCapabilities?.find(item => item.audio && item.generateMode === 'text_to_music')
-    return capability ? [{ model, capability }] : []
-  })
+  const candidates = models.flatMap(model =>
+    canvasAudioCapabilities(model)
+      .filter(capability => canvasAudioModeKind(capability.generateMode) === 'music')
+      .map(capability => ({ model, capability })))
   return candidates.find(item => item.model.modelCode === preferredModelCode) ?? candidates[0]
 }
 

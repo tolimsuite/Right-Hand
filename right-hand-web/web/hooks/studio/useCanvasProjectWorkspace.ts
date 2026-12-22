@@ -10,6 +10,7 @@ import { createCanvasResourceAccess } from '@/utils/canvas/canvasPublicationFile
 
 import { canvasGenerateAudio, type CanvasAudioRequest } from '@/utils/business/canvas'
 import { audioParametersWithPrompt, audioParameterErrors, audioParametersWithFiles } from '@/utils/audioModelContract'
+import { canvasAudioCapabilityFor, canvasAudioClientContract, canvasAudioModels } from '@/utils/studio/canvasAudioSchema'
 
 import { message as antdMessage } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1940,24 +1941,43 @@ export function useCanvasProjectWorkspace(
           }
         }
       } else {
-        const models = imageDescribe
-          ? (await canvasUserModelListByFuncCodes(['canvas.text.image_describe'], String(detail.projectId)))
+        const audioFunction = node.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'
+        let models: UserModelListItem[]
+        if (imageDescribe) {
+          models = (await canvasUserModelListByFuncCodes(['canvas.text.image_describe'], String(detail.projectId)))
               .find(group => group.funcCode === 'canvas.text.image_describe')?.models ?? []
-          : kind === 'audio'
-          ? (await canvasUserModelListByFuncCodes([node.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'], String(detail.projectId)))
-              .find(group => group.funcCode === (node.data.generationOptions?.audioFunction ?? 'canvas.audio.generate'))?.models ?? []
-          : await canvasUserModelList({ modelType: 'text' })
+        } else if (kind === 'audio') {
+          if (audioFunction === 'canvas.audio.generate') {
+            // Same pool -> imported catalog fallback as the audio composer.
+            models = canvasAudioModels(await canvasUserModelList({ modelType: 'audio' }))
+          } else {
+            models = (await canvasUserModelListByFuncCodes([audioFunction], String(detail.projectId)))
+              .find(group => group.funcCode === audioFunction)?.models ?? []
+          }
+        } else {
+          models = await canvasUserModelList({ modelType: 'text' })
+        }
         const selected = models.find((model) => model.modelCode === node.data.model)
         generationModel = selected
         if (!selected) throw new Error(kind === 'audio' ? '当前音频模型不可用，请重新选择' : '当前文本模型不可用，请重新选择')
         if (kind === 'audio') {
-          const code = node.data.generationOptions?.audioCapability || selected.capabilityCode
-          const cap = selected.availableCapabilities?.find(item => item.code === code)
-          if (!cap?.audio) throw new Error('请选择业务开放的音频能力')
-          generationModel = { ...selected, capabilityCode: cap.code, audio: cap.audio, billing: cap.billing }
-          const values = audioParametersWithPrompt(cap.audio, audioParametersWithFiles(node.data.generationOptions?.audioParameters ?? {}, node.data.generationOptions?.audioFiles, id => resourcesRef.current.get(id)?.resourceUrl), prompt)
-          if (Object.keys(audioParameterErrors(cap.audio, values)).length) throw new Error('请完善音频参数')
-          capabilityCode = cap.code
+          if (audioFunction === 'canvas.audio.generate') {
+            const cap = canvasAudioCapabilityFor(selected, node.data.generationOptions?.audioCapability)
+            const contract = canvasAudioClientContract(selected, cap)
+            if (!cap || !contract) throw new Error('请选择当前音频能力')
+            generationModel = { ...(modelForCapability(selected, cap.code) ?? selected), capabilityCode: cap.code, audio: contract, billing: cap.billing }
+            const values = audioParametersWithPrompt(contract, audioParametersWithFiles(node.data.generationOptions?.audioParameters ?? {}, node.data.generationOptions?.audioFiles, id => resourcesRef.current.get(id)?.resourceUrl), prompt)
+            if (Object.keys(audioParameterErrors(contract, values)).length) throw new Error('请完善音频参数')
+            capabilityCode = cap.code
+          } else {
+            const code = node.data.generationOptions?.audioCapability || selected.capabilityCode
+            const cap = selected.availableCapabilities?.find(item => item.code === code)
+            if (!cap?.audio) throw new Error('请选择业务开放的音频能力')
+            generationModel = { ...selected, capabilityCode: cap.code, audio: cap.audio, billing: cap.billing }
+            const values = audioParametersWithPrompt(cap.audio, audioParametersWithFiles(node.data.generationOptions?.audioParameters ?? {}, node.data.generationOptions?.audioFiles, id => resourcesRef.current.get(id)?.resourceUrl), prompt)
+            if (Object.keys(audioParameterErrors(cap.audio, values)).length) throw new Error('请完善音频参数')
+            capabilityCode = cap.code
+          }
         } else {
           capabilityCode = selected.capabilityCode || undefined
           validateCanvasGenerationReferenceLimits(selected, capabilityCode ?? '', prepared.references, candidates)

@@ -14,6 +14,13 @@ import { CanvasGenerationInputError, validateCanvasGenerationReferenceLimits } f
 import { canvasVideoUsesFirstFrame } from './canvasGenerationModels'
 import { CANVAS_VIDEO_REFERENCE_LIMIT_REASON } from './canvasVideoLinkedNodes'
 import { studioCanvasImageParameters, studioCanvasImagePrompt, studioCanvasVideoParameters } from './studioCanvasGenerationParameters'
+import {
+  booleanFromSchemaValues,
+  canvasModelDeclaresParameters,
+  canvasModelEffectiveParameterValues,
+  numberFromSchemaValues,
+  stringFromSchemaValues,
+} from './modelParameterSchema'
 
 export { validateCanvasGenerationReferenceLimits } from './canvasModelInputValidation'
 
@@ -182,6 +189,16 @@ export function buildCanvasGenerationRequest(input: {
     canvasNode: input.canvasNode
   }
   if (input.kind === 'text') {
+    const schema = input.model && canvasModelDeclaresParameters(input.model)
+      ? canvasModelEffectiveParameterValues(input.model, input.node.data.generationOptions?.modelParameters) : {}
+    const reasoningEnabled = booleanFromSchemaValues(schema, ['reasoningEnabled'])
+    const includeReasoning = booleanFromSchemaValues(schema, ['includeReasoning'])
+    const reasoningLevel = stringFromSchemaValues(schema, ['reasoningLevel'])
+    const reasoningBudgetTokens = numberFromSchemaValues(schema, ['reasoningBudgetTokens'])
+    const language = Object.fromEntries(['sourceLanguage', 'targetLanguage'].flatMap(name => {
+      const value = stringFromSchemaValues(schema, [name])
+      return value === undefined ? [] : [[name, value]]
+    }))
     return {
       ...common,
       prompt: input.prompt,
@@ -189,25 +206,30 @@ export function buildCanvasGenerationRequest(input: {
       references: input.references.length ? input.references : undefined,
       nodeReferences: !input.node.data.imageDescribe && input.nodeReferences?.length ? input.nodeReferences : undefined,
       resultFormat: 'TEXT',
-      reasoningEnabled: false,
-      includeReasoning: false
+      reasoningEnabled: reasoningEnabled ?? false,
+      includeReasoning: includeReasoning ?? false,
+      ...(reasoningLevel !== undefined ? { reasoningLevel } : {}),
+      ...(reasoningBudgetTokens !== undefined ? { reasoningBudgetTokens } : {}),
+      ...(Object.keys(language).length ? { parameters: language } : {}),
     }
   }
   if (input.kind === 'image') {
     const settings = studioCanvasImageParameters(input.node, input.model)
+    const parameters = compactParameters([
+      ['aspectRatio', settings.aspectRatio],
+      ['styleId', settings.styleId],
+      ...Object.entries(settings.schemaParameters ?? {}),
+      ...settings.outputParameters
+    ])
     return {
       ...common,
       prompt: studioCanvasImagePrompt(input.node, input.prompt),
       nodeReferences: input.nodeReferences?.length ? input.nodeReferences : undefined,
-      negativePrompt: input.node.data.negativePrompt || undefined,
-      size: settings.size,
+      negativePrompt: settings.negativePrompt || input.node.data.negativePrompt || undefined,
+      ...(settings.size ? { size: settings.size } : {}),
       expectedImageCount: settings.expectedImageCount,
       references: input.references.length ? input.references : undefined,
-      parameters: compactParameters([
-        ['aspectRatio', settings.aspectRatio],
-        ['styleId', settings.styleId],
-        ...settings.outputParameters
-      ])
+      ...(parameters ? { parameters } : {})
     }
   }
   if (input.kind === 'audio') return { ...common, prompt: input.prompt }
@@ -220,9 +242,41 @@ export function buildCanvasGenerationRequest(input: {
   }
 }
 
+const GENERIC_CANVAS_TASK_MESSAGES = new Set([
+  '生成失败', '任务执行异常', '本次生成未完成', '本次生成未完成，稍后重试', '生成未完成，请检查参数后重试',
+])
+
+/** 上游这类错误重试不会自愈，给用户明确、可操作的原因，避免只看到“稍后重试”。 */
+const CANVAS_TASK_ERROR_MESSAGES: Record<string, string> = {
+  MERCHANT_QUOTA_EXHAUSTED: '上游模型账户额度不足或已欠费，请联系管理员处理后重试',
+  PROVIDER_FREE_TIER_EXHAUSTED: '上游模型的免费额度已用完，请联系管理员处理后重试',
+  PROVIDER_BALANCE_INSUFFICIENT: '上游模型账户余额不足，请联系管理员处理后重试',
+  PROVIDER_QUOTA_EXHAUSTED: '上游模型额度不足，请稍后重试或联系管理员',
+  UPSTREAM_AUTH_INVALID: '模型服务凭证无效，请联系管理员处理',
+  UPSTREAM_SERVICE_NOT_OPEN: '当前模型服务未开通，请联系管理员处理',
+  MODEL_ACCOUNT_UNAVAILABLE: '当前模型服务暂不可用，请稍后重试或联系管理员',
+  UPSTREAM_MODEL_ACCESS_DENIED: '当前账号未获该模型授权，请更换模型',
+  UPSTREAM_MODEL_UNAVAILABLE: '当前模型暂无可用渠道，请更换模型或稍后重试',
+  PROVIDER_BUSY: '当前模型较繁忙，请稍后重试',
+  UPSTREAM_RATE_LIMITED: '当前模型请求较多，请稍后重试',
+  UPSTREAM_TIMEOUT: '模型响应超时，请重新生成',
+  UPSTREAM_SERVER_ERROR: '模型服务访问异常，请稍后重试',
+  UPSTREAM_NETWORK_ERROR: '模型服务访问异常，请稍后重试',
+  UPSTREAM_BAD_REQUEST: '模型参数不匹配，请调整参数或更换模型后重试',
+}
+const CANVAS_TASK_ERROR_ALWAYS_PREFERRED = new Set([
+  'MERCHANT_QUOTA_EXHAUSTED', 'PROVIDER_FREE_TIER_EXHAUSTED', 'PROVIDER_BALANCE_INSUFFICIENT', 'PROVIDER_QUOTA_EXHAUSTED',
+  'UPSTREAM_AUTH_INVALID', 'UPSTREAM_SERVICE_NOT_OPEN', 'MODEL_ACCOUNT_UNAVAILABLE', 'UPSTREAM_MODEL_ACCESS_DENIED', 'UPSTREAM_MODEL_UNAVAILABLE',
+])
+
 export function canvasGenerationTaskMessage(task: {
   userMessage?: string | null
   errorMessage?: string | null
+  errorCode?: string | null
 }, fallback = '生成失败'): string {
-  return String(task.userMessage || task.errorMessage || fallback).trim() || fallback
+  const provided = String(task.userMessage || task.errorMessage || '').trim()
+  const code = String(task.errorCode || '').trim().toUpperCase()
+  const mapped = CANVAS_TASK_ERROR_MESSAGES[code]
+  if (mapped && (CANVAS_TASK_ERROR_ALWAYS_PREFERRED.has(code) || !provided || GENERIC_CANVAS_TASK_MESSAGES.has(provided))) return mapped
+  return provided || mapped || fallback
 }

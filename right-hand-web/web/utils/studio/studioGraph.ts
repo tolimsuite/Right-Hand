@@ -81,15 +81,11 @@ export function createStudioNode(
   const now = new Date().toISOString()
   // 默认值与 options 合并：调用方传入的字段（含 gridStoryboard / layerSeparation 等）必须保留，
   // 禁止再手写白名单字段列表——漏字段会导致分镜组等功能静默丢数据。
-  const defaultGenerationOptions: NonNullable<StudioNodeData['generationOptions']> = {
-    aspectRatio: '16:9',
-    duration: 5,
-    voice: '自然叙事',
-    quality: kind === 'video' ? '1080p' : '2k',
-    count: 1,
-    videoMode: 'imageToVideo',
-    endFrameEnabled: false
-  }
+  // Do not seed every node kind with image/video/audio defaults. Those values are
+  // model-specific and a text or voice node must not acquire a canvas size/voice.
+  const defaultGenerationOptions: StudioNodeData['generationOptions'] = kind === 'video'
+    ? { duration: 5, count: 1, videoMode: 'imageToVideo', endFrameEnabled: false }
+    : kind === 'image' ? { count: 1 } : undefined
   const data: StudioNodeData = {
     ...options,
     kind,
