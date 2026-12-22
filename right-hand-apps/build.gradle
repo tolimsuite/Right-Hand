@@ -2,6 +2,13 @@ plugins {
     id 'java-library'
 }
 
+// The repository root VERSIONS file is the single source of product version.
+tasks.named('processResources') {
+    filesMatching('application.yml') {
+        filter { line -> line.replace('__VERSIONS__', rootProject.file('VERSIONS').text.trim()) }
+    }
+}
+
 dependencies {
     implementation project(':right-hand-consumer')
     implementation project(':right-hand-mgt')

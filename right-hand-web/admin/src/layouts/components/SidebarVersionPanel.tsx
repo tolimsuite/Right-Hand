@@ -64,7 +64,7 @@ export default function SidebarVersionPanel({ collapsed }: Props) {
       <div className="version-popover__header">
         <div>
           <div className="version-popover__eyebrow">版本状态</div>
-          <div className="version-popover__caption">AID Version Center</div>
+          <div className="version-popover__caption">右手 AI 版本中心</div>
         </div>
         <Tooltip title="重新检查更新" placement="left">
           <Button

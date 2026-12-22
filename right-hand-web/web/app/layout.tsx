@@ -9,7 +9,6 @@ import { RouteGuard } from '@/components/app/RouteGuard'
 import { ViewportScaleEffect } from '@/components/app/ViewportScaleEffect'
 import OnboardingProvider from '@/components/onboarding/OnboardingProvider'
 import { STUDIO_FREE_THEME_BOOTSTRAP_SCRIPT } from '@/utils/studio/studioFreeTheme'
-import { AccountSettingsHost } from '@/components/account/AccountSettingsHost'
 import { V10_THEME_BOOTSTRAP_SCRIPT } from '@/utils/v10Surface'
 import { CreditConsumeHost } from '@/components/common/recharge/CreditConsumeHost'
 
@@ -46,10 +45,10 @@ const baiduSiteVerification = process.env.NEXT_PUBLIC_BAIDU_SITE_VERIFICATION?.t
 
 export const metadata: Metadata = {
   title: {
-    default: '视觉AID·AI漫剧工作流引导者',
-    template: '%s - 视觉·AID'
+    default: '右手 AI',
+    template: '%s - 右手 AI'
   },
-  description: '视觉AID是一站式AI漫剧、AI漫画与AI视频创作平台，支持从创意、剧本、角色场景设计、分镜生成、AI绘图、配音到成片输出，帮助个人创作者与内容团队高效完成作品生产',
+  description: '右手 AI 是一站式 AI 漫剧、AI 漫画与 AI 视频创作平台。',
   keywords: ['AI 视频', 'AI 创作', '剧本', '分镜', '视频生成'],
   robots: { index: true, follow: true },
   openGraph: {
@@ -101,7 +100,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <RouteGuard>{children}</RouteGuard>
             </StudioNotificationProvider>
             <LoginModalHost />
-            <AccountSettingsHost />
             <CreditConsumeHost />
             {/* 应用根壳遮罩（原 app.vue）：全局 loading + 跨壳层路由遮罩，仅覆盖不卸载页面子树 */}
             <AppShellOverlay />
