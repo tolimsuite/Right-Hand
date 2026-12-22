@@ -44,16 +44,10 @@ let authPublicConfigInflight: Promise<AuthPublicConfigData> | null = null
  */
 export function authPublicConfig(): Promise<AuthPublicConfigData> {
   if (authPublicConfigInflight) return authPublicConfigInflight
-  type PublicKeyPayload = { publicKey?: string; algorithm?: string; serverTime?: number }
   const promise = request
-    .post<ApiEnvelope<PublicKeyPayload>>('/auth/crypto/public-key', {})
+    .post<ApiEnvelope<AuthPublicConfigData>>('/auth/public-config', {})
     .then((res) => {
-      const data = unwrap(res) ?? {}
-      if (!data.publicKey) return {} as AuthPublicConfigData
-      return {
-        crypto: { enabled: true, publicKey: data.publicKey, algorithm: data.algorithm },
-        serverTime: data.serverTime,
-      } as AuthPublicConfigData
+      return (unwrap(res) as AuthPublicConfigData | null) ?? ({} as AuthPublicConfigData)
     })
     .catch(() => ({} as AuthPublicConfigData))
     .finally(() => {
@@ -197,33 +191,57 @@ export async function realAuthStatus(): Promise<RealAuthStatusData> {
 }
 
 let userProfileInflight: { scope: string; promise: Promise<ApiEnvelope<UserInfoFromApi>> } | null = null
-const userProfileScope = () => JSON.stringify([resolveClientApiUrl('/api/user/profile'), typeof window === 'undefined' ? '' : window.localStorage.getItem('token') || ''])
+const userProfileScope = () => JSON.stringify([resolveClientApiUrl('/getInfo'), typeof window === 'undefined' ? '' : window.localStorage.getItem('token') || ''])
 
-/**
- * 查询个人信息 POST /api/user/profile。
- * 刷新时多个入口（auth-sync 插件、页面守卫、余额组件）会并发拉取，
- * in-flight 合并保证同一时刻只有一个请求；不做 TTL 缓存，余额等实时字段始终以最新响应为准。
- */
+/** RightHand 使用 BrainID 身份：资料统一来自 GET /getInfo，不再提供旧的 POST /user/profile。 */
+function mapLoginUserInfo(raw: Record<string, unknown>): UserInfoFromApi {
+  const text = (key: string): string | undefined => {
+    const value = raw[key]
+    return value == null || value === '' ? undefined : String(value)
+  }
+  const numeric = (key: string): number | undefined => {
+    const value = raw[key]
+    if (value == null || value === '') return undefined
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
+  return {
+    userId: numeric('userId') ?? 0,
+    userName: text('userName') || text('username') || '用户',
+    nickName: text('nickName'),
+    avatar: text('avatar'),
+    phonenumber: text('phonenumber'),
+    email: text('email'),
+    balance: numeric('balance'),
+    frozenBalance: numeric('frozenBalance'),
+    totalRecharge: numeric('totalRecharge'),
+    totalConsumption: numeric('totalConsumption'),
+    memberLevel: text('memberLevel'),
+    memberLevelName: text('memberLevelName'),
+    memberExpireTime: text('memberExpireTime')
+  }
+}
+
+/** 查询当前 BrainID 登录用户资料 GET /getInfo（与 userProfileResponse 共用 in-flight）。 */
 export function userProfileResponse(): Promise<ApiEnvelope<UserInfoFromApi>> {
-  if (typeof window === 'undefined') return request.post<ApiEnvelope<UserInfoFromApi>>('/api/user/profile', {})
   const scope = userProfileScope()
   if (userProfileInflight?.scope === scope) return userProfileInflight.promise
   const promise = request
-    .post<ApiEnvelope<UserInfoFromApi>>('/api/user/profile', {})
-    .then((res) => {
+    .get<ApiEnvelope<never> & { user?: Record<string, unknown> }>('/getInfo')
+    .then((payload) => {
       if (scope !== userProfileScope()) throw new Error('登录状态已变化，旧账号资料未应用')
-      return res
+      const raw = payload && typeof payload === 'object' ? (payload as { user?: Record<string, unknown> }).user : undefined
+      if (!raw) throw new Error('登录信息缺少 user 字段')
+      return { code: 200, msg: payload.msg || '', data: mapLoginUserInfo(raw) } as ApiEnvelope<UserInfoFromApi>
     })
     .finally(() => {
-      if (userProfileInflight?.promise === promise) {
-        userProfileInflight = null
-      }
+      if (userProfileInflight?.promise === promise) userProfileInflight = null
     })
   userProfileInflight = { scope, promise }
   return promise
 }
 export function userProfile(): Promise<UserInfoFromApi> {
-  return userProfileResponse().then(unwrap)
+  return userProfileResponse().then((envelope) => envelope.data as UserInfoFromApi)
 }
 
 interface CurrentLoginInfoPayload {
@@ -242,20 +260,9 @@ export async function currentLoginUserInfo(): Promise<{
   const roles = Array.isArray(payload.roles) ? payload.roles : []
   const userType = String(raw.userType ?? raw.usertype ?? '').toLowerCase()
   const role: 'admin' | 'user' = userType === 'admin' || roles.includes('admin') ? 'admin' : 'user'
-  const text = (key: string): string | undefined => {
-    const value = raw[key]
-    return value == null || value === '' ? undefined : String(value)
-  }
   return {
     role,
-    userInfo: {
-      userId: Number(raw.userId) || 0,
-      userName: text('userName') || text('username') || '用户',
-      nickName: text('nickName'),
-      avatar: text('avatar'),
-      phonenumber: text('phonenumber'),
-      email: text('email')
-    }
+    userInfo: mapLoginUserInfo(raw)
   }
 }
 
