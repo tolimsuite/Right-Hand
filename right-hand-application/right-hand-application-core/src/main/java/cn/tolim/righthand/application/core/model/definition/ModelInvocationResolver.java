@@ -3,7 +3,9 @@ package cn.tolim.righthand.application.core.model.definition;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.media.constants.MediaInternalOptionKeys;
 import cn.tolim.righthand.application.core.media.constants.MinimaxH3Constants;
+import cn.tolim.righthand.application.core.media.dto.MediaImageGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.service.MediaPreparationErrorCode;
 import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
@@ -11,6 +13,7 @@ import cn.tolim.righthand.application.core.media.util.ModelCapabilityValidator;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelCapabilityDefinition;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelParameter;
 import cn.tolim.righthand.application.core.platform.domain.model.ModelProtocolBinding;
+import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
 import java.util.LinkedHashMap;
@@ -178,8 +181,16 @@ public class ModelInvocationResolver {
                     promptPending ? ModelParameterValidator.withDeferredPrompt(definition) : definition,
                     parameters,
                     true);
+        } else if (request instanceof MediaImageGenerateRequest image) {
+            rejectUnknownTokenhubOptions(definition, image.getOptions());
+            Map<String, Object> schemaValues = tokenhubSchemaValues(definition, image, null);
+            ModelParameterValidator.validateRules(definition, schemaValues);
+            ModelParameterValidator.validateSuppliedValues(definition, schemaValues);
         } else if (request instanceof MediaVideoGenerateRequest video) {
-            ModelParameterValidator.validateRules(definition, videoSchemaValues(definition, video));
+            rejectUnknownTokenhubOptions(definition, video.getOptions());
+            Map<String, Object> schemaValues = tokenhubSchemaValues(definition, null, video);
+            ModelParameterValidator.validateRules(definition, schemaValues);
+            ModelParameterValidator.validateSuppliedValues(definition, schemaValues);
         }
         for (var parameter :
                 definition.getParameters() == null ? List.<ModelParameter>of() : definition.getParameters()) {
@@ -220,26 +231,106 @@ public class ModelInvocationResolver {
                         protocol -> protocol.toLowerCase(java.util.Locale.ROOT).startsWith("tokenhub-"));
     }
 
-    private static Map<String, Object> videoSchemaValues(
-            ModelCapabilityDefinition definition, MediaVideoGenerateRequest request) {
+    private static final Set<String> TOKENHUB_RUNTIME_OPTION_KEYS = Set.of(
+            "referenceImages",
+            "referenceVideos",
+            "lastFrameImageUrl",
+            "styleId",
+            "sourceTaskId",
+            "eraseMode",
+            "normalizedVideoInputs",
+            "referenceManifest",
+            "force_single",
+            "expectedImageCount",
+            "sbzImageGenCtx",
+            "sbzVideoGenCtx",
+            "parentExecutionTraceId",
+            "localRecordId");
+
+    private static void rejectUnknownTokenhubOptions(
+            ModelCapabilityDefinition definition, Map<String, Object> options) {
+        if (definition == null || options == null || options.isEmpty()) return;
+        Set<String> allowed = new java.util.HashSet<>(TOKENHUB_RUNTIME_OPTION_KEYS);
+        Set<String> declared = new java.util.HashSet<>();
+        if (definition.getParameters() != null) {
+            for (ModelParameter field : definition.getParameters()) {
+                allowed.add(field.getName());
+                declared.add(field.getName());
+            }
+        }
+        // Transport aliases are accepted only when the model actually declares one of the names in the group.
+        for (List<String> group : List.of(
+                List.of("aspectRatio", "aspect_ratio", "ratio"),
+                List.of("size"),
+                List.of("n", "expectedImageCount"),
+                List.of("negativePrompt", "negative_prompt"),
+                List.of("durationSeconds", "duration"),
+                List.of("audio", "generate_audio", "generate_audio_switch"),
+                List.of("bgm"),
+                List.of("audio_type", "audioType"),
+                List.of("voice_id", "voiceId"))) {
+            if (group.stream().anyMatch(declared::contains)) allowed.addAll(group);
+        }
+        for (String key : options.keySet()) {
+            if (key == null || allowed.contains(key) || MediaInternalOptionKeys.isInternal(key)) continue;
+            throw new ServiceException(
+                    Messages.get("error.application_core.model.definition.model_invocation_resolver.2", key), 400);
+        }
+    }
+
+    private static Map<String, Object> tokenhubSchemaValues(
+            ModelCapabilityDefinition definition, MediaImageGenerateRequest image, MediaVideoGenerateRequest video) {
         Map<String, Object> values = new LinkedHashMap<>();
-        if (request.getOptions() != null) values.putAll(request.getOptions());
+        Map<String, Object> options = image != null ? image.getOptions() : video == null ? null : video.getOptions();
+        if (options != null) values.putAll(options);
         Set<String> declared = new java.util.HashSet<>();
         if (definition.getParameters() != null) {
             for (ModelParameter parameter : definition.getParameters()) declared.add(parameter.getName());
         }
-        if (request.getDurationSeconds() != null) {
-            putIfDeclared(values, declared, "duration", request.getDurationSeconds());
-            putIfDeclared(values, declared, "durationSeconds", request.getDurationSeconds());
-        }
-        if (request.getAspectRatio() != null && !request.getAspectRatio().isBlank()) {
+        if (image != null) {
+            if (image.getSize() != null) putIfDeclared(values, declared, "size", image.getSize());
+            if (image.getExpectedImageCount() != null) {
+                putIfDeclared(values, declared, "n", image.getExpectedImageCount());
+                putIfDeclared(values, declared, "expectedImageCount", image.getExpectedImageCount());
+            }
+            if (image.getNegativePrompt() != null) {
+                putIfDeclared(values, declared, "negative_prompt", image.getNegativePrompt());
+                putIfDeclared(values, declared, "negativePrompt", image.getNegativePrompt());
+            }
             for (String name : List.of("ratio", "aspect_ratio", "aspectRatio")) {
-                putIfDeclared(values, declared, name, request.getAspectRatio());
+                Object value = options == null ? null : options.get(name);
+                if (value != null) putIfDeclared(values, declared, name, value);
+                // studioCanvasImageParameters normalizes aspect_ratio to the aspectRatio alias in options.
+                if (value == null
+                        && options != null
+                        && options.get("aspectRatio") != null
+                        && !"aspectRatio".equals(name))
+                    putIfDeclared(values, declared, name, options.get("aspectRatio"));
             }
         }
-        if (request.getAudio() != null) {
-            for (String name : List.of("audio", "generate_audio", "generate_audio_switch")) {
-                putIfDeclared(values, declared, name, request.getAudio());
+        if (video != null) {
+            if (video.getDurationSeconds() != null) {
+                putIfDeclared(values, declared, "duration", video.getDurationSeconds());
+                putIfDeclared(values, declared, "durationSeconds", video.getDurationSeconds());
+            }
+            if (video.getAspectRatio() != null && !video.getAspectRatio().isBlank()) {
+                for (String name : List.of("ratio", "aspect_ratio", "aspectRatio")) {
+                    putIfDeclared(values, declared, name, video.getAspectRatio());
+                }
+            }
+            if (video.getAudio() != null) {
+                for (String name : List.of("audio", "generate_audio", "generate_audio_switch")) {
+                    putIfDeclared(values, declared, name, video.getAudio());
+                }
+            }
+            if (video.getBgm() != null) putIfDeclared(values, declared, "bgm", video.getBgm());
+            if (video.getAudioType() != null) {
+                putIfDeclared(values, declared, "audio_type", video.getAudioType());
+                putIfDeclared(values, declared, "audioType", video.getAudioType());
+            }
+            if (video.getVoiceId() != null) {
+                putIfDeclared(values, declared, "voice_id", video.getVoiceId());
+                putIfDeclared(values, declared, "voiceId", video.getVoiceId());
             }
         }
         return values;

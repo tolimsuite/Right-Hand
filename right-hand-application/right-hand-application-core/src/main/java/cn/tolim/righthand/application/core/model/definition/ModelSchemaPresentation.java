@@ -60,7 +60,14 @@ public final class ModelSchemaPresentation {
         project(
                 target,
                 capability,
-                first(fields, "aspectRatio", "options.aspectRatio"),
+                first(
+                        fields,
+                        "aspectRatio",
+                        "ratio",
+                        "aspect_ratio",
+                        "options.aspectRatio",
+                        "options.ratio",
+                        "options.aspect_ratio"),
                 "aspectRatioOptions",
                 "defaultAspectRatio",
                 "supportsAspectRatio");
@@ -82,7 +89,7 @@ public final class ModelSchemaPresentation {
         project(
                 target,
                 capability,
-                fields.get("durationSeconds"),
+                first(fields, "durationSeconds", "duration", "options.durationSeconds", "options.duration"),
                 "durationOptions",
                 "defaultDurationSeconds",
                 "supportsDuration");

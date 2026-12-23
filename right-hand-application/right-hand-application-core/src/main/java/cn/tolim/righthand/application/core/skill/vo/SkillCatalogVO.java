@@ -26,6 +26,7 @@ public final class SkillCatalogVO {
     public static class ModelItem {
         private String modelCode;
         private String modelName;
+        private String description;
 
         @cn.tolim.righthand.communal.integration.oss.annotation.MediaUrl
         private String modelLogo;
