@@ -255,6 +255,57 @@ public final class ModelParameterValidator {
         normalize(partial, JSON.parseObject(JSON.toJSONString(values)), true);
     }
 
+    private static final Set<String> NON_USER_SCHEMA_FIELDS = Set.of(
+            "prompt",
+            "text",
+            "ttsText",
+            "messages",
+            "contents",
+            "content",
+            "images",
+            "image",
+            "image_list",
+            "image_url",
+            "imageUrl",
+            "referenceImageUrl",
+            "element_list",
+            "input",
+            "inputs",
+            "first_frame",
+            "last_frame",
+            "first_frame_image",
+            "last_frame_image",
+            "first_frame_img",
+            "last_frame_img",
+            "img_id",
+            "img_ids",
+            "image_references",
+            "subjects",
+            "submitted",
+            "videos");
+
+    /**
+     * Validates values a client actually supplied against the effective Heart schema. Used for tokenhub-*
+     * protocols where RightHand cannot map every vendor field onto request DTO properties, but still must
+     * enforce choices/min/max/step/type and required fields before forwarding. Never injects defaults.
+     */
+    public static void validateSuppliedValues(ModelCapabilityDefinition definition, Map<String, Object> values) {
+        if (definition == null || values == null) return;
+        for (ModelParameter field : safe(definition.getParameters())) {
+            if (field == null || field.getName() == null || NON_USER_SCHEMA_FIELDS.contains(field.getName())) continue;
+            if ("hidden".equalsIgnoreCase(field.getWidget())) continue;
+            Object value = values.get(field.getName());
+            if (empty(value)) {
+                if (Boolean.TRUE.equals(field.getRequired()) && field.getDefaultValue() == null)
+                    failField(
+                            field.getName(),
+                            Messages.get("error.application_core.model.definition.model_parameter_validator.47"));
+                continue;
+            }
+            checkValue(field, value, field.getName());
+        }
+    }
+
     public static void validateKnownSubset(ModelCapabilityDefinition definition, Map<String, Object> values) {
         if (definition == null || values == null) return;
         ModelCapabilityDefinition partial =
@@ -842,14 +893,21 @@ public final class ModelParameterValidator {
     }
 
     private static boolean choiceMatches(Object choice, Object value) {
-        if (choice instanceof Boolean || value instanceof Boolean) {
-            String left = String.valueOf(choice).trim();
+        Object normalized = choiceValue(choice);
+        if (normalized instanceof Boolean || value instanceof Boolean) {
+            String left = String.valueOf(normalized).trim();
             String right = String.valueOf(value).trim();
             return ("true".equalsIgnoreCase(left) || "false".equalsIgnoreCase(left))
                     && ("true".equalsIgnoreCase(right) || "false".equalsIgnoreCase(right))
                     && left.equalsIgnoreCase(right);
         }
-        return same(choice, value);
+        return same(normalized, value);
+    }
+
+    /** Structured presentation choices may carry an explicit label next to the wire value. */
+    private static Object choiceValue(Object choice) {
+        if (choice instanceof Map<?, ?> map && map.containsKey("value")) return map.get("value");
+        return choice;
     }
 
     private static BigDecimal magnitude(Object value) {
@@ -895,6 +953,12 @@ public final class ModelParameterValidator {
     }
 
     private static String displayChoice(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Object label = map.get("label");
+            if (label instanceof String text && !text.isBlank() && text.matches("[\\p{L}\\p{N}_.:+/\\- ]{1,64}"))
+                return text.trim();
+            return displayChoice(map.get("value"));
+        }
         if (value instanceof Number || value instanceof Boolean) return displayConstraint(value);
         if (value instanceof String text && text.matches("[\\p{L}\\p{N}_.:+/\\-]{1,64}")) return text;
         return null;
@@ -918,7 +982,7 @@ public final class ModelParameterValidator {
 
     private static void failField(String field, String message) {
         log.info(Messages.get("log.application_core.model.definition.model_parameter_validator.1", field, message));
-        throw new ServiceException(field + "：" + message)
+        throw new ServiceException(field + "：" + message, 400)
                 .setDetailMessage(MediaPreparationErrorCode.MODEL_PARAMETERS_INVALID.name());
     }
 

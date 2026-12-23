@@ -135,6 +135,7 @@ public class SkillModelService {
             SkillCatalogVO.ModelItem item = new SkillCatalogVO.ModelItem();
             item.setModelCode(code);
             item.setModelName(model.getModelName());
+            item.setDescription(model.getRemark());
             item.setModelLogo(model.getLogoUrl());
             item.setProviderName(provider.getProviderName());
             item.setProviderLogo(provider.getLogoUrl());

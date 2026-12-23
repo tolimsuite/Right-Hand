@@ -459,7 +459,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         option.setRuntimeMusicInputSupport(runtimeMusicInputs);
         option.setAudio(audioClientContract.describe(projection));
         option.setCode(effective.getCode());
-        option.setLabel(effective.getLabel());
+        option.setLabel(presentCapabilityLabel(effective));
         option.setGenerateMode(effective.getGenerateMode());
         option.setParameterSchema(effective.getParameters());
         option.setParameterRules(effective.getRules());
@@ -468,6 +468,22 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                 projection, providerName, providerLogo, globalFactor));
         if (option.getAudio() != null && !audioBillingConfigured(option.getBilling())) return null;
         return option;
+    }
+
+    /**
+     * User-facing capability names: Heart keeps provider route labels in English, while the
+     * user catalog presents the official image generation modes with readable Chinese names.
+     * The capability code and the admin read-back contract stay untouched.
+     */
+    static String presentCapabilityLabel(ModelCapabilityDefinition capability) {
+        if (capability == null) return null;
+        String label = capability.getLabel();
+        if (label == null || !label.startsWith("Image API:")) return label;
+        String generateMode =
+                StrUtil.blankToDefault(capability.getGenerateMode(), "").trim();
+        if ("text_to_image".equals(generateMode)) return "文生图";
+        if ("image_to_image".equals(generateMode)) return "图生图";
+        return label;
     }
 
     private boolean audioBillingConfigured(
@@ -479,27 +495,12 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         return billing.getRules() != null && !billing.getRules().isEmpty();
     }
 
-    private Map<String, Object> clientCapabilityPresentation(Map<String, Object> source) {
+    static Map<String, Object> clientCapabilityPresentation(Map<String, Object> source) {
         if (source == null || source.isEmpty()) return null;
-        Set<String> allowed = Set.of(
-                "description",
-                "icon",
-                "sort",
-                "tags",
-                "inputRequirement",
-                "supportsImageInput",
-                "supportsMultiImageInput",
-                "maxReferenceImages",
-                "minReferenceImages",
-                "targetResolutionOptions",
-                "upscalePairs",
-                "supportsInterpolation",
-                "supportsSlowMotion");
-        Map<String, Object> result = new LinkedHashMap<>();
-        source.forEach((key, value) -> {
-            if (allowed.contains(key)) result.put(key, value);
-        });
-        return result.isEmpty() ? null : result;
+        // Heart presentation is client-facing capability metadata. Keep every declared key
+        // (including supportsTextInput/maxOutputCount/maxReferenceImages) so the user list
+        // reflects the same capability declaration that the admin projection reads back.
+        return new LinkedHashMap<>(source);
     }
 
     private AiModelVO buildModelVo(
@@ -535,6 +536,7 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                         vo.setParameterRules(d.getRules());
                     });
         vo.setModelName(model.getModelName());
+        vo.setDescription(model.getRemark());
         vo.setModelType(model.getModelType());
         vo.setGenerateMode(model.getGenerateMode());
         vo.setCostCredits(billingDetailQueryService.displayCostCredits(model, globalFactor));

@@ -37,6 +37,9 @@ public class AiModelVO implements Serializable {
 
     private String modelName;
 
+    /** 用户端模型选择器展示的一句话简介（管理端模型备注字段）。 */
+    private String description;
+
     @cn.tolim.righthand.communal.integration.oss.annotation.MediaUrl
     private String modelLogo;
 
