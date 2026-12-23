@@ -5,6 +5,7 @@ import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
 import cn.tolim.righthand.application.core.platform.domain.RightHandPromptLib;
 import cn.tolim.righthand.application.core.platform.domain.dto.SystemPromptUpdateRequest;
 import cn.tolim.righthand.application.core.platform.service.IRightHandPromptLibService;
+import cn.tolim.righthand.application.core.prompt.service.impl.OfficialPromptPresetImportService;
 import cn.tolim.righthand.communal.annotation.Log;
 import cn.tolim.righthand.communal.core.controller.BaseController;
 import cn.tolim.righthand.communal.utils.poi.ExcelUtil;
@@ -29,6 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class RightHandPromptLibController extends BaseController {
     @Autowired
     private IRightHandPromptLibService rightHandPromptLibService;
+
+    @Autowired
+    private OfficialPromptPresetImportService officialPromptPresetImportService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:promptlib:list')")
     @GetMapping("/list")
@@ -72,6 +76,13 @@ public class RightHandPromptLibController extends BaseController {
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids) {
         return toAjax(rightHandPromptLibService.deleteRightHandPromptLibByIds(ids));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:promptlib:edit')")
+    @Log(title = "提示词素材库-导入官方预设", businessType = BusinessType.IMPORT)
+    @PostMapping("/official/import")
+    public AjaxResult importOfficialPresets() {
+        return success(officialPromptPresetImportService.importOfficialPresets());
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:promptlib:list')")

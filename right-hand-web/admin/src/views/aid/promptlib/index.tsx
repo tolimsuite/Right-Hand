@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
-import { Button, Image, Modal, Space, Tag, Typography } from 'antd';
-import { PlayCircleOutlined } from '@ant-design/icons';
+import { Button, Image, message, Modal, Space, Tag, Typography } from 'antd';
+import { ImportOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import CrudPage, { type CrudConfig } from '@/components/CrudPage';
 import ImageUpload from '@/components/ImageUpload';
 import {
-  listPromptlib, getPromptlib, addPromptlib, updatePromptlib, delPromptlib
+  listPromptlib, getPromptlib, addPromptlib, updatePromptlib, delPromptlib,
+  importOfficialPromptPresets
 } from '@/api/aid/promptlib';
+import { useAuth } from '@/hooks/useAuth';
 import {
   PROMPT_TYPE_OPTIONS, ENABLE_STATUS_OPTIONS, getLabelByValue, getAntdTagColor
 } from '@/utils/enums';
 
-const filterCategories = [
+const promptTypeOptions = [
   ...PROMPT_TYPE_OPTIONS,
+  { label: '镜头类型', value: 'lens_type' }
+];
+
+const filterCategories = [
+  ...promptTypeOptions,
   { label: '视频风格（旧分类）', value: 'style' },
   { label: '镜头语言（旧分类）', value: 'camera' },
   { label: '主体描述（旧分类）', value: 'subject' }
@@ -29,9 +36,11 @@ function isVideoPreview(src: string) {
 function PromptMedia({ src: storedUrl, compact = false }: { src?: string; compact?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const src = storedUrl && /^\/aid\/storyboard\/img\//.test(storedUrl)
-    ? `${String(import.meta.env.VITE_APP_BASE_API || '').replace(/\/$/, '')}/profile${storedUrl}`
-    : storedUrl;
+  const apiBase = String(import.meta.env.VITE_APP_BASE_API || '').replace(/\/$/, '');
+  const src = !storedUrl ? storedUrl
+    : storedUrl.startsWith('/profile/') ? `${apiBase}${storedUrl}`
+      : storedUrl.startsWith('/aid/storyboard/') ? `${apiBase}/profile${storedUrl}`
+        : storedUrl;
   if (!src || failed) {
     return <Typography.Text type="secondary">{failed ? '预览加载失败' : '无预览'}</Typography.Text>;
   }
@@ -62,12 +71,41 @@ function PromptCoverInput({ value, onChange }: { value?: string; onChange?: (nex
   return <ImageUpload value={value} onChange={onChange} maxCount={1} />;
 }
 
+function OfficialPromptImportButton({ refresh }: { refresh: () => void }) {
+  const { hasPermi } = useAuth();
+  const [importing, setImporting] = useState(false);
+  if (!hasPermi('right-hand:promptlib:edit')) return null;
+  const handleImport = () => {
+    Modal.confirm({
+      title: '导入官方提示词预设',
+      content: '将按上游 aid-init.sql 的官方预设同步 143 条 user_id=0 的提示词素材。重复执行不会产生重复数据，也不会改动用户私有数据。',
+      okText: '开始导入',
+      cancelText: '取消',
+      onOk: async () => {
+        setImporting(true);
+        try {
+          const res: any = await importOfficialPromptPresets();
+          const result = res?.data ?? {};
+          message.success(
+            `导入完成：共 ${result.sourceTotal ?? 0} 条，新增 ${result.inserted ?? 0} 条，更新 ${result.updated ?? 0} 条，未变化 ${result.unchanged ?? 0} 条`
+          );
+          refresh();
+        } finally {
+          setImporting(false);
+        }
+      }
+    });
+  };
+  return <Button icon={<ImportOutlined />} loading={importing} onClick={handleImport}>导入官方预设</Button>;
+}
+
 const config: CrudConfig = {
   title: '提示词素材库',
   permPrefix: 'aid:promptlib',
   rowKey: 'id',
   modalWidth: 760,
   viewable: true,
+  toolbarExtra: ({ refresh }) => <OfficialPromptImportButton refresh={refresh} />,
   api: {
     list: listPromptlib,
     get: getPromptlib,
@@ -94,7 +132,7 @@ const config: CrudConfig = {
   ],
   formFields: [
     { name: 'userId', label: '所属用户ID', type: 'number', required: true, placeholder: '0=官方预设' },
-    { name: 'promptType', label: '提示词分类', type: 'select', options: PROMPT_TYPE_OPTIONS, required: true,
+    { name: 'promptType', label: '提示词分类', type: 'select', options: promptTypeOptions, required: true,
       viewRender: categoryLabel },
     { name: 'promptName', label: '提示词名称', required: true, maxLength: 100 },
     { name: 'promptContent', label: '提示词内容', type: 'textarea', required: true, span: 24, maxLength: 5000 },
