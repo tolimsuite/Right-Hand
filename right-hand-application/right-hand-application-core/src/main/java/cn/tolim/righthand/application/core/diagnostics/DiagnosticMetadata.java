@@ -2,7 +2,6 @@ package cn.tolim.righthand.application.core.diagnostics;
 
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
-import cn.tolim.righthand.application.core.upgrade.constant.UpgradeConfigKeys;
 import cn.tolim.righthand.application.core.upgrade.util.ManifestSignatureVerifier;
 import cn.tolim.righthand.support.i18n.Messages;
 import com.alibaba.fastjson2.JSON;
@@ -27,8 +26,7 @@ public class DiagnosticMetadata {
     @Value("${right-hand.diagnostics.manifest-primary:}")
     private String primary;
 
-    @Value(
-            "${right-hand.diagnostics.manifest-secondary:https://raw.githubusercontent.com/gzxx-2025/aid-studio/master/release/latest.json}")
+    @Value("${right-hand.diagnostics.manifest-secondary:}")
     private String secondary;
 
     @Value("${right-hand.diagnostics.manifest-cache-file:${user.home}/.right-hand-private/diagnostics-manifest.json}")
@@ -63,8 +61,7 @@ public class DiagnosticMetadata {
             throw new IllegalStateException(Messages.get("error.application_core.diagnostics.diagnostic_metadata.1"));
         JSONObject newest = null;
         String newestRaw = null;
-        for (String url :
-                new String[] {primary.isBlank() ? UpgradeConfigKeys.DEFAULT_MANIFEST_URL : primary, secondary}) {
+        for (String url : new String[] {primary, secondary}) {
             if (!https(url)) continue;
             try (HttpResponse response =
                     HttpRequest.get(url).timeout(5000).setFollowRedirects(true).execute()) {

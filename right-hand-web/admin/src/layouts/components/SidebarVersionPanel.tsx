@@ -6,6 +6,7 @@ import {
   DownOutlined,
   ExclamationCircleFilled,
   GithubOutlined,
+  InfoCircleOutlined,
   LinkOutlined,
   ReloadOutlined,
   RightOutlined
@@ -13,12 +14,17 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 import { useUpgradeStore } from '@/store/useUpgradeStore';
+import {
+  resolveVersionDisplayState,
+  VersionDisplayState,
+  versionChannelLabel,
+  versionStatusDescription,
+  versionStatusLabel
+} from './versionDisplay';
 
 interface Props {
   collapsed: boolean;
 }
-
-type VersionState = 'current' | 'update' | 'error';
 
 /**
  * 品牌区版本入口。
@@ -44,15 +50,10 @@ export default function SidebarVersionPanel({ collapsed }: Props) {
 
   const version = status.currentVersion ? `v${status.currentVersion}` : '-';
   const rollbackCount = status.rollbackReleases?.length || 0;
-  const state: VersionState = status.hasUpdate ? 'update' : status.checkError ? 'error' : 'current';
-  const isBeta = status.latestChannel === 'beta' || /-(beta|rc)/i.test(status.currentVersion || '');
-  const channelLabel = isBeta ? 'Beta 测试版' : 'Stable 正式版';
-  const statusLabel = state === 'update' ? '发现新版本' : state === 'error' ? '检查异常' : '已是最新版';
-  const statusDescription = state === 'update'
-    ? `新版本 v${status.latestVersion || '-'} 已发布，可前往升级中心查看更新说明。`
-    : state === 'error'
-      ? '暂时无法连接版本源，可重新检查或前往升级中心查看诊断信息。'
-      : '当前版本运行正常，无需进行升级操作。';
+  const state: VersionDisplayState = resolveVersionDisplayState(status);
+  const channelLabel = versionChannelLabel(status);
+  const statusLabel = versionStatusLabel(state);
+  const statusDescription = versionStatusDescription(state, status);
 
   const goUpgradeCenter = () => {
     setOpen(false);
@@ -87,6 +88,7 @@ export default function SidebarVersionPanel({ collapsed }: Props) {
           {state === 'current' && <CheckCircleFilled />}
           {state === 'update' && <CloudDownloadOutlined />}
           {state === 'error' && <ExclamationCircleFilled />}
+          {state === 'unavailable' && <InfoCircleOutlined />}
         </div>
         <div className="version-popover__hero-content">
           <div className="version-popover__version-row">
@@ -107,7 +109,7 @@ export default function SidebarVersionPanel({ collapsed }: Props) {
 
       <div className="version-popover__facts">
         <div>
-          <span>发布渠道</span>
+          <span>当前版本渠道</span>
           <strong>{channelLabel}</strong>
         </div>
         <div>
@@ -140,7 +142,7 @@ export default function SidebarVersionPanel({ collapsed }: Props) {
       )}
 
       <div className="version-popover__footer">
-        <span>{status.checkedAt ? `最近检查 ${status.checkedAt}` : '版本状态来自官方更新源'}</span>
+        <span>{status.checkedAt ? `最近检查 ${status.checkedAt}` : '版本状态来自 RightHand 更新源'}</span>
         <button type="button" onClick={goUpgradeCenter}>
           {state === 'update' ? '前往升级中心' : '查看升级设置'}
           <RightOutlined />

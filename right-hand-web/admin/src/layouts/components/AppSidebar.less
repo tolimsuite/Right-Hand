@@ -130,6 +130,17 @@
       }
     }
 
+    &.is-unavailable {
+      color: #475569;
+      border-color: rgba(148, 163, 184, 0.35);
+      background: #f8fafc;
+
+      .sidebar-version-trigger__dot {
+        background: #94a3b8;
+        box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
+      }
+    }
+
     &__dot {
       width: 6px;
       height: 6px;
@@ -391,6 +402,11 @@
     background: linear-gradient(135deg, rgba(254, 242, 242, 0.98), rgba(255, 247, 237, 0.82));
   }
 
+  &.is-unavailable &__hero {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: linear-gradient(135deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.86));
+  }
+
   &__state-icon {
     width: 42px;
     height: 42px;
@@ -413,6 +429,11 @@
   &.is-error &__state-icon {
     color: #dc2626;
     box-shadow: 0 8px 18px rgba(220, 38, 38, 0.12);
+  }
+
+  &.is-unavailable &__state-icon {
+    color: #64748b;
+    box-shadow: 0 8px 18px rgba(100, 116, 139, 0.12);
   }
 
   &__hero-content {
@@ -461,6 +482,11 @@
   &.is-error &__status-tag {
     color: #b91c1c;
     background: rgba(239, 68, 68, 0.11);
+  }
+
+  &.is-unavailable &__status-tag {
+    color: #475569;
+    background: rgba(148, 163, 184, 0.16);
   }
 
   &__update-note {

@@ -32,6 +32,7 @@ import {
   CodeOutlined,
   ControlOutlined,
   DatabaseOutlined,
+  DockerOutlined,
   DownOutlined,
   DownloadOutlined,
   ExclamationCircleOutlined,
@@ -78,8 +79,13 @@ import {
 import { useUpgradeStore } from '@/store/useUpgradeStore';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
+import {
+  resolveVersionDisplayState,
+  versionStatusDescription,
+  versionStatusLabel
+} from '@/layouts/components/versionDisplay';
 import './style.less';
-import NginxPanel from './NginxPanel';
+import DockerPanel from './DockerPanel';
 
 const { Paragraph, Text } = Typography;
 
@@ -386,7 +392,7 @@ export default function UpgradeConfigPage() {
       const next = await loadStatusShared(force);
       if (force) {
         if (next?.checkError) {
-          message.warning('检查完成，更新源当前不可用');
+          message.warning(`检查完成：${next.checkError}`);
         } else {
           message.success('检查完成');
         }
@@ -428,6 +434,13 @@ export default function UpgradeConfigPage() {
       setDeploymentLoading(false);
     }
   }, [deploymentForm]);
+
+  const refreshDockerInfo = useCallback(async () => {
+    const next = await loadStatus(false).catch(() => null);
+    if (!next) return;
+    if (next.updater?.ready) await loadDeployment();
+    else setDeploymentConfig(null);
+  }, [loadDeployment, loadStatus]);
 
   const loadUpdaterLogs = useCallback(async (silent = false) => {
     if (!silent) setLogsLoading(true);
@@ -757,7 +770,7 @@ export default function UpgradeConfigPage() {
               type="error"
               showIcon
               message="CPU 不超过 4 核或内存不超过 4 GiB，属于在线升级高风险配置"
-              description="在线升级需要在本机拉取并编译服务端、后台管理端和 Web 端，可能持续占满 CPU 和内存，导致 AID 服务无响应、构建被系统杀死，严重时可能引起服务器宕机。"
+              description="在线升级需要在本机拉取并编译服务端、后台管理端和 Web 端，可能持续占满 CPU 和内存，导致 RightHand 服务无响应、构建被系统杀死，严重时可能引起服务器宕机。"
             />
           )}
           <Descriptions size="small" column={1} className="upgrade-page__confirm-details">
@@ -938,7 +951,7 @@ export default function UpgradeConfigPage() {
         <div className="upgrade-page__release-meta">
           <div>
             <Text type="secondary">最新版本</Text>
-            <Text strong>{status?.latestVersion ? `v${status.latestVersion}` : '-'}</Text>
+            <Text strong>{status?.latestVersion ? `v${status.latestVersion}` : '暂无可用版本信息'}</Text>
           </div>
           {status?.latestVersion && (
             <Tag color={status.latestChannel === 'beta' ? 'purple' : 'blue'}>
@@ -974,8 +987,12 @@ export default function UpgradeConfigPage() {
             <div style={{ marginBottom: 6 }}>
               <FileTextOutlined style={{ fontSize: 24 }} />
             </div>
-            <div>暂无版本说明</div>
-            <div className="help-text">发布说明补充后将在这里展示。</div>
+            <div>{status?.latestVersion ? '暂无版本说明' : '暂无可用版本信息'}</div>
+            <div className="help-text">
+              {status?.latestVersion
+                ? '发布说明补充后将在这里展示。'
+                : '未配置 RightHand 更新源，配置可信发布清单并检查更新后将在这里展示。'}
+            </div>
           </div>
         )}
 
@@ -1001,13 +1018,29 @@ export default function UpgradeConfigPage() {
 
   const statusNotice = (() => {
     if (!status) return null;
-    if (status.checkError) {
+    const versionState = resolveVersionDisplayState(status);
+    if (versionState === 'unavailable') {
       return (
         <Alert
           type="warning"
           showIcon
-          message={`更新源不可用：${status.checkError}`}
-          description="请检查服务器网络和升级配置，恢复后重新检查。"
+          message={versionStatusLabel('unavailable')}
+          description={versionStatusDescription('unavailable', status)}
+          action={
+            <Button size="small" loading={checking} onClick={() => loadStatus(true)}>
+              重新检查
+            </Button>
+          }
+        />
+      );
+    }
+    if (versionState === 'error') {
+      return (
+        <Alert
+          type="warning"
+          showIcon
+          message={`更新源不可用：${status.checkError || '检查异常'}`}
+          description={versionStatusDescription('error', status)}
           action={
             <Button size="small" loading={checking} onClick={() => loadStatus(true)}>
               重新检查
@@ -1352,12 +1385,12 @@ export default function UpgradeConfigPage() {
                 children: (
                   <Form.Item
                     name="manifestUrl"
-                    label="版本更新清单地址"
-                    extra="留空使用官方源。修改后保存，再点击页面顶部“检查更新”验证连通性。"
+                    label="RightHand 版本更新清单地址"
+                    extra="仅接受产品标识为 RightHand 的已签名发布清单；旧 AID Studio 更新源会被忽略。留空表示未配置 RightHand 更新源。修改后保存，再点击页面顶部“检查更新”验证连通性。"
                     rules={[{ type: 'url', message: '请输入合法的 http/https 地址' }]}
                   >
                     <Input
-                      placeholder="留空使用官方默认源"
+                      placeholder="请输入 RightHand 版本更新清单地址（留空表示未配置）"
                       allowClear
                       addonAfter={
                         <Button
@@ -1368,7 +1401,7 @@ export default function UpgradeConfigPage() {
                             setSourceDirty(true);
                           }}
                         >
-                          恢复官方源
+                          清空地址
                         </Button>
                       }
                     />
@@ -1412,8 +1445,8 @@ export default function UpgradeConfigPage() {
           showIcon
           message={configProtocolIncompatible ? '当前升级器协议不兼容，请先升级' : '配置管理暂不可用'}
           description={configProtocolIncompatible
-            ? '当前 aid-updater 不支持新版配置诊断与证书管理。为避免错误写入，测试、证书上传、保存及回滚操作已禁用。'
-            : '当前 aid-updater 未正常运行。请先完成修复，为避免错误写入，测试、证书上传、保存及回滚操作已禁用。'}
+            ? '当前升级器不支持新版配置诊断与证书管理。为避免错误写入，测试、证书上传、保存及回滚操作已禁用。'
+            : '当前升级器未正常运行。请先完成修复，为避免错误写入，测试、证书上传、保存及回滚操作已禁用。'}
         />
       )}
 
@@ -2323,7 +2356,7 @@ export default function UpgradeConfigPage() {
         {updaterLogs?.lines?.length
           ? updaterLogs.lines.join('\n')
           : awaitingTask
-            ? '$ 正在等待 aid-updater 认领任务...'
+            ? '$ 正在等待升级器认领任务...'
             : updaterLogs?.message || '$ 暂无任务日志'}
       </pre>
       <div className="upgrade-page__terminal-footer">
@@ -2372,7 +2405,7 @@ export default function UpgradeConfigPage() {
             label="线上版本"
             value={
               <Space size={8} wrap>
-                <span>{status?.latestVersion ? `v${status.latestVersion}` : '-'}</span>
+                <span>{status?.latestVersion ? `v${status.latestVersion}` : '未配置'}</span>
                 {status?.latestVersion && (
                   <Tag color={status.latestChannel === 'beta' ? 'purple' : 'blue'}>
                     {status.latestChannel === 'beta' ? '测试版' : '正式版'}
@@ -2470,10 +2503,21 @@ export default function UpgradeConfigPage() {
                 children: deploymentPanel
               },
               {
-                key: 'nginx',
-                label: <Space><CloudServerOutlined />Nginx 网关</Space>,
-                children: <NginxPanel config={deploymentConfig} ready={configProtocolReady} busy={taskBusy}
-                  loading={deploymentLoading} lastTask={lastTask} onSubmitted={beginTaskPolling} onRefresh={loadDeployment} />
+                key: 'docker',
+                label: (
+                  <Space>
+                    <DockerOutlined />
+                    Docker
+                  </Space>
+                ),
+                children: (
+                  <DockerPanel
+                    config={deploymentConfig}
+                    updater={updater}
+                    loading={deploymentLoading}
+                    onRefresh={refreshDockerInfo}
+                  />
+                )
               },
               {
                 key: 'assets',
