@@ -314,6 +314,8 @@
   }, {
     "name" : "StoryboardWorkbenchController"
   }, {
+    "name" : "StudioAudioController"
+  }, {
     "name" : "SysConfigController"
   }, {
     "name" : "SysIndexController"
@@ -7920,6 +7922,47 @@
                       "format" : "int64"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/comicasset/official/import" : {
+      "post" : {
+        "tags" : [ "Admin official asset management" ],
+        "summary" : "Imports the official AID comic asset presets",
+        "description" : "Idempotently imports 306 official asset rows and 51 built-in style category relations from the bundled upstream seed; user private assets are never touched",
+        "operationId" : "rightHandComicAssetController_importOfficialAssets",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
                 }
               }
             }
@@ -31139,6 +31182,46 @@
                       "format" : "int64"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/promptlib/official/import" : {
+      "post" : {
+        "tags" : [ "RightHandPromptLibController" ],
+        "summary" : "Import Official Presets",
+        "operationId" : "rightHandPromptLibController_importOfficialPresets",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
                 }
               }
             }
@@ -63805,6 +63888,232 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/user/canvas/smart-edit/compose" : {
+      "post" : {
+        "tags" : [ "CanvasUserController" ],
+        "summary" : "Submit a server-side smart edit compose job",
+        "description" : "Composes registered canvas resources, text overlays and subtitles from the submitted timeline. Returns a job that is polled through /smart-edit/compose/list.",
+        "operationId" : "canvasUserController_submitSmartEditCompose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "aspectRatio" : {
+                    "type" : "string"
+                  },
+                  "clips" : {
+                    "type" : "array",
+                    "items" : {
+                      "$ref" : "#/components/schemas/Clip"
+                    }
+                  },
+                  "durationSeconds" : {
+                    "type" : "number",
+                    "format" : "double"
+                  },
+                  "fingerprint" : {
+                    "type" : "string"
+                  },
+                  "height" : {
+                    "type" : "integer",
+                    "format" : "int32"
+                  },
+                  "hiddenTracks" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string"
+                    }
+                  },
+                  "nodeId" : {
+                    "type" : "string"
+                  },
+                  "operationId" : {
+                    "type" : "string"
+                  },
+                  "projectId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  },
+                  "subtitles" : {
+                    "type" : "array",
+                    "items" : {
+                      "$ref" : "#/components/schemas/Subtitle"
+                    }
+                  },
+                  "texts" : {
+                    "type" : "array",
+                    "items" : {
+                      "$ref" : "#/components/schemas/TextItem"
+                    }
+                  },
+                  "width" : {
+                    "type" : "integer",
+                    "format" : "int32"
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/user/canvas/smart-edit/compose/cancel" : {
+      "post" : {
+        "tags" : [ "CanvasUserController" ],
+        "summary" : "Cancel a pending smart edit compose job",
+        "description" : "Marks a queued or running compose job as cancelled for its canvas project node.",
+        "operationId" : "canvasUserController_cancelSmartEditCompose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "jobId" : {
+                    "type" : "string"
+                  },
+                  "nodeId" : {
+                    "type" : "string"
+                  },
+                  "projectId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/user/canvas/smart-edit/compose/list" : {
+      "post" : {
+        "tags" : [ "CanvasUserController" ],
+        "summary" : "List smart edit compose jobs of a canvas project",
+        "description" : "Returns the caller's project compose jobs with their status, progress and result resource.",
+        "operationId" : "canvasUserController_listSmartEditCompose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "required" : [ "projectId" ],
+                "type" : "object",
+                "properties" : {
+                  "projectId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/user/canvas/text/import" : {
       "post" : {
         "tags" : [ "CanvasUserController" ],
@@ -77557,6 +77866,12 @@
                   "modelName" : {
                     "type" : "string"
                   },
+                  "modelParameters" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "object"
+                    }
+                  },
                   "omniReferenceTaskType" : {
                     "type" : "string"
                   },
@@ -78128,6 +78443,12 @@
                   "modelName" : {
                     "type" : "string"
                   },
+                  "modelParameters" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "object"
+                    }
+                  },
                   "referenceAudioIds" : {
                     "type" : "array",
                     "items" : {
@@ -78238,6 +78559,12 @@
                   },
                   "modelName" : {
                     "type" : "string"
+                  },
+                  "modelParameters" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "object"
+                    }
                   },
                   "referenceAudioIds" : {
                     "type" : "array",
@@ -79505,6 +79832,86 @@
                   "videoDuration" : {
                     "type" : "integer",
                     "format" : "int32"
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/user/studio/audio/operation" : {
+      "post" : {
+        "tags" : [ "StudioAudioController" ],
+        "summary" : "Run a canvas audio edit operation",
+        "description" : "Deterministically trims, changes speed or splits an authorized canvas audio resource and returns registered audio outputs. No model task is created.",
+        "operationId" : "studioAudioController_operation",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "episodeId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  },
+                  "nodeId" : {
+                    "type" : "string"
+                  },
+                  "operation" : {
+                    "type" : "string"
+                  },
+                  "parameters" : {
+                    "$ref" : "#/components/schemas/Parameters"
+                  },
+                  "projectId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  },
+                  "sourceAudioUrl" : {
+                    "type" : "string"
+                  },
+                  "sourceRecordId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  },
+                  "targetNodeId" : {
+                    "type" : "string"
                   }
                 }
               }
@@ -83336,6 +83743,56 @@
           }
         }
       },
+      "Clip" : {
+        "type" : "object",
+        "properties" : {
+          "clipId" : {
+            "type" : "string"
+          },
+          "overlayRect" : {
+            "$ref" : "#/components/schemas/OverlayRect"
+          },
+          "rangeEndSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rangeStartSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "sourceResourceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "timelineStartSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "track" : {
+            "type" : "string"
+          },
+          "transitionOut" : {
+            "$ref" : "#/components/schemas/Transition"
+          },
+          "volume" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "ClipRange" : {
+        "type" : "object",
+        "properties" : {
+          "endSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "startSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
       "CommitItem" : {
         "required" : [ "artifactContentHash", "artifactId", "episodeId", "expectedTargetRevision" ],
         "type" : "object",
@@ -84799,6 +85256,27 @@
           }
         }
       },
+      "OverlayRect" : {
+        "type" : "object",
+        "properties" : {
+          "h" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "w" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "x" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "y" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
       "PackageResource" : {
         "required" : [ "content", "filePath", "mimeType", "resourceKey" ],
         "type" : "object",
@@ -84827,6 +85305,24 @@
             "maxLength" : 8000,
             "minLength" : 0,
             "type" : "string"
+          }
+        }
+      },
+      "Parameters" : {
+        "type" : "object",
+        "properties" : {
+          "clipRange" : {
+            "$ref" : "#/components/schemas/ClipRange"
+          },
+          "instruction" : {
+            "type" : "string"
+          },
+          "preservePitch" : {
+            "type" : "boolean"
+          },
+          "speed" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
@@ -86008,6 +86504,25 @@
         },
         "description" : "Style category options"
       },
+      "Subtitle" : {
+        "type" : "object",
+        "properties" : {
+          "durationSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "timelineStartSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
       "SysMenu" : {
         "required" : [ "menuName", "menuType", "orderNum" ],
         "type" : "object",
@@ -86176,6 +86691,38 @@
           "updateTime" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "TextItem" : {
+        "type" : "object",
+        "properties" : {
+          "animation" : {
+            "type" : "string"
+          },
+          "color" : {
+            "type" : "string"
+          },
+          "durationSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "fontSize" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "rect" : {
+            "$ref" : "#/components/schemas/OverlayRect"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "timelineStartSeconds" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
@@ -86410,6 +86957,18 @@
           "toolCode" : {
             "maxLength" : 100,
             "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "Transition" : {
+        "type" : "object",
+        "properties" : {
+          "durationSeconds" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "type" : {
             "type" : "string"
           }
         }
