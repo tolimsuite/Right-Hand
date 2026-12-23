@@ -14,6 +14,10 @@ public interface SysUserMapper {
 
     public SysUser selectUserByUserName(String userName);
 
+    public SysUser selectUserByUserNameIncludingDeleted(String userName);
+
+    public Integer lockBrainIdUserProvision(String userName);
+
     public SysUser selectUserById(Long userId);
 
     public int insertUser(SysUser user);

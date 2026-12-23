@@ -13,6 +13,10 @@ public interface ISysUserService {
 
     public SysUser selectUserByUserName(String userName);
 
+    public SysUser selectUserByUserNameIncludingDeleted(String userName);
+
+    public SysUser provisionBrainIdUser(SysUser candidate);
+
     public SysUser selectUserById(Long userId);
 
     public String selectUserRoleGroup(String userName);
