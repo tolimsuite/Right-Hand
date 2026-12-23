@@ -1,12 +1,13 @@
 import { STUDIO_NODE_META } from '@/config/studioMeta'
 import type { StudioNodeData } from '@/types/studio'
 import { isStudioStoryboardImageNode } from '@/utils/studio/studioImageNode'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 
 export function resolveStudioScriptNodeText(data: StudioNodeData): string {
   if (typeof data.documentContent === 'string') return data.documentContent.trim()
   const meta = STUDIO_NODE_META[data.kind]
   const fromPrompt = data.prompt !== meta.defaultPrompt ? data.prompt : ''
-  const body = (fromPrompt || data.resultSummary || '').trim()
+  const body = formatStudioPromptForDisplay((fromPrompt || data.resultSummary || '').trim())
   if (body || data.kind === 'storyboard_script') return body
   return String(data.subtitle || '').trim()
 }

@@ -2,16 +2,15 @@ import { describe, expect, it } from 'vitest'
 import type { UserModelListItem } from '@/types/business-api'
 import type { ModelParameter, ModelParameterRule } from '@/types/modelParameters'
 import {
-  canvasModelDeclaresParameters, canvasModelEffectiveParameterValues, canvasModelParameterErrors,
+  canvasModelDeclaresParameters, canvasModelDeclaresReferenceInput, canvasModelEffectiveParameterValues, canvasModelParameterErrors,
   canvasModelParameterFields, canvasModelParameterValues, canvasSchemaChipLabel, schemaFieldDefault,
-  canvasVideoDurationControl, canvasVideoSchemaChipLabel, canvasVideoSchemaControl, canvasVideoSchemaFieldGroup,
+  canvasSchemaVisualRole, canvasVideoDurationControl, canvasVideoSchemaChipLabel, canvasVideoSchemaControl, canvasVideoSchemaFieldGroup,
   videoSchemaChoiceDisplayLabel,
 } from './modelParameterSchema'
 
 const model = (parameterSchema: ModelParameter[], parameterRules: ModelParameterRule[] = [], overrides: Partial<UserModelListItem> = {}): UserModelListItem => ({
   id: 1, modelCode: 'schema-model', modelName: 'Schema model', modelType: 'video', capabilityCode: 'text_to_video', generateMode: 'text_to_video', parameterSchema, parameterRules, ...overrides,
 })
-
 describe('canvas model parameter schema', () => {
   it('exposes structured model inputs instead of hiding them as canvas reference fields', () => {
     const m = model([
@@ -25,19 +24,18 @@ describe('canvas model parameter schema', () => {
       { name: 'stream', type: 'boolean' },
     ])
     const fields = canvasModelParameterFields(m)
-    expect(fields.map((field) => field.name)).toEqual(['content', 'messages', 'settings'])
-    expect(fields.find((field) => field.name === 'content')).toMatchObject({ kind: 'json', type: 'array', required: true })
-    expect(fields.find((field) => field.name === 'messages')).toMatchObject({ kind: 'json', type: 'array', required: true })
+    // Protocol payload arrays are built from prompt + canvas references; never hand-written JSON.
+    expect(fields.map((field) => field.name)).toEqual(['settings'])
     expect(fields.find((field) => field.name === 'settings')).toMatchObject({ kind: 'json', type: 'object', required: true })
-    expect(canvasModelParameterErrors(m, {})).toMatchObject({ content: '请填写此项', messages: '请填写此项', settings: '请填写此项' })
-    expect(canvasModelParameterErrors(m, { content: [{}], messages: [], settings: {} })).toMatchObject({ messages: '请填写此项' })
-    expect(canvasModelParameterErrors(m, { content: 'text', settings: 'text' })).toMatchObject({
-      content: '请输入 JSON 数组', settings: '请输入 JSON 对象',
-    })
+    expect(canvasModelDeclaresReferenceInput(m)).toBe(true)
+    expect(canvasModelParameterErrors(m, {})).toMatchObject({ settings: '请填写此项' })
+    expect(canvasModelParameterErrors(m, { settings: 'text' })).toMatchObject({ settings: '请输入 JSON 对象' })
     const effective = canvasModelEffectiveParameterValues(m, { content: [{ type: 'text', text: 'hi' }], messages: [{ role: 'user' }], settings: { duration: 5 }, images: ['ignored'] })
-    expect(effective.content).toEqual([{ type: 'text', text: 'hi' }])
+    expect(effective.settings).toEqual({ duration: 5 })
+    expect(effective.content).toBeUndefined()
+    expect(effective.messages).toBeUndefined()
     expect(effective.images).toBeUndefined()
-    expect(Object.keys(canvasModelParameterValues(m, { content: [{ type: 'text', text: 'hi' }], stream: true, unknown: 'x' }))).toEqual(['content'])
+    expect(Object.keys(canvasModelParameterValues(m, { content: [{ type: 'text', text: 'hi' }], stream: true, unknown: 'x' }))).toEqual([])
   })
 
   it('keeps text models on text-only whitelisted schema fields', () => {
@@ -233,10 +231,11 @@ describe('canvas model parameter schema', () => {
     expect(fields.find((field) => field.name === 'aigc_watermark')).toMatchObject({ kind: 'select' })
     expect(fields.find((field) => field.name === 'disable_prompt_enhanced')?.kind).toBe('select')
     expect(canvasModelParameterErrors(m, {})).toEqual({})
-    expect(canvasModelParameterErrors(m, { n: 3 })).toMatchObject({ n: expect.stringContaining('缺少') })
+    // Missing bounds never surface developer-facing errors; optional values stay editable.
+    expect(canvasModelParameterErrors(m, { n: 3 })).toEqual({})
     expect(canvasModelParameterErrors(m, { n: 0 })).toMatchObject({ n: '生成数量必须大于 0' })
     expect(canvasModelParameterErrors(m, { n: 3.5 })).toMatchObject({ n: '请输入整数' })
-    expect(canvasModelParameterErrors(m, { seed: 7 })).toMatchObject({ seed: expect.stringContaining('缺少') })
+    expect(canvasModelParameterErrors(m, { seed: 7 })).toEqual({})
     const withDefault = model([{ name: 'n', type: 'number', defaultValue: 2 }])
     expect(canvasModelParameterErrors(withDefault, {})).toEqual({})
   })
@@ -322,6 +321,19 @@ describe('canvas model parameter schema', () => {
     expect(canvasVideoSchemaControl(descriptionOnly)).toBe('basic')
   })
 
+  it('routes unconstrained video duration fields to a read-only default role instead of a numeric input', () => {
+    const m = model([
+      { name: 'duration', type: 'number', defaultValue: 5 },
+      { name: 'durationSeconds', type: 'integer', widget: 'duration-slider' },
+    ], [], { modelType: 'video' })
+    const fields = canvasModelParameterFields(m)
+    expect(canvasSchemaVisualRole(m, fields[0])).toBe('duration-default')
+    expect(canvasSchemaVisualRole(m, fields[1])).toBe('duration-default')
+    expect(canvasVideoDurationControl(fields[0]).kind).toBe('unsupported')
+    const fixedModel = model([{ name: 'duration', type: 'integer', choices: [5], defaultValue: 5 }], [], { modelType: 'video' })
+    expect(canvasSchemaVisualRole(fixedModel, canvasModelParameterFields(fixedModel)[0])).toBe('duration')
+  })
+
   it('prioritizes video chip summaries as ratio, clarity, duration, audio, then other fields', () => {
     const m = model([
       { name: 'output_format', type: 'string', choices: ['mp4'], defaultValue: 'mp4' },
@@ -334,5 +346,26 @@ describe('canvas model parameter schema', () => {
     expect(canvasVideoSchemaChipLabel(m, fields, {})).toBe('16:9 · 1080P · 自动时长')
     expect(canvasVideoSchemaChipLabel(m, fields, { duration: 8 })).toBe('16:9 · 1080P · 8 秒')
     expect(canvasVideoSchemaChipLabel(m, fields, { aspect_ratio: 'adaptive', duration: -1 })).toBe('自适应 · 1080P · 自动时长')
+  })
+})
+
+describe('nested required object semantics', () => {
+  const nestedModel = model([
+    { name: 'implicit_label', type: 'object', properties: [
+      { name: 'producer_id', type: 'string', required: true },
+      { name: 'produce_id', type: 'string', required: true },
+    ] },
+    { name: 'moderation', type: 'object', properties: [
+      { name: 'value', type: 'boolean', required: true, defaultValue: true },
+    ] },
+  ], [], { modelType: 'image', capabilityCode: 'text_to_image', generateMode: 'text_to_image' })
+
+  it('does not require children until the optional parent object is actually present', () => {
+    expect(canvasModelParameterErrors(nestedModel, {})).toEqual({})
+    expect(canvasModelEffectiveParameterValues(nestedModel, {})).toEqual({ moderation: { value: true } })
+    expect(canvasModelParameterErrors(nestedModel, { implicit_label: { producer_id: 'p' } })).toMatchObject({
+      'implicit_label.produce_id': '请填写此项',
+    })
+    expect(canvasModelParameterErrors(nestedModel, { implicit_label: { producer_id: 'p', produce_id: 'q' } })).toEqual({})
   })
 })

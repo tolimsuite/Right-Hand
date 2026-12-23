@@ -243,7 +243,10 @@ export function StudioParamsPopover({
                 key={JSON.stringify([modelCode, durationValues, value.duration === -1])}
                 values={durationValues}
                 value={manualDuration}
-                disabled={value.duration === -1}
+                disabled={false}
+                auto={value.duration === -1}
+                discrete={durationValues.length > 1}
+                selected={typeof value.duration === 'number' && value.duration !== -1}
                 onCommit={(duration) => {
                   if (duration !== manualDuration) onChange({ ...value, duration })
                 }}

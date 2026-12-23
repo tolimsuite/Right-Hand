@@ -73,7 +73,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
   const canvasVideoModels = specialFuncCode ? specialPool.models : canvasOrdinaryVideoModels(canvasModels.data).filter((model) =>
     !requiresReferenceVideo || parseReferenceVideoCapability(model).supportsReferenceVideo
       && Boolean(resolveCanvasVideoCapability({ node: original, model, links: videoLinks })))
-  const { node, commit: commitModel } = useCanvasComposerModel(original, specialPurpose ? canvasVideoModels.map((item) => modelForCapability(item, specialCapability) ?? item) : canvasVideoModels, {
+  const { node, commit: commitModel, invalidReason, restoreDefault } = useCanvasComposerModel(original, specialPurpose ? canvasVideoModels.map((item) => modelForCapability(item, specialCapability) ?? item) : canvasVideoModels, {
     enabled: Boolean(canvasRuntime), loading: specialFuncCode ? specialPool.loading : canvasModels.loading,
     preferredModelCode: specialFuncCode ? specialPool.defaultModelCode : canvasModels.defaultModelCode,
     capability: specialPurpose ? specialCapability : undefined
@@ -258,7 +258,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
           : canvasRuntime && !canvasVideoModels.length
             ? specialFuncCode ? '该视频工具暂无可用模型' : requiresReferenceVideo ? '暂无支持参考视频的成片模型' : hasImageReference ? '暂无可用的图生视频模型' : '暂无可用的文生视频模型，请添加图片参考'
           : canvasRuntime && !canvasVideoModels.some(item => item.modelCode === node.data.model)
-            ? '请选择生成模型'
+            ? (invalidReason || '请选择兼容的视频模型')
           : canvasRuntime && !specialPurpose && selectedVideoModel && !videoCapability
             ? '请连接图片或视频节点后再选择生成模式'
           : specialPurpose && !sourceNode
@@ -295,6 +295,8 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
               selectedModelMeta={{ modelName: node.data.modelName, isFree: node.data.modelIsFree, costCredits: node.data.modelCostCredits }}
               syncDefaults={!canvasRuntime}
               preserveInvalidSelection={Boolean(canvasRuntime)}
+              invalidLabel={invalidReason}
+              onRestoreDefault={restoreDefault}
               onChange={(model, item) => {
                 if (!canvasRuntime) {
                   updateNodeData(node.id, { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree })
@@ -325,7 +327,10 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                 activeKey={videoCapability}
                 onSelect={(code) => {
                   if (videoModeItems.some((item) => item.key === code && item.disabled)) return
-                  commitModel({ generationOptions: { ...options, videoCapability: code, modelParameters: undefined } })
+                  // Capability changes can expose a different schema: drop every old schema/legacy selection.
+                  const next = { ...options, videoCapability: code, modelParameters: undefined }
+                  for (const key of ['aspectRatio', 'duration', 'quality', 'audioEnabled', 'imageParameters', 'imageCustomSize'] as const) delete (next as Record<string, unknown>)[key]
+                  commitModel({ generationOptions: next })
                 }}
                 open={modeOpen}
                 onOpenChange={setModeOpen}
@@ -351,6 +356,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
               <StudioSchemaParamsPopover
                 model={schemaModel}
                 mediaKind="video"
+                videoModeLabel={videoCapabilityChoices.find((choice) => choice.code === videoCapability)?.label || (videoCapability ? canvasVideoCapabilityLabel(videoCapability) : undefined)}
                 value={{ ...options, videoCapability }}
                 disabled={!canvasRuntime?.canMutate || Boolean(canvasRuntime?.isNodeBusy(node.id))}
                 onChange={(generationOptions) => canvasRuntime && commitModel({ generationOptions })}

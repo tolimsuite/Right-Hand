@@ -16,6 +16,7 @@ import { canvasErrorMessage } from '@/utils/canvas/canvasErrorMessage'
 import { canvasOperationId } from '@/utils/canvas/canvasId'
 import { canvasGenerationCapability } from '@/utils/studio/canvasGenerationModels'
 import { getStudioComposerPopupContainer } from '@/utils/studio/studioComposerPopupContainer'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 import {
   compatibleCanvasRuntimeMembers,
   studioRuntimeMemberTypeCopy,
@@ -51,7 +52,7 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
   const [groupModelCount, setGroupModelCount] = useState<number | null>(null)
   const [memberCode, setMemberCode] = useState('')
   const [modelSelection, setModelSelection] = useState<{ memberCode: string; modelCode: string } | null>(null)
-  const [prompt, setPrompt] = useState(node.data.prompt || '')
+  const [prompt, setPrompt] = useState(() => formatStudioPromptForDisplay(node.data.prompt || ''))
   const [runSelection, setRunSelection] = useState<{ workspaceId: string; nodeId: string; value: CanvasRuntimeRun } | null>(null)
   const [answer, setAnswer] = useState('')
   const [historySelection, setHistorySelection] = useState<{ workspaceId: string; nodeId: string; items: CanvasRuntimeRun[] } | null>(null)
@@ -362,7 +363,7 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
       onOpenChange={(next) => {
         setOpen(next)
         if (next) {
-          setPrompt(node.data.prompt || '')
+          setPrompt(formatStudioPromptForDisplay(node.data.prompt || ''))
           setView('run')
         }
       }}

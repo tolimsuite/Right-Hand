@@ -13,6 +13,8 @@ export interface ParameterConstraint {
 }
 const read = (values: Values, path = ''): unknown => path.split('.').reduce<unknown>((value, key) => value && typeof value === 'object' && !Array.isArray(value) ? (value as Values)[key] : undefined, values)
 const empty = (value: unknown) => value == null || typeof value === 'string' && !value.trim() || Array.isArray(value) && value.length === 0
+const constraintChoice = (choice: unknown): unknown =>
+  choice && typeof choice === 'object' && !Array.isArray(choice) && 'value' in choice ? (choice as { value?: unknown }).value : choice
 const same = (left: unknown, right: unknown): boolean => {
   if (left === right || left == null && right == null) return true
   if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((item, index) => same(item, right[index]))
@@ -63,7 +65,7 @@ export function modelParameterConstraints(model: UserModelListItem | null | unde
         const canonical = field.choices?.find((choice) => typeof choice === 'string' && choice.trim().toLowerCase() === String(result[field.name]).trim().toLowerCase())
         if (canonical !== undefined) result[field.name] = canonical
       }
-      constraints.set(path, { choices: field.choices?.length ? field.choices : undefined, minimum: field.minimum, maximum: field.maximum, step: field.step, stepBase: field.minimum ?? 0 })
+      constraints.set(path, { choices: field.choices?.length ? field.choices.map(constraintChoice) : undefined, minimum: field.minimum, maximum: field.maximum, step: field.step, stepBase: field.minimum ?? 0 })
       const current = result[field.name]
       if (field.type === 'object' && current && typeof current === 'object' && !Array.isArray(current)) result[field.name] = collect(field.properties || [], current as Values, `${path}.`)
       else if (field.properties) collect(field.properties, {}, `${path}.`)
@@ -81,7 +83,7 @@ export function modelParameterConstraints(model: UserModelListItem | null | unde
       if (action.operator === 'minimum') constraint.minimum = Math.max(constraint.minimum ?? -Infinity, number)
       if (action.operator === 'maximum') constraint.maximum = Math.min(constraint.maximum ?? Infinity, number)
       if (action.operator === 'maximum_sum' && action.valueField && read(values, action.valueField) != null) constraint.maximum = Math.min(constraint.maximum ?? Infinity, number - Number(read(values, action.valueField)))
-      const choices = action.operator === 'fixed' ? [action.value] : action.operator === 'choices' && Array.isArray(action.value) ? action.value : undefined
+      const choices = action.operator === 'fixed' ? [action.value] : action.operator === 'choices' && Array.isArray(action.value) ? action.value.map(constraintChoice) : undefined
       if (choices) constraint.choices = constraint.choices ? constraint.choices.filter((value) => choices.some((choice) => same(value, choice))) : choices
       constraints.set(action.field, constraint)
     }

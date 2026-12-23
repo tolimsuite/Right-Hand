@@ -28,11 +28,12 @@ export function studioCanvasImageParameters(node: StudioCanvasNode, model?: User
     // Heart reads the raw capability field names. Only `size` is a transport field, and
     // `aspect_ratio` is the one existing parameter alias normalized to `aspectRatio`.
     const size = stringFromSchemaValues(schema, ['size'])
-    const aspectRatio = stringFromSchemaValues(schema, ['aspect_ratio', 'aspectRatio'])
+    const aspectRatio = stringFromSchemaValues(schema, ['aspect_ratio', 'aspectRatio', 'ratio'])
     const schemaCount = numberFromSchemaValues(schema, ['n', 'expectedImageCount'])
     const parameters: Record<string, unknown> = {}
     for (const [name, value] of Object.entries(schema)) {
-      if (name === 'size' || name === 'aspect_ratio' || name === 'aspectRatio' || value === undefined) continue
+      // Transport-level fields/aliases are emitted once below; never duplicate them under a second name.
+      if (['size', 'aspect_ratio', 'aspectRatio', 'ratio', 'negative_prompt', 'negativePrompt', 'expectedImageCount'].includes(name) || value === undefined) continue
       parameters[name] = value
     }
     if ('n' in schema && schemaCount !== undefined) parameters.n = schemaCount

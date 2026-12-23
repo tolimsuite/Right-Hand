@@ -88,11 +88,11 @@ export function StoryScriptAgentModelPicker({
                   <span className="story-agent-model-picker__logo">
                     {/* Catalog logos may be external tenant resources and are not compatible with Next image optimization. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {logoUrl ? <img src={logoUrl} alt="" /> : <RobotOutlined aria-hidden />}
+                    {logoUrl ? <img src={logoUrl} alt="" /> : <span className="story-agent-model-picker__monogram" aria-hidden>{Array.from(String(model.modelName || model.modelCode || 'M').trim())[0]?.toUpperCase() || 'M'}</span>}
                   </span>
                   <span className="story-agent-model-picker__meta">
                     <strong>{model.modelName || model.modelCode}</strong>
-                    <small>{model.providerName || model.modelCode}</small>
+                    {String(model.description || '').trim() ? <small>{String(model.description).trim()}</small> : null}
                   </span>
                   {active ? <CheckOutlined className="story-agent-model-picker__check" aria-hidden /> : null}
                 </button>

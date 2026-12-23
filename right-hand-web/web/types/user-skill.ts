@@ -1,6 +1,7 @@
 export interface UserSkillModelDefinition {
   modelCode: string
   modelName?: string | null
+  description?: string | null
   modelLogo?: string | null
   providerName?: string | null
   providerLogo?: string | null

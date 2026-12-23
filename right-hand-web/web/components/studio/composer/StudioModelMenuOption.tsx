@@ -10,11 +10,17 @@ export function StudioModelMenuOption({ item, selected, onSelect }: {
   selected: boolean
   onSelect: () => void
 }) {
+  const name = String(item.modelName || '').trim() || item.modelCode
+  const intro = String(item.description || '').trim()
   return (
     <button type="button" role="option" aria-selected={selected} className={selected ? 'is-active' : ''}
+      data-model-code={item.modelCode} title={name}
       onClick={(event) => { event.stopPropagation(); onSelect() }}>
-      <i aria-hidden><StudioModelProviderIcon logo={resolveUserModelProviderLogo(item)} name={item.modelName} /></i>
-      <span><strong>{item.modelName}</strong><small>{item.providerName || item.modelCode}</small></span>
+      <i aria-hidden><StudioModelProviderIcon logo={resolveUserModelProviderLogo(item)} name={name} /></i>
+      <span className="studio-model-menu__text">
+        <strong>{name}</strong>
+        {intro ? <small title={intro}>{intro}</small> : null}
+      </span>
     </button>
   )
 }

@@ -20,10 +20,16 @@ export function ParamGroup({ title, children, variant, fieldName, role, titleAtt
   ><h4>{title}</h4><div>{children}</div></section>
 }
 
-export function StudioVideoDurationSlider({ values, value, disabled, onCommit }: {
+export function StudioVideoDurationSlider({ values, value, disabled, auto = false, discrete = false, selected = true, onCommit }: {
   values: number[]
   value: number
   disabled: boolean
+  /** The selected value is the model's automatic-duration sentinel; the slider stays visible but locked. */
+  auto?: boolean
+  /** Discrete schemas expose their exact allowed seconds as clickable marks. */
+  discrete?: boolean
+  /** False when the model has no default and the user has not chosen a duration yet. */
+  selected?: boolean
   onCommit: (duration: number) => void
 }) {
   const [draft, setDraft] = useState<number | null>(null)
@@ -42,7 +48,7 @@ export function StudioVideoDurationSlider({ values, value, disabled, onCommit }:
           step={null}
           marks={marks}
           value={preview}
-          disabled={disabled}
+          disabled={disabled || auto}
           tooltip={{ open: false }}
           ariaLabelForHandle="视频时长"
           ariaValueTextFormatterForHandle={(seconds) => `${seconds} 秒`}
@@ -54,8 +60,15 @@ export function StudioVideoDurationSlider({ values, value, disabled, onCommit }:
         />
       ) : null}
       <span className="studio-video-duration__value" aria-hidden={first !== last || undefined}>
-        {disabled ? '自动' : `${preview} 秒`}
+        {auto ? '自动' : `${preview} 秒`}
       </span>
+      {discrete && values.length > 1 ? <div className="studio-schema-video-duration__ticks" role="group" aria-label="可选时长">
+        {values.map(seconds => {
+          const active = selected && !auto && preview === seconds
+          return <button key={seconds} type="button" aria-pressed={active} className={active ? 'is-active' : ''}
+            disabled={disabled || auto} onClick={() => { if (seconds !== value) onCommit(seconds) }}>{seconds}s</button>
+        })}
+      </div> : null}
     </div>
   )
 }

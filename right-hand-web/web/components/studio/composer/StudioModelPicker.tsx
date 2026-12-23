@@ -32,6 +32,8 @@ export function StudioModelPicker({
   preferredModelCode: preferredModelCodeProp,
   selectedModelMeta,
   preserveInvalidSelection = false,
+  invalidLabel,
+  onRestoreDefault,
   syncDefaults = true,
   variant = 'chip',
   popupPlacement,
@@ -54,6 +56,10 @@ export function StudioModelPicker({
   selectedModelMeta?: { modelName?: string; isFree?: boolean; costCredits?: number | null }
   /** 已选型号被下架时保留无效状态，要求用户重新选择，避免静默替换收费模型。 */
   preserveInvalidSelection?: boolean
+  /** 比通用“所选模型已不可用”更具体的原因（如不支持带参考图编辑）。 */
+  invalidLabel?: string
+  /** 用户主动恢复当前媒体类型的兼容默认模型，并重置旧参数。 */
+  onRestoreDefault?: () => void
   /** 受版本控制的画布仅允许用户选择时写入，读取目录不能修改节点。 */
   syncDefaults?: boolean
   /** 弹窗内菜单不使用画布节点定位，复用统一菜单并自动避让视口。 */
@@ -84,8 +90,8 @@ export function StudioModelPicker({
   const invalidSelection = preserveInvalidSelection && Boolean(value) && !matched
   const selected = matched ?? (invalidSelection || !syncDefaults ? undefined : fallback)
   const selectedValue = selected?.modelCode
-  const label = selected?.modelName
-    ?? (loading ? '加载模型' : error ? '模型加载失败' : invalidSelection ? '所选模型已不可用' : options.length ? '选择模型' : '暂无模型')
+  const label = (selected?.modelName || selected?.modelCode)
+    ?? (loading ? '加载模型' : error ? '模型加载失败' : invalidSelection ? (invalidLabel || '所选模型已不可用') : options.length ? '选择模型' : '暂无模型')
   const onChangeRef = useRef(onChange)
   const providerIcon = (
     <StudioModelProviderIcon
@@ -124,8 +130,8 @@ export function StudioModelPicker({
       activeKey={selectedValue}
       items={options.map(item => ({
         key: item.modelCode,
-        label: item.modelName,
-        description: item.providerName || item.modelCode,
+        label: item.modelName || item.modelCode,
+        description: String(item.description || '').trim(),
         showSelectionCheck: false,
         icon: <StudioModelProviderIcon logo={resolveUserModelProviderLogo(item)} name={item.modelName} />
       }))}
@@ -155,6 +161,10 @@ export function StudioModelPicker({
       classNames={{ root: 'studio-composer-popover studio-composer-popover--canvas studio-canvas-dropdown-popover' }}
       content={(
         <div className="studio-model-menu studio-model-menu--fixed">
+          {invalidSelection && onRestoreDefault ? <div className="studio-model-menu__recovery" role="status">
+            <span>{invalidLabel || '所选模型已不可用'}</span>
+            <button type="button" onClick={() => { onRestoreDefault(); setOpen(false) }}>恢复默认模型</button>
+          </div> : null}
           <StudioModelMenuState loading={loading} error={error} hasModels={Boolean(options.length)} hasMatches retry={reload} />
           <div className="studio-model-menu__list studio-canvas-popover-scroll" role="listbox" aria-busy={loading} aria-label={ariaLabel}>
             {options.map((item) => (
