@@ -172,8 +172,13 @@ const REQUIRED_ACCOUNT_SECURITY_FIELDS = [
 /** 专属页面维护或程序内部使用的配置不进入通用编辑入口，数据库值仍保留。 */
 const HIDDEN_CATEGORIES = new Set<string>([
   'realAuth', 'system_upgrade', 'official_gateway', 'seo',
-  'provider_balance', 'media_eta', 'error_diagnostics'
+  'provider_balance', 'media_eta', 'error_diagnostics',
+  // 模型覆盖由模型管理/能力覆盖的专用通道维护；不能在通用配置页递归展开 54 条大 JSON。
+  'model_capability_override'
 ]);
+
+/** 通用配置页只展示已登记的业务配置分类；未知内部/新增隐藏分类不再兜底成可编辑分区。 */
+const KNOWN_VISIBLE_CATEGORIES = new Set<string>(Object.keys(CATEGORY_NAMES));
 
 /** SEO 统一由专用页面维护；历史默认值保留在数据库供兼容读取，不在这里编辑。 */
 const HIDDEN_BASIC_FIELDS = new Set<string>(['version_number', 'site_description', 'site_keywords']);
@@ -281,6 +286,7 @@ export default function AidconfigPage() {
       const visibleItems = items.filter(
         (it) =>
           !HIDDEN_CATEGORIES.has(it.category || '') &&
+          !(it.category && !KNOWN_VISIBLE_CATEGORIES.has(it.category)) &&
           !(it.category === 'basic' && HIDDEN_BASIC_FIELDS.has(it.configName)) &&
           !(it.category === 'agent_model' && HIDDEN_AGENT_MODEL_FIELDS.has(it.configName))
       );

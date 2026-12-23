@@ -1,7 +1,5 @@
 import { providerCategoryLabel } from './providerCategory';
 import React from 'react';
-import ModelMigrationModal from './ModelMigrationModal';
-import ModelMigrationHistory from './ModelMigrationHistory';
 import { Alert, Avatar, Button, Input, Pagination, Select, Space, Switch, Table, Tag, Tooltip, message } from 'antd';
 import { DeleteOutlined, DisconnectOutlined, EditOutlined, GlobalOutlined, ImportOutlined, LinkOutlined, PlusOutlined, ExperimentOutlined, SearchOutlined } from '@ant-design/icons';
 import type { ManagementModelQuery, ManagementPoolListing } from '@/api/aid/aimanage';
@@ -41,7 +39,6 @@ interface Props {
   onOpenPoolOptions: () => void;
   onRetryPool: () => void;
   poolBindingLoading: boolean;
-  onMigrationComplete: () => void;
   selectedModelIds: number[];
   onSelectionChange: (ids: number[]) => void;
   onOpenPoolBinding: (mode: 'bind' | 'unbind') => void;
@@ -50,9 +47,7 @@ interface Props {
 export default function ModelTable({ provider, list, loading, failed, onRetry, page, total, pageSize, onPageChange,
   query, onQueryChange, onKeywordChange, onAdd, onEdit, onDelete, onToggleStatus, onOpenOverview, onImportTokenHub,
   poolListing, poolFailed, onOpenPoolOptions, onRetryPool, poolBindingLoading, selectedModelIds,
-  onSelectionChange, onOpenPoolBinding, onMigrationComplete }: Props) {
-  const [migrationOpen, setMigrationOpen] = React.useState(false);
-  const [migrationHistoryOpen, setMigrationHistoryOpen] = React.useState(false);
+  onSelectionChange, onOpenPoolBinding }: Props) {
   const { handleTestModel, testingId, dialogs } = useModelGenerationTest();
   const [togglingId, setTogglingId] = React.useState<number | null>(null);
   const [scrollContainer, setScrollContainer] = React.useState<HTMLDivElement | null>(null);
@@ -87,6 +82,7 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
         <Avatar shape="square" size={34} src={row.logoUrl || resolveProviderLogo(provider.providerCode, provider.logoUrl)}>{(name || 'M').slice(0, 1)}</Avatar>
         <div className="model-table__model-label">
           <Tooltip title={name}><span>{name || '未命名模型'}</span></Tooltip>
+          {row.remark ? <Tooltip title={row.remark}><span className="model-table__model-desc">{row.remark}</span></Tooltip> : null}
           {row.relayed && <span className="model-table__relay-badge">通过 Relay 调用</span>}
         </div>
       </div>
@@ -229,8 +225,6 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
       </div>
       {total > pageSize && <Pagination size="small" current={page} total={total} pageSize={pageSize}
         showSizeChanger={false} onChange={onPageChange} style={{ alignSelf: 'flex-end', padding: '12px 16px' }} />}
-      <ModelMigrationModal open={migrationOpen} onClose={() => setMigrationOpen(false)} onComplete={onMigrationComplete} />
-      <ModelMigrationHistory open={migrationHistoryOpen} onClose={() => setMigrationHistoryOpen(false)} onComplete={onMigrationComplete} />
       {dialogs}
     </div>
   );

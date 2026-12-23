@@ -254,7 +254,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
                 : <><Col span={12}><Form.Item name="newApiInputPrice" label="输入价（人民币/百万 Token）" rules={[{ required: true }]}><InputNumber min={0} max={1000000} precision={6} style={{ width: '100%' }} /></Form.Item></Col>
                   <Col span={12}><Form.Item name="newApiOutputPrice" label="输出价（人民币/百万 Token）" rules={[{ required: true }]}><InputNumber min={0} max={1000000} precision={6} style={{ width: '100%' }} /></Form.Item></Col></>}
             </> : <>
-            <Col span={12}><Form.Item name="modelName" label="模型名称" rules={[{ required: true, whitespace: true }]}><Input placeholder="如：可灵 3.0 Omni" maxLength={100} /></Form.Item></Col>
+            <Col span={12}><Form.Item name="modelName" label="模型名称" extra="用户端模型选择器展示的正式中文名或可读模型名。" rules={[{ required: true, whitespace: true }]}><Input placeholder="如：可灵 3.0 Omni" maxLength={100} /></Form.Item></Col>
             <Col span={12}><Form.Item name="modelType" label="模型分类" rules={[{ required: true }]}><Select disabled={Boolean(data?.id)} options={MODEL_TYPE_OPTIONS.map((item) => ({ value: item.value, label: item.label }))} /></Form.Item></Col>
             {!newOfficialModel && <Col span={12}><Form.Item name="modelCode" label="平台模型编码" rules={[{ required: true, whitespace: true }]} tooltip="系统内唯一的稳定引用，不按业务能力添加后缀。"><Input disabled={Boolean(data?.id)} maxLength={100} placeholder="如：kling-3-omni" /></Form.Item></Col>}
             <Col span={12}><Form.Item name="realModelCode" label={newOfficialModel ? '官方型号' : '真实模型标识'}
@@ -269,7 +269,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
                 <span style={{ color: '#64748b', fontSize: 12 }}>使用已保存的 API Key 读取 OpenAI 兼容的 /models 列表；只填入模型标识，不会自动保存或发起生成。</span>
               </Space>
             </Col>}
-            <Col span={24}><Form.Item name="logoUrl" label="模型图标" extra="可选。未上传时使用所属服务商图标；服务商也未上传时使用内置图标。"><ImageUpload maxCount={1} maxSize={5} accept="image/*" /></Form.Item>{!model.logoUrl && resolveProviderLogo(provider?.providerCode, provider?.logoUrl) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -16, marginBottom: 12, color: '#64748b' }}><img src={resolveProviderLogo(provider?.providerCode, provider?.logoUrl)} width={24} height={24} alt="默认模型图标" style={{ objectFit: 'contain' }} />当前默认图标</div>}</Col>
+            <Col span={24}><Form.Item name="logoUrl" label="模型图标" extra="可选。用户端模型列表展示的对应品牌/模型图标；未上传时显示统一的中性占位图标。"><ImageUpload maxCount={1} maxSize={5} accept="image/*" /></Form.Item>{!model.logoUrl && resolveProviderLogo(provider?.providerCode, provider?.logoUrl) && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -16, marginBottom: 12, color: '#64748b' }}><img src={resolveProviderLogo(provider?.providerCode, provider?.logoUrl)} width={24} height={24} alt="默认模型图标" style={{ objectFit: 'contain' }} />当前默认图标</div>}</Col>
             <Col span={24}><Form.Item name="dedicatedConnectionEnabled" label="使用模型专属连接" valuePropName="checked"
               tooltip="启用后使用本模型的基础地址和 API Key。">
               <Switch />
@@ -287,7 +287,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
                 </Form.Item></Col>
               </>}
             </Form.Item>
-            <Col span={24}><Form.Item name="remark" label="备注"><Input.TextArea rows={2} /></Form.Item></Col>
+            <Col span={24}><Form.Item name="remark" label="模型简介" extra="展示在用户端模型选择器名称下方，建议 20–60 字；留空则仅显示模型名称。"><Input.TextArea rows={2} maxLength={160} showCount placeholder="简短说明这个模型能做什么，不要填写供应商名或内部导入信息。" /></Form.Item></Col>
           </Row>
         </div> },
         ...(!manualNewApi ? [{ key: 'capabilities', label: billingTabLabel, children: <div style={bodyStyle}><ModelTemplatePicker modelId={model.id} current={definitions} modelType={model.modelType || ''} upstreamModel={model.realModelCode || model.modelCode} onChange={setDefinitions} /><ModelCapabilitiesEditor value={definitions} modelType={model.modelType || ''} upstreamModel={model.realModelCode || model.modelCode} onChange={setDefinitions} /></div> }] : []),
