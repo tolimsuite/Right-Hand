@@ -16,6 +16,8 @@ public interface SysRoleMapper {
 
     public List<SysRole> selectRolesByUserName(String userName);
 
+    public SysRole selectRoleByRoleKey(String roleKey);
+
     public SysRole checkRoleNameUnique(String roleName);
 
     public SysRole checkRoleKeyUnique(String roleKey);

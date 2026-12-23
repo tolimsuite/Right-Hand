@@ -3,6 +3,7 @@ package cn.tolim.righthand.core.config;
 import cn.tolim.righthand.communal.config.RightHandAppConfig;
 import cn.tolim.righthand.communal.constant.Constants;
 import cn.tolim.righthand.core.interceptor.RepeatSubmitInterceptor;
+import cn.tolim.righthand.core.web.resource.ProfileResourceAliasResolver;
 import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -22,12 +23,23 @@ public class ResourcesConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/**")
-                .addResourceLocations("file:" + RightHandAppConfig.getProfile() + "/");
+        registerProfileResourceHandler(registry, "file:" + RightHandAppConfig.getProfile() + "/");
 
         registry.addResourceHandler("/swagger-ui/**")
                 .addResourceLocations("classpath:/META-INF/resources/webjars/springfox-swagger-ui/")
                 .setCacheControl(CacheControl.maxAge(5, TimeUnit.HOURS).cachePublic());
+    }
+
+    static void registerProfileResourceHandler(ResourceHandlerRegistry registry, String location) {
+        registerProfileResourceHandler(registry, location, new ProfileResourceAliasResolver());
+    }
+
+    static void registerProfileResourceHandler(
+            ResourceHandlerRegistry registry, String location, ProfileResourceAliasResolver aliasResolver) {
+        registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/**")
+                .addResourceLocations(location)
+                .resourceChain(true)
+                .addResolver(aliasResolver);
     }
 
     @Override

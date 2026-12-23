@@ -16,6 +16,7 @@ import cn.tolim.righthand.communal.utils.spring.SpringUtils;
 import cn.tolim.righthand.core.domain.SysUserRole;
 import cn.tolim.righthand.core.service.ISysConfigService;
 import cn.tolim.righthand.core.service.ISysUserService;
+import cn.tolim.righthand.support.enums.UserStatus;
 import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.i18n.Messages;
 import jakarta.validation.Validator;
@@ -33,6 +34,12 @@ import org.springframework.util.CollectionUtils;
 @Service
 public class SysUserServiceImpl implements ISysUserService {
     private static final Logger log = LoggerFactory.getLogger(SysUserServiceImpl.class);
+
+    private static final String DEFAULT_ROLE_KEY = "common";
+
+    private static final String DEFAULT_SEX = "2";
+
+    private static final String BRAIN_ID_CREATE_BY = "brainid";
 
     @Autowired
     private SysUserMapper userMapper;
@@ -70,6 +77,11 @@ public class SysUserServiceImpl implements ISysUserService {
     @Override
     public SysUser selectUserByUserName(String userName) {
         return userMapper.selectUserByUserName(userName);
+    }
+
+    @Override
+    public SysUser selectUserByUserNameIncludingDeleted(String userName) {
+        return userMapper.selectUserByUserNameIncludingDeleted(userName);
     }
 
     @Override
@@ -135,6 +147,46 @@ public class SysUserServiceImpl implements ISysUserService {
                         Messages.get("error.application_core.system.service.impl.sys_user_service_impl.2"));
             }
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SysUser provisionBrainIdUser(SysUser candidate) {
+        String userName = candidate.getUserName();
+        userMapper.lockBrainIdUserProvision(userName);
+        SysUser existing = userMapper.selectUserByUserNameIncludingDeleted(userName);
+        if (existing != null) {
+            return existing;
+        }
+        SysRole defaultRole = roleMapper.selectRoleByRoleKey(DEFAULT_ROLE_KEY);
+        if (defaultRole == null || defaultRole.getRoleId() == null || SysRole.isAdmin(defaultRole.getRoleId())) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_user_service_impl.5"));
+        }
+        SysUser user = new SysUser();
+        user.setUserName(userName);
+        user.setNickName(StrUtil.isBlank(candidate.getNickName()) ? userName : candidate.getNickName());
+        user.setEmail(candidate.getEmail());
+        user.setPhonenumber(candidate.getPhonenumber());
+        user.setAvatar(candidate.getAvatar());
+        user.setSex(StrUtil.isBlank(candidate.getSex()) ? DEFAULT_SEX : candidate.getSex());
+        user.setStatus(UserStatus.OK.getCode());
+        user.setDelFlag(UserStatus.OK.getCode());
+        user.setCreateBy(BRAIN_ID_CREATE_BY);
+        user.setCreateTime(new Date());
+        user.setRoleIds(new Long[] {defaultRole.getRoleId()});
+        int rows = insertUser(user);
+        if (rows <= 0 || user.getUserId() == null) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_user_service_impl.6"));
+        }
+        SysUser created = userMapper.selectUserByUserName(userName);
+        if (created == null) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.system.service.impl.sys_user_service_impl.6"));
+        }
+        log.info(Messages.get("log.application_core.system.service.impl.sys_user_service_impl.3", user.getUserId()));
+        return created;
     }
 
     @Override

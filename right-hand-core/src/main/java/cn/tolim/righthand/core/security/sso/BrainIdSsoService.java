@@ -119,7 +119,10 @@ public class BrainIdSsoService {
             userType = firstText(fallbackClaims, "user_type", "usertype");
         }
 
-        SysUser user = userService.selectUserByUserName(username);
+        SysUser user = userService.selectUserByUserNameIncludingDeleted(username);
+        if (user == null) {
+            user = userService.provisionBrainIdUser(buildProvisionCandidate(username, userInfo, fallbackClaims));
+        }
         if (user == null) {
             throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.5"));
         }
@@ -315,6 +318,37 @@ public class BrainIdSsoService {
             return USER_TYPE_ADMIN;
         }
         return USER_TYPE_USER;
+    }
+
+    private static SysUser buildProvisionCandidate(String username, JsonNode userInfo, JsonNode fallbackClaims) {
+        SysUser candidate = new SysUser();
+        candidate.setUserName(username);
+        candidate.setNickName(optionalText(userInfo, fallbackClaims, "nickname", "nick_name", "name"));
+        candidate.setEmail(optionalText(userInfo, fallbackClaims, "email"));
+        candidate.setPhonenumber(optionalText(userInfo, fallbackClaims, "phone_number", "phonenumber"));
+        candidate.setAvatar(optionalText(userInfo, fallbackClaims, "picture", "avatar"));
+        candidate.setSex(normalizeSex(optionalText(userInfo, fallbackClaims, "gender", "sex")));
+        return candidate;
+    }
+
+    private static String optionalText(JsonNode primary, JsonNode fallback, String... fields) {
+        String value = firstText(primary, fields);
+        if (value.isBlank()) {
+            value = firstText(fallback, fields);
+        }
+        return value.isBlank() ? null : value.trim();
+    }
+
+    private static String normalizeSex(String value) {
+        if (value == null) {
+            return null;
+        }
+        return switch (value.trim().toLowerCase(Locale.ROOT)) {
+            case "0", "male", "m" -> "0";
+            case "1", "female", "f" -> "1";
+            case "2", "unknown" -> "2";
+            default -> null;
+        };
     }
 
     private static String firstText(JsonNode node, String... fields) {
