@@ -7,6 +7,7 @@ import { Background, Controls, ReactFlow, type Edge, type Node } from '@xyflow/r
 import { useMemo } from 'react'
 import type { CanvasShareDetail } from '@/types/canvas-api'
 import { StudioFreeThemeSwitch } from '@/components/studio/theme/StudioFreeThemeSwitch'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 
 type PreviewNodeData = { title: string; prompt: string; mediaUrl?: string; mediaType?: string; nodeType: string; group?: boolean }
 
@@ -60,7 +61,7 @@ export function CanvasReadonlySnapshot({ detail }: { detail: CanvasShareDetail }
           style: { width: Number(size.width) || 320, height: Number(size.height) || 220 },
           data: {
             title: String(content.title || '未命名节点'),
-            prompt: String(content.prompt || ''),
+            prompt: formatStudioPromptForDisplay(String(content.prompt || '')),
             mediaUrl,
             mediaType: String(current?.mediaType || task?.mediaType || resource?.mediaType || content.nodeType || '').toUpperCase(),
             nodeType: String(content.nodeType || 'NODE')

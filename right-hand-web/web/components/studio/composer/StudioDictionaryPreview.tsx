@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { resolveMediaPlaybackUrl } from '@/utils/mediaFetch'
-import { resolveClientApiUrl } from '@/utils/api'
+import { resolvePromptMediaUrl } from '@/utils/promptMedia'
 import { ShimmerImage } from '@/components/common/ShimmerImage'
 
 /** 预览资源只用于词条展示，不进入生成请求的媒体引用。 */
@@ -14,8 +14,8 @@ export function StudioDictionaryPreview({ url, label, fallback, errorFallback = 
 }) {
   const source = resolveMediaPlaybackUrl(url)
   const [failedUrl, setFailedUrl] = useState('')
-  const localPreview = /^\/aid\/storyboard\/img\//.test(source)
-    ? resolveClientApiUrl(`/profile${source}`)
+  const localPreview = source.startsWith('/profile/') || source.startsWith('/aid/storyboard/')
+    ? resolvePromptMediaUrl(source)
     : ''
   const src = localPreview || source
   const onError = () => setFailedUrl(src)

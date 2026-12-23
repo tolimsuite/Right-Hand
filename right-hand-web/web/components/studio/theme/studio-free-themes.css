@@ -25,6 +25,8 @@
   --studio-node-border-strong: rgba(55, 88, 181, 0.5);
   --studio-slider-rail: rgba(77, 97, 132, 0.24);
   --studio-slider-track: linear-gradient(90deg, #637fbd, #3758b5);
+  --studio-slider-handle-fill: var(--studio-surface);
+  --studio-slider-handle-gap: var(--studio-surface);
   --studio-slider-handle-ring: rgba(55, 88, 181, 0.86);
   --studio-shadow: 0 24px 64px rgba(80, 108, 153, 0.2);
   --studio-edge-base: color-mix(in srgb, var(--studio-muted) 42%, transparent);
@@ -164,7 +166,9 @@
   --studio-theme-node-icon-opacity: 0.72;
   --studio-slider-rail: rgba(183, 191, 203, 0.28);
   --studio-slider-track: var(--studio-matte-mark);
-  --studio-slider-handle-ring: var(--studio-matte-mark);
+  --studio-slider-handle-fill: var(--studio-matte-mark);
+  --studio-slider-handle-gap: var(--studio-matte-popover);
+  --studio-slider-handle-ring: var(--studio-slider-rail);
   --studio-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
   --studio-edge-base: rgba(168, 179, 197, 0.52);
   --studio-edge-flow: color-mix(in srgb, var(--studio-accent) 58%, #8ea6b8);

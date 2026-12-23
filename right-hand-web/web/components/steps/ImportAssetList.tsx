@@ -10,6 +10,7 @@ import dialogSelectNorRaw from '@/assets/img/icon/dialog-select-nor.svg'
 import dialogSelectSelRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import fileGrayRaw from '@/assets/img/icon/file_gray.svg'
 import { assetUrl } from '~/utils/assetUrl'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import { userAssetCenterDetail } from '~/utils/businessApi'
 import type { AssetCenterCategoryTreeVO, AssetCenterDetailVO } from '~/types/business-api'
 import { scriptApiTextToEditorHtml } from '~/utils/htmlPlain'
@@ -206,13 +207,13 @@ export function ImportAssetList({
   async function handleFilePreview(asset: any) {
     if (asset.importSource === 'OFFICIAL_ASSET') {
       setPreviewTitle(asset.name || '预览'); setPreviewOpen(true); setPreviewLoading(false)
-      setPreviewImageUrl(asset.type === 'image' ? String(asset.url || asset.thumbnail || '') : '')
+      setPreviewImageUrl(asset.type === 'image' ? resolveAssetCoverUrl(String(asset.url || asset.thumbnail || '')) : '')
       setPreviewHtml(asset.type === 'video' ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>' : asset.type === 'image' ? '' : '<pre>' + escapeHtml(String(asset.content || '')) + '</pre>')
       return
     }
     if (sourceAssets && typeof asset.content === 'string') {
       setPreviewTitle(asset.name || '预览'); setPreviewOpen(true); setPreviewLoading(false)
-      setPreviewImageUrl(asset.type === 'image' ? String(asset.url || '') : '')
+      setPreviewImageUrl(asset.type === 'image' ? resolveAssetCoverUrl(String(asset.url || '')) : '')
       setPreviewHtml(asset.type === 'video' ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>' : asset.type === 'image' ? '' : '<pre>' + escapeHtml(asset.content) + '</pre>')
       return
     }
@@ -241,7 +242,7 @@ export function ImportAssetList({
       })
       setPreviewTitle(detail.name || detail.categoryName || asset.name || '预览')
       const content = buildPreviewContent(detail)
-      setPreviewImageUrl(content.imageUrl)
+      setPreviewImageUrl(resolveAssetCoverUrl(content.imageUrl))
       setPreviewHtml(sanitizeDisplayHtml(content.html))
     } catch (e: any) {
       message.error(e?.msg ?? e?.message ?? '加载预览失败')

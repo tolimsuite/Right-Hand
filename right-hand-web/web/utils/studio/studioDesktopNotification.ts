@@ -1,4 +1,5 @@
 import type { UserGenerationKind } from '@/types/generation-api'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 
 export type StudioDesktopNotificationPermission = NotificationPermission | 'unsupported'
 
@@ -47,7 +48,7 @@ export function studioGenerationCompleteNotice(task: StudioGenerationNoticeTask)
   const project = clipNoticeText(task.projectName || '', 20) || (task.kind === 'director_space' ? '3D预演' : task.kind === 'previz_scene' ? '3D预演' : '自由画布')
   const nodeTitle = clipNoticeText(task.nodeTitle || '', 24)
   const named = nodeTitle ? `「${nodeTitle}」` : ''
-  const prompt = clipNoticeText(task.prompt || '', 80)
+  const prompt = clipNoticeText(formatStudioPromptForDisplay(task.prompt || ''), 80)
   const headline = `${project} · ${label}${spatial ? '' : '节点'}${named}`
   return {
     title: `视觉AID · ${toastTitle}`,

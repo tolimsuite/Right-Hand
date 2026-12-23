@@ -2226,6 +2226,8 @@ export interface StoryboardVideoGenerateRequest {
   /** 单镜头：参考视频生成记录 ID（aid_gen_record），按用户选择顺序提交 */
   referenceVideoRecordIds?: number[] | null
   userInputText?: string | null
+  /** Schema-declared extension parameters for this model (settings/options/extra/etc). */
+  modelParameters?: Record<string, unknown> | null
 }
 
 export interface StoryboardVideoGenerateData {
@@ -2258,6 +2260,8 @@ export interface StoryboardVideoImageGenerateRequest {
   referenceAudioRecordIds?: number[] | null
   referenceAudioIds?: number[] | null
   userInputText?: string | null
+  /** Schema-declared extension parameters for this model (settings/options/extra/etc). */
+  modelParameters?: Record<string, unknown> | null
 }
 
 export type StoryboardVideoImageGenerateData = StoryboardVideoGenerateData
@@ -2304,6 +2308,8 @@ export interface StoryboardVideoGridGenerateRequest {
   referenceAudioRecordIds?: number[] | null
   referenceAudioIds?: number[] | null
   userInputText?: string | null
+  /** Schema-declared extension parameters for this model (settings/options/extra/etc). */
+  modelParameters?: Record<string, unknown> | null
 }
 
 export type StoryboardVideoGridGenerateData = StoryboardVideoGenerateData
@@ -3109,6 +3115,8 @@ export interface UserModelListItem {
   legacyModelCodes?: string[]
   legacyModelIds?: number[]
   modelName: string
+  /** 模型选择器中展示的简短模型简介（管理端可配置）。 */
+  description?: string | null
   modelType: AiModelType
   costCredits?: number | null
   /** 模型级免费状态；true 时实际任务费用为 0，原价格仍保留展示 */

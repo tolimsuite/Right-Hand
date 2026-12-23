@@ -40,6 +40,12 @@ export function createCanvasRetryLedger(storage?: RetryStorage | null) {
       const key = keyFor(scope)
       memory.delete(key)
       try { activeStorage()?.removeItem(key) } catch { /* keep memory fallback */ }
+    },
+    /** An explicit retry after a terminal failure must rotate the idempotency key. */
+    reset(scope: string): void {
+      const key = keyFor(scope)
+      memory.delete(key)
+      try { activeStorage()?.removeItem(key) } catch { /* keep memory fallback */ }
     }
   }
 }

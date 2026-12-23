@@ -9,6 +9,7 @@ import StyleLibraryMorePanel from '~/components/steps/global-setting/StyleLibrar
 import { useGlobalSettingStyleLibrary } from '~/components/steps/global-setting/useGlobalSettingStyleLibrary'
 import type { GlobalSettingData } from '~/types'
 import { assetUrl } from '~/utils/assetUrl'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import '~/components/steps/global-setting/global-setting.css'
 
 const dialogSelectSelIcon = assetUrl(dialogSelectSelIconMod)
@@ -132,7 +133,7 @@ export function HomeComposerStyleField({
         className="home-composer-select-trigger"
         onClick={() => changeStylePanelOpen(!isStylePanelOpen)}
       >
-        {selectedStyleShortcut?.thumbnail ? <img className="home-composer-style-thumb" src={selectedStyleShortcut.thumbnail} alt="" width={18} height={14} /> : null}
+        {selectedStyleShortcut?.thumbnail ? <img className="home-composer-style-thumb" src={resolveAssetCoverUrl(selectedStyleShortcut.thumbnail)} alt="" width={18} height={14} onError={(event) => { event.currentTarget.style.display = 'none' }} /> : null}
         <span className="home-composer-select-trigger__label">{label}</span>
         <ChevronIcon />
       </button>

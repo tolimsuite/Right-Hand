@@ -1,7 +1,9 @@
 'use client'
 
 /* eslint-disable @next/next/no-img-element -- 风格图来自运行时素材目录。 */
+import { useState } from 'react'
 import { BgColorsOutlined, CheckOutlined } from '@ant-design/icons'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import { StudioCanvasTooltip } from '../canvas/StudioCanvasTooltip'
 import './studio-style-card.css'
 
@@ -9,14 +11,19 @@ import './studio-style-card.css'
 export function StudioStyleCard({ id, name, thumbnail, selected = false, featured = false, onSelect }: {
   id: string; name: string; thumbnail?: string; selected?: boolean; featured?: boolean; onSelect: () => void
 }) {
+  const coverUrl = resolveAssetCoverUrl(thumbnail)
+  const [failedSource, setFailedSource] = useState('')
+  const showCover = Boolean(coverUrl) && failedSource !== coverUrl
   return <StudioCanvasTooltip title={name}>
     <button type="button" className={`studio-style-card${selected ? ' is-selected' : ''}`} data-style-card-id={id}
       aria-label={name} aria-pressed={selected} onClick={onSelect}>
       <span className="studio-style-card__preview">
-        {thumbnail ? <>
-          <img className="studio-style-card__backdrop" src={thumbnail} alt="" aria-hidden loading="lazy" decoding="async" />
-          <img className="studio-style-card__image" src={thumbnail} alt="" loading="lazy" decoding="async" />
-        </> : <BgColorsOutlined className="studio-style-card__placeholder" aria-hidden />}
+        {showCover ? <>
+          <img className="studio-style-card__backdrop" src={coverUrl} alt="" aria-hidden loading="lazy" decoding="async" onError={() => setFailedSource(coverUrl)} />
+          <img className="studio-style-card__image" src={coverUrl} alt="" loading="lazy" decoding="async" onError={() => setFailedSource(coverUrl)} />
+        </> : <span className="studio-style-card__placeholder" role="img" aria-label="暂无预览">
+          <BgColorsOutlined aria-hidden /><span>暂无预览</span>
+        </span>}
         {featured ? <span className="studio-style-card__badge">精选</span> : null}
         {selected ? <span className="studio-style-card__selected" aria-hidden><CheckOutlined /></span> : null}
       </span>

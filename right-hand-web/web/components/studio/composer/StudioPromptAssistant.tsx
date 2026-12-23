@@ -13,6 +13,7 @@ import { userGenerationQuote } from '@/utils/business/generation'
 import { promptOptimizationRequest, streamPromptOptimization } from '@/utils/studio/studioPromptOptimization'
 import { pickStudioComposerDefaultModel } from '@/utils/studio/studioComposerDefaultModel'
 import { billingQuoteCreditsForDisplay } from '@/utils/billingQuoteDisplay'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 import { StudioModelPicker } from './StudioModelPicker'
 import { StudioCreditSendButton } from './StudioCreditSendButton'
 import './studio-prompt-assistant.css'
@@ -27,19 +28,25 @@ export function StudioPromptAssistant(props: Props) {
 
 function PromptAssistantEntry(props: Props) {
   const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const close = () => {
+    setOpen(false)
+    // Return focus to the opener after the dialog unmounts so canvas keyboard shortcuts resume.
+    setTimeout(() => triggerRef.current?.focus(), 0)
+  }
   return <>
     <StudioCanvasTooltip title="提示词优化助手">
-      <button type="button" className="studio-composer__assistant" aria-label="提示词助手" onClick={() => setOpen(true)}>
+      <button ref={triggerRef} type="button" className="studio-composer__assistant" aria-label="提示词助手" onClick={() => setOpen(true)}>
         <StudioChromeIcon name="idea" fallback={<BulbOutlined />} />
       </button>
     </StudioCanvasTooltip>
-    {open ? <PromptAssistantDialog {...props} onClose={() => setOpen(false)} /> : null}
+    {open ? <PromptAssistantDialog {...props} onClose={close} /> : null}
   </>
 }
 
 /** Unmounting on close discards drafts, prices and results immediately. */
 function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }: Props & { onClose: () => void }) {
-  const [input, setInput] = useState(prompt)
+  const [input, setInput] = useState(() => formatStudioPromptForDisplay(prompt))
   const [submitted, setSubmitted] = useState('')
   const [modelCode, setModelCode] = useState('')
   const [preview, setPreview] = useState('')
@@ -70,6 +77,20 @@ function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }
   }, [input])
 
   const close = () => { alive.current = false; active.current?.abort(); onClose() }
+  useEffect(() => {
+    // Canvas-level Escape handlers can stop propagation before Ant Design's modal sees the key.
+    // Capture Escape while this dialog is mounted, but let an open dropdown/popover consume it first.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return
+      const target = event.target instanceof Element ? event.target : null
+      if (target && target.closest('.ant-select-dropdown, .ant-dropdown, .ant-popover, .ant-tooltip, [role="listbox"], [role="menu"]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [])
   const optimize = async () => {
     if (active.current || disabledReason || !request) return
     const controller = new AbortController()

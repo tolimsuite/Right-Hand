@@ -1,6 +1,8 @@
 'use client'
 
+import { AssetCoverPlaceholder } from '@/components/common/AssetCoverImage'
 import { ShimmerImage } from '@/components/common/ShimmerImage'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import { ZoomInOutlined } from '@ant-design/icons'
 import { openImagePreviewModal } from '~/utils/openImagePreviewModal'
 import './PreviewableImageThumb.css'
@@ -19,7 +21,7 @@ export function PreviewableImageThumb({
   title = '',
   objectFit = 'contain'
 }: PreviewableImageThumbProps) {
-  const resolvedSrc = String(src || '').trim()
+  const resolvedSrc = resolveAssetCoverUrl(src)
 
   function handlePreview(event: React.MouseEvent) {
     event.stopPropagation()
@@ -43,6 +45,7 @@ export function PreviewableImageThumb({
           wrapperClass="previewable-image-thumb__shimmer"
           objectFit={objectFit}
           revealDirection="fade"
+          errorSlot={<AssetCoverPlaceholder />}
         />
       ) : null}
       {resolvedSrc ? (

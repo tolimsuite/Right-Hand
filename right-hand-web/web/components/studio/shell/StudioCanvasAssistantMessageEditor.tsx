@@ -108,12 +108,12 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
     disabled: skillCommands?.locked, disabledHint: '本轮已开始，结束后可选择下一轮 Skill'
   }))
   const modelSelections = [
-    ...imageModels.data.map(model => ({ modelType: 'image' as const, modelCode: model.modelCode, modelName: model.modelName, providerName: model.providerName || undefined })),
-    ...videoModels.data.map(model => ({ modelType: 'video' as const, modelCode: model.modelCode, modelName: model.modelName, providerName: model.providerName || undefined }))
+    ...imageModels.data.map(model => ({ modelType: 'image' as const, modelCode: model.modelCode, modelName: model.modelName, providerName: model.providerName || undefined, description: String(model.description || '').trim() || undefined })),
+    ...videoModels.data.map(model => ({ modelType: 'video' as const, modelCode: model.modelCode, modelName: model.modelName, providerName: model.providerName || undefined, description: String(model.description || '').trim() || undefined }))
   ]
   const modelChoices: StudioCanvasDropdownItem[] = modelSelections.filter(model => !query || `${model.modelName} ${model.modelCode} ${model.providerName || ''}`.toLocaleLowerCase().includes(query)).map(model => ({
     key: `model:${model.modelType}:${model.modelCode}`, label: model.modelName,
-    description: `${model.modelType === 'image' ? '图片' : '视频'} · ${model.providerName || model.modelCode}`,
+    description: `${model.modelType === 'image' ? '图片' : '视频'} · ${model.description || model.modelName || model.modelCode}`,
     icon: model.modelType === 'image' ? <PictureOutlined /> : <VideoCameraOutlined />,
     disabled: modelCommands?.locked, disabledHint: '本轮模型已固定，结束后可选择下一轮模型'
   }))

@@ -149,6 +149,7 @@ import {
   gridStoryboardContainsCanvasPoint,
   resolveGridStoryboardReturnTarget
 } from '@/utils/studio/studioGridStoryboardTransfer'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 
 const nodeTypes: NodeTypes = {
   studioNode: StudioNodeCard,
@@ -1980,7 +1981,7 @@ function StudioCanvasInner({
         type: 'aid-studio-node',
         kind: node.data.kind,
         title: node.data.title,
-        prompt: node.data.prompt,
+        prompt: formatStudioPromptForDisplay(node.data.prompt),
         documentContent: node.data.documentContent,
         mediaUrl: node.data.mediaUrl
       }, null, 2))
