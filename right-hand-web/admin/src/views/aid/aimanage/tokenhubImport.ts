@@ -92,6 +92,7 @@ export function buildTokenHubModelPayload(route: TokenHubRouteLike, providerId: 
     billingMode: 'FIXED',
     billingMultiplier: 1,
     isFree: true,
-    remark: `由 Heart TokenHub 路由导入：${routeKey}`
+    // remark is surfaced as the user-facing model introduction; import provenance lives in heartRouteKey.
+    remark: ''
   };
 }

@@ -36,7 +36,7 @@ assert.deepEqual(payload, {
   billingMode: 'FIXED',
   billingMultiplier: 1,
   isFree: true,
-  remark: '由 Heart TokenHub 路由导入：tencent:deepseek-v4.1-flash'
+  remark: ''
 });
 
 assert.equal(tokenHubModelType({ harnessProduct: 'tokenhub.3d' }), undefined);

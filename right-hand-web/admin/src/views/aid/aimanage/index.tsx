@@ -428,7 +428,6 @@ export default function AimanagePage() {
         selectedModelIds={selectedModelIds}
         onSelectionChange={changeSelection}
         onOpenPoolBinding={(mode) => { void handleOpenPoolBinding(mode).catch(() => undefined); }}
-        onMigrationComplete={() => refreshProviders()}
       /></Suspense>}
       <Suspense fallback={null}>
       {binding && <ModelPoolBindingModal

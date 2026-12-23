@@ -324,6 +324,14 @@ export default function ValueField({ name, value, onChange, models, category, sa
 
   // 4. 其它 JSON 结构：普通对象用可视化键值编辑，数组用可视化列表编辑，均无需手写 JSON
   if (isJsonLike(value)) {
+    // 防御：内部大型 JSON 快照（如模型覆盖）或未来未知结构不应在通用配置页递归展开导致卡死。
+    if (value.length > 20000) {
+      return (
+        <div role="note" style={{ color: '#64748b', fontSize: 12, lineHeight: '20px', wordBreak: 'break-word' }}>
+          该配置为大型结构化内部数据（{value.length.toLocaleString()} 字符），不在通用配置页展开。请使用对应业务页面或管理端专用入口维护。
+        </div>
+      );
+    }
     if (isPlainObjectValue(value)) {
       return (
         <JsonObjectEditor
