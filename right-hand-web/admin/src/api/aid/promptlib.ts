@@ -42,3 +42,11 @@ export function delPromptlib(id) {
     method: 'delete'
   })
 }
+
+// 从上游官方初始化 SQL 幂等导入官方提示词预设
+export function importOfficialPromptPresets() {
+  return request({
+    url: '/aid/promptlib/official/import',
+    method: 'post'
+  })
+}
