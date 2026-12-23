@@ -78,6 +78,8 @@ public interface CanvasMapper {
 
     Workspace selectWorkspaceByProject(@Param("projectId") Long projectId);
 
+    List<Workspace> selectWorkspacesByObjectId(@Param("objectId") String objectId);
+
     Workspace selectWorkspace(@Param("workspaceId") Long workspaceId);
 
     Workspace selectWorkspaceForUpdate(@Param("workspaceId") Long workspaceId);

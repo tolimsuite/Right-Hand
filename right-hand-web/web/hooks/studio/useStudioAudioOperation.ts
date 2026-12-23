@@ -91,15 +91,18 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
       const patches = outputs.map((output, index) => ({ title: outputs.length > 1 ? `${title}-${index + 1}` : title,
         status: 'success' as const, mediaKind: 'audio' as const, mediaUrl: output.audioUrl, recordId: output.recordId,
         audioDurationSeconds: output.durationSeconds, audioRunId: undefined, operationRunId: undefined, errorMessage: undefined,
+        ...(output.resourceId ? { canvasResourceIds: [String(output.resourceId)], canvasPrimaryResourceId: String(output.resourceId) } : {}),
         composerHidden: true, resultSummary: `${label}完成` }))
       state.updateNodeData(targetNodeId, patches[0], false)
       const extraIds = patches.length > 1 ? useStudioUiStore.getState().deriveAudioNodes(targetNodeId, patches.slice(1), false) : []
       if (studioTaskId) useStudioUiStore.getState().patchTask(studioTaskId, { status: 'succeeded', progress: 100, stage: '已完成', completedNodeIds: [targetNodeId, ...extraIds] })
       message.success(`${label}完成`)
       return true
-    } catch {
+    } catch (error) {
       if (!live()) return false
-      const errorMessage = `${label}未完成，请重试；音频处理接口需已开通`
+      const detail = error instanceof Error ? error.message : ''
+      const reason = /[\u4e00-\u9fa5]/.test(detail) ? detail : ''
+      const errorMessage = reason ? `${label}未完成：${reason}` : `${label}未完成，请重试`
       const state = useStudioUiStore.getState()
       state.updateNodeData(targetNodeId, {
         status: 'failed', audioRunId: undefined, operationRunId: undefined,

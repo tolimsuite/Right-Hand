@@ -3,6 +3,7 @@ package cn.tolim.righthand.consumer.canvas.controller;
 import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
 
 import cn.tolim.righthand.application.core.canvas.dto.CanvasRequests;
+import cn.tolim.righthand.application.core.canvas.dto.CanvasSmartEditComposeRequests;
 import cn.tolim.righthand.application.core.canvas.service.CanvasAccessService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasCollaborationService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasGenerationService;
@@ -10,6 +11,7 @@ import cn.tolim.righthand.application.core.canvas.service.CanvasImageLayerMergeS
 import cn.tolim.righthand.application.core.canvas.service.CanvasImageSplitService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasProjectService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasResourceService;
+import cn.tolim.righthand.application.core.canvas.service.CanvasSmartEditComposeService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasTextImportService;
 import cn.tolim.righthand.application.core.canvas.service.CanvasVideoSubjectDetectionService;
 import cn.tolim.righthand.application.core.generation.service.GenerationConversationStore;
@@ -68,6 +70,9 @@ public class CanvasUserController extends BaseController {
 
     @Resource
     private CanvasResourceService resourceService;
+
+    @Resource
+    private CanvasSmartEditComposeService smartEditComposeService;
 
     @Resource
     private CanvasImageSplitService imageSplitService;
@@ -517,6 +522,31 @@ public class CanvasUserController extends BaseController {
     @PostMapping("/text/result/adopt")
     public AjaxResult adoptTextResult(@Valid @RequestBody CanvasRequests.AdoptTextResult request) {
         return success(generationService.adoptTextResult(request, SecurityUtils.getUserId()));
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Submit a server-side smart edit compose job",
+            description =
+                    "Composes registered canvas resources, text overlays and subtitles from the submitted timeline. Returns a job that is polled through /smart-edit/compose/list.")
+    @PostMapping("/smart-edit/compose")
+    public AjaxResult submitSmartEditCompose(@RequestBody CanvasSmartEditComposeRequests.Submit request) {
+        return success(smartEditComposeService.submit(request, SecurityUtils.getUserId()));
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "List smart edit compose jobs of a canvas project",
+            description = "Returns the caller's project compose jobs with their status, progress and result resource.")
+    @PostMapping("/smart-edit/compose/list")
+    public AjaxResult listSmartEditCompose(@Valid @RequestBody CanvasRequests.ProjectId request) {
+        return success(smartEditComposeService.list(request.getProjectId(), SecurityUtils.getUserId()));
+    }
+
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Cancel a pending smart edit compose job",
+            description = "Marks a queued or running compose job as cancelled for its canvas project node.")
+    @PostMapping("/smart-edit/compose/cancel")
+    public AjaxResult cancelSmartEditCompose(@RequestBody CanvasSmartEditComposeRequests.Cancel request) {
+        return success(smartEditComposeService.cancel(request, SecurityUtils.getUserId()));
     }
 
     @lombok.Data
