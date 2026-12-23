@@ -507,6 +507,7 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         imageRequest.setReferenceAudioRecordIds(single ? request.getReferenceAudioRecordIds() : null);
         imageRequest.setReferenceAudioIds(single ? request.getReferenceAudioIds() : null);
         imageRequest.setUserInputText(request.getUserInputText());
+        imageRequest.setModelParameters(request.getModelParameters());
         return quotePreparedVideoBatch(
                 "STORYBOARD_VIDEO_GRID",
                 userId,
@@ -544,6 +545,7 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         imageRequest.setGenerateAudio(request.getGenerateAudio());
         imageRequest.setReferenceAudioRecordIds(single ? request.getReferenceAudioRecordIds() : null);
         imageRequest.setReferenceAudioIds(single ? request.getReferenceAudioIds() : null);
+        imageRequest.setModelParameters(request.getModelParameters());
         return quotePreparedVideoBatch(
                 "STORYBOARD_VIDEO_GRID",
                 userId,
@@ -1016,6 +1018,7 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         imageReq.setReferenceAudioRecordIds(single ? request.getReferenceAudioRecordIds() : null);
         imageReq.setReferenceAudioIds(single ? request.getReferenceAudioIds() : null);
         imageReq.setUserInputText(request.getUserInputText());
+        imageReq.setModelParameters(request.getModelParameters());
         boolean batchWorkflow = batchMode || !single;
         return submitBatch(
                 userId,
@@ -2815,7 +2818,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 null,
                 null,
                 referenceAudios,
-                plan.getExtraOptions(),
+                StoryboardVideoAdvancedOptions.mergeModelParameters(
+                        plan.getExtraOptions(), request.getModelParameters(), modelConfig),
                 null,
                 null,
                 null);
@@ -2873,7 +2877,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 null,
                 null,
                 referenceAudios,
-                plan.getExtraOptions(),
+                StoryboardVideoAdvancedOptions.mergeModelParameters(
+                        plan.getExtraOptions(), request.getModelParameters(), modelConfig),
                 null,
                 null,
                 null);

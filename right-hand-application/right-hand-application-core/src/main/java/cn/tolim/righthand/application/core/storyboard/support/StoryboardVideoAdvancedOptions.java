@@ -1,6 +1,7 @@
 package cn.tolim.righthand.application.core.storyboard.support;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.model.definition.ModelParameterValidator;
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.i18n.Messages;
@@ -14,6 +15,28 @@ public final class StoryboardVideoAdvancedOptions {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String TASK = "omni_reference_task_type";
     private static final String FORMAT = "output_format";
+    /** Fields already mapped to dedicated storyboard request properties. */
+    private static final Set<String> CORE_MANAGED_KEYS = Set.of(
+            "prompt",
+            "videoPrompt",
+            "messages",
+            "contents",
+            "aspect_ratio",
+            "ratio",
+            "aspectRatio",
+            "resolution",
+            "quality",
+            "size",
+            "area",
+            "duration",
+            "durationSeconds",
+            "count",
+            "n",
+            "expectedImageCount",
+            "audio",
+            "generate_audio",
+            "generate_audio_switch",
+            "generateAudio");
 
     private StoryboardVideoAdvancedOptions() {}
 
@@ -40,7 +63,7 @@ public final class StoryboardVideoAdvancedOptions {
 
     public static Map<String, Object> merge(
             Map<String, Object> planned, StoryboardVideoGenerateRequest request, AiModelConfigVo config) {
-        Map<String, Object> result = new LinkedHashMap<>(planned == null ? Map.of() : planned);
+        Map<String, Object> result = mergeModelParameters(planned, request.getModelParameters(), config);
         String task = trim(request.getOmniReferenceTaskType());
         String format = trim(request.getOutputFormat());
         if (task == null && format == null) return result;
@@ -61,6 +84,30 @@ public final class StoryboardVideoAdvancedOptions {
         requireOption(capability, "outputFormatOptions", format);
         if (task != null) result.put(TASK, task);
         if (format != null) result.put(FORMAT, format);
+        return result;
+    }
+
+    /**
+     * Forwards schema-declared extension fields (settings/options/extra/seed/...) of the old
+     * storyboard video interface through provider options instead of silently dropping them.
+     * Fields already mapped to dedicated request properties stay owned by the core flow.
+     */
+    public static Map<String, Object> mergeModelParameters(
+            Map<String, Object> planned, Map<String, Object> submitted, AiModelConfigVo config) {
+        Map<String, Object> result = new LinkedHashMap<>(planned == null ? Map.of() : planned);
+        if (submitted == null || submitted.isEmpty()) return result;
+        Map<String, Object> extras = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : submitted.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null || CORE_MANAGED_KEYS.contains(entry.getKey()))
+                continue;
+            extras.put(entry.getKey(), entry.getValue());
+        }
+        if (extras.isEmpty()) return result;
+        if (config == null || config.getResolvedDefinition() == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.7"));
+        ModelParameterValidator.validateKnownSubset(config.getResolvedDefinition(), extras);
+        result.putAll(extras);
         return result;
     }
 

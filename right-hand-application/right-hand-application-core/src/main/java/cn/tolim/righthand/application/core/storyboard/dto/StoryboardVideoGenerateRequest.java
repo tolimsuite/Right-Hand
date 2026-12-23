@@ -28,6 +28,9 @@ public class StoryboardVideoGenerateRequest {
 
     private Boolean generateAudio;
 
+    /** Additional parameters declared by the selected model schema (settings/options/extra/etc). */
+    private Map<String, Object> modelParameters;
+
     private List<Long> referenceAudioRecordIds;
 
     private List<Long> referenceAudioIds;

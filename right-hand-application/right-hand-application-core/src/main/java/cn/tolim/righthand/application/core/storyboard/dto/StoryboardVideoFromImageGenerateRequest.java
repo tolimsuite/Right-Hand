@@ -2,6 +2,7 @@ package cn.tolim.righthand.application.core.storyboard.dto;
 
 import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
+import java.util.Map;
 import lombok.Data;
 
 @Data
@@ -26,6 +27,9 @@ public class StoryboardVideoFromImageGenerateRequest {
     private Integer count;
 
     private Boolean generateAudio;
+
+    /** Additional parameters declared by the selected model schema (settings/options/extra/etc). */
+    private Map<String, Object> modelParameters;
 
     private List<Long> referenceAudioRecordIds;
 
