@@ -27,6 +27,7 @@ import cn.tolim.righthand.application.core.upgrade.gateway.OfficialGatewayConfig
 import cn.tolim.righthand.application.core.upgrade.gateway.OfficialGatewayConfigProvider;
 import cn.tolim.righthand.application.core.upgrade.service.ISystemUpgradeService;
 import cn.tolim.righthand.application.core.upgrade.util.ManifestSignatureVerifier;
+import cn.tolim.righthand.application.core.upgrade.util.RightHandManifestPolicy;
 import cn.tolim.righthand.application.core.upgrade.util.VersionCompareUtil;
 import cn.tolim.righthand.communal.constant.CacheConstants;
 import cn.tolim.righthand.communal.core.redis.RedisCache;
@@ -65,9 +66,6 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     private static final long MANIFEST_ERROR_TTL_MS = 5 * 60_000L;
 
     private static final int FETCH_TIMEOUT_MS = 5_000;
-    private static final int GITHUB_FALLBACK_TIMEOUT_MS = 15_000;
-    private static final String OFFICIAL_GITHUB_MANIFEST_URL =
-            "https://raw.githubusercontent.com/gzxx-2025/aid-studio/master/release/latest.json";
 
     private static final int ONLINE_UPGRADE_WARNING_CPU_CORES = 4;
 
@@ -110,6 +108,31 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     @Value("${right-hand.upgrade.manifest-public-key:}")
     private String manifestPublicKey;
 
+    @FunctionalInterface
+    interface ManifestBodyFetcher {
+        String fetch(String manifestUrl) throws Exception;
+    }
+
+    private static final class ManifestHttpStatusException extends Exception {
+
+        private final int statusCode;
+
+        private ManifestHttpStatusException(int statusCode) {
+            super("HTTP " + statusCode);
+            this.statusCode = statusCode;
+        }
+
+        private int statusCode() {
+            return statusCode;
+        }
+    }
+
+    private ManifestBodyFetcher manifestBodyFetcher = this::fetchManifestBody;
+
+    void setManifestBodyFetcher(ManifestBodyFetcher manifestBodyFetcher) {
+        this.manifestBodyFetcher = manifestBodyFetcher;
+    }
+
     private final AtomicReference<ManifestSnapshot> manifestCache = new AtomicReference<>();
 
     @Override
@@ -124,11 +147,9 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         vo.setCheckError(snapshot.error);
         vo.setManifestUrl(Objects.nonNull(snapshot.sourceUrl) ? snapshot.sourceUrl : resolveManifestUrl());
 
-        String updaterDownloadUrl = StrUtil.trimToNull(upgradeConfig.get(UpgradeConfigKeys.KEY_UPDATER_DOWNLOAD_URL));
-        if (Objects.isNull(updaterDownloadUrl)) {
-            updaterDownloadUrl = UpgradeConfigKeys.DEFAULT_UPDATER_DOWNLOAD_URL;
-        }
-        UpgradeManifest manifest = snapshot.manifest;
+        String updaterDownloadUrl = resolveUpdaterDownloadUrl(upgradeConfig);
+        UpgradeManifest manifest =
+                RightHandManifestPolicy.isRightHandManifest(snapshot.manifest) ? snapshot.manifest : null;
         if (manifest != null) {
             vo.setLatestVersion(manifest.getProductVersion());
             vo.setLatestChannel(StrUtil.blankToDefault(manifest.getChannel(), UpgradeConfigKeys.CHANNEL_STABLE));
@@ -208,15 +229,15 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
 
     @Override
     public DocLinksVo getDocLinks() {
+        ManifestSnapshot snapshot = manifestCache.get();
+        if (Objects.isNull(snapshot) || !RightHandManifestPolicy.isRightHandManifest(snapshot.manifest)) {
+            return new DocLinksVo();
+        }
         DocLinksVo cached = readDocLinksCache();
         if (Objects.nonNull(cached)) {
-            return withDocLinkDefaults(cached);
+            return cached;
         }
-        ManifestSnapshot snapshot = manifestCache.get();
-        if (Objects.nonNull(snapshot) && Objects.nonNull(snapshot.manifest)) {
-            return withDocLinkDefaults(cacheDocLinks(snapshot.manifest));
-        }
-        return withDocLinkDefaults(new DocLinksVo());
+        return cacheDocLinks(snapshot.manifest);
     }
 
     private DocLinksVo readDocLinksCache() {
@@ -237,16 +258,6 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
             redisCache.setCacheObject(CacheConstants.UPGRADE_DOC_LINKS_KEY, links);
         } catch (Exception e) {
             log.error(Messages.get("log.application_core.upgrade.service.impl.system_upgrade_service_impl.4"), e);
-        }
-        return links;
-    }
-
-    private DocLinksVo withDocLinkDefaults(DocLinksVo links) {
-        if (StrUtil.isBlank(links.getDocsUrl())) {
-            links.setDocsUrl(UpgradeConfigKeys.DEFAULT_DOCS_URL);
-        }
-        if (StrUtil.isBlank(links.getPromptDocsUrl())) {
-            links.setPromptDocsUrl(UpgradeConfigKeys.DEFAULT_PROMPT_DOCS_URL);
         }
         return links;
     }
@@ -747,11 +758,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         Map<String, String> upgradeConfig = readUpgradeConfig();
         UpgradeSourceSettingVo vo = new UpgradeSourceSettingVo();
         vo.setManifestUrl(resolveManifestUrl());
-        String updaterDownloadUrl = StrUtil.trimToNull(upgradeConfig.get(UpgradeConfigKeys.KEY_UPDATER_DOWNLOAD_URL));
-        vo.setUpdaterDownloadUrl(
-                Objects.isNull(updaterDownloadUrl)
-                        ? UpgradeConfigKeys.DEFAULT_UPDATER_DOWNLOAD_URL
-                        : updaterDownloadUrl);
+        vo.setUpdaterDownloadUrl(resolveUpdaterDownloadUrl(upgradeConfig));
         String healthFile = StrUtil.trimToNull(upgradeConfig.get(UpgradeConfigKeys.KEY_UPDATER_HEALTH_FILE));
         vo.setUpdaterHealthFile(
                 Objects.isNull(healthFile) ? UpgradeConfigKeys.DEFAULT_UPDATER_HEALTH_FILE : healthFile);
@@ -794,6 +801,12 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                         "log.application_core.upgrade.service.impl.system_upgrade_service_impl.39", manifestUrl));
                 throw new ServiceException(
                         Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.25"));
+            }
+            if (RightHandManifestPolicy.isLegacyAidStudioUrl(manifestUrl)) {
+                log.error(Messages.get(
+                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.55", manifestUrl));
+                throw new ServiceException(
+                        Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.29"));
             }
             rightHandConfigService.upsertConfigValue(
                     UpgradeConfigKeys.CATEGORY_SYSTEM_UPGRADE, UpgradeConfigKeys.KEY_MANIFEST_URL, manifestUrl);
@@ -972,20 +985,18 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
     }
 
     private ManifestSnapshot fetchManifest() {
-        String primaryUrl = resolveManifestUrl();
-        ManifestSnapshot root = fetchManifestFrom(primaryUrl);
-        if (root.transportFailure) {
-            for (String mirrorUrl : officialMirrorUrls(primaryUrl)) {
-                log.warn(Messages.get(
-                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.46",
-                        primaryUrl,
-                        mirrorUrl));
-                root = fetchManifestFrom(mirrorUrl);
-                if (!root.transportFailure) {
-                    break;
-                }
-            }
+        long now = System.currentTimeMillis();
+        String checkedAt = DateUtils.getTime();
+        String configured = StrUtil.trimToNull(readUpgradeConfig().get(UpgradeConfigKeys.KEY_MANIFEST_URL));
+        if (Objects.isNull(configured)) {
+            return new ManifestSnapshot(null, "未配置 RightHand 更新源", checkedAt, now);
         }
+        if (RightHandManifestPolicy.isLegacyAidStudioUrl(configured)) {
+            log.warn(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.53", configured));
+            return new ManifestSnapshot(null, "已忽略旧 AID Studio 更新源，请配置 RightHand 更新源", checkedAt, now);
+        }
+        ManifestSnapshot root = fetchManifestFrom(configured);
         if (Objects.isNull(root.manifest)) {
             return finishSnapshot(root);
         }
@@ -994,32 +1005,15 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
                 new ManifestSnapshot(selected, root.error, root.checkedAt, root.fetchedAtMs, root.sourceUrl, false));
     }
 
-    static List<String> officialMirrorUrls(String manifestUrl) {
-        if (Objects.equals(manifestUrl, UpgradeConfigKeys.DEFAULT_MANIFEST_URL)) {
-            return List.of(OFFICIAL_GITHUB_MANIFEST_URL);
-        }
-        if (Objects.equals(manifestUrl, "https://gitee.com/gzxx-2025/aid-studio/raw/master/release/latest.json")) {
-            return List.of(UpgradeConfigKeys.DEFAULT_MANIFEST_URL, OFFICIAL_GITHUB_MANIFEST_URL);
-        }
-        if (Objects.equals(manifestUrl, "https://gitee.com/gzxx-2025/aid-server/raw/master/release/latest.json")) {
-            return List.of(UpgradeConfigKeys.DEFAULT_MANIFEST_URL, OFFICIAL_GITHUB_MANIFEST_URL);
-        }
-        return List.of();
-    }
-
-    static int fetchTimeoutMs(String manifestUrl) {
-        return Objects.equals(manifestUrl, OFFICIAL_GITHUB_MANIFEST_URL)
-                ? GITHUB_FALLBACK_TIMEOUT_MS
-                : FETCH_TIMEOUT_MS;
-    }
-
     private UpgradeManifest selectByReleaseChannel(UpgradeManifest root) {
         UpgradeManifest stable = toStableRelease(root);
         if (!Objects.equals(resolveReleaseChannel(), UpgradeConfigKeys.CHANNEL_ALL)) {
             return stable;
         }
         UpgradeManifest beta = toBetaRelease(root);
-        if (Objects.isNull(beta) || StrUtil.isBlank(beta.getProductVersion())) {
+        if (Objects.isNull(beta)
+                || StrUtil.isBlank(beta.getProductVersion())
+                || !RightHandManifestPolicy.isRightHandManifest(beta)) {
             return stable;
         }
         if (VersionCompareUtil.isNewer(beta.getProductVersion(), stable.getProductVersion())) {
@@ -1101,52 +1095,67 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         long now = System.currentTimeMillis();
         String checkedAt = DateUtils.getTime();
         if (StrUtil.isBlank(manifestUrl)) {
-            return new ManifestSnapshot(null, "更新地址未配置", checkedAt, now);
+            return new ManifestSnapshot(null, "未配置 RightHand 更新源", checkedAt, now);
         }
         if (!isHttpsUrl(manifestUrl)) {
             log.error(Messages.get(
                     "log.application_core.upgrade.service.impl.system_upgrade_service_impl.47", manifestUrl));
             return new ManifestSnapshot(null, "更新地址格式错误", checkedAt, now);
         }
-        try (HttpResponse response = HttpRequest.get(manifestUrl)
-                .timeout(fetchTimeoutMs(manifestUrl))
-                .setFollowRedirects(true)
-                .header("Accept", "application/json")
-                .execute()) {
-            if (!response.isOk()) {
-                log.error(Messages.get(
-                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.48",
-                        manifestUrl,
-                        response.getStatus()));
-                return new ManifestSnapshot(
-                        null, "更新源响应异常(" + response.getStatus() + ")", checkedAt, now, manifestUrl, true);
-            }
-            String body = response.body();
-            if (StrUtil.isBlank(body) || body.length() > MAX_MANIFEST_BYTES) {
-                log.error(Messages.get(
-                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.49",
-                        manifestUrl,
-                        body == null ? 0 : body.length()));
-                return new ManifestSnapshot(null, "更新清单内容非法", checkedAt, now);
-            }
-            if (!ManifestSignatureVerifier.verify(body, manifestPublicKey)) {
-                log.error(Messages.get(
-                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.50", manifestUrl));
-                return new ManifestSnapshot(null, "更新清单签名无效", checkedAt, now);
-            }
-            UpgradeManifest manifest = JSON.parseObject(body, UpgradeManifest.class);
-            if (manifest == null || StrUtil.isBlank(manifest.getProductVersion())) {
-                log.error(Messages.get(
-                        "log.application_core.upgrade.service.impl.system_upgrade_service_impl.51", manifestUrl));
-                return new ManifestSnapshot(null, "更新清单缺少版本号", checkedAt, now);
-            }
-            return new ManifestSnapshot(manifest, null, checkedAt, now, manifestUrl, false);
+        String body;
+        try {
+            body = manifestBodyFetcher.fetch(manifestUrl);
+        } catch (ManifestHttpStatusException ex) {
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.48",
+                    manifestUrl,
+                    ex.statusCode()));
+            return new ManifestSnapshot(null, "更新源响应异常(" + ex.statusCode() + ")", checkedAt, now, manifestUrl, true);
         } catch (Exception e) {
             log.error(
                     Messages.get(
                             "log.application_core.upgrade.service.impl.system_upgrade_service_impl.52", manifestUrl),
                     e);
             return new ManifestSnapshot(null, "更新源访问失败", checkedAt, now, manifestUrl, true);
+        }
+        if (StrUtil.isBlank(body) || body.length() > MAX_MANIFEST_BYTES) {
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.49",
+                    manifestUrl,
+                    body == null ? 0 : body.length()));
+            return new ManifestSnapshot(null, "更新清单内容非法", checkedAt, now);
+        }
+        if (!ManifestSignatureVerifier.verify(body, manifestPublicKey)) {
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.50", manifestUrl));
+            return new ManifestSnapshot(null, "更新清单签名无效", checkedAt, now);
+        }
+        UpgradeManifest manifest = JSON.parseObject(body, UpgradeManifest.class);
+        if (manifest == null || StrUtil.isBlank(manifest.getProductVersion())) {
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.51", manifestUrl));
+            return new ManifestSnapshot(null, "更新清单缺少版本号", checkedAt, now);
+        }
+        if (!RightHandManifestPolicy.isRightHandManifest(manifest)) {
+            log.error(Messages.get(
+                    "log.application_core.upgrade.service.impl.system_upgrade_service_impl.54",
+                    manifestUrl,
+                    manifest.getProduct()));
+            return new ManifestSnapshot(null, "更新清单不属于 RightHand，已忽略", checkedAt, now);
+        }
+        return new ManifestSnapshot(manifest, null, checkedAt, now, manifestUrl, false);
+    }
+
+    private String fetchManifestBody(String manifestUrl) throws Exception {
+        try (HttpResponse response = HttpRequest.get(manifestUrl)
+                .timeout(FETCH_TIMEOUT_MS)
+                .setFollowRedirects(true)
+                .header("Accept", "application/json")
+                .execute()) {
+            if (!response.isOk()) {
+                throw new ManifestHttpStatusException(response.getStatus());
+            }
+            return response.body();
         }
     }
 
@@ -1167,14 +1176,15 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
 
     private String resolveManifestUrl() {
         String configured = StrUtil.trimToNull(readUpgradeConfig().get(UpgradeConfigKeys.KEY_MANIFEST_URL));
-        return Objects.isNull(configured) || isLegacyOfficialManifestUrl(configured)
-                ? UpgradeConfigKeys.DEFAULT_MANIFEST_URL
-                : configured;
+        if (Objects.isNull(configured) || RightHandManifestPolicy.isLegacyAidStudioUrl(configured)) {
+            return null;
+        }
+        return configured;
     }
 
-    static boolean isLegacyOfficialManifestUrl(String url) {
-        return Objects.equals(url, "https://gitee.com/gzxx-2025/aid-studio/raw/master/release/latest.json")
-                || Objects.equals(url, "https://gitee.com/gzxx-2025/aid-server/raw/master/release/latest.json");
+    private String resolveUpdaterDownloadUrl(Map<String, String> upgradeConfig) {
+        String configured = StrUtil.trimToNull(upgradeConfig.get(UpgradeConfigKeys.KEY_UPDATER_DOWNLOAD_URL));
+        return RightHandManifestPolicy.isLegacyAidStudioUrl(configured) ? null : configured;
     }
 
     private boolean isHttpUrl(String url) {
