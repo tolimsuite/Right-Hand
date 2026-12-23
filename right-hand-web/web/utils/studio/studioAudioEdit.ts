@@ -30,7 +30,9 @@ export function parseAudioOutputs(raw: unknown): StudioAudioOutput[] {
   if (typeof value.audioUrl === 'string' && /^(https?:\/\/|\/)/.test(value.audioUrl)) {
     return [{ audioUrl: value.audioUrl,
       ...(Number.isFinite(Number(value.durationSeconds)) && Number(value.durationSeconds) > 0 ? { durationSeconds: Number(value.durationSeconds) } : {}),
-      ...(Number.isFinite(Number(value.recordId)) && Number(value.recordId) > 0 ? { recordId: Number(value.recordId) } : {}) }]
+      ...(Number.isFinite(Number(value.recordId)) && Number(value.recordId) > 0 ? { recordId: Number(value.recordId) } : {}),
+      ...(typeof value.resourceId === 'string' || typeof value.resourceId === 'number' ? { resourceId: String(value.resourceId) } : {}),
+      ...(typeof value.resourceUrl === 'string' ? { resourceUrl: value.resourceUrl } : {}) }]
   }
   return parseAudioOutputs(value.data ?? value.result ?? value.output)
 }

@@ -45,10 +45,14 @@ export interface AudioSettingGroup {
   maximum?: number
 }
 
-const SLIDER_FIELDS = new Set(['speech_rate', 'loudness_rate', 'speed', 'vol', 'pitch', 'pitch_rate'])
+// Heart audio schemas use both snake_case and camelCase field names; the same bounded role
+// must not switch between a slider and a raw number input depending on the vendor spelling.
+const SLIDER_FIELDS = new Set(['speech_rate', 'speechRate', 'loudness_rate', 'loudnessRate', 'speed', 'vol', 'pitch', 'pitch_rate', 'pitchRate', 'emotionScale'])
 const SLIDER_FALLBACK: Record<string, { min: number; max: number }> = {
-  speech_rate: { min: -50, max: 100 }, loudness_rate: { min: -50, max: 100 }, speed: { min: -50, max: 100 }, vol: { min: -50, max: 100 },
-  pitch: { min: -12, max: 12 }, pitch_rate: { min: -12, max: 12 }
+  speech_rate: { min: -50, max: 100 }, speechRate: { min: -50, max: 100 },
+  loudness_rate: { min: -50, max: 100 }, loudnessRate: { min: -50, max: 100 },
+  speed: { min: -50, max: 100 }, vol: { min: -50, max: 100 },
+  pitch: { min: -12, max: 12 }, pitch_rate: { min: -12, max: 12 }, pitchRate: { min: -12, max: 12 }
 }
 
 function sliderBounds(name: string, schema: AudioSchema) {

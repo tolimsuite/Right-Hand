@@ -18,6 +18,10 @@ function knownBytes(value: number | null | undefined): number | null {
 export async function readSmartEditSourceSize(url: string, signal: AbortSignal): Promise<number | null> {
   const source = resolveMediaPlaybackUrl(url)
   if (!source) return null
+  // Cross-origin HEAD would need bucket CORS; treat it as unknown size and use the server compose route.
+  if (!/^(blob:|data:)/.test(source)) {
+    try { if (new URL(source, window.location.href).origin !== window.location.origin) return null } catch { return null }
+  }
   const probeSignal = () => AbortSignal.any([signal, AbortSignal.timeout(15000)])
   try {
     const headers = await diagnosticFetch(source, { method: 'HEAD', signal: probeSignal() })

@@ -26,4 +26,4 @@ export interface StudioAudioOperationRequest {
     instruction?: string
   }
 }
-export interface StudioAudioOutput { audioUrl: string; durationSeconds?: number; recordId?: number }
+export interface StudioAudioOutput { audioUrl: string; durationSeconds?: number; recordId?: number; resourceId?: string; resourceUrl?: string }

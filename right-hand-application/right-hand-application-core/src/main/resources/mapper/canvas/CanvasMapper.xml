@@ -98,6 +98,11 @@
     <select id="selectWorkspace" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$Workspace">
         SELECT * FROM right_hand_canvas_workspace WHERE id=#{workspaceId} AND del_flag='0'
     </select>
+    <select id="selectWorkspacesByObjectId" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$Workspace">
+        SELECT DISTINCT w.* FROM right_hand_canvas_workspace w
+        JOIN right_hand_canvas_object o ON o.workspace_id = w.id
+        WHERE o.object_id = #{objectId} AND o.object_type = 'NODE' AND o.deleted = 0 AND w.del_flag = '0'
+    </select>
     <select id="selectWorkspaceForUpdate" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$Workspace">
         SELECT * FROM right_hand_canvas_workspace WHERE id=#{workspaceId} AND del_flag='0' FOR UPDATE
     </select>

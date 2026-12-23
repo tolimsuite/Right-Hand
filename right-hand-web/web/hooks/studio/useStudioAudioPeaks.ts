@@ -36,10 +36,15 @@ async function previewBytes(url: string): Promise<ArrayBuffer | null> {
   } finally { clearTimeout(timeout) }
 }
 /** Small preview cache only; long media remains editable using metadata and server processing. */
+function canReadWaveform(url: string): boolean {
+  if (/^(blob:|data:)/.test(url) || url.startsWith('/')) return true
+  try { return new URL(url, window.location.href).origin === window.location.origin } catch { return false }
+}
+/** Waveforms are decoded from bytes, so cross-origin media would need bucket CORS. Keep playback working without noisy CORS errors. */
 export function useStudioAudioPeaks(url: string, duration: number, visible: boolean) {
   const [result, setResult] = useState<{ url: string; peaks: number[] }>({ url: '', peaks: [] })
   useEffect(() => {
-    if (!url || !visible || !duration || duration > 120) return
+    if (!url || !visible || !duration || duration > 120 || !canReadWaveform(url)) return
     let active = true
     void runStudioRequestSingleFlight(`audio-peaks:${url}`, async () => {
       if (cache.has(url)) return cache.get(url)!
