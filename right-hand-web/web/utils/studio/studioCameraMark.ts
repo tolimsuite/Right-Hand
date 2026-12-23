@@ -17,6 +17,9 @@ export interface StudioCameraMarkDraft {
 
 const CAMERA_MARK_PATTERN = /^\{\{camera:([^|{}]+)\|(motion|technique|shot_size|camera_angle)\|([^|{}]*)\|([^|{}]*)(?:\|([^{}]*))?\}\}/
 
+const CAMERA_MARK_DISPLAY_PREFIX = '{{camera'
+const CAMERA_MARK_DISPLAY_FALLBACK = '镜头'
+
 let cameraMarkSerial = 0
 
 export function createStudioCameraMarkId(): string {
@@ -66,6 +69,51 @@ export function listStudioCameraMarks(prompt: string): StudioCameraMark[] {
   return marks
 }
 
+function decodeCameraMarkText(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return undefined
+  }
+}
+
+function damagedCameraMarkDisplayText(raw: string): string {
+  const inner = raw.replace(/^\{\{/, '').replace(/\}\}$/, '')
+  const payload = inner.startsWith('camera:') ? inner.slice('camera:'.length) : ''
+  const fields = payload.split('|')
+  const description = fields.length >= 5 ? decodeCameraMarkText(fields.slice(4).join('|'))?.trim() : undefined
+  if (description) return description
+  const label = decodeCameraMarkText(fields[3])?.trim()
+  return label || CAMERA_MARK_DISPLAY_FALLBACK
+}
+
+// Display-only projection; never write the result back to the stored prompt.
+export function formatStudioPromptForDisplay(prompt: string | null | undefined): string {
+  if (typeof prompt !== 'string' || !prompt.includes(CAMERA_MARK_DISPLAY_PREFIX)) return prompt || ''
+  let result = ''
+  let index = 0
+  while (index < prompt.length) {
+    const start = prompt.indexOf(CAMERA_MARK_DISPLAY_PREFIX, index)
+    if (start < 0) {
+      result += prompt.slice(index)
+      break
+    }
+    result += prompt.slice(index, start)
+    const token = readStudioCameraMarkAt(prompt, start)
+    if (token && 'mark' in token) {
+      result += token.mark.description?.trim() || token.mark.label.trim() || CAMERA_MARK_DISPLAY_FALLBACK
+      index = start + token.length
+      continue
+    }
+    const close = prompt.indexOf('}}', start + 2)
+    const end = close < 0 ? prompt.length : close + 2
+    result += damagedCameraMarkDisplayText(prompt.slice(start, end))
+    index = end
+  }
+  return result
+}
+
 /** 画布只使用后台中文提示词；旧标记需重新选择以补齐描述。 */
 export function studioPromptForModel(prompt: string): string {
   let result = ''
@@ -79,14 +127,11 @@ export function studioPromptForModel(prompt: string): string {
       index += token.length
       continue
     }
-    if (token && 'raw' in token) {
-      result += token.raw
-      index += token.raw.length
-      continue
-    }
+    if (token && 'raw' in token) throw new Error('镜头标记已损坏，请删除损坏标记或重新选择镜头后再提交')
     result += prompt[index]
     index += 1
   }
+  if (result.includes(CAMERA_MARK_DISPLAY_PREFIX)) throw new Error('镜头标记不完整，请删除损坏标记或重新选择镜头后再提交')
   return result
 }
 

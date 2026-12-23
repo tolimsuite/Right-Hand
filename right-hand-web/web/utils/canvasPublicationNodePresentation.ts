@@ -1,3 +1,5 @@
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
+
 type PublicationMediaKind = 'image' | 'video' | 'audio' | 'text'
 
 // React Flow disables pointer events on non-selectable readonly nodes; media controls still need input.
@@ -15,5 +17,5 @@ export function canvasPublicationNodePresentation(
       ? resourceKind : undefined
   )
   const originalText = typeof content?.textContent === 'string' ? content.textContent : undefined
-  return { mediaKind, text: data.documentContent || originalText || data.resultSummary || data.prompt }
+  return { mediaKind, text: formatStudioPromptForDisplay(data.documentContent || originalText || data.resultSummary || data.prompt) }
 }

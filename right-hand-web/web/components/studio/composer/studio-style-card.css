@@ -10,5 +10,6 @@
 .studio-style-card__badge,.studio-style-card__selected { position:absolute; z-index:1; top:6px; display:grid; place-items:center; height:22px; padding:0 6px; border-radius:5px; color:var(--studio-ui-text,var(--ui-text,#fff)); background:color-mix(in srgb,var(--studio-ui-surface,var(--ui-bg,#17191e)) 86%,transparent); font-size:11px; font-weight:600; line-height:1; }
 .studio-style-card__badge { left:6px; }
 .studio-style-card__selected { right:6px; width:22px; padding:0; color:var(--studio-ui-primary-ink,#17191c); background:var(--studio-ui-primary,#e2e8f0); }
-.studio-style-card__placeholder { color:var(--studio-ui-muted,var(--ui-muted,#8f98a5)); font-size:24px; }
+.studio-style-card__placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--studio-ui-muted,var(--ui-muted,#8f98a5)); font-size:11px; line-height:1.3; }
+.studio-style-card__placeholder .anticon { font-size:24px; }
 @media (prefers-reduced-motion:reduce) { .studio-style-card { transition:none; } }

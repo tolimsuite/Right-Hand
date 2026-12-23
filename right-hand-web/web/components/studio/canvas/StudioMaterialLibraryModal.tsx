@@ -4,6 +4,7 @@
 import '../composer/studio-library-modals.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, message } from 'antd'
+import { AssetCoverImage } from '@/components/common/AssetCoverImage'
 import type { MergedAssetVO, UserAssetCustomTypeItem, UserAssetStyleCategoryItem } from '@/types/business-api'
 import type { StudioCanvasNode, StudioComposerRef, StudioSavedAsset } from '@/types/studio'
 import { userAssetCustomTypeList, userAssetMergedPage, userAssetStyleCategoryList } from '@/utils/businessApi'
@@ -271,7 +272,7 @@ export function StudioMaterialLibraryModal({
                 id={item.style.id} name={item.title} thumbnail={item.preview} featured={item.style.featured} onSelect={() => pickCatalog(item)} /> : (
                 <button key={item.key} type="button" className="studio-material-library__card" onClick={() => pickCatalog(item)}>
                   <div className="studio-material-library__preview">
-                    {item.preview ? <img src={item.preview} alt="" loading="lazy" decoding="async" /> : <i>无预览</i>}
+                    {item.preview ? <AssetCoverImage src={item.preview} alt={item.title} /> : <i>暂无预览</i>}
                   </div>
                   <span>{item.title}</span>
                 </button>

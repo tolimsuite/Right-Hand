@@ -8,6 +8,7 @@ import type {
 import { isStudioFrameBreakdownVideoCandidate } from '@/utils/studio/studioFrameBreakdown'
 import { isSmartEditSourceCandidate } from './studioSmartEdit'
 import { resolveStudioScriptNodeText } from './studioScriptNode'
+import { formatStudioPromptForDisplay } from './studioCameraMark'
 
 export type StudioReferenceTargetKind = 'image' | 'video' | 'frame_breakdown' | 'smart_edit'
 
@@ -92,7 +93,7 @@ export function studioNodeToComposerRef(node: StudioCanvasNode): StudioComposerR
             : 'image'
     ),
     previewUrl: node.data.mediaUrl,
-    textContent,
+    textContent: textContent ? formatStudioPromptForDisplay(textContent) : undefined,
     sourceKey: `node:${node.id}`
   }
 }

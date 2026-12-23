@@ -345,6 +345,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
       ...(retryConfig.negativePrompt ? { negativePrompt: retryConfig.negativePrompt } : {})
     })
     selectNodes([id])
+    canvasRuntime.resetGenerationRetry(id)
     void canvasRuntime.generateNode(retryConfig.kind, id, retryConfig.prompt, retryConfig.generationOptions as {
       sessionId?: string
       imageUpscale?: { sourceNodeId: string; modelCode: string; sourceWidth: number; sourceHeight: number; scale: 2 | 4 | 6 }

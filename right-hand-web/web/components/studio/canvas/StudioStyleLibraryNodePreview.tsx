@@ -10,6 +10,7 @@ import { useCanvasProjectRuntime } from '../free/CanvasProjectRuntimeContext'
 import { apiErrorMessage } from '@/utils/apiError'
 import { isStudioMaterialNodeKind } from '@/utils/studio/studioNodeKind'
 import { resolveStudioCatalogMaterial } from '@/utils/studio/studioMaterialLibrary'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import { StudioCanvasTooltip } from './StudioCanvasTooltip'
 import { StudioMaterialLibraryModal, type StudioMaterialPick } from './StudioMaterialLibraryModal'
 
@@ -61,15 +62,17 @@ export function StudioStyleLibraryNodePreview({
     }
   }
 
+  const previewUrl = resolveAssetCoverUrl(data.mediaUrl)
+
   return (
     <div className="studio-image-node-preview studio-style-library-preview">
-      {data.mediaUrl && data.mediaUrl !== failedUrl ? (
+      {previewUrl && previewUrl !== failedUrl ? (
         <img
           data-studio-source-image="true"
-          src={data.mediaUrl}
+          src={previewUrl}
           alt={data.title}
           draggable={false}
-          onError={() => setFailedUrl(data.mediaUrl)}
+          onError={() => setFailedUrl(previewUrl)}
           onLoad={(event) => onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
         />
       ) : <p className="studio-style-library-preview__empty">素材预览不可用</p>}

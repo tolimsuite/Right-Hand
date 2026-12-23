@@ -36,7 +36,7 @@ import {
   type StudioComposerMentionAttrs
 } from './studioComposerMentionExtension'
 import { canApplyStudioComposerPromptChange } from '@/utils/studio/studioPromptCharacterLimit'
-import { studioCameraMarkToken, type StudioCameraMark } from '@/utils/studio/studioCameraMark'
+import { formatStudioPromptForDisplay, studioCameraMarkToken, type StudioCameraMark } from '@/utils/studio/studioCameraMark'
 import { StudioCameraMarkExtension } from './studioCameraMarkExtension'
 import { appendComposerRefInstance } from '@/utils/studio/studioComposerRefs'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
@@ -79,6 +79,13 @@ function studioClipboardLeafText(item: ProseMirrorNode): string {
   if (item.type.name === 'studioMention') return '@' + item.attrs.label
   if (item.type.name === 'studioCameraMark') return studioCameraMarkToken(item.attrs as StudioCameraMark)
   return item.type.name === 'hardBreak' ? '\n' : ''
+}
+
+function studioDisplayLeafText(item: ProseMirrorNode): string {
+  if (item.type.name === 'studioCameraMark') {
+    return formatStudioPromptForDisplay(studioCameraMarkToken(item.attrs as StudioCameraMark))
+  }
+  return studioClipboardLeafText(item)
 }
 
 export const StudioComposerPromptEditor = forwardRef<
@@ -231,6 +238,7 @@ export const StudioComposerPromptEditor = forwardRef<
         class: 'studio-composer-prompt-editor__tiptap tiptap',
         'aria-multiline': 'true'
       },
+      clipboardTextSerializer: (slice) => slice.content.textBetween(0, slice.content.size, '\n', studioDisplayLeafText),
       handlePaste: (view, event, slice) => {
         if (!view.editable || !resolvePastedMentionsRef.current) return false
         const text = event.clipboardData?.getData('text/plain')
@@ -525,7 +533,7 @@ export const StudioComposerPromptEditor = forwardRef<
 
   const copySelection = async (range: { from: number; to: number }) => {
     if (range.from === range.to) return false
-    const text = editor.state.doc.textBetween(range.from, range.to, '\n', studioClipboardLeafText)
+    const text = editor.state.doc.textBetween(range.from, range.to, '\n', studioDisplayLeafText)
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable')
       await navigator.clipboard.writeText(text)

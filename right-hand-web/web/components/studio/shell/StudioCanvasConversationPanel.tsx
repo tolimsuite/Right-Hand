@@ -179,7 +179,7 @@ function CanvasAgentModelSelect({
             {options.map((item) => (
               <button key={item.modelCode} type="button" role="option" aria-selected={item.modelCode === value} className={item.modelCode === value ? 'is-active' : ''} onClick={() => { onSelect(item.modelCode); setOpen(false) }}>
                 <i><StudioModelProviderIcon logo={resolveUserModelProviderLogo(item)} name={item.modelName} /></i>
-                <span><strong>{item.modelName}</strong><small>{item.providerName || item.modelCode}</small></span>
+                <span><strong>{item.modelName || item.modelCode}</strong>{String(item.description || '').trim() ? <small>{String(item.description).trim()}</small> : null}</span>
               </button>
             ))}
           </div>

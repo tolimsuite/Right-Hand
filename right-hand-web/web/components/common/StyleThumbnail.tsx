@@ -2,12 +2,13 @@
 
 import { useState } from 'react'
 import { PictureOutlined } from '@ant-design/icons'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import { buildRetinaDisplayImageUrl } from '~/utils/displayImageUrl'
 import { ShimmerImage } from './ShimmerImage'
 import './style-thumbnail.css'
 
 export function StyleThumbnail({ url, width, name }: { url: string; width: number; name: string }) {
-  const original = url.trim()
+  const original = resolveAssetCoverUrl(url)
   const resized = buildRetinaDisplayImageUrl(original, width)
   const [failedSource, setFailedSource] = useState('')
   const source = failedSource === resized ? original : resized

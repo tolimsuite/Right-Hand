@@ -42,6 +42,7 @@ import {
 import { withAppBasePath } from '@/utils/appBasePath'
 import { apiErrorMessage } from '@/utils/apiError'
 import { canvasAccessUncertaintyStore, createCanvasAccessLinkSafely, type CanvasAccessUncertainty } from '@/utils/canvas/canvasAccessCreation'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 import './canvas-project-panel.css'
 
 type PanelTab = 'members' | 'node' | 'history' | 'limits' | 'access' | 'shares' | 'settings'
@@ -624,14 +625,15 @@ export function CanvasProjectPanel({
       }
     }
     if (!draft.stale) { apply(false); return }
-    const sharedPrompt = useStudioUiStore.getState().nodes.find((node) => node.id === String(draft.objectId))?.data.prompt || ''
+    const sharedPrompt = formatStudioPromptForDisplay(useStudioUiStore.getState().nodes.find((node) => node.id === String(draft.objectId))?.data.prompt || '')
+    const draftPrompt = formatStudioPromptForDisplay(prompt)
     Modal.confirm({
       getContainer: () => dialogRef.current || document.body,
       title: '共享节点已更新',
       className: 'canvas-project-panel-confirm create-flow-modal',
       okText: '采用个人草稿',
       cancelText: '保留共享内容',
-      content: <div className="canvas-draft-compare"><strong>当前共享提示词</strong><pre>{sharedPrompt}</pre><strong>个人草稿提示词</strong><pre>{prompt}</pre><small>采用草稿会先放入本地编辑器，保存时仍由服务端校验最新节点版本。</small></div>,
+      content: <div className="canvas-draft-compare"><strong>当前共享提示词</strong><pre>{sharedPrompt}</pre><strong>个人草稿提示词</strong><pre>{draftPrompt}</pre><small>采用草稿会先放入本地编辑器，保存时仍由服务端校验最新节点版本。</small></div>,
       onOk: () => apply(true)
     })
   }
@@ -810,7 +812,7 @@ export function CanvasProjectPanel({
                   const title = useStudioUiStore.getState().nodes.find((node) => node.id === String(draft.objectId))?.data.title || String(draft.objectId)
                   return <div className="canvas-draft-row" key={String(draft.objectId)}>
                     <div className="canvas-draft-row__heading"><strong>{title}</strong>{draft.stale ? <Tag color="orange">共享内容已变化</Tag> : <Tag>个人草稿</Tag>}</div>
-                    <pre>{String(payload.prompt || payload.documentContent || '空草稿')}</pre>
+                    <pre>{formatStudioPromptForDisplay(String(payload.prompt || payload.documentContent || '空草稿'))}</pre>
                     <div className="canvas-draft-row__actions">
                       <Button size="small" disabled={runtime.role === 'VIEWER' || draftLoading} onClick={() => applyDraft(draft)}>{draft.stale ? '比较并载入' : '载入编辑器'}</Button>
                       <Button size="small" danger disabled={draftLoading} onClick={() => void removeDraft(draft)}>删除</Button>

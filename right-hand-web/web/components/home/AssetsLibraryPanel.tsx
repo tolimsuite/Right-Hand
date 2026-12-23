@@ -56,8 +56,10 @@ import emojiSelSvg from '~/assets/img/icon/emoj-sel.svg'
 import WorksLibraryAddCard from '~/components/home/WorksLibraryAddCard'
 import ModalTitleWatermark from '~/components/ModalTitleWatermark'
 import { ShimmerImage } from '~/components/common/ShimmerImage'
+import { AssetCoverPlaceholder } from '~/components/common/AssetCoverImage'
 import { InfiniteScrollLoadFooter } from '~/components/common/InfiniteScrollLoadFooter'
 import { assetUrl } from '~/utils/assetUrl'
+import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
 import { waitInfiniteScrollAppendDelay } from '~/utils/infiniteScrollDelay'
 import { uploadImageToOssWithToast } from '~/utils/ossUpload'
 import { buildStyleLibraryCardId } from '~/hooks/usePromptDictionary'
@@ -432,7 +434,7 @@ export function AssetsLibraryPanel() {
       return
     }
     openImagePreviewModal({
-      url: imageUrl,
+      url: resolveAssetCoverUrl(imageUrl),
       title: asset.name
     })
   }
@@ -687,13 +689,14 @@ export function AssetsLibraryPanel() {
               >
                 {asset.hasCover ? (
                   <ShimmerImage
-                    src={asset.thumbnail}
+                    src={resolveAssetCoverUrl(asset.thumbnail)}
                     alt={asset.name}
                     imgClass="works-lib-card__cover-img"
                     wrapperClass="works-lib-card__cover-shimmer"
                     objectFit="cover"
                     revealDirection="fade"
                     minShimmerMs={280}
+                    errorSlot={<AssetCoverPlaceholder />}
                   />
                 ) : (
                   <img
