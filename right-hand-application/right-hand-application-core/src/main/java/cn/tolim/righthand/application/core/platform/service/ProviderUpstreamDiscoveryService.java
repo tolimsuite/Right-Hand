@@ -1,6 +1,8 @@
 package cn.tolim.righthand.application.core.platform.service;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.application.core.heart.HeartModelRouteService;
+import cn.tolim.righthand.application.core.heart.HeartRouteView;
 import cn.tolim.righthand.application.core.platform.domain.RightHandAiProvider;
 import cn.tolim.righthand.application.core.platform.vo.ProviderUpstreamModelListVO;
 import cn.tolim.righthand.application.core.platform.vo.ProviderUpstreamModelVO;
@@ -38,6 +40,7 @@ public class ProviderUpstreamDiscoveryService {
     private static final String DEFAULT_AUTH_PREFIX = "Bearer ";
 
     private final IRightHandAiProviderService providerService;
+    private final HeartModelRouteService heartModelRouteService;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -51,6 +54,9 @@ public class ProviderUpstreamDiscoveryService {
         }
         if (!"0".equals(provider.getStatus())) {
             throw new ServiceException(Messages.get("error." + KEY_PREFIX + "2"));
+        }
+        if ("OFFICIAL".equalsIgnoreCase(provider.getProviderCategory())) {
+            return discoverOfficial(provider);
         }
         String baseUrl = normalizeBaseUrl(provider.getBaseUrl());
         String apiKey = StrUtil.trim(provider.getApiKey());
@@ -112,6 +118,36 @@ public class ProviderUpstreamDiscoveryService {
         }
         throw new ServiceException(
                 Messages.get("error." + KEY_PREFIX + "7", StrUtil.blankToDefault(lastFailure, "unknown")));
+    }
+
+    /**
+     * Official TokenHub providers are backed by the Heart registry rather than an
+     * OpenAI-compatible /models endpoint. Reading the local registry keeps this operation
+     * read-only and never calls a paid upstream just to list model identifiers.
+     */
+    private ProviderUpstreamModelListVO discoverOfficial(RightHandAiProvider provider) {
+        List<HeartRouteView> routes =
+                heartModelRouteService == null ? List.of() : heartModelRouteService.catalogRoutes();
+        Map<String, ProviderUpstreamModelVO> models = new LinkedHashMap<>();
+        for (HeartRouteView route : routes == null ? List.<HeartRouteView>of() : routes) {
+            if (route == null || !"active".equalsIgnoreCase(route.getStatus())) continue;
+            if (StrUtil.isNotBlank(route.getProvider())
+                    && StrUtil.isNotBlank(provider.getProviderCode())
+                    && !route.getProvider().equalsIgnoreCase(provider.getProviderCode())) continue;
+            String id = StrUtil.blankToDefault(route.getModelName(), route.getRouteKey());
+            if (StrUtil.isBlank(id)) continue;
+            models.putIfAbsent(id.trim(), new ProviderUpstreamModelVO(id.trim(), route.getVendor()));
+        }
+        if (models.isEmpty()) {
+            throw new ServiceException(Messages.get("error." + KEY_PREFIX + "9"));
+        }
+        ProviderUpstreamModelListVO result = new ProviderUpstreamModelListVO();
+        result.setProviderId(provider.getId());
+        result.setProviderName(provider.getProviderName());
+        result.setProviderCode(provider.getProviderCode());
+        result.setEndpoint("heart:registry");
+        result.setModels(new ArrayList<>(models.values()));
+        return result;
     }
 
     private static ProviderUpstreamModelListVO toResult(
