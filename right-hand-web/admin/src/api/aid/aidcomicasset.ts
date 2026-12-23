@@ -64,3 +64,21 @@ export function listStyleCategories() {
     method: 'get'
   })
 }
+
+export interface OfficialComicAssetImportResult {
+  sourceTotal: number
+  inserted: number
+  updated: number
+  unchanged: number
+  styleCount: number
+  categoryRelations: number
+  categoryRelationsInserted: number
+}
+
+// 导入上游 aid-init.sql 的官方漫画素材与内置风格分类（重复执行不产生重复数据）
+export function importOfficialComicAssets() {
+  return request<OfficialComicAssetImportResult>({
+    url: '/aid/aidcomicasset/official/import',
+    method: 'post'
+  })
+}
