@@ -21,6 +21,7 @@ import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode } from '@/types/studio'
 import type { BillingQuoteRequest } from '@/types/business-api'
 import { getStudioComposerPopupContainer } from '@/utils/studio/studioComposerPopupContainer'
+import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 import { StudioComposerChip } from './StudioComposerChip'
 
 type DialogKind = 'edit' | 'multiView' | 'setting' | null
@@ -105,7 +106,7 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
   const panelContent = (
     <div className="studio-image-actions">
       <header><strong>图片工具</strong><span>真实任务按功能模型池提交</span></header>
-      <ActionButton icon={<StudioChromeIcon name="imageEdit" fallback={<EditOutlined />} />} label="编辑" description="输入修改要求并生成新节点" reason={actions.reasonFor('edit')} onClick={() => openDialog('edit', node.data.prompt)} />
+      <ActionButton icon={<StudioChromeIcon name="imageEdit" fallback={<EditOutlined />} />} label="编辑" description="输入修改要求并生成新节点" reason={actions.reasonFor('edit')} onClick={() => openDialog('edit', formatStudioPromptForDisplay(node.data.prompt))} />
       <ActionButton icon={<StudioChromeIcon name="sun" fallback={<BgColorsOutlined />} />} label="打光" description="本地预览亮度、色温、方向和轮廓光" reason={node.data.mediaUrl ? null : '请先上传或生成源图片'} onClick={() => openImageLighting(node.id)} />
       <GridActionRow
         gridSize={gridSize}

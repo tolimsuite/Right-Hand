@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { UserModelListItem } from '@/types/business-api'
-import type { ModelParameter } from '@/types/modelParameters'
+import type { ModelParameter, ModelParameterRule } from '@/types/modelParameters'
 import { canvasModelParameterFields, canvasSchemaVisualRole } from '@/utils/studio/modelParameterSchema'
 import { StudioSchemaVideoFields } from './StudioSchemaVideoField'
 
@@ -53,6 +53,7 @@ const imageSchema: ModelParameter[] = [
   { name: 'layer_decomposition', label: 'Layer decomposition', type: 'boolean' },
   { name: 'response_format', label: 'Response format', type: 'string', choices: ['url', 'b64_json'] },
   { name: 'optimize_prompt_options', label: 'Optimize options', type: 'object' },
+  { name: 'images', label: 'Images', type: 'array', widget: 'image' },
 ]
 
 function imageModel(parameterSchema: ModelParameter[] = imageSchema): UserModelListItem {
@@ -83,7 +84,6 @@ afterEach(() => {
   for (const root of roots.splice(0)) act(() => root.unmount())
   document.body.innerHTML = ''
 })
-
 describe('StudioSchemaVideoFields visual form', () => {
   it('renders schema choices as upstream visual controls in the required order without native selects', () => {
     const model = videoModel()
@@ -311,9 +311,13 @@ describe('StudioSchemaVideoFields image generation form', () => {
     expect([...watermark.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['开启', '关闭'])
 
     const roleOrder = [...host.querySelectorAll('[data-studio-model-param]')].map((node) => node.getAttribute('data-schema-role'))
-    expect(roleOrder.indexOf('aspect-ratio')).toBeLessThan(roleOrder.indexOf('count'))
-    expect(roleOrder.indexOf('count')).toBeLessThan(roleOrder.indexOf('quality'))
+    // Fixed image template: 张数 → 比例 → 清晰度/尺寸 → 参考图/输入 → 背景 → 输出格式 → 水印/压缩
+    expect(roleOrder.indexOf('count')).toBeLessThan(roleOrder.indexOf('aspect-ratio'))
+    expect(roleOrder.indexOf('aspect-ratio')).toBeLessThan(roleOrder.indexOf('quality'))
     expect(roleOrder.indexOf('quality')).toBeLessThan(roleOrder.indexOf('custom-size'))
+    expect(roleOrder.indexOf('custom-size')).toBeLessThan(roleOrder.indexOf('reference-input'))
+    expect(roleOrder.indexOf('reference-input')).toBeLessThan(roleOrder.indexOf('background'))
+    expect(roleOrder.indexOf('background')).toBeLessThan(roleOrder.indexOf('output-format'))
     expect(roleOrder.indexOf('output-format')).toBeLessThan(roleOrder.indexOf('watermark'))
   })
 
@@ -398,5 +402,247 @@ describe('StudioSchemaVideoFields image generation form', () => {
     const fields = canvasModelParameterFields(model, { size: '1024x1024' })
     expect(canvasSchemaVisualRole(model, fields.find(field => field.name === 'background')!)).toBe('background')
     expect(fields.some(field => field.name === 'color')).toBe(false)
+  })
+})
+
+describe('StudioSchemaVideoFields duration consistency', () => {
+  it('shows unconstrained video duration as a read-only default row, never a raw number input', () => {
+    const model = videoModel([{ name: 'duration', label: 'Duration', type: 'integer', defaultValue: 5 }])
+    const host = mountStatic(model)
+    const section = host.querySelector('[data-studio-model-param="duration"]')!
+    expect(section.querySelector('input')).toBeNull()
+    expect(section.querySelector('[role="slider"]')).toBeNull()
+    expect(section.textContent).toContain('5 秒')
+    expect(section.textContent).toContain('模型默认')
+    expect(host.textContent).not.toContain('缺少取值范围')
+    expect(host.textContent).not.toContain('请联系管理员')
+  })
+
+  it('lists discrete durations as clickable seconds and disables them while automatic duration is active', async () => {
+    const model = videoModel()
+    const host = mountStatic(model)
+    const ticks = [...host.querySelectorAll('.studio-schema-video-duration__ticks button')]
+    expect(ticks.map(button => button.textContent)).toEqual(['5s', '8s', '10s'])
+    expect(ticks.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.textContent)).toEqual(['5s'])
+    const roots: Root[] = []
+    function Harness() {
+      const [values, setValues] = useState<Record<string, unknown>>({})
+      const fields = canvasModelParameterFields(model, values)
+      return createElement(StudioSchemaVideoFields, { model, fields, values, errors: {}, onChange: (name: string, next: unknown) => setValues(current => ({ ...current, [name]: next })) })
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    await act(async () => { const root = createRoot(container); root.render(createElement(Harness)); roots.push(root) })
+    await act(async () => { (container.querySelector('[data-studio-model-param="duration"] button[data-choice-value="-1"]') as HTMLButtonElement).click() })
+    expect(container.querySelector('.studio-video-duration__value')?.textContent).toBe('自动')
+    expect([...container.querySelectorAll('.studio-schema-video-duration__ticks button')].every(button => (button as HTMLButtonElement).disabled)).toBe(true)
+    for (const root of roots) act(() => root.unmount())
+    document.body.innerHTML = ''
+  })
+
+  it('uses a neutral hint instead of developer copy for unbounded optional numeric fields', () => {
+    const model = videoModel([{ name: 'seed', label: 'Seed', type: 'integer', description: 'Random seed' }])
+    const host = mountStatic(model)
+    const section = host.querySelector('[data-studio-model-param="seed"]')!
+    expect(section.querySelector('input')?.getAttribute('placeholder')).toBe('可留空')
+    expect(section.textContent).toContain('Random seed')
+    expect(host.textContent).not.toContain('缺少取值范围')
+  })
+})
+describe('StudioSchemaVideoFields nested Kling-style settings', () => {
+  const settingsField: ModelParameter = {
+    name: 'settings', label: 'Settings', type: 'object',
+    properties: [
+      { name: 'resolution', label: 'Resolution', type: 'string', choices: ['720p', '1080p'], defaultValue: '720p' },
+      { name: 'aspect_ratio', label: 'Aspect ratio', type: 'string', choices: ['16:9', '9:16'], defaultValue: '16:9' },
+      { name: 'duration', label: 'Duration', type: 'integer', minimum: 3, maximum: 30, step: 1, defaultValue: 10 },
+      { name: 'audio', label: 'Audio', type: 'string', choices: ['native', 'off'], defaultValue: 'off' },
+    ],
+  }
+
+  it('renders nested settings in the primary area with the same tiles and duration slider', () => {
+    const host = mountStatic(videoModel([settingsField]))
+    const settings = host.querySelector('[data-studio-model-param="settings"][data-schema-role="object-fields"]')!
+    expect(settings).not.toBeNull()
+    expect(settings.closest('.studio-schema-more-params')).toBeNull()
+    expect(settings.querySelector('textarea')).toBeNull()
+    const resolution = settings.querySelector('[data-studio-model-param="resolution"]')!
+    expect([...resolution.querySelectorAll('button')].map(button => button.textContent)).toEqual(['720P', '1080P'])
+    expect(settings.querySelector('[data-studio-model-param="aspect_ratio"] .aspect-ratio-picker__shape')).not.toBeNull()
+    const duration = settings.querySelector('[data-studio-model-param="duration"] [role="slider"]')!
+    expect(duration.getAttribute('aria-valuemin')).toBe('3')
+    expect(duration.getAttribute('aria-valuemax')).toBe('30')
+    expect(duration.getAttribute('aria-valuenow')).toBe('10')
+    expect(settings.querySelector('[data-studio-model-param="duration"] .studio-video-duration__value')?.textContent).toBe('10 秒')
+    const audio = settings.querySelector('[data-studio-model-param="audio"]')!
+    expect([...audio.querySelectorAll('button')].map(button => button.textContent)).toEqual(['NATIVE', 'OFF'])
+  })
+
+  it('writes nested changes into the parent settings object with the displayed defaults', async () => {
+    const model = videoModel([settingsField])
+    const calls: Array<[string, unknown]> = []
+    function Harness() {
+      const [values, setValues] = useState<Record<string, unknown>>({})
+      const fields = canvasModelParameterFields(model, values)
+      return createElement(StudioSchemaVideoFields, { model, fields, values, errors: {}, onChange: (name: string, next: unknown) => { calls.push([name, next]); setValues(current => ({ ...current, [name]: next })) } })
+    }
+    const host = document.createElement('div'); document.body.appendChild(host)
+    let root!: Root
+    await act(async () => { root = createRoot(host); root.render(createElement(Harness)); roots.push(root) })
+    await act(async () => { (host.querySelector('[data-studio-model-param="resolution"] button[data-choice-value="1080p"]') as HTMLButtonElement).click() })
+    expect(calls.at(-1)?.[0]).toBe('settings')
+    expect(calls.at(-1)?.[1]).toMatchObject({ resolution: '1080p', aspect_ratio: '16:9', duration: 10, audio: 'off' })
+    expect(host.querySelector('[data-studio-model-param="resolution"] button[data-choice-value="1080p"]')?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('lets nested image count tiles use their own range even when the model maxOutputCount is 1', () => {
+    const model = { ...imageModel([{ name: 'settings', type: 'object', properties: [{ name: 'n', type: 'integer', minimum: 1, maximum: 9, step: 1, defaultValue: 1 }] }]), maxOutputCount: 1, defaultOutputCount: 1 }
+    const host = mountStatic(model)
+    const count = host.querySelector('[data-studio-model-param="n"]')!
+    expect([...count.querySelectorAll('button')].map(button => button.textContent)).toEqual(['1张', '2张', '3张', '4张', '5张', '6张', '7张', '8张', '9张'])
+  })
+})
+describe('StudioSchemaVideoFields fixed media templates', () => {
+  it('orders video slots as generation mode → ratio → duration → audio → quality → watermark/output', () => {
+    const templateModel = videoModel([
+      { name: 'watermark', label: 'Watermark', type: 'boolean', choices: ['true', 'false'], defaultValue: false },
+      { name: 'resolution', label: 'Resolution', type: 'string', choices: ['720p', '1080p'], defaultValue: '720p' },
+      { name: 'generate_audio_switch', label: 'Generate audio', type: 'boolean', choices: ['true', 'false'], defaultValue: false },
+      { name: 'duration', label: 'Duration', type: 'integer', widget: 'duration-slider', minimum: 5, maximum: 10, step: 1, defaultValue: 5 },
+      { name: 'ratio', label: 'Ratio', type: 'string', widget: 'aspect-ratio', choices: ['16:9', '9:16'], defaultValue: '16:9' },
+      { name: 'output_format', label: 'Output format', type: 'string', choices: ['mp4'], defaultValue: 'mp4' },
+    ])
+    const host = renderToStaticMarkup(createElement(StudioSchemaVideoFields, {
+      model: templateModel,
+      fields: canvasModelParameterFields(templateModel),
+      values: {},
+      errors: {},
+      mediaKind: 'video',
+      videoModeLabel: '文生视频',
+      onChange: () => undefined,
+    }))
+    const container = document.createElement('div'); container.innerHTML = host
+    const nodes = [...container.querySelectorAll('[data-studio-model-param]')]
+    const roles = nodes.map(node => node.getAttribute('data-schema-role'))
+    expect(roles[0]).toBe('generation-mode')
+    expect(nodes[0].textContent).toContain('文生视频')
+    expect(roles.indexOf('generation-mode')).toBeLessThan(roles.indexOf('aspect-ratio'))
+    expect(roles.indexOf('aspect-ratio')).toBeLessThan(roles.indexOf('duration'))
+    expect(roles.indexOf('duration')).toBeLessThan(roles.indexOf('audio'))
+    expect(roles.indexOf('audio')).toBeLessThan(roles.indexOf('quality'))
+    expect(roles.indexOf('quality')).toBeLessThan(roles.indexOf('watermark'))
+    expect(nodes.find(node => node.getAttribute('data-schema-role') === 'watermark')?.textContent).toContain('水印')
+  })
+
+  it('hides Hy-Image messages and WAND/Kling protocol arrays from the form instead of showing required JSON', () => {
+    const model = imageModel([
+      { name: 'messages', label: 'Messages', type: 'array', required: true, widget: 'image', description: 'Multi-turn conversation content' },
+      { name: 'size', label: 'Size', type: 'string', description: 'Width x Height, Width and Height [256, 8192]' },
+      { name: 'seed', label: 'Seed', type: 'integer', description: 'Random seed [0, 2^63-1]' },
+      { name: 'generate_max_pixels', label: 'Target area', type: 'number', defaultValue: 2359296 },
+      { name: 'use_search_tool', label: 'Web search', type: 'object' },
+      { name: 'output_format', label: 'Output format', type: 'string', choices: ['png', 'jpeg'] },
+    ])
+    const host = mountStatic(model)
+    expect(host.textContent).not.toContain('Messages')
+    expect(host.textContent).not.toContain('messages')
+    expect(host.textContent).not.toContain('Multi-turn conversation')
+    expect(host.querySelector('[data-studio-model-param="messages"]')).toBeNull()
+    expect(host.querySelector('textarea[aria-label="Messages"]')).toBeNull()
+    expect(host.textContent).not.toContain('请填写 JSON')
+    expect(host.querySelector('[data-studio-model-param="size"]')).not.toBeNull()
+    expect(host.querySelector('[data-studio-model-param="output_format"]')?.textContent).toContain('PNG')
+    expect(host.querySelector('[data-studio-model-param="__reference_input"]')?.textContent).toContain('参考')
+    expect(host.textContent).toContain('更多参数')
+    expect(host.querySelector('.studio-schema-more-params')?.textContent).toContain('随机种子')
+    expect(host.querySelector('.studio-schema-more-params')?.textContent).toContain('联网搜索增强')
+  })
+
+  it('places bounded output compression in the image watermark/compression slot, not in more params', () => {
+    const model = imageModel([
+      { name: 'aspect_ratio', type: 'string', choices: ['16:9', '1:1'] },
+      { name: 'output_format', type: 'string', choices: ['png', 'jpeg', 'webp'] },
+      { name: 'output_compression', label: 'Compression', type: 'number', minimum: 0, maximum: 100, step: 1 },
+      { name: 'seed', type: 'integer' },
+    ])
+    const host = mountStatic(model)
+    const compression = host.querySelector('[data-studio-model-param="output_compression"]')!
+    expect(compression.getAttribute('data-schema-role')).toBe('compression')
+    expect(compression.querySelector('input')?.getAttribute('type')).toBe('number')
+    expect(compression.querySelector('input')?.getAttribute('min')).toBe('0')
+    expect(compression.querySelector('input')?.getAttribute('max')).toBe('100')
+    expect(compression.querySelector('input')?.getAttribute('step')).toBe('1')
+    expect(compression.closest('.studio-schema-more-params')).toBeNull()
+    expect(host.querySelector('.studio-schema-more-params')?.textContent).toContain('随机种子')
+  })
+})
+
+describe('P0 image template presentation', () => {
+  const previewFields: ModelParameter[] = [
+    { name: 'messages', label: 'Messages', type: 'array', required: true, widget: 'image' },
+    { name: 'size', label: 'Size', type: 'string', description: '宽 x 高（如 1024x1536）；宽高 [256, 8192]，面积 ≤ 16777216；留空时由模型按提示词与面积档位自动决定尺寸。' },
+    { name: 'generate_max_pixels', label: 'Generate max pixels', type: 'number', choices: [1048576, 2359296, 4194304], defaultValue: 2359296, widget: 'quality-tiles', description: '未填写尺寸时生效' },
+    { name: 'resize_max_pixels', label: 'Resize max pixels', type: 'number', defaultValue: 1048576, description: '参考图面积上限' },
+    { name: 'seed', label: 'Seed', type: 'number', minimum: 0, maximum: 9007199254740991, step: 1 },
+    { name: 'session', label: 'Session', type: 'string' },
+    { name: 'footnote', label: 'Footnote', type: 'string' },
+    { name: 'use_search_tool', label: 'Use search tool', type: 'object', properties: [{ name: 'value', label: '启用', type: 'boolean', defaultValue: false, choices: ['true', 'false'] }] },
+  ]
+
+  function previewModel(rules: ModelParameterRule[] = []): UserModelListItem {
+    return { ...imageModel(previewFields), maxOutputCount: 1, defaultOutputCount: 1, parameterRules: rules }
+  }
+
+  const sizeRule: ModelParameterRule[] = [{
+    match: 'all',
+    conditions: [{ field: 'size', operator: 'present' }],
+    actions: [{ field: 'generate_max_pixels', operator: 'forbidden' }],
+  }]
+
+  it('shows the document area tiers in the main image slot with readable labels and keeps size custom', () => {
+    const host = mountStatic(previewModel(sizeRule))
+    const area = host.querySelector('[data-studio-model-param="generate_max_pixels"]')!
+    expect(area.getAttribute('data-schema-role')).toBe('quality')
+    expect(area.textContent).toContain('面积档位')
+    expect([...area.querySelectorAll('button')].map(button => button.textContent)).toEqual(['1K', '1.5K', '2K'])
+    expect(area.querySelector('button[aria-pressed="true"]')?.getAttribute('data-choice-value')).toBe('2359296')
+    const roles = [...host.querySelectorAll('[data-schema-role]')].map(node => node.getAttribute('data-schema-role'))
+    expect(roles.indexOf('quality')).toBeLessThan(roles.indexOf('custom-size'))
+    expect(roles.indexOf('custom-size')).toBeLessThan(roles.indexOf('reference-input'))
+    const size = host.querySelector('[data-studio-model-param="size"]')!
+    expect(size.getAttribute('data-schema-role')).toBe('custom-size')
+    expect(size.textContent).toContain('宽高 [256, 8192]')
+    expect(size.textContent).toContain('面积 ≤ 16777216')
+    expect(size.querySelector('input')?.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或 auto')
+    expect(host.querySelector('[data-studio-model-param="messages"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="use_search_tool"]')?.getAttribute('data-schema-role')).toBe('object-fields')
+  })
+
+  it('hides the area tier while an explicit size is present and restores it after clearing size', () => {
+    const model = previewModel(sizeRule)
+    expect(mountStatic(model).querySelector('[data-studio-model-param="generate_max_pixels"]')).not.toBeNull()
+    const withSize = mountStatic(model, { size: '1024x1024' })
+    expect(withSize.querySelector('[data-studio-model-param="size"]')).not.toBeNull()
+    expect(withSize.querySelector('[data-studio-model-param="generate_max_pixels"]')).toBeNull()
+  })
+
+  it('localizes generation mode and hides internal audit objects from the canvas form', () => {
+    const technical: ModelParameter[] = [
+      { name: 'generation_mode', label: 'Generation mode', type: 'string', choices: ['single_realistic', 'single_non_realistic', 'single_local_edit'], widget: 'choice-tiles' },
+      { name: 'allow_auto_multi', label: 'Allow auto multi', type: 'boolean', defaultValue: false, choices: ['true', 'false'] },
+      { name: 'implicit_label', label: 'Implicit label', type: 'object', widget: 'hidden', properties: [{ name: 'producer_id', type: 'string', required: true }, { name: 'produce_id', type: 'string', required: true }] },
+      { name: 'moderation', label: 'Moderation', type: 'object', widget: 'hidden', properties: [{ name: 'value', type: 'boolean', required: true, defaultValue: true, choices: ['true', 'false'] }] },
+      { name: 'skip_llm', label: 'Skip LLM', type: 'object', widget: 'hidden', properties: [{ name: 'value', type: 'boolean', required: true, defaultValue: false, choices: ['true', 'false'] }] },
+    ]
+    const host = mountStatic(imageModel(technical), {}, { showValidation: true })
+    const mode = host.querySelector('[data-studio-model-param="generation_mode"]')!
+    expect([...mode.querySelectorAll('button')].map(button => button.textContent)).toEqual(['写实单图', '非写实单图', '局部编辑'])
+    expect(mode.textContent).not.toContain('SINGLE_REALISTIC')
+    expect(host.textContent).toContain('自动组图')
+    expect(host.textContent).not.toContain('Producer ID')
+    expect(host.textContent).not.toContain('Skip LLM')
+    expect(host.querySelector('[data-studio-model-param="implicit_label"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="moderation"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="skip_llm"]')).toBeNull()
   })
 })

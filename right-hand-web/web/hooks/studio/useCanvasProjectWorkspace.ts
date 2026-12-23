@@ -246,6 +246,8 @@ export interface CanvasProjectWorkspaceRuntime {
   prepareLayerSplitSource: (nodeId: string) => Promise<{ resourceId: string; expectedVersion: number }>
   transferResource: (resourceId: string, assetName: string) => Promise<void>
   generateNode: (kind: UserGenerationKind, nodeId: string, prompt: string, options?: CanvasNodeGenerationOptions) => Promise<boolean>
+  /** Explicit user retry after terminal failure: rotate the generation idempotency id for the node. */
+  resetGenerationRetry: (nodeId: string) => void
   generateNodeResult: (kind: UserGenerationKind, nodeId: string, prompt: string, options?: CanvasNodeGenerationOptions) => Promise<CanvasNodeGenerationResult>
   loadNodeHistory: (nodeId: string, pageNum?: number) => Promise<CanvasTaskHistory>
   selectNodeResult: (nodeId: string, resultId: string) => Promise<void>
@@ -2329,6 +2331,11 @@ export function useCanvasProjectWorkspace(
     return promise
   }, [applyAuthoritativeSnapshot, canUseFeature, performSave, releaseDeferredNodePosition, waitForSession])
 
+  const resetGenerationRetry = useCallback((nodeId: string) => {
+    const workspaceId = workspaceIdRef.current
+    if (workspaceId) canvasRetryLedger.reset(`generate:${workspaceId}:${nodeId}`)
+  }, [])
+
   const generateNode = useCallback<CanvasProjectWorkspaceRuntime['generateNode']>(async (...args) => {
     const result = await generateNodeResult(...args)
     if (result.status === 'blocked') {
@@ -2921,6 +2928,7 @@ export function useCanvasProjectWorkspace(
     prepareGenerationQuote,
     prepareLayerSplitSource,
     transferResource,
+    resetGenerationRetry,
     generateNode,
     generateNodeResult,
     loadNodeHistory,
@@ -2934,5 +2942,5 @@ export function useCanvasProjectWorkspace(
     invokeMember,
     observeRun,
     adoptRun
-  }), [nodeEditLockOwner, acquireNodeEditLease, acquireNodeMutationLease, adoptRun, applyNodeDraft, applyNodeTextResult, canUseFeature, collaboration, collaborationError, collaborationRecoverable, collaborationStatus, connected, copyNodes, deleteNodeDraft, deleteNodes, enabled, entitlements, generateNode, generateNodeResult, getNodeVersion, importNodeText, invokeMember, isNodeBusy, loadDrafts, loadNodeHistory, mergeImageLayers, nodeResources, observeRun, resourceById, prepareGenerationQuote, prepareLayerSplitSource, project, projectId, refreshCollaboration, refreshProject, refreshWorkspace, releaseGenerationNode, reserveGenerationNode, resolveResourceReference, retainCanvasCollaboration, retryCollaboration, saveNodeDraft, saveNow, selectNodeResult, splitImage, splitImageRegion, transferResource, undoAvailable, undoLast, uploadResource])
+  }), [nodeEditLockOwner, acquireNodeEditLease, acquireNodeMutationLease, adoptRun, applyNodeDraft, applyNodeTextResult, canUseFeature, collaboration, collaborationError, collaborationRecoverable, collaborationStatus, connected, copyNodes, deleteNodeDraft, deleteNodes, enabled, entitlements, resetGenerationRetry, generateNode, generateNodeResult, getNodeVersion, importNodeText, invokeMember, isNodeBusy, loadDrafts, loadNodeHistory, mergeImageLayers, nodeResources, observeRun, resourceById, prepareGenerationQuote, prepareLayerSplitSource, project, projectId, refreshCollaboration, refreshProject, refreshWorkspace, releaseGenerationNode, reserveGenerationNode, resolveResourceReference, retainCanvasCollaboration, retryCollaboration, saveNodeDraft, saveNow, selectNodeResult, splitImage, splitImageRegion, transferResource, undoAvailable, undoLast, uploadResource])
 }

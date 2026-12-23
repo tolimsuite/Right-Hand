@@ -181,7 +181,8 @@ export function buildStudioStoryboardVideoSubmission(input: {
     count: schemaDeclared
       ? schemaCount !== undefined && schemaCount > 0 ? Math.floor(schemaCount) : 1
       : positiveInteger(options.count, 1, 4),
-    ...(schemaDeclared && typeof schemaAudio === 'boolean' ? { generateAudio: schemaAudio } : {})
+    ...(schemaDeclared && typeof schemaAudio === 'boolean' ? { generateAudio: schemaAudio } : {}),
+    ...(schemaDeclared && schema ? { modelParameters: schema } : {})
   }
 
   if (input.creationMode === 'auto_grid') {

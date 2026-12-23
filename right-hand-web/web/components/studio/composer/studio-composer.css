@@ -912,9 +912,10 @@
 }
 .studio-video-duration {
   display: flex;
+  flex-wrap: wrap;
   flex: 1 0 100%;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   min-width: 0;
   padding: 0 2px;
 }
@@ -928,6 +929,10 @@
 }
 
 .studio-composer-popover--canvas .studio-params-panel .studio-video-duration .ant-slider {
+  --studio-duration-track-size: 8px;
+  --studio-duration-handle-size: 18px;
+  --studio-duration-handle-gap-spread: 2px;
+  --studio-duration-halo-spread: 4px;
   flex: 1;
   min-inline-size: 0;
   inline-size: auto;
@@ -936,11 +941,12 @@
   margin: 0 5px;
 }
 
+/* Official-like proportions: an 8px rail with an 18px white knob and a 26px total halo. */
 .studio-params-panel .studio-video-duration .ant-slider-rail,
 .studio-params-panel .studio-video-duration .ant-slider-track {
-  inset-block-start: 12px;
-  height: 12px;
-  border-radius: 12px;
+  inset-block-start: 14px;
+  height: var(--studio-duration-track-size, 8px);
+  border-radius: 999px;
   transition: none;
 }
 
@@ -954,37 +960,76 @@
 
 .studio-video-duration .ant-slider :is(.ant-slider-mark, .ant-slider-step) { display: none; }
 
-/* Keep the handle aligned with the rail after Ant Design injects horizontal slider styles. */
+/* Keep the handle centred on the rail after Ant Design injects horizontal slider styles. */
 .studio-params-panel .studio-video-duration .ant-slider-horizontal .ant-slider-handle {
-  inset-block-start: 12px;
-  width: 12px;
-  height: 12px;
+  inset-block-start: 9px;
+  width: var(--studio-duration-handle-size, 18px);
+  height: var(--studio-duration-handle-size, 18px);
+  border-radius: 50%;
+  background: transparent;
   transition: none;
 }
 
 .studio-params-panel .studio-video-duration .ant-slider-horizontal .ant-slider-handle::before {
-  inset: -12px -9px;
+  inset: -10px;
   width: auto;
   height: auto;
 }
 
 .studio-params-panel .studio-video-duration .ant-slider-handle::after {
-  inset: 0 auto 0 4px;
-  width: 4px;
-  height: 12px;
-  border-radius: 0;
-  background: var(--studio-ui-surface, #222328);
-  box-shadow: none !important;
-  transition: none;
+  inset: 0 !important;
+  width: var(--studio-duration-handle-size, 18px) !important;
+  height: var(--studio-duration-handle-size, 18px) !important;
+  border: 0;
+  border-radius: 50% !important;
+  background: var(--studio-slider-handle-fill, var(--studio-ui-text, #f0f1f3)) !important;
+  /* The first ring is a surface-coloured gap; the outer ring is a rail-derived halo. */
+  box-shadow:
+    0 0 0 var(--studio-duration-handle-gap-spread, 2px) var(--studio-slider-handle-gap, var(--studio-surface, #1d1f23)),
+    0 0 0 var(--studio-duration-halo-spread, 4px) var(--studio-slider-handle-ring, rgb(15 17 22 / 55%)) !important;
+  outline: none !important;
+  transition: none !important;
+}
+
+/* Hover, drag and keyboard focus brighten the rail-derived halo; active adds one more ring and a soft glow. */
+.studio-params-panel .studio-video-duration .ant-slider:not(.ant-slider-disabled) .ant-slider-handle:is(:hover, :active, :focus-visible)::after {
+  box-shadow:
+    0 0 0 var(--studio-duration-handle-gap-spread, 2px) var(--studio-slider-handle-gap, var(--studio-surface, #1d1f23)),
+    0 0 0 5px var(--studio-slider-handle-ring-hover, color-mix(in srgb, var(--studio-slider-handle-ring, #5b5f66) 58%, var(--studio-ui-accent, #8eacff))) !important;
+}
+
+.studio-params-panel .studio-video-duration .ant-slider:not(.ant-slider-disabled) .ant-slider-handle:active::after {
+  box-shadow:
+    0 0 0 var(--studio-duration-handle-gap-spread, 2px) var(--studio-slider-handle-gap, var(--studio-surface, #1d1f23)),
+    0 0 0 6px var(--studio-slider-handle-ring-hover, color-mix(in srgb, var(--studio-slider-handle-ring, #5b5f66) 58%, var(--studio-ui-accent, #8eacff))),
+    0 0 12px 2px color-mix(in srgb, var(--studio-ui-accent, #8eacff) 38%, transparent) !important;
+}
+
+.studio-schema-video-duration__ticks {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  padding-inline-start: 1px;
+}
+
+.studio-schema-video-duration__ticks button {
+  min-width: 36px;
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .studio-params-panel .studio-video-duration .ant-slider-horizontal .ant-slider-handle:focus-visible {
   outline: 2px solid var(--studio-ui-accent, #8eacff);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline-offset: 6px;
+  border-radius: 50%;
 }
 
-.studio-video-duration .ant-slider-disabled { opacity: .5; }
+.studio-video-duration .ant-slider-disabled { opacity: .48; }
+.studio-video-duration .ant-slider-disabled .ant-slider-handle { cursor: not-allowed; }
 
 .studio-composer-popover--canvas .studio-params-panel--audio {
   width: min(280px, calc(100vw - 32px));

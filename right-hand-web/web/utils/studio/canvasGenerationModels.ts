@@ -157,7 +157,12 @@ export function resolveCanvasVideoCapability(input: {
     ? choices.find(choice => choice.supportsReferenceAudio && isOmniChoice(choice) && allowed(choice))
     : undefined
   if (referenceForAudio && explicit?.code === 'text_to_video') return referenceForAudio.code
-  if (explicit && allowed(explicit) && (!choices.length || choices.some((choice) => choice.code === explicit.code))) return explicit.code
+  // A text-only mode never consumes attached visual/audio material. If the model does expose a
+  // reference-aware mode, adding a reference must re-resolve the stored text selection.
+  const hasAttachedMaterial = links.imageCount + links.videoCount + (links.audioCount ?? 0) > 0
+  const explicitConsumesMaterials = explicit?.code !== 'text_to_video' || !hasAttachedMaterial
+    || !choices.some(choice => choice.code !== 'text_to_video' && allowed(choice))
+  if (explicit && allowed(explicit) && explicitConsumesMaterials && (!choices.length || choices.some((choice) => choice.code === explicit.code))) return explicit.code
   const available = choices.filter(allowed)
   const omni = available.find(isOmniChoice)
   if (omni) return omni.code
@@ -182,7 +187,22 @@ export function compatibleCanvasGenerationModels(
 ): UserModelListItem[] {
   const capability = canvasGenerationCapability(kind, hasImageReference)
   return models.filter((model) =>
-    (model.generateMode === capability || model.capabilityCode === capability)
+    modelSupportsCanvasCapability(model, kind, capability)
     && !(kind === 'image' && hasImageReference && model.capability?.maxReferenceImages === 0)
   )
+}
+
+/** Capability matching must inspect availableCapabilities, not only the model's top-level default. */
+export function modelSupportsCanvasCapability(
+  model: UserModelListItem | null | undefined,
+  kind: CanvasVisualKind,
+  capability: string
+): boolean {
+  if (!model || !capability) return false
+  if (kind === 'video') {
+    if (canvasVideoCapabilityChoices(model).some((choice) => choice.code === capability)) return true
+    return false
+  }
+  if (model.generateMode === capability || model.capabilityCode === capability) return true
+  return (model.availableCapabilities ?? []).some((choice) => choice.generateMode === capability || choice.code === capability)
 }

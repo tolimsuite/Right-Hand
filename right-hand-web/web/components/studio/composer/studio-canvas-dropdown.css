@@ -277,6 +277,8 @@
 
 .studio-model-menu__list {
   display: grid;
+  /* One track per model row sized by its name + two-line description, never shrunk to fit. */
+  grid-auto-rows: max-content;
   min-height: 0;
   max-height: min(360px, calc(56vh - 44px));
   gap: 7px;
@@ -327,34 +329,86 @@
   font-style: normal;
 }
 
-.studio-model-menu__list > button > i img,
-.studio-model-menu__list > button > i .anticon {
-  width: 18px;
-  height: 18px;
-  font-size: 18px;
+.studio-model-menu__list > button > i img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   object-fit: contain;
+}
+
+.studio-model-neutral-logo {
+  display: inline-grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--studio-ui-muted, #8e96a3);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
 }
 
 .studio-model-menu__list > button > span {
   min-width: 0;
   display: grid;
+  align-content: center;
   gap: 3px;
 }
 
 .studio-model-menu__list > button strong {
+  display: block;
+  min-width: 0;
   overflow: hidden;
   color: var(--studio-ui-text, #f2f3f5);
   font-size: var(--studio-ui-font-control, 13px);
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .studio-model-menu__list > button small {
+  display: -webkit-box;
+  min-width: 0;
   overflow: hidden;
   color: var(--studio-ui-faint, var(--studio-ui-muted, #8e96a3));
   font-size: var(--studio-ui-font-caption, 10px);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.studio-model-menu__recovery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 8px 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--studio-ui-option-border, var(--studio-ui-border, rgba(255, 255, 255, 0.12)));
+  border-radius: 10px;
+  background: var(--studio-ui-control, rgba(255, 255, 255, 0.04));
+  color: var(--studio-ui-text, #e9eef5);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.studio-model-menu__recovery button {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--studio-ui-option-border, var(--studio-ui-border, rgba(255, 255, 255, 0.16)));
+  border-radius: 7px;
+  background: var(--studio-ui-surface, rgba(255, 255, 255, 0.08));
+  color: var(--studio-ui-text, #e9eef5);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.studio-model-menu__recovery button:hover {
+  background: var(--studio-ui-hover, rgba(255, 255, 255, 0.12));
 }
 
 .studio-model-menu__state {

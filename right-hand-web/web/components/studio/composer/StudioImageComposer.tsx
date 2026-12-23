@@ -46,7 +46,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
     : hasSource || hasComposition
       ? actions.pools.edit
       : actions.pools.storyboard
-  const { node, commit: commitModel } = useCanvasComposerModel(original, composerModels, { enabled: Boolean(canvasRuntime), loading: canvasModels.loading, preferredModelCode: canvasModels.defaultModelCode })
+  const { node, commit: commitModel, invalidReason, restoreDefault } = useCanvasComposerModel(original, composerModels, { enabled: Boolean(canvasRuntime), loading: canvasModels.loading, preferredModelCode: canvasModels.defaultModelCode })
   const options = node.data.generationOptions ?? {}
   const selectedImageModel = composerModels.find(item => item.modelCode === node.data.model)
   const schemaModel = selectedImageModel
@@ -71,7 +71,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
     : canvasRuntime && canvasModels.error
     ? canvasModels.error
     : canvasRuntime && !composerModels.some(item => item.modelCode === node.data.model)
-    ? '请选择生成模型'
+    ? (invalidReason || '请选择兼容的图片模型')
     : hasComposition
     ? (hasSource ? actions.reasonFor('edit') : '请保留参考图后再生成')
     : (node.data.mediaUrl
@@ -122,6 +122,8 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
             selectedModelMeta={{ modelName: node.data.modelName, isFree: node.data.modelIsFree, costCredits: node.data.modelCostCredits }}
             syncDefaults={!canvasRuntime}
             preserveInvalidSelection={Boolean(canvasRuntime)}
+            invalidLabel={invalidReason}
+            onRestoreDefault={restoreDefault}
             onChange={(model, item) => updateNodeData(node.id, canvasRuntime
               ? studioExplicitModelSelection('image', item, options, false, true)
               : { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree,

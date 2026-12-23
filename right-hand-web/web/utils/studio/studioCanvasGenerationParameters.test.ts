@@ -204,7 +204,7 @@ describe('canvas schema generation parameter mapping', () => {
     expect(JSON.stringify(request)).not.toMatch(/"size"\s*:/i)
   })
 
-  it('keeps schema defaults for area and aspect ratio and rejects unenumerated numbers without bounds', () => {
+  it('keeps schema defaults for area and aspect ratio and leaves unbounded optional numbers to model defaults', () => {
     const model = minimaxModel({
       parameterSchema: minimaxSchema.map((parameter) => parameter.name === 'area'
         ? { ...parameter, defaultValue: '1K' }
@@ -223,7 +223,7 @@ describe('canvas schema generation parameter mapping', () => {
     }) as UserImageGenerationRequest
     expect(request.parameters).toMatchObject({ area: '1K', aspectRatio: '16:9' })
     expect(request.expectedImageCount).toBe(1)
-    expect(canvasModelParameterErrors(model, { n: 3 })).toMatchObject({ n: expect.stringContaining('缺少') })
+    expect(canvasModelParameterErrors(model, { n: 3 })).toEqual({})
   })
 
   it('keeps parameters.n and mirrors it into expectedImageCount', () => {

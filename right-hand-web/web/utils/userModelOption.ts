@@ -4,7 +4,7 @@ import { resolveModelSupportsAudio } from '~/utils/modelCapability'
 
 export type UserModelOptionSource = Pick<
   UserModelListItem,
-  'id' | 'modelCode' | 'modelName' | 'modelLogo' | 'providerName' | 'providerLogo' | 'capability' | 'isFree' | 'billing' | 'legacyModelCodes' | 'legacyModelIds' | 'capabilityCode'
+  'id' | 'modelCode' | 'modelName' | 'description' | 'modelLogo' | 'providerName' | 'providerLogo' | 'capability' | 'isFree' | 'billing' | 'legacyModelCodes' | 'legacyModelIds' | 'capabilityCode'
 >
 
 export interface MapUserModelOptionConfig {
@@ -31,7 +31,7 @@ export function mapUserModelListItemToModelOption(
     name: item.modelName || code || '未命名模型',
     icon: logo || undefined,
     iconBg: config.iconBg ?? DEFAULT_ICON_BG,
-    desc: '',
+    desc: String(item.description || '').trim(),
     prices: config.includePrices ? [] : [],
     supportsAudio: resolveModelSupportsAudio(item as UserModelListItem),
     isFree: item.isFree === true,
@@ -46,7 +46,7 @@ export function mapUserModelListItemToPickerOption(item: UserModelListItem) {
   return {
     modelCode,
     name: String(item.modelName || modelCode || '未命名模型'),
-    desc: undefined,
+    desc: String(item.description || '').trim() || undefined,
     logo: logo || undefined,
     isFree: item.isFree === true,
     billing: item.billing ?? null

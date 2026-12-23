@@ -13,6 +13,7 @@ import {
 import { canvasGenerationCapability, resolveCanvasVideoCapability } from './canvasGenerationModels'
 import { canvasVideoLinkedRefs, canvasVideoNodeLinks } from './canvasVideoLinkedNodes'
 import { planStudioStoryboardCompositionSubmit } from './studioStoryboardCompositionSubmit'
+import { canvasModelParameterErrors } from './modelParameterSchema'
 
 export type StudioCanvasQuoteSnapshot = {
   projectId: string
@@ -25,6 +26,11 @@ export type StudioCanvasQuoteSnapshot = {
 
 export class CanvasQuoteReferenceNotReadyError extends Error {
   readonly requiresPreparation = true
+}
+
+/** Required/schema-rule validation is a user-input state, never an upstream quote error. */
+export class CanvasQuoteParametersNotReadyError extends Error {
+  readonly requiresParameters = true
 }
 
 function resourceId(value: unknown): string | undefined {
@@ -117,8 +123,14 @@ export function buildStudioCanvasGenerationQuote(input: {
     validateCanvasGenerationReferenceLimits(model, capabilityCode, prepared.references, candidates)
   }
   const prompt = textNodes?.prompt ?? prepared.prompt
+  const effectiveModel = kind !== 'text' && capabilityCode
+    ? modelForCapability(model, capabilityCode) ?? model
+    : model
+  const parameterError = Object.values(canvasModelParameterErrors(
+    effectiveModel, node.data.generationOptions?.modelParameters))[0]
+  if (parameterError) throw new CanvasQuoteParametersNotReadyError(parameterError)
   return buildCanvasGenerationRequest({
-    kind, node, model: kind === 'video' && capabilityCode ? modelForCapability(model, capabilityCode) : model,
+    kind, node, model: effectiveModel,
     projectId: snapshot.projectId, workspaceId: snapshot.workspaceId,
     clientRequestId: 'canvas_quote_preview', capabilityCode,
     // 选型占位只进入只读报价，发送按钮仍沿用真实输入必填规则。
