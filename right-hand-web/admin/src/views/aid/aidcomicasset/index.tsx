@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Form, Select, Switch, Tag } from 'antd';
+import { Button, Form, Select, Switch, Tag, message, Modal } from 'antd';
 import type { FormInstance } from 'antd';
+import { ImportOutlined, PictureOutlined } from '@ant-design/icons';
+import ImageUpload from '@/components/ImageUpload';
 import CrudPage, { type CrudConfig, type EmbeddedScope, scopedConfig } from '@/components/CrudPage';
+import { useAuth } from '@/hooks/useAuth';
 import {
   listAidcomicasset, getAidcomicasset, addAidcomicasset, updateAidcomicasset, delAidcomicasset,
-  listStyleCategories
+  listStyleCategories, importOfficialComicAssets
 } from '@/api/aid/aidcomicasset';
 import { ASSET_TYPE_OPTIONS, getLabelByValue } from '@/utils/enums';
 
@@ -20,6 +23,89 @@ const STYLE_CATEGORY_OPTIONS = [
   { value: 'western', label: '欧美' },
   { value: 'korean', label: '韩流' }
 ];
+
+const ADMIN_API_BASE = String(import.meta.env.VITE_APP_BASE_API || '').replace(/\/$/, '');
+
+function resolveAssetCoverUrl(storedUrl?: string): string {
+  const value = String(storedUrl || '').trim();
+  if (!value) return '';
+  if (value.startsWith('/profile/')) return ADMIN_API_BASE + value;
+  if (value.startsWith('/aid/')) return ADMIN_API_BASE + '/profile' + value;
+  return value;
+}
+
+function restoreStoredAssetCoverUrl(url: string): string {
+  const prefix = ADMIN_API_BASE + '/profile/';
+  return ADMIN_API_BASE && url.startsWith(prefix) ? url.slice(ADMIN_API_BASE.length) : url;
+}
+
+function AssetCoverPlaceholder({ compact = false }: { compact?: boolean }) {
+  return <span
+    aria-label="暂无预览"
+    style={{
+      display: 'inline-flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      gap: 2, width: compact ? 40 : 160, minHeight: compact ? 40 : 96, borderRadius: 4,
+      border: '1px dashed #d9d9d9', background: '#fafafa', color: '#8c8c8c', fontSize: compact ? 10 : 12
+    }}
+  >
+    <PictureOutlined aria-hidden="true" />
+    <small>暂无预览</small>
+  </span>;
+}
+
+function AssetCover({ src, compact = false }: { src?: string; compact?: boolean }) {
+  const resolved = resolveAssetCoverUrl(src);
+  const [failed, setFailed] = useState('');
+  if (!resolved || failed === resolved) return <AssetCoverPlaceholder compact={compact} />;
+  return <img
+    className="official-asset-cover"
+    src={resolved}
+    alt="素材封面"
+    width={compact ? 40 : 160}
+    style={{ width: compact ? 40 : 160, height: compact ? 40 : undefined, maxHeight: compact ? 40 : 260, objectFit: 'cover', borderRadius: 4 }}
+    onError={() => setFailed(resolved)}
+  />;
+}
+
+function AssetCoverInput({ value, onChange }: { value?: string; onChange?: (next: string) => void }) {
+  return <ImageUpload
+    maxCount={1}
+    accept="image/*"
+    value={resolveAssetCoverUrl(value) || undefined}
+    onChange={(next) => onChange?.(restoreStoredAssetCoverUrl(next || ''))}
+  />;
+}
+
+function OfficialComicImportButton({ refresh }: { refresh: () => void }) {
+  const { hasPermi } = useAuth();
+  const [importing, setImporting] = useState(false);
+  if (!hasPermi('right-hand:right-hand-comicasset:edit')) return null;
+  const handleImport = () => {
+    Modal.confirm({
+      title: '导入官方素材数据',
+      content: '将按上游 aid-init.sql 的官方数据幂等同步 306 条官方素材与 51 个内置风格的 105 条分类关系。重复执行不会产生重复数据，也不会改动用户私有素材。',
+      okText: '开始导入',
+      cancelText: '取消',
+      onOk: async () => {
+        setImporting(true);
+        try {
+          const res: any = await importOfficialComicAssets();
+          const result = res?.data ?? res ?? {};
+          message.success(
+            '导入完成：共 ' + (result.sourceTotal ?? 0) + ' 条（风格 ' + (result.styleCount ?? 0) + ' 个），新增 '
+            + (result.inserted ?? 0) + ' 条，更新 ' + (result.updated ?? 0) + ' 条，未变化 '
+            + (result.unchanged ?? 0) + ' 条，风格分类关系 ' + (result.categoryRelations ?? 0)
+            + ' 条（本次新增 ' + (result.categoryRelationsInserted ?? 0) + ' 条）'
+          );
+          refresh();
+        } finally {
+          setImporting(false);
+        }
+      }
+    });
+  };
+  return <Button icon={<ImportOutlined />} loading={importing} onClick={handleImport}>导入官方素材</Button>;
+}
 
 type SelectOption = { value: string; label: string };
 
@@ -72,6 +158,7 @@ function createConfig(styleCategoryOptions: SelectOption[]): CrudConfig {
   permPrefix: 'aid:aidcomicasset',
   rowKey: 'id',
   viewable: true,
+  toolbarExtra: ({ refresh }) => <OfficialComicImportButton refresh={refresh} />,
   modalWidth: 720,
   defaultQuery: { assetType: 'style' },
   api: {
@@ -111,7 +198,7 @@ function createConfig(styleCategoryOptions: SelectOption[]): CrudConfig {
       render: (value: boolean) => value ? <Tag color="gold">推荐</Tag> : <Tag>普通</Tag>
     },
     { title: '排序号', dataIndex: 'sortOrder', width: 90 },
-    { title: '主图', dataIndex: 'imageUrl', width: 80, render: (v: string) => v ? <img src={v} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 4 }} /> : '-' },
+    { title: '主图', dataIndex: 'imageUrl', width: 80, render: (v: string) => v ? <AssetCover src={v} compact /> : '-' },
     { title: '创建时间', dataIndex: 'createTime', dateFormat: true, width: 160 }
   ],
   formFields: [
@@ -146,7 +233,14 @@ function createConfig(styleCategoryOptions: SelectOption[]): CrudConfig {
     },
     { name: 'personalityDesc', label: '性格/特征描述', type: 'textarea', span: 24 },
     { name: 'promptText', label: '提示词', type: 'textarea', span: 24 },
-    { name: 'imageUrl', label: '主图', type: 'image', span: 24 },
+    {
+      name: 'imageUrl',
+      label: '主图',
+      type: 'custom',
+      span: 24,
+      render: () => <AssetCoverInput />,
+      viewRender: (value: string) => value ? <AssetCover src={value} /> : '-'
+    },
     { name: 'remark', label: '备注', type: 'textarea', span: 24 }
   ],
   afterFetch: (data) => ({

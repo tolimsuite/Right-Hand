@@ -2,6 +2,7 @@ package cn.tolim.righthand.mgt.platform.controller;
 
 import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
 
+import cn.tolim.righthand.application.core.asset.service.impl.OfficialComicAssetImportService;
 import cn.tolim.righthand.application.core.platform.domain.RightHandComicAsset;
 import cn.tolim.righthand.application.core.platform.service.IRightHandComicAssetService;
 import cn.tolim.righthand.communal.annotation.Log;
@@ -31,6 +32,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class RightHandComicAssetController extends BaseController {
     @Autowired
     private IRightHandComicAssetService rightHandComicAssetService;
+
+    @Autowired
+    private OfficialComicAssetImportService officialComicAssetImportService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-comicasset:list')")
     @GetMapping("/list")
@@ -64,6 +68,17 @@ public class RightHandComicAssetController extends BaseController {
     @Operation(summary = "Queries style category options")
     public AjaxResult styleCategories() {
         return success(rightHandComicAssetService.listStyleCategoryOptions(false));
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-comicasset:edit')")
+    @Log(title = "官方素材-导入上游初始化数据", businessType = BusinessType.IMPORT)
+    @PostMapping("/official/import")
+    @Operation(
+            summary = "Imports the official AID comic asset presets",
+            description =
+                    "Idempotently imports 306 official asset rows and 51 built-in style category relations from the bundled upstream seed; user private assets are never touched")
+    public AjaxResult importOfficialAssets() {
+        return success(officialComicAssetImportService.importOfficialAssets());
     }
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-comicasset:add')")
