@@ -66,7 +66,6 @@ import {
   saveVersionBackupSettings,
   saveUpgradeSource,
   startUpdaterUpgrade,
-  startUpgrade,
   installOfficialAssets,
   installHttpsCertificate,
   testDeploymentConfig,
@@ -79,11 +78,6 @@ import {
 import { useUpgradeStore } from '@/store/useUpgradeStore';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
-import {
-  resolveVersionDisplayState,
-  versionStatusDescription,
-  versionStatusLabel
-} from '@/layouts/components/versionDisplay';
 import './style.less';
 import DockerPanel from './DockerPanel';
 
@@ -741,66 +735,6 @@ export default function UpgradeConfigPage() {
     });
   };
 
-  const handleStartUpgrade = () => {
-    if (loading) {
-      message.info('正在同步升级任务状态，请稍候');
-      return;
-    }
-    if (taskBusy) {
-      message.warning('已有升级任务正在执行，请等待完成');
-      return;
-    }
-    const hostResources = status?.hostResources;
-    const resourceRisk = Boolean(hostResources?.detected && hostResources.onlineUpgradeRisk);
-    const resourceText = hostResources?.detected
-      ? `${hostResources.cpuCores || '-'} 核 / ${formatBytes(hostResources.totalMemoryBytes)}`
-      : '未检测到';
-    Modal.confirm({
-      title: resourceRisk ? '高风险：当前服务器配置可能导致升级宕机' : '确认升级系统？',
-      icon: <ExclamationCircleOutlined style={resourceRisk ? { color: '#ff4d4f' } : undefined} />,
-      width: resourceRisk ? 600 : undefined,
-      centered: resourceRisk,
-      maskClosable: resourceRisk ? false : undefined,
-      keyboard: resourceRisk ? false : undefined,
-      content: (
-        <div>
-          {resourceRisk && (
-            <Alert
-              className="upgrade-page__resource-risk"
-              type="error"
-              showIcon
-              message="CPU 不超过 4 核或内存不超过 4 GiB，属于在线升级高风险配置"
-              description="在线升级需要在本机拉取并编译服务端、后台管理端和 Web 端，可能持续占满 CPU 和内存，导致 RightHand 服务无响应、构建被系统杀死，严重时可能引起服务器宕机。"
-            />
-          )}
-          <Descriptions size="small" column={1} className="upgrade-page__confirm-details">
-            <Descriptions.Item label="当前版本">v{status?.currentVersion || '-'}</Descriptions.Item>
-            <Descriptions.Item label="目标版本">v{status?.latestVersion || '-'}</Descriptions.Item>
-            <Descriptions.Item label="发布渠道">
-              {status?.latestChannel === 'beta' ? '测试版' : '正式版'}
-            </Descriptions.Item>
-            <Descriptions.Item label="服务器配置">{resourceText}</Descriptions.Item>
-            <Descriptions.Item label="影响">服务将短暂重启，升级器会先创建备份</Descriptions.Item>
-          </Descriptions>
-          {resourceRisk && (
-            <div className="upgrade-page__resource-risk-checklist">
-              继续前必须确认：数据库和配置已有异机备份；当前没有生成任务；服务器已配置足够的 Swap
-              或可用内存。更稳妥的做法是先升级服务器配置，再进行在线升级。
-            </div>
-          )}
-        </div>
-      ),
-      okText: resourceRisk ? '我已备份，仍要升级' : '开始升级',
-      okButtonProps: resourceRisk ? { danger: true } : undefined,
-      cancelText: '取消',
-      onOk: async () => {
-        const res: any = await startUpgrade();
-        message.success(res?.msg || '升级任务已受理');
-        beginTaskPolling('UPGRADE');
-      }
-    });
-  };
-
   const handleUpgradeUpdater = () => {
     if (taskBusy) {
       message.warning('已有升级任务正在执行，请等待完成');
@@ -1000,130 +934,6 @@ export default function UpgradeConfigPage() {
       </Card>
     </div>
   );
-
-  const componentLabels: Record<string, string> = {
-    server: '服务端',
-    admin: '管理后台',
-    web: 'Web 用户端',
-    sql: '数据库 SQL',
-    updater: '升级器',
-    deployment: '部署脚本与运行配置模板'
-  };
-  const scopedUpdates = (status?.updateComponents ?? [])
-    .map((component) => componentLabels[component])
-    .filter(Boolean);
-  const updateDescription = scopedUpdates.length > 0
-    ? '涉及更新的组件为' + scopedUpdates.join('、') + '。升级前会自动备份并校验制品，服务将短暂重启。'
-    : '升级前会自动备份并校验制品，服务将在升级期间短暂重启。';
-
-  const statusNotice = (() => {
-    if (!status) return null;
-    const versionState = resolveVersionDisplayState(status);
-    if (versionState === 'unavailable') {
-      return (
-        <Alert
-          type="warning"
-          showIcon
-          message={versionStatusLabel('unavailable')}
-          description={versionStatusDescription('unavailable', status)}
-          action={
-            <Button size="small" loading={checking} onClick={() => loadStatus(true)}>
-              重新检查
-            </Button>
-          }
-        />
-      );
-    }
-    if (versionState === 'error') {
-      return (
-        <Alert
-          type="warning"
-          showIcon
-          message={`更新源不可用：${status.checkError || '检查异常'}`}
-          description={versionStatusDescription('error', status)}
-          action={
-            <Button size="small" loading={checking} onClick={() => loadStatus(true)}>
-              重新检查
-            </Button>
-          }
-        />
-      );
-    }
-    if (status.hasUpdate && updater?.hasUpdate) {
-      return (
-        <Alert
-          type="warning"
-          showIcon
-          message="请先升级升级器"
-          description="当前升级器有新制品。升级器更新完成后，即可继续升级系统。"
-          action={
-            <Button type="primary" disabled={taskBusy} onClick={handleUpgradeUpdater}>
-              先升级升级器
-            </Button>
-          }
-        />
-      );
-    }
-    if (status.hasUpdate && status.belowMinimumVersion) {
-      return (
-        <Alert
-          type="warning"
-          showIcon
-          message={`当前版本低于最低直升版本 v${status.minimumVersion}`}
-          description="请先安装中间版本，再执行一键升级。"
-        />
-      );
-    }
-    if (status.hasUpdate) {
-      return (
-        <Alert
-          type="info"
-          showIcon
-          icon={<CloudDownloadOutlined />}
-          message={
-            <Space wrap size={6}>
-              <Text strong>发现新版本 v{status.latestVersion}</Text>
-              <Tag color={status.latestChannel === 'beta' ? 'purple' : 'blue'}>
-                {status.latestChannel === 'beta' ? '测试版' : '正式版'}
-              </Tag>
-              <Text type="secondary">{status.publishedAt || '-'}</Text>
-            </Space>
-          }
-          description={updateDescription}
-          action={
-            <Button
-              type="primary"
-              icon={<RocketOutlined />}
-              disabled={!updater?.ready || updater?.hasUpdate || taskBusy || loading}
-              title={
-                loading
-                  ? '正在同步升级任务状态'
-                  : taskBusy
-                  ? '已有任务正在执行'
-                  : updater?.hasUpdate
-                    ? '必须先升级升级器'
-                    : updater?.ready
-                      ? undefined
-                      : '需先安装并启动升级器'
-              }
-              onClick={handleStartUpgrade}
-            >
-              立即升级
-            </Button>
-          }
-        />
-      );
-    }
-    return (
-      <Alert
-        type="success"
-        showIcon
-        icon={<CheckCircleOutlined />}
-        message="当前已是最新版本"
-        description={`最近检查：${status.checkedAt || '-'}`}
-      />
-    );
-  })();
 
   const updaterPanel = (
     <div className="upgrade-page__tab-panel">
@@ -2437,23 +2247,7 @@ export default function UpgradeConfigPage() {
         {versionProgressPanel}
 
         <Row className="upgrade-page__overview-grid" gutter={[16, 16]}>
-          <Col xs={24} lg={8}>
-            <Card
-              className="upgrade-page__status-card"
-              variant="borderless"
-              title={
-                <Space size={8}>
-                  <SyncOutlined />
-                  <span>更新状态</span>
-                </Space>
-              }
-            >
-              <div className="upgrade-page__notice">
-                {statusNotice || <Text type="secondary">正在获取最新状态…</Text>}
-              </div>
-            </Card>
-          </Col>
-          <Col xs={24} lg={16}>
+          <Col xs={24}>
             {releaseNotesCard}
           </Col>
         </Row>
