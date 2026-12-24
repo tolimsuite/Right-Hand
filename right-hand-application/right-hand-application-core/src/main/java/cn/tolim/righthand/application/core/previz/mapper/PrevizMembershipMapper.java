@@ -21,8 +21,15 @@ public interface PrevizMembershipMapper {
         private String role;
     }
 
-    @Select(
-            "SELECT p.id,p.title,p.owner_user_id,CASE WHEN p.owner_user_id=#{actor} THEN 'OWNER' ELSE m.role_code END AS role,p.revision,h.document_version FROM right_hand_previz_project p LEFT JOIN right_hand_previz_project_member m ON m.project_id=p.id AND m.user_id=#{actor} AND m.del_flag='0' LEFT JOIN right_hand_previz_workspace_head h ON h.project_id=p.id WHERE p.del_flag='0' AND (p.owner_user_id=#{actor} OR m.role_code IN ('EDITOR','VIEWER')) AND (#{before} IS NULL OR p.id < #{before}) ORDER BY p.id DESC LIMIT #{limit}")
+    @Select("<script>"
+            + "SELECT p.id,p.title,p.owner_user_id,CASE WHEN p.owner_user_id=#{actor} THEN 'OWNER' ELSE m.role_code END AS role,p.revision,h.document_version "
+            + "FROM right_hand_previz_project p "
+            + "LEFT JOIN right_hand_previz_project_member m ON m.project_id=p.id AND m.user_id=#{actor} AND m.del_flag='0' "
+            + "LEFT JOIN right_hand_previz_workspace_head h ON h.project_id=p.id "
+            + "WHERE p.del_flag='0' AND (p.owner_user_id=#{actor} OR m.role_code IN ('EDITOR','VIEWER')) "
+            + "<if test='before != null'>AND p.id &lt; #{before} </if>"
+            + "ORDER BY p.id DESC LIMIT #{limit}"
+            + "</script>")
     List<Project> page(@Param("actor") Long actor, @Param("before") String before, @Param("limit") int limit);
 
     @Select(
