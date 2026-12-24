@@ -203,7 +203,7 @@ export default function MobileHomePage() {
       <HtmlShellClass classes="mobile-only-shell" />
       <div className={styles.content}>
         <header className={styles.header}>
-          <div className={styles.brand}><img src={logoUrl} alt="视觉 AID" /></div>
+          <div className={styles.brand}><img src={logoUrl} alt="右手 AI" /></div>
           {token ? (
             <div className={styles.account} ref={accountRef}>
               <button

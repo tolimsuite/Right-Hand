@@ -1,4 +1,4 @@
-/** Browser speech input. Audio is owned by this session and never uploaded to AID. */
+/** Browser speech input. Audio is owned by this session and never uploaded to external services. */
 export type StudioSpeechResultEvent = {
   results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>
 }

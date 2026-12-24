@@ -57,7 +57,7 @@
 
 .case-detail-player-area--with-footer { flex-direction: column; }
 
-html[data-aid-ui='v10'] .case-detail-project-action--link {
+html[data-right-hand-ui='v10'] .case-detail-project-action--link {
   background: var(--ui-primary);
   color: var(--ui-on-primary);
 }

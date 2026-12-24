@@ -2,7 +2,7 @@
 
 import { AI_MODEL_FUNC_CODE } from '~/utils/aiModelFuncCodes'
 import { aidAgentList,userModelListByFuncCodes } from '~/utils/businessApi'
-import { buildAidAgentListScopeParams } from '~/utils/createFlowProjectContext'
+import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import {
 resolveStoryboardVideoAgentBizCategories,
 resolveStoryboardVideoModelFuncCodes,
@@ -44,7 +44,7 @@ export function useVideoModalModels(ctx: VideoModalCtx): void {
     const funcCodes = resolveStoryboardVideoModelFuncCodes(creationMode)
     const agentBizCodes = resolveStoryboardVideoAgentBizCategories(creationMode)
 
-    const listScope = buildAidAgentListScopeParams(ctx.store())
+    const listScope = buildRightHandAgentListScopeParams(ctx.store())
     const [agentGroups, modelGroups] = await Promise.all([
       agentBizCodes.length
         ? aidAgentList({ bizCategoryCodes: agentBizCodes, ...listScope })

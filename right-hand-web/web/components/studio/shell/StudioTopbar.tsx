@@ -32,7 +32,7 @@ import { canvasProjectUpdate } from '@/utils/business/canvas'
 import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/useCanvasProjectWorkspace'
 import { isProjectPublicLockError, projectPublicLockUserHint } from '@/utils/projectAudit'
 import { assetUrl } from '@/utils/assetUrl'
-import AidHoverLogo from '@/components/atoms/AidHoverLogo'
+import RightHandHoverLogo from '@/components/atoms/RightHandHoverLogo'
 import { PublicProjectReadonlyBadge } from '@/components/create/project-preview/PublicProjectReadonlyBadge'
 import { buildPublicProjectPreviewFlowHref } from '@/utils/publicProjectPreviewNavigation'
 import '@/components/home/composer/home-composer-flow.css'
@@ -282,7 +282,7 @@ export function StudioTopbar({
     if (titleReadOnly) return
     if (studioMode === 'flow') {
       useCreationStore.getState().setWorkTitle(value)
-      setTitle(`AID Studio · ${(value.trim() || '未命名作品')}`)
+      setTitle(`右手 AI · ${(value.trim() || '未命名作品')}`)
       syncTitleInputWidth()
       return
     }
@@ -313,7 +313,7 @@ export function StudioTopbar({
     const store = useCreationStore.getState()
     const trimmed = (store.workTitle || '').trim() || '未命名作品'
     store.setWorkTitle(trimmed)
-    setTitle(`AID Studio · ${trimmed}`)
+    setTitle(`右手 AI · ${trimmed}`)
     if (trimmed === workTitleSaveBaselineRef.current) {
       syncTitleInputWidth()
       return
@@ -337,13 +337,13 @@ export function StudioTopbar({
       if (isProjectPublicLockError(error)) {
         message.error(projectPublicLockUserHint())
         useCreationStore.getState().setWorkTitle(workTitleSaveBaselineRef.current)
-        setTitle(`AID Studio · ${workTitleSaveBaselineRef.current}`)
+        setTitle(`右手 AI · ${workTitleSaveBaselineRef.current}`)
         return
       }
       const err = error as { msg?: string; message?: string }
       message.error(err?.msg || err?.message || '保存标题失败')
       useCreationStore.getState().setWorkTitle(workTitleSaveBaselineRef.current)
-      setTitle(`AID Studio · ${workTitleSaveBaselineRef.current}`)
+      setTitle(`右手 AI · ${workTitleSaveBaselineRef.current}`)
     } finally {
       syncTitleInputWidth()
     }
@@ -355,7 +355,7 @@ export function StudioTopbar({
         <div className="studio-topbar__project">
           <Dropdown menu={projectMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}>
             <button type="button" className="studio-topbar__aid-trigger" aria-label="作品菜单">
-              <AidHoverLogo className="studio-topbar__aid-logo" alt="AID" />
+              <RightHandHoverLogo className="studio-topbar__right-hand-logo" alt="右手 AI" />
               {studioMode === 'free' ? <DownOutlined className="studio-topbar__project-chevron" aria-hidden /> : null}
             </button>
           </Dropdown>

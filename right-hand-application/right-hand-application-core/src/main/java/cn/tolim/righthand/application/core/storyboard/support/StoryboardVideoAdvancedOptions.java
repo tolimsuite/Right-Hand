@@ -2,11 +2,14 @@ package cn.tolim.righthand.application.core.storyboard.support;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.model.definition.ModelParameterValidator;
+import cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoFromImageGenerateRequest;
 import cn.tolim.righthand.application.core.storyboard.dto.StoryboardVideoGenerateRequest;
 import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.i18n.Messages;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +18,7 @@ public final class StoryboardVideoAdvancedOptions {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String TASK = "omni_reference_task_type";
     private static final String FORMAT = "output_format";
+    private static final String MODEL_PARAMETERS = "modelParameters";
     /** Fields already mapped to dedicated storyboard request properties. */
     private static final Set<String> CORE_MANAGED_KEYS = Set.of(
             "prompt",
@@ -112,11 +116,25 @@ public final class StoryboardVideoAdvancedOptions {
     }
 
     public static Map<String, Object> snapshot(Map<String, Object> options) {
+        return snapshot(options, null);
+    }
+
+    public static Map<String, Object> snapshot(
+            Map<String, Object> options, Map<String, Object> submittedModelParameters) {
         Map<String, Object> result = new LinkedHashMap<>();
         if (options != null)
             for (String key : new String[] {TASK, FORMAT}) {
                 if (options.get(key) instanceof String value && !value.isBlank()) result.put(key, value);
             }
+        if (submittedModelParameters != null && !submittedModelParameters.isEmpty()) {
+            Map<String, Object> extras = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> entry : submittedModelParameters.entrySet()) {
+                if (entry.getKey() == null || entry.getValue() == null || CORE_MANAGED_KEYS.contains(entry.getKey()))
+                    continue;
+                extras.put(entry.getKey(), entry.getValue());
+            }
+            if (!extras.isEmpty()) result.put(MODEL_PARAMETERS, extras);
+        }
         return result;
     }
 
@@ -128,19 +146,59 @@ public final class StoryboardVideoAdvancedOptions {
                     Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
         Map<String, Object> result = new LinkedHashMap<>();
         node.fields().forEachRemaining(entry -> {
-            if (!Set.of(TASK, FORMAT).contains(entry.getKey())
-                    || !entry.getValue().isTextual())
+            if (Set.of(TASK, FORMAT).contains(entry.getKey())) {
+                if (!entry.getValue().isTextual())
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
+                result.put(entry.getKey(), entry.getValue().textValue());
+            } else if (MODEL_PARAMETERS.equals(entry.getKey())) {
+                if (!entry.getValue().isObject())
+                    throw new ServiceException(Messages.get(
+                            "error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
+                result.put(
+                        MODEL_PARAMETERS,
+                        JSON.convertValue(entry.getValue(), new TypeReference<LinkedHashMap<String, Object>>() {}));
+            } else {
                 throw new ServiceException(
                         Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
-            result.put(entry.getKey(), entry.getValue().textValue());
+            }
         });
         return result;
     }
 
     public static void restore(StoryboardVideoGenerateRequest request, Map<String, Object> options) {
         if (options == null) return;
-        request.setOmniReferenceTaskType((String) options.get(TASK));
-        request.setOutputFormat((String) options.get(FORMAT));
+        request.setOmniReferenceTaskType(textOption(options, TASK));
+        request.setOutputFormat(textOption(options, FORMAT));
+        request.setModelParameters(modelParameters(options));
+    }
+
+    public static void restore(StoryboardVideoFromImageGenerateRequest request, Map<String, Object> options) {
+        if (options == null) return;
+        request.setModelParameters(modelParameters(options));
+    }
+
+    private static String textOption(Map<String, Object> options, String key) {
+        Object value = options.get(key);
+        if (value == null) return null;
+        if (value instanceof String text) return text;
+        throw new ServiceException(
+                Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> modelParameters(Map<String, Object> options) {
+        Object value = options.get(MODEL_PARAMETERS);
+        if (value == null) return null;
+        if (!(value instanceof Map<?, ?> map))
+            throw new ServiceException(
+                    Messages.get("error.application_core.storyboard.support.storyboard_video_advanced_options.6"));
+        Map<String, Object> copied = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) continue;
+            copied.put(String.valueOf(entry.getKey()), entry.getValue());
+        }
+        return copied.isEmpty() ? null : Collections.unmodifiableMap(copied);
     }
 
     private static void requireOption(JsonNode capability, String key, String value) {

@@ -6,7 +6,7 @@ import java.net.URI;
 import java.util.Locale;
 import java.util.Objects;
 
-/** RightHand 发布清单身份校验与旧版 AID Studio 更新源识别。 */
+/** RightHand 发布清单身份校验与历史遗留更新源识别。 */
 public final class RightHandManifestPolicy {
 
     private static final String RIGHT_HAND_PRODUCT = "righthand";
@@ -17,7 +17,7 @@ public final class RightHandManifestPolicy {
         return Objects.nonNull(manifest) && isRightHandProduct(manifest.getProduct());
     }
 
-    /** 仅接受 RightHand 产品标识；上游 AID 等其他产品标识一律拒绝。 */
+    /** 仅接受 RightHand 产品标识；其他历史产品标识一律拒绝。 */
     public static boolean isRightHandProduct(String product) {
         if (StrUtil.isBlank(product)) {
             return false;
@@ -30,7 +30,7 @@ public final class RightHandManifestPolicy {
         return RIGHT_HAND_PRODUCT.equals(normalized);
     }
 
-    /** 识别历史默认源以及上游 AID Studio 的发布清单地址，用于在程序中忽略并提示迁移。 */
+    /** 识别历史默认源以及遗留发布清单地址，用于在程序中忽略并提示迁移。 */
     public static boolean isLegacyAidStudioUrl(String url) {
         if (StrUtil.isBlank(url)) {
             return false;

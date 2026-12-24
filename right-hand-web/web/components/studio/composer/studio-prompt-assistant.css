@@ -2,7 +2,7 @@
   --prompt-assistant-inset: clamp(14px, 2.5vw, 22px);
   --prompt-assistant-header-size: 60px;
   --prompt-assistant-close-size: 32px;
-  --aid-modal-header-padding: 0 calc(var(--prompt-assistant-inset) + var(--prompt-assistant-close-size) + 8px) 0 var(--prompt-assistant-inset);
+  --right-hand-modal-header-padding: 0 calc(var(--prompt-assistant-inset) + var(--prompt-assistant-close-size) + 8px) 0 var(--prompt-assistant-inset);
 }
 
 .studio-prompt-assistant-modal--canvas.ant-modal :is(.ant-modal-content, .ant-modal-container) {

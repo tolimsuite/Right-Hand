@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * 成片预览 / 导出步骤主面板（原 aid-pc/components/steps/VideoPreview.vue）。
+ * 成片预览 / 导出步骤主面板（原 legacy web client/components/steps/VideoPreview.vue）。
  *
  * ## Props 契约（与原 defineProps 一致）
  * - `storyboardVideoPanels: StoryboardVideoPanel[]` —— 第五步分镜视频面板列表

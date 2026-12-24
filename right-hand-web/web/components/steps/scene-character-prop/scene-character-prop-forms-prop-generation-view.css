@@ -1,6 +1,6 @@
 /* Tailwind/PostCSS component styles for scene-character-prop-forms. */
 /**
- * 原 aid-pc/assets/css/scp-scene-character-prop.scoped.scss 展平为伴随 CSS（第 3/3 段：
+ * 原 legacy web client/assets/css/scp-scene-character-prop.scoped.scss 展平为伴随 CSS（第 3/3 段：
  * 角色/道具卡片、形态列表、配音、生成中/失败块）。
  * scoped 语义用根类 .create-step-scp 前缀代替；:deep(...) 转普通后代选择器。
  * 选择器与数值 1:1，禁止改视觉。引入顺序：base → cards → forms（在 SceneCharacterProp.tsx 中依序 import）。

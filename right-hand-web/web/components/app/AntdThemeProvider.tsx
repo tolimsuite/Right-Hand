@@ -10,34 +10,34 @@ import { resolveV10Surface, supportsV10Theme } from '@/utils/v10Surface'
 import { getV10Theme, useV10Theme } from '@/utils/v10ThemePreference'
 import { registerAntdPageTheme } from '@/utils/antdPageTheme'
 import { getAntdPageTheme, getServerAntdPageTheme, subscribeAntdPageTheme } from '@/utils/antdPageTheme'
-import { getAidPortalRoot } from '~/utils/portalRoot'
+import { getRightHandPortalRoot } from '~/utils/portalRoot'
 
-export const AID_ANTD_STATIC_HOLDER_CLASS = 'aid-antd-static-holder'
+export const RIGHT_HAND_ANTD_STATIC_HOLDER_CLASS = 'right-hand-antd-static-holder'
 
 const V10_SPIN_CONFIG = { indicator: <LoadingOutlined spin className="flow-generation-spinner" /> }
 
 /** 锚定浮层复用 Portal；无锚点的全局消息必须脱离业务 Portal 的 stacking context。 */
-export function resolveAidPopupContainer(triggerNode?: HTMLElement): HTMLElement {
+export function resolveRightHandPopupContainer(triggerNode?: HTMLElement): HTMLElement {
   if (!triggerNode) return document.body
-  return getAidPortalRoot() ?? triggerNode?.parentElement ?? document.body
+  return getRightHandPortalRoot() ?? triggerNode?.parentElement ?? document.body
 }
 
 /** Static Modal/message/notification APIs render outside the React provider tree. */
-export function renderAidAntdStaticHolder(children: ReactNode) {
-  return <AidAntdStaticHolder>{children}</AidAntdStaticHolder>
+export function renderRightHandAntdStaticHolder(children: ReactNode) {
+  return <RightHandAntdStaticHolder>{children}</RightHandAntdStaticHolder>
 }
 
-function AidAntdStaticHolder({ children }: { children: ReactNode }) {
+function RightHandAntdStaticHolder({ children }: { children: ReactNode }) {
   const pageTheme = useSyncExternalStore(subscribeAntdPageTheme, getAntdPageTheme, getServerAntdPageTheme)
   return (
     <ConfigProvider
       theme={pageTheme ?? AID_ANTD_THEME}
       spin={isV10AntdTheme(pageTheme) ? V10_SPIN_CONFIG : undefined}
       wave={{ disabled: true }}
-      getPopupContainer={resolveAidPopupContainer}
+      getPopupContainer={resolveRightHandPopupContainer}
     >
       <App component={false}>
-        <div className={AID_ANTD_STATIC_HOLDER_CLASS}>{children}</div>
+        <div className={RIGHT_HAND_ANTD_STATIC_HOLDER_CLASS}>{children}</div>
       </App>
     </ConfigProvider>
   )
@@ -46,12 +46,12 @@ function AidAntdStaticHolder({ children }: { children: ReactNode }) {
 let staticThemeInstalled = false
 
 /** Idempotent for React Strict Mode and Fast Refresh. */
-export function installAidAntdStaticTheme(): void {
+export function installRightHandAntdStaticTheme(): void {
   if (staticThemeInstalled) return
   staticThemeInstalled = true
   ConfigProvider.config({
     theme: AID_ANTD_THEME,
-    holderRender: renderAidAntdStaticHolder
+    holderRender: renderRightHandAntdStaticHolder
   })
 }
 
@@ -76,7 +76,7 @@ export function AntdThemeProvider({ children }: { children: ReactNode }) {
       theme={pageTheme}
       spin={isV10AntdTheme(pageTheme) ? V10_SPIN_CONFIG : undefined}
       wave={{ disabled: true }}
-      getPopupContainer={resolveAidPopupContainer}
+      getPopupContainer={resolveRightHandPopupContainer}
     >
       <App component={false}>{children}</App>
     </ConfigProvider>

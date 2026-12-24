@@ -304,6 +304,152 @@ public final class ModelParameterValidator {
             }
             checkValue(field, value, field.getName());
         }
+        validateOfficialImageSize(definition, values);
+        validateSeedreamImageSize(definition, values);
+        validateMinimaxImageSize(definition, values);
+    }
+
+    private static boolean allowsCustomSize(ModelParameter field) {
+        String text = (field.getDescription() == null ? "" : field.getDescription()) + " "
+                + (field.getLabel() == null ? "" : field.getLabel());
+        return text.toLowerCase(java.util.Locale.ROOT).matches(".*width\\s*[x×*]\\s*height.*")
+                || text.matches(".*宽\\s*[x×*]\\s*高.*");
+    }
+
+    /**
+     * Seedream family (size + layer_decomposition): official custom W×H total pixels [921600, 4624220],
+     * aspect ratio [1/16, 16]; layer decomposition accepts resolution tiers only.
+     */
+    private static void validateSeedreamImageSize(ModelCapabilityDefinition definition, Map<String, Object> values) {
+        Set<String> names = new java.util.HashSet<>();
+        for (ModelParameter field : safe(definition.getParameters()))
+            if (field != null && field.getName() != null) names.add(field.getName());
+        if (!names.contains("size") || !names.contains("layer_decomposition")) return;
+        if (!(values.get("size") instanceof String raw) || raw.isBlank()) return;
+        String normalized = raw.trim().replace('×', 'x').replace('*', 'x').replace('X', 'x');
+        if (!normalized.matches("\\d+\\s*x\\s*\\d+")) return;
+        Object layerRaw = values.get("layer_decomposition");
+        boolean layer = Boolean.TRUE.equals(layerRaw) || "true".equalsIgnoreCase(String.valueOf(layerRaw));
+        if (layer)
+            failField("size", Messages.get("error.application_core.model.definition.model_parameter_validator.59"));
+        String[] parts = normalized.split("\\s*x\\s*");
+        long width;
+        long height;
+        try {
+            width = Long.parseLong(parts[0].trim());
+            height = Long.parseLong(parts[1].trim());
+        } catch (NumberFormatException invalid) {
+            failField("size", Messages.get("error.application_core.model.definition.model_parameter_validator.60"));
+            return;
+        }
+        long pixels = width * height;
+        double ratio = height == 0 ? 0 : (double) width / height;
+        if (width <= 0 || height <= 0 || pixels < 921_600L || pixels > 4_624_220L || ratio < 1.0 / 16 || ratio > 16) {
+            failField("size", Messages.get("error.application_core.model.definition.model_parameter_validator.60"));
+        }
+    }
+
+    /**
+     * Hy-Image-3.5 family (size + generate_max_pixels): official width/height [256, 8192],
+     * area ≤ 4194304 (non-preview / 2K) or 16777216 (preview / 4K). Identified structurally, not by model code.
+     */
+    private static void validateOfficialImageSize(ModelCapabilityDefinition definition, Map<String, Object> values) {
+        List<ModelParameter> fields = safe(definition.getParameters());
+        Set<String> names = new java.util.HashSet<>();
+        for (ModelParameter field : fields) if (field != null && field.getName() != null) names.add(field.getName());
+        if (!names.contains("size") || !names.contains("generate_max_pixels")) return;
+        Object rawSize = values.get("size");
+        if (!(rawSize instanceof String size) || size.isBlank()) return;
+        String normalized = size.trim().replace('×', 'x').replace('*', 'x').replace('X', 'x');
+        if (!normalized.matches("\\d{1,6}x\\d{1,6}")) {
+            failField(
+                    "size",
+                    Messages.get("error.application_core.model.definition.model_parameter_validator.58", 4194304L));
+            return;
+        }
+        String[] parts = normalized.split("x", 2);
+        long width;
+        long height;
+        try {
+            width = Long.parseLong(parts[0]);
+            height = Long.parseLong(parts[1]);
+        } catch (NumberFormatException invalid) {
+            failField(
+                    "size",
+                    Messages.get("error.application_core.model.definition.model_parameter_validator.58", 4194304L));
+            return;
+        }
+        long maxArea = names.contains("session") ? 16_777_216L : 4_194_304L;
+        if (width < 256 || width > 8192 || height < 256 || height > 8192 || width * height > maxArea) {
+            failField(
+                    "size",
+                    Messages.get("error.application_core.model.definition.model_parameter_validator.58", maxArea));
+        }
+    }
+
+    /**
+     * Minimax H3-Image family (size + area + output_compression): official custom W×H area [655360, 20000000],
+     * aspect ratio [1:3, 3:1]; aspect_ratio X:Y with 1..300 integers and ratio [1:3, 3:1]; auto is allowed.
+     */
+    private static void validateMinimaxImageSize(ModelCapabilityDefinition definition, Map<String, Object> values) {
+        Set<String> names = new java.util.HashSet<>();
+        for (ModelParameter field : safe(definition.getParameters()))
+            if (field != null && field.getName() != null) names.add(field.getName());
+        if (!names.contains("size") || !names.contains("area") || !names.contains("output_compression")) return;
+        Object rawSize = values.get("size");
+        if (rawSize instanceof String sizeText && !sizeText.isBlank() && !"auto".equalsIgnoreCase(sizeText.trim())) {
+            String normalized =
+                    sizeText.trim().replace('×', 'x').replace('*', 'x').replace('X', 'x');
+            boolean matches = normalized.matches("\\d+\\s*x\\s*\\d+");
+            long width = 0;
+            long height = 0;
+            if (matches) {
+                String[] parts = normalized.split("\\s*x\\s*");
+                try {
+                    width = Long.parseLong(parts[0].trim());
+                    height = Long.parseLong(parts[1].trim());
+                } catch (NumberFormatException invalid) {
+                    width = 0;
+                    height = 0;
+                }
+            }
+            long pixels = width * height;
+            double ratio = height <= 0 ? 0 : (double) width / height;
+            if (!matches
+                    || width <= 0
+                    || height <= 0
+                    || pixels < 655_360L
+                    || pixels > 20_000_000L
+                    || ratio < 1.0 / 3
+                    || ratio > 3) {
+                failField("size", Messages.get("error.application_core.model.definition.model_parameter_validator.62"));
+            }
+        }
+        Object rawRatio = values.get("aspect_ratio");
+        if (rawRatio == null) rawRatio = values.get("aspectRatio");
+        if (rawRatio instanceof String ratioText
+                && !ratioText.isBlank()
+                && !"auto".equalsIgnoreCase(ratioText.trim())) {
+            boolean matches = ratioText.trim().matches("\\d+\\s*:\\s*\\d+");
+            long rw = 0;
+            long rh = 0;
+            if (matches) {
+                String[] parts = ratioText.trim().split("\\s*:\\s*");
+                try {
+                    rw = Long.parseLong(parts[0].trim());
+                    rh = Long.parseLong(parts[1].trim());
+                } catch (NumberFormatException invalid) {
+                    rw = 0;
+                    rh = 0;
+                }
+            }
+            double ratio = rh <= 0 ? 0 : (double) rw / rh;
+            if (!matches || rw < 1 || rw > 300 || rh < 1 || rh > 300 || ratio < 1.0 / 3 || ratio > 3) {
+                failField(
+                        "aspect_ratio",
+                        Messages.get("error.application_core.model.definition.model_parameter_validator.61"));
+            }
+        }
     }
 
     public static void validateKnownSubset(ModelCapabilityDefinition definition, Map<String, Object> values) {
@@ -704,7 +850,12 @@ public final class ModelParameterValidator {
 
     private static void validateKnownAction(ModelParameterRule.Action action, Map<String, Object> values) {
         String field = action.getField();
-        if (!knownPath(values, field)) return;
+        if (!knownPath(values, field)) {
+            // A triggered `required` rule must fail for an absent field, not skip validation.
+            if ("required".equals(action.getOperator()))
+                failField(field, Messages.get("error.application_core.model.definition.model_parameter_validator.47"));
+            return;
+        }
         Object value = read(values, field);
         switch (action.getOperator()) {
             case "required" -> {
@@ -816,8 +967,18 @@ public final class ModelParameterValidator {
                     Messages.get(
                             "error.application_core.model.definition.model_parameter_validator.52",
                             typeLabel(field.getType())));
-        if (field.getChoices() != null && !field.getChoices().isEmpty() && !allowed(value, field.getChoices()))
-            failField(path, choicesMessage(field.getChoices()));
+        if ("footnote".equals(field.getName())
+                && value instanceof String text
+                && text.codePointCount(0, text.length()) > 16)
+            failField(path, Messages.get("error.application_core.model.definition.model_parameter_validator.57"));
+        boolean customSizeAllowed = "size".equals(field.getName())
+                && allowsCustomSize(field)
+                && value instanceof String text
+                && text.trim().matches("\\d+\\s*[x×*]\\s*\\d+");
+        if (field.getChoices() != null
+                && !field.getChoices().isEmpty()
+                && !allowed(value, field.getChoices())
+                && !customSizeAllowed) failField(path, choicesMessage(field.getChoices()));
         if (field.getMinimum() != null && magnitude(value).compareTo(field.getMinimum()) < 0)
             failField(path, minimumMessage(field.getMinimum()));
         if (field.getMaximum() != null && magnitude(value).compareTo(field.getMaximum()) > 0)

@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from 'react'
-import { CloseOutlined, ExclamationCircleFilled } from '@ant-design/icons'
+import { AudioOutlined, CloseOutlined, EditOutlined, ExclamationCircleFilled } from '@ant-design/icons'
 import { createPortal } from 'react-dom'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioMediaKind } from '@/types/studio'
@@ -23,6 +23,7 @@ export type StudioComposerThumbItem = {
   invalidResourceId?: string
   onInsert: () => void
   onRemove?: () => void
+  onRename?: (title: string) => void
 }
 
 function useNaturalMediaSize(url: string, mediaKind: StudioMediaKind | undefined) {
@@ -30,6 +31,10 @@ function useNaturalMediaSize(url: string, mediaKind: StudioMediaKind | undefined
 
   useEffect(() => {
     let cancelled = false
+    if (mediaKind === 'audio') {
+      setSize(null)
+      return () => { cancelled = true }
+    }
     if (mediaKind === 'video') {
       const video = document.createElement('video')
       video.preload = 'metadata'
@@ -67,12 +72,23 @@ function useNaturalMediaSize(url: string, mediaKind: StudioMediaKind | undefined
 function Thumb({
   item,
   showRemove,
-  showMention
+  showMention,
+  onRename
 }: {
   item: StudioComposerThumbItem
   showRemove?: boolean
   showMention?: boolean
+  onRename?: (title: string) => void
 }) {
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [titleDraft, setTitleDraft] = useState(item.title)
+  useEffect(() => { if (!editingTitle) setTitleDraft(item.title) }, [editingTitle, item.title])
+  const commitTitle = () => {
+    const next = titleDraft.trim()
+    setEditingTitle(false)
+    if (next && next !== item.title) (onRename ?? item.onRename)?.(next)
+    else setTitleDraft(item.title)
+  }
   const [hover, setHover] = useState(false)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const hoverTimer = useRef<number | null>(null)
@@ -99,7 +115,9 @@ function Thumb({
 
   const media = item.mediaKind === 'video'
     ? <video src={item.previewUrl} muted playsInline preload="metadata" aria-label={item.title} />
-    : <img src={item.previewUrl} alt="" />
+    : item.mediaKind === 'audio'
+      ? <span className="studio-composer-thumbs__audio" aria-hidden><AudioOutlined /></span>
+      : <img src={item.previewUrl} alt="" />
 
   return (
     <span
@@ -155,6 +173,29 @@ function Thumb({
         >
           <CloseOutlined />
         </button>
+      ) : null}
+      {showRemove && (onRename || item.onRename) && !editingTitle ? (
+        <button
+          type="button"
+          className="studio-composer-thumbs__rename"
+          aria-label={`重命名引用：${item.title}`}
+          onClick={(event) => { event.stopPropagation(); setEditingTitle(true) }}
+        ><EditOutlined /></button>
+      ) : null}
+      {editingTitle ? (
+        <input
+          className="studio-composer-thumbs__rename-input"
+          aria-label={`引用名称：${item.title}`}
+          value={titleDraft}
+          autoFocus
+          onChange={(event) => setTitleDraft(event.target.value)}
+          onClick={(event) => event.stopPropagation()}
+          onBlur={commitTitle}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') { event.preventDefault(); commitTitle() }
+            if (event.key === 'Escape') { setEditingTitle(false); setTitleDraft(item.title) }
+          }}
+        />
       ) : null}
       {showMention ? (
         <StudioComposerReferenceMentionButton

@@ -45,7 +45,7 @@ function StudioPageContent() {
   useEffect(() => {
     if (retiredHref) router.replace(retiredHref)
   }, [retiredHref, router])
-  if (retiredHref) return <main className="aid-retired-flow-entry" role="status" aria-live="polite"><AppLoadingIndicator label="正在返回创作流程…" /></main>
+  if (retiredHref) return <main className="right-hand-retired-flow-entry" role="status" aria-live="polite"><AppLoadingIndicator label="正在返回创作流程…" /></main>
   return <StudioWorkspaceEntry />
 }
 
@@ -85,8 +85,8 @@ function StudioWorkspaceEntry() {
   const displayTitle = canvasProjectId
     ? '正在载入自由画布'
     : projectId
-      ? `AID Studio · 项目 ${projectId}`
-      : 'AID Studio · 开始创作'
+      ? `右手 AI · 项目 ${projectId}`
+      : '右手 AI · 开始创作'
 
   useEffect(() => {
     // Hydrate before choosing between the workspace and signed-out view.

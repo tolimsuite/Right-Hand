@@ -17,7 +17,7 @@ export function buildDirectorProp(object: DirectorObject, selected: boolean): TH
     emissive: selected ? new THREE.Color('#162b38') : new THREE.Color('#000000'),
     emissiveIntensity: selected ? 0.28 : 0
   })
-  // Keep the reference desk's primitive proportions; AID retains its additional capsule type.
+  // Keep the reference desk's primitive proportions; RightHand retains its additional capsule type.
   const geometry = object.shape === 'sphere'
     ? new THREE.SphereGeometry(PREVIZ_SPHERE_RADIUS, 32, 16)
     : object.shape === 'cylinder'

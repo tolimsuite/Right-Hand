@@ -31,6 +31,7 @@ import { StudioDisclaimerModal } from './StudioDisclaimerModal'
 import { StudioModelPicker } from './StudioModelPicker'
 import { StudioParamsPopover } from './StudioParamsPopover'
 import { StudioSchemaParamsPopover } from './StudioSchemaParamsPopover'
+import { studioMaterialStatistics, studioParameterRuleContext } from '@/utils/studio/studioParameterRuleContext'
 import { canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
 import { canvasModelDeclaresParameters } from '@/utils/studio/modelParameterSchema'
 import { useCanvasComposerModel } from '@/hooks/studio/useCanvasComposerModel'
@@ -44,6 +45,7 @@ import { canvasVideoCapabilityAvailability, canvasVideoNodeLinkKey, canvasVideoN
 import { modelForCapability, modelSupportsCapability } from '@/utils/modelCapability'
 import { parseReferenceVideoCapability } from '@/utils/referenceVideoCapability'
 import { resolveVideoGenerationRequestSettings } from '@/utils/videoGenerationRequest'
+import { removeStudioComposerRefs } from '@/utils/studio/studioConnectionReference'
 
 const MODE_LABEL: Record<StudioVideoGenMode, string> = {
   imageToVideo: '图生视频',
@@ -134,7 +136,9 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
   const projectedVideoModel = selectedVideoModel ? modelForCapability(selectedVideoModel, videoCapability) ?? selectedVideoModel : undefined
   const schemaModel = canvasRuntime && !specialPurpose ? projectedVideoModel : undefined
   const schemaDriven = Boolean(schemaModel && canvasModelDeclaresParameters(schemaModel))
-  const schemaErrors = schemaDriven && schemaModel ? canvasModelParameterErrors(schemaModel, options.modelParameters) : {}
+  const materialStats = studioMaterialStatistics(node.data)
+  const ruleContext = studioParameterRuleContext(node.data)
+  const schemaErrors = schemaDriven && schemaModel ? canvasModelParameterErrors(schemaModel, options.modelParameters, ruleContext) : {}
   const schemaErrorMessage = Object.values(schemaErrors)[0]
   const schemaScope = schemaModel ? `${schemaModel.modelCode}\u0000${schemaModel.capabilityCode ?? ''}` : ''
   const previousSchemaScope = useRef(schemaScope)
@@ -303,8 +307,10 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                   return
                 }
                 if (soundtrackModels.data.some(entry => entry.modelCode === model)) {
+                  const cleared = removeStudioComposerRefs(node.data, () => true)
                   updateNodeData(node.id, { model, modelName: item.modelName, modelCostCredits: item.costCredits,
-                    modelIsFree: item.isFree, generationOptions: { ...options, audioFunction: 'canvas.video.soundtrack',
+                    modelIsFree: item.isFree, ...(cleared ? { prompt: cleared.prompt, composerRefs: cleared.composerRefs ?? [] } : { composerRefs: [] }),
+                    generationOptions: { ...options, audioFunction: 'canvas.video.soundtrack',
                       audioCapability: item.capabilityCode ?? undefined, audioParameters: undefined, audioFiles: [], audioResourceIds: [] } })
                   return
                 }
@@ -313,12 +319,26 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                   model: item,
                   links: videoLinks
                 })
-                updateNodeData(node.id, studioExplicitModelSelection(
+                const selection = studioExplicitModelSelection(
                   'video',
                   modelForCapability(item, nextCapability) ?? item,
                   { ...options, videoCapability: specialPurpose ? options.videoCapability : nextCapability },
                   Boolean(specialPurpose), Boolean(canvasRuntime && !specialPurpose)
-                ))
+                )
+                if (model !== node.data.model) {
+                  const cleared = removeStudioComposerRefs(node.data, () => true)
+                  if (cleared) {
+                    selection.prompt = cleared.prompt
+                    selection.composerRefs = cleared.composerRefs ?? []
+                  } else {
+                    selection.composerRefs = []
+                  }
+                  if (selection.generationOptions) {
+                    delete selection.generationOptions.startFrameUrl
+                    delete selection.generationOptions.endFrameUrl
+                  }
+                }
+                updateNodeData(node.id, selection)
               }}
             />
             {canvasRuntime && !node.data.videoPurpose ? (
@@ -327,10 +347,14 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                 activeKey={videoCapability}
                 onSelect={(code) => {
                   if (videoModeItems.some((item) => item.key === code && item.disabled)) return
+                  if (code === videoCapability) return
                   // Capability changes can expose a different schema: drop every old schema/legacy selection.
                   const next = { ...options, videoCapability: code, modelParameters: undefined }
-                  for (const key of ['aspectRatio', 'duration', 'quality', 'audioEnabled', 'imageParameters', 'imageCustomSize'] as const) delete (next as Record<string, unknown>)[key]
-                  commitModel({ generationOptions: next })
+                  for (const key of ['aspectRatio', 'duration', 'quality', 'audioEnabled', 'imageParameters', 'imageCustomSize', 'startFrameUrl', 'endFrameUrl'] as const) delete (next as Record<string, unknown>)[key]
+                  const cleared = removeStudioComposerRefs(node.data, () => true)
+                  commitModel(cleared
+                    ? { prompt: cleared.prompt, composerRefs: cleared.composerRefs ?? [], generationOptions: next }
+                    : { composerRefs: [], generationOptions: next })
                 }}
                 open={modeOpen}
                 onOpenChange={setModeOpen}
@@ -357,6 +381,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                 model={schemaModel}
                 mediaKind="video"
                 videoModeLabel={videoCapabilityChoices.find((choice) => choice.code === videoCapability)?.label || (videoCapability ? canvasVideoCapabilityLabel(videoCapability) : undefined)}
+                materials={materialStats}
                 value={{ ...options, videoCapability }}
                 disabled={!canvasRuntime?.canMutate || Boolean(canvasRuntime?.isNodeBusy(node.id))}
                 onChange={(generationOptions) => canvasRuntime && commitModel({ generationOptions })}

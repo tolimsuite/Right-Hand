@@ -116,6 +116,43 @@ public final class ModelMaterialStatistics {
         }
     }
 
+    /** Image requests only need reference counts; no duration metadata probe is required. */
+    public static Map<String, Object> fromImageRequest(MediaImageGenerateRequest request) {
+        Set<String> images = new LinkedHashSet<>();
+        if (request != null) {
+            collect(images, request.getReferenceImageUrl());
+            if (request.getOptions() != null) {
+                for (String key : List.of(
+                        "referenceImages",
+                        "images",
+                        "key_images",
+                        "image_settings",
+                        "reference_images",
+                        "image_list",
+                        "image",
+                        "image_url",
+                        "imageUrl",
+                        "referenceImageUrl",
+                        "reference_image_url")) {
+                    collect(images, request.getOptions().get(key));
+                }
+            }
+        }
+        return Map.of(
+                "imageCount",
+                images.size(),
+                "videoCount",
+                0,
+                "audioCount",
+                0,
+                "totalCount",
+                images.size(),
+                "videoDurationSeconds",
+                BigDecimal.ZERO,
+                "audioDurationSeconds",
+                BigDecimal.ZERO);
+    }
+
     public static Map<String, Object> fromVerifiedVideo(MediaVideoGenerateRequest request) {
         Set<String> images = new LinkedHashSet<>();
         collect(images, request.getImageUrl());

@@ -10,6 +10,7 @@ import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioCanvasNode, StudioComposerRef } from '@/types/studio'
 import { uploadImageToOssWithToast, uploadVideoToOssWithToast } from '@/utils/ossUpload'
 import { appendComposerRefInstance, replaceStudioVideoReference } from '@/utils/studio/studioComposerRefs'
+import { readMediaFileAspectRatio } from '@/utils/studio/studioMediaFileAspect'
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 
 export function StudioComposerUploadButton({ node, replaceRef }: {
@@ -25,7 +26,7 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
   const [progress, setProgress] = useState<number | null>(null)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const accept = replaceRef ? 'image/jpeg,image/png,image/webp' : node.data.kind === 'video'
-    ? 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime'
+    ? 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg,audio/flac,.mp3,.wav,.m4a,.aac,.ogg,.flac'
     : node.data.kind === 'image'
       ? 'image/jpeg,image/png,image/webp'
       : '.txt,.md,.markdown,text/plain,text/markdown'
@@ -64,23 +65,28 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
         }
         return
       }
-      const mediaKind = file.type.startsWith('video/') ? 'video' : 'image'
+      const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+      const mediaKind = file.type.startsWith('video/') || ['mp4', 'webm', 'mov', 'm4v'].includes(extension) ? 'video'
+        : file.type.startsWith('audio/') || ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac'].includes(extension) ? 'audio'
+          : 'image'
       const resource = canvasRuntime
-        ? await canvasRuntime.uploadResource(file, mediaKind === 'video' ? 'VIDEO' : 'IMAGE')
+        ? await canvasRuntime.uploadResource(file, mediaKind === 'video' ? 'VIDEO' : mediaKind === 'audio' ? 'AUDIO' : 'IMAGE')
         : null
       const reportProgress = (value: number) => { if (mounted.current && currentTarget()) setProgress(value) }
       const previewUrl = canvasRuntime ? resource?.resourceUrl : (mediaKind === 'video'
         ? await uploadVideoToOssWithToast(file, reportProgress)
-        : await uploadImageToOssWithToast(file, reportProgress))
+        : mediaKind === 'audio' ? undefined : await uploadImageToOssWithToast(file, reportProgress))
       if (!previewUrl) throw new Error('素材上传未返回有效地址，请重试')
       const target = currentTarget()
       if (!target) return
+      const sourceAspectRatio = mediaKind === 'audio' ? null : await readMediaFileAspectRatio(file)
       const base: Omit<StudioComposerRef, 'id'> = {
         kind: 'upload',
         ...(resource ? { assetId: String(resource.resourceId) } : {}),
         title: file.name,
         mediaKind,
         previewUrl,
+        ...(sourceAspectRatio ? { mediaAspectRatio: sourceAspectRatio } : {}),
         sourceKey: `upload:${file.name}:${file.lastModified}`,
         channel: 'attachment'
       }

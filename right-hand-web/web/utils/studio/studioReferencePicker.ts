@@ -93,6 +93,7 @@ export function studioNodeToComposerRef(node: StudioCanvasNode): StudioComposerR
             : 'image'
     ),
     previewUrl: node.data.mediaUrl,
+    ...(typeof node.data.mediaAspectRatio === 'number' && node.data.mediaAspectRatio > 0 ? { mediaAspectRatio: node.data.mediaAspectRatio } : {}),
     textContent: textContent ? formatStudioPromptForDisplay(textContent) : undefined,
     sourceKey: `node:${node.id}`
   }

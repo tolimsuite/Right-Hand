@@ -2001,7 +2001,7 @@ function StudioCanvasInner({
       data-studio-guide="canvas"
       className={`studio-canvas${studioMode === 'free' ? ' studio-canvas--free' : ''}${expandZoomLocked ? ' is-zoom-locked' : ''}`}
       role="region"
-      aria-label={studioMode === 'flow' ? 'AID Studio 流程画布' : 'AID Studio 无限画布'}
+      aria-label={studioMode === 'flow' ? '右手 AI 流程画布' : '右手 AI 无限画布'}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onKeyUp={(event) => { if (event.code === 'Space') setSpacePanning(false) }}

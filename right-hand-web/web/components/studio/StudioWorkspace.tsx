@@ -182,5 +182,5 @@ export function shouldApplyStudioWorkspaceDisplayTitle(
   displayTitle: string
 ): boolean {
   // 流程标题是服务端项目字段，由 Runtime 投影；本地默认标题不能制造布局脏状态。
-  return studioMode === 'free' && hydrated && title === 'AID Studio · 未命名作品' && Boolean(displayTitle)
+  return studioMode === 'free' && hydrated && title === '右手 AI · 未命名作品' && Boolean(displayTitle)
 }

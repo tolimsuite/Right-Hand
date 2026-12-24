@@ -52,7 +52,8 @@ export function StudioComposerAttachmentStrip({
   onInsert,
   onRemove,
   showMention = true,
-  issueForRef
+  issueForRef,
+  onRenameRef
 }: {
   upstream: StudioComposerThumbItem[]
   numberedImages?: boolean
@@ -60,6 +61,7 @@ export function StudioComposerAttachmentStrip({
   onInsert: (ref: StudioComposerRef) => void
   onRemove?: (ref: StudioComposerRef) => void
   showMention?: boolean
+  onRenameRef?: (ref: StudioComposerRef, title: string) => void
   issueForRef?: (ref: Pick<StudioComposerRef, 'nodeId' | 'assetId' | 'kind' | 'mediaKind' | 'previewUrl'>) =>
     { resourceId: string; index: number; invalid: boolean } | undefined
 }) {
@@ -107,7 +109,8 @@ export function StudioComposerAttachmentStrip({
             index,
             invalidResourceId: issue?.invalid ? issue.resourceId : undefined,
             onInsert: () => onInsert(ref),
-            onRemove: onRemove ? () => onRemove(ref) : undefined
+            onRemove: onRemove ? () => onRemove(ref) : undefined,
+            onRename: onRenameRef ? (title: string) => onRenameRef(ref, title) : undefined
           } satisfies StudioComposerThumbItem
         }]
       }
@@ -124,7 +127,7 @@ export function StudioComposerAttachmentStrip({
         }
       }]
     })
-  }, [onInsert, onRemove, visibleRefs, sourceSignature, issueForRef, numberedImages, orderedUpstream])
+  }, [onInsert, onRemove, onRenameRef, visibleRefs, sourceSignature, issueForRef, numberedImages, orderedUpstream])
 
   if (!upstream.length && !items.length) return null
 
@@ -148,6 +151,7 @@ export function StudioComposerAttachmentStrip({
             index={numberedImages ? undefined : item.card.index}
             onInsert={showMention ? onInsert : undefined}
             onRemove={onRemove}
+            onRename={onRenameRef}
           />
         )
       ))}

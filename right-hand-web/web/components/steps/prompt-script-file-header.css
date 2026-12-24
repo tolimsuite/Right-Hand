@@ -128,10 +128,10 @@
 }
 
 /* 仅非 outline 的生成按钮需要深色底（避免覆盖 modal-dark 的描边「生成提示词」） */
-:where(html:not([data-aid-ui="v10"])) .prompt-script-file-header--panel
+:where(html:not([data-right-hand-ui="v10"])) .prompt-script-file-header--panel
   .prompt-row-actions
   .generate-prompt-btn:not(.generate-prompt-btn--outline),
-:where(html:not([data-aid-ui="v10"])) .prompt-script-file-header--scene-modal
+:where(html:not([data-right-hand-ui="v10"])) .prompt-script-file-header--scene-modal
   .prompt-row-actions
   .generate-prompt-btn:not(.generate-prompt-btn--outline) {
   background: var(--ui-bg, rgba(18, 18, 18, 1)) !important;

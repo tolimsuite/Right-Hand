@@ -13,9 +13,12 @@ import { PrevizConflictError } from "@/utils/previz/gateway";
 let fallbackSessionId: string | undefined;
 function editorSessionId(): string {
   try {
-    const key = "aid-previz-editor-session";
-    const existing = sessionStorage.getItem(key);
-    if (existing) return existing;
+    const key = "right-hand-previz-editor-session";
+    const existing = sessionStorage.getItem(key) || sessionStorage.getItem("aid-previz-editor-session");
+    if (existing) {
+      sessionStorage.setItem(key, existing);
+      return existing;
+    }
     const id = uid();
     sessionStorage.setItem(key, id);
     return id;
@@ -48,7 +51,8 @@ export function usePrevizSession(
     recoveryLoaded = useRef(false),
     recoveryDiscarded = useRef(false);
   const [sessionId] = useState(editorSessionId);
-  const key = `aid-previz-recovery:${owner}:${initial.id}:${sessionId}`;
+  const key = `right-hand-previz-recovery:${owner}:${initial.id}:${sessionId}`;
+  const legacyRecoveryKey = `aid-previz-recovery:${owner}:${initial.id}:${sessionId}`;
   const recoveryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const writeRecovery = useCallback(() => {
     if (recoveryDiscarded.current) return;
@@ -188,6 +192,7 @@ export function usePrevizSession(
     if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
     recoveryTimer.current = null;
     localStorage.removeItem(key);
+    localStorage.removeItem(legacyRecoveryKey);
   }, [key]);
   useEffect(() => {
     mounted.current = true;
@@ -195,7 +200,7 @@ export function usePrevizSession(
       recoveryLoaded.current = true;
       let recovery: { project: PrevizProject; baseRevision: number } | undefined;
       try {
-        const stored = localStorage.getItem(key);
+        const stored = localStorage.getItem(key) || localStorage.getItem(legacyRecoveryKey);
         if (stored) recovery = JSON.parse(stored);
       } catch {
         setError("恢复草稿损坏，已保留工程库中的版本");

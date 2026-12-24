@@ -130,7 +130,7 @@ class SystemUpgradeServiceImplVersionSourceTest {
         upgradeConfig.put(
                 UpgradeConfigKeys.KEY_UPDATER_DOWNLOAD_URL, "https://gitee.com/gzxx-2025/aid-studio/releases");
         service.setManifestBodyFetcher(url -> {
-            throw new AssertionError("legacy AID URL must not be fetched: " + url);
+            throw new AssertionError("legacy URL must not be fetched: " + url);
         });
 
         UpgradeStatusVo status = service.getStatus(true);
@@ -142,7 +142,7 @@ class SystemUpgradeServiceImplVersionSourceTest {
         assertNull(status.getReleaseNotes());
         assertNull(status.getDocsUrl());
         assertNull(status.getPromptDocsUrl());
-        assertTrue(status.getCheckError().contains("旧 AID Studio 更新源"));
+        assertTrue(status.getCheckError().contains("历史遗留更新源"));
         assertTrue(status.getCheckError().contains("RightHand"));
         assertNull(status.getUpdaterDownloadUrl());
         assertEquals("1.4.0", status.getUpdater().getVersion());

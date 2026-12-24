@@ -14,6 +14,7 @@ import { canvasGenerationCapability, resolveCanvasVideoCapability } from './canv
 import { canvasVideoLinkedRefs, canvasVideoNodeLinks } from './canvasVideoLinkedNodes'
 import { planStudioStoryboardCompositionSubmit } from './studioStoryboardCompositionSubmit'
 import { canvasModelParameterErrors } from './modelParameterSchema'
+import { studioParameterRuleContext } from './studioParameterRuleContext'
 
 export type StudioCanvasQuoteSnapshot = {
   projectId: string
@@ -127,7 +128,7 @@ export function buildStudioCanvasGenerationQuote(input: {
     ? modelForCapability(model, capabilityCode) ?? model
     : model
   const parameterError = Object.values(canvasModelParameterErrors(
-    effectiveModel, node.data.generationOptions?.modelParameters))[0]
+    effectiveModel, node.data.generationOptions?.modelParameters, studioParameterRuleContext(node.data)))[0]
   if (parameterError) throw new CanvasQuoteParametersNotReadyError(parameterError)
   return buildCanvasGenerationRequest({
     kind, node, model: effectiveModel,

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * 创作流程第三步「场景/角色/道具」素材准备面板（原 aid-pc/components/steps/SceneCharacterProp.vue，12499 行）。
+ * 创作流程第三步「场景/角色/道具」素材准备面板（原 legacy web client/components/steps/SceneCharacterProp.vue，12499 行）。
  *
  * 对外 props 契约（原 defineProps / defineEmits，一一对应）：
  * - modelValue: SceneCharacterData（{ scenes, characters, props } 名称数组）

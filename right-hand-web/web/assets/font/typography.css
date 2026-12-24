@@ -1,14 +1,14 @@
 /* 与 master-dev 正文同一套：main-base.css 的 body 字体在全局样式之后生效。
- * 主题、Tailwind 和组件都读 --aid-font-sans，避免再各写一套字族。
+ * 主题、Tailwind 和组件都读 --right-hand-font-sans，避免再各写一套字族。
  */
 :root {
-  --aid-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ui-font: var(--aid-font-sans);
+  --right-hand-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font: var(--right-hand-font-sans);
 }
 
 html,
 body {
-  font-family: var(--aid-font-sans);
+  font-family: var(--right-hand-font-sans);
   letter-spacing: -0.01em;
 }
 
@@ -18,7 +18,7 @@ body {
  * 不会命中 assistant 等业务类。code / pre / textarea 排除在外，等宽和字体包仍由各自声明生效。
  */
 html body :is(button, input, select, optgroup, [class^="ant-"], [class*=" ant-"]):not(code, kbd, pre, samp, textarea) {
-  font-family: var(--aid-font-sans);
+  font-family: var(--right-hand-font-sans);
 }
 
 /* Ant Design's unlayered pre reset wins over Tailwind's layered utilities.
@@ -26,5 +26,5 @@ html body :is(button, input, select, optgroup, [class^="ant-"], [class*=" ant-"]
  * elements that intentionally use the monospace family.
  */
 .font-sans {
-  font-family: var(--aid-font-sans);
+  font-family: var(--right-hand-font-sans);
 }

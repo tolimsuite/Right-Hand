@@ -10,6 +10,7 @@ import {
   numberFromSchemaValues,
   stringFromSchemaValues,
 } from './modelParameterSchema'
+import { studioParameterRuleContext } from './studioParameterRuleContext'
 
 function optionalText(value: string | undefined): string | undefined {
   return value?.trim() || undefined
@@ -24,7 +25,7 @@ export function studioImageOutputOptions(model?: UserModelListItem | null): Mode
 export function studioCanvasImageParameters(node: StudioCanvasNode, model?: UserModelListItem | null) {
   const options = node.data.generationOptions ?? {}
   if (canvasModelDeclaresParameters(model)) {
-    const schema = canvasModelEffectiveParameterValues(model, (options as { modelParameters?: Record<string, unknown> }).modelParameters)
+    const schema = canvasModelEffectiveParameterValues(model, (options as { modelParameters?: Record<string, unknown> }).modelParameters, studioParameterRuleContext(node.data))
     // Heart reads the raw capability field names. Only `size` is a transport field, and
     // `aspect_ratio` is the one existing parameter alias normalized to `aspectRatio`.
     const size = stringFromSchemaValues(schema, ['size'])
@@ -91,7 +92,7 @@ function declaresVideoOption(parameters: ModelParameter[] | null | undefined, na
 export function studioCanvasVideoParameters(node: StudioCanvasNode, prompt: string, model?: UserModelListItem | null) {
   const options = node.data.generationOptions ?? {}
   if (canvasModelDeclaresParameters(model)) {
-    const schema = canvasModelEffectiveParameterValues(model, (options as { modelParameters?: Record<string, unknown> }).modelParameters)
+    const schema = canvasModelEffectiveParameterValues(model, (options as { modelParameters?: Record<string, unknown> }).modelParameters, studioParameterRuleContext(node.data))
     const duration = numberFromSchemaValues(schema, ['duration'])
     const audio = booleanFromSchemaValues(schema, ['audio', 'generate_audio', 'generate_audio_switch'])
     const bgm = booleanFromSchemaValues(schema, ['bgm'])

@@ -12,7 +12,7 @@ import type { BillingQuoteRequest } from '~/types/business-api'
 import type { AgentOption } from '~/types/modelAgentOptions'
 import { aidAgentList } from '~/utils/businessApi'
 import { useCreationStore } from '~/stores/creation'
-import { buildAidAgentListScopeParams } from '~/utils/createFlowProjectContext'
+import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import {
   CHARACTER_CARD_IMAGE_AGENT_BIZ_CATEGORY,
   agentOptionsFromGroup
@@ -111,7 +111,7 @@ export function SettingCardImagePopover({
     try {
       const groups = await aidAgentList({
         bizCategoryCodes: [CHARACTER_CARD_IMAGE_AGENT_BIZ_CATEGORY],
-        ...buildAidAgentListScopeParams(useCreationStore.getState())
+        ...buildRightHandAgentListScopeParams(useCreationStore.getState())
       })
       setAgentOptions(agentOptionsFromGroup(groups, CHARACTER_CARD_IMAGE_AGENT_BIZ_CATEGORY))
     } catch {

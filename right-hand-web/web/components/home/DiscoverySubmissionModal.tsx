@@ -660,7 +660,7 @@ export default function DiscoverySubmissionModal({
         <div className="discovery-submission-modal__footer">
           <p className="discovery-submission-modal__disclaimer">
             <span className="discovery-submission-modal__disclaimer-mark">*</span>
-            请投稿自有版权或已获得完整授权的内容，作品审核通过后将公开展示于发现板块，供AID用户浏览使用。投稿者对作品版权负全部责任，如发生侵权纠纷，本平台不承担相关责任。
+            请投稿自有版权或已获得完整授权的内容，作品审核通过后将公开展示于发现板块，供右手 AI 用户浏览使用。投稿者对作品版权负全部责任，如发生侵权纠纷，本平台不承担相关责任。
           </p>
           <div className="discovery-submission-modal__actions">
             <Button

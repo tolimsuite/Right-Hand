@@ -4,7 +4,7 @@ import { PictureOutlined } from '@ant-design/icons'
 import { ShimmerImage } from '~/components/common/ShimmerImage'
 import { resolvePromptMediaUrl } from '~/utils/promptMedia'
 
-// Official covers use RightHand profile paths; legacy AID paths are normalized here.
+// Official covers use RightHand profile paths; legacy physical asset paths are normalized here.
 export function PromptReferenceImage({ src, label }: { src: string; label: string }) {
   const image = resolvePromptMediaUrl(src)
   const fallback = <span className="setting-reference-unavailable"><PictureOutlined aria-hidden /><span>参考图暂不可用</span></span>

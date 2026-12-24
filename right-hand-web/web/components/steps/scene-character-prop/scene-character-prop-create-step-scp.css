@@ -1,6 +1,6 @@
 /* Tailwind/PostCSS component styles for scene-character-prop. */
 /**
- * 原 aid-pc/assets/css/scp-scene-character-prop.scoped.scss（scoped）展平为伴随 CSS（第 1/3 段：
+ * 原 legacy web client/assets/css/scp-scene-character-prop.scoped.scss（scoped）展平为伴随 CSS（第 1/3 段：
  * 根布局 / 顶栏 / Tab / 空状态 / 提取中 / 待生成形态横条 / 全局浮层）。
  * scoped 语义用根类 .create-step-scp 前缀代替；body 浮层（批量操作下拉面板）保持全局具名类。
  * 选择器与数值 1:1，禁止改视觉。

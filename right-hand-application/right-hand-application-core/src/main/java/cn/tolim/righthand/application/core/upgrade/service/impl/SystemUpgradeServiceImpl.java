@@ -994,7 +994,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         if (RightHandManifestPolicy.isLegacyAidStudioUrl(configured)) {
             log.warn(Messages.get(
                     "log.application_core.upgrade.service.impl.system_upgrade_service_impl.53", configured));
-            return new ManifestSnapshot(null, "已忽略旧 AID Studio 更新源，请配置 RightHand 更新源", checkedAt, now);
+            return new ManifestSnapshot(null, "已忽略历史遗留更新源，请配置 RightHand 更新源", checkedAt, now);
         }
         ManifestSnapshot root = fetchManifestFrom(configured);
         if (Objects.isNull(root.manifest)) {

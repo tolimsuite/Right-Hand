@@ -25,7 +25,7 @@ const MIN_VISIBLE_ZOOM = 0.5
 const MASK_SIZE = 280
 /** Extra radius at full intensity; lit dots stay as fine as the lattice. */
 const NODE_BIRTH_DOT_GROWTH = 0.3
-/** Mask blur in mask pixels so the AID edge fades over a couple of lattice points. */
+/** Mask blur in mask pixels so the mark edge fades over a couple of lattice points. */
 const MASK_BLUR_PX = 7
 
 export type StudioFreeDotBirth = { node: StudioCanvasNode; started: number }

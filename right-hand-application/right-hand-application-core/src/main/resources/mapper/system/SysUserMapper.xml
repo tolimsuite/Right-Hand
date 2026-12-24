@@ -105,7 +105,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	</select>
 
 	<select id="lockBrainIdUserProvision" parameterType="String" resultType="java.lang.Integer">
-		select 1 from (select pg_advisory_xact_lock(hashtext(concat('right_hand:brainid_provision:', #{userName})))) as provision_lock
+		select 1 from (select pg_advisory_xact_lock(hashtext(concat('right_hand:brainid_provision:', CAST(#{userName} AS text))))) as provision_lock
 	</select>
 
 	<select id="selectUserById" parameterType="Long" resultMap="SysUserResult">
@@ -134,9 +134,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="avatar != null and avatar != ''">avatar,</if>
 			phonenumber,
  			<if test="sex != null and sex != ''">sex,</if>
- 			<if test="password != null and password != ''">password,</if>
- 			<if test="status != null and status != ''">status,</if>
- 			<if test="pwdUpdateDate != null">pwd_update_date,</if>
+			<if test="password != null and password != ''">password,</if>
+			<if test="status != null and status != ''">status,</if>
+			del_flag,
+			<if test="pwdUpdateDate != null">pwd_update_date,</if>
  			<if test="createBy != null and createBy != ''">create_by,</if>
  			<if test="remark != null and remark != ''">remark,</if>
  			create_time
@@ -148,9 +149,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
  			<if test="avatar != null and avatar != ''">#{avatar},</if>
 			#{phonenumber},
  			<if test="sex != null and sex != ''">#{sex},</if>
- 			<if test="password != null and password != ''">#{password},</if>
- 			<if test="status != null and status != ''">#{status},</if>
- 			<if test="pwdUpdateDate != null">#{pwdUpdateDate},</if>
+			<if test="password != null and password != ''">#{password},</if>
+			<if test="status != null and status != ''">#{status},</if>
+			COALESCE(#{delFlag}, '0'),
+			<if test="pwdUpdateDate != null">#{pwdUpdateDate},</if>
  			<if test="createBy != null and createBy != ''">#{createBy},</if>
  			<if test="remark != null and remark != ''">#{remark},</if>
 			NOW()

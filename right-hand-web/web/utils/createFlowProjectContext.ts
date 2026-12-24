@@ -104,7 +104,7 @@ export async function resolveCreateFlowEntryPath(
 }
 
 /** POST /aid/agent/list：传 projectId（+ episodeId）以按创作模式裁剪智能体池 */
-export function buildAidAgentListScopeParams(
+export function buildRightHandAgentListScopeParams(
   store: Pick<CreationStore, 'currentProjectId' | 'currentEpisodeId' | 'currentProjectType'>
 ): Pick<AidAgentListRequest, 'projectId' | 'episodeId'> {
   const projectId = Number(store.currentProjectId)

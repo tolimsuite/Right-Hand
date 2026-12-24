@@ -2,7 +2,7 @@
 
 import { ArrowRightOutlined, CloseOutlined, GiftOutlined } from '@ant-design/icons'
 import { createPortal } from 'react-dom'
-import { getAidPortalRoot } from '~/utils/portalRoot'
+import { getRightHandPortalRoot } from '~/utils/portalRoot'
 import './InvitePromoPanel.css'
 
 interface InvitePromoPanelProps {
@@ -12,7 +12,7 @@ interface InvitePromoPanelProps {
 }
 
 export default function InvitePromoPanel({ rebateRatioText, onClose, onInvite }: InvitePromoPanelProps) {
-  const portalRoot = getAidPortalRoot()
+  const portalRoot = getRightHandPortalRoot()
   if (!portalRoot) return null
 
   return createPortal(

@@ -15,8 +15,8 @@ import { CreateEditorViewport } from '~/components/common/CreateEditorViewport'
  * - onUpdate(sceneIndex, { name?, videos?, scriptContent?, scriptTitle?, title? }) —— 原 emit('update', ...)
  *
  * 原 Vue 调用点（后续批次接线）：
- * - aid-pc/components/steps/StoryboardVideo.vue（分镜视频步骤页）
- * - aid-pc/components/steps/VideoPreview.vue（成片预览）
+ * - legacy web client/components/steps/StoryboardVideo.vue（分镜视频步骤页）
+ * - legacy web client/components/steps/VideoPreview.vue（成片预览）
  *
  * 拆分：会话/loading 恢复、生成记录、出片任务、提示词、模型池、参考图、播放控制、watch 平移
  * 均在 edit-storyboard-video/ 子目录（ctx 延迟绑定，见 types.ts）。

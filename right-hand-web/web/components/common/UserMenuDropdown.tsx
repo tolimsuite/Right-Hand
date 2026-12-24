@@ -22,7 +22,7 @@ import { createPortal } from 'react-dom'
 import groupAvtorUrl from '~/assets/img/home/Group-avtor.svg'
 import submitIconRaw from '~/assets/img/home/icon-sumbit.svg'
 import type { FloatingPanelHandle } from '~/components/common/OpenSourcePanel'
-import { getAidPortalRoot } from '~/utils/portalRoot'
+import { getRightHandPortalRoot } from '~/utils/portalRoot'
 import { useAuthPublicConfig } from '~/composables/useAuthPublicConfig'
 import { useOnboardingEngine } from '~/composables/useOnboardingEngine'
 import { useWechatNotifyPreference } from '~/composables/useWechatNotifyPreference'
@@ -188,7 +188,7 @@ const UserMenuDropdown = forwardRef<FloatingPanelHandle, UserMenuDropdownProps>(
     })()
 
     if (!rendered || typeof document === 'undefined') return null
-    const portalRoot = getAidPortalRoot()
+    const portalRoot = getRightHandPortalRoot()
     if (!portalRoot) return null
 
     return createPortal(

@@ -936,7 +936,7 @@ export async function exportGlb(
     const tracks: THREE.KeyframeTrack[] = [],
       fps = document.timeline.fps;
     // Bake the same frame evaluator, including semantic mannequin joints and camera hard cuts
-    // (shot selection itself lives in the portable AID package, not the GLB standard).
+    // (shot selection itself lives in the portable RightHand package, not the GLB standard).
     const animated: THREE.Object3D[] = [];
     const included = new Set<string>();
     runtime.objects.forEach((o) =>
