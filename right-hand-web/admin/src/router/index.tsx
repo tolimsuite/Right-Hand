@@ -11,7 +11,7 @@ import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 
 import { getToken } from '@/utils/auth';
-import { getAdminEntryStatus, verifyAdminEntry } from '@/api/aid/adminEntry';
+import { getAdminEntryStatus, verifyAdminEntry } from '@/api/right-hand/adminEntry';
 import { useUserStore } from '@/store/useUserStore';
 import { usePermissionStore } from '@/store/usePermissionStore';
 import { useSettingsStore } from '@/store/useSettingsStore';
@@ -34,7 +34,7 @@ NProgress.configure({ showSpinner: false });
 const JobLogPage = lazy(() => import('@/views/monitor/job/log'));
 const UserAuthRolePage = lazy(() => import('@/views/system/user/authRole'));
 const RoleAuthUserPage = lazy(() => import('@/views/system/role/authUser'));
-const TokenDanceOAuthCallback = lazy(() => import('@/views/aid/aimanage/TokenDanceOAuthCallback'));
+const TokenDanceOAuthCallback = lazy(() => import('@/views/right-hand/aimanage/TokenDanceOAuthCallback'));
 
 const WHITE_LIST = ['/login', '/404', '/401'];
 const ADMIN_ENTRY_CODE_PATTERN = /^[A-Za-z0-9]{8,32}$/;

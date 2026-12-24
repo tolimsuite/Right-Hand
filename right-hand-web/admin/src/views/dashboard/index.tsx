@@ -16,11 +16,11 @@ import { motion } from 'framer-motion';
 
 import { useUserStore } from '@/store/useUserStore';
 import { useAdminBrandStore } from '@/store/useAdminBrandStore';
-import { getDashboardOverview } from '@/api/aid/dashboard';
+import { getDashboardOverview } from '@/api/right-hand/dashboard';
 import Auth from '@/components/Auth';
 import { MediaTaskAnomalyDashboardCard } from '@/components/MediaTaskAnomaly';
 import { MEDIA_TASK_ANOMALY_PERMISSIONS } from '@/api/system/mediaTaskAnomaly';
-import ModelMonitor from '@/views/aid/modelmonitor';
+import ModelMonitor from '@/views/right-hand/modelmonitor';
 import './index.less';
 
 /** allSettled 取值，失败回退默认值 */

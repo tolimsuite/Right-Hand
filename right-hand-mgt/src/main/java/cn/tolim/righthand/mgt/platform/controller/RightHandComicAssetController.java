@@ -74,7 +74,7 @@ public class RightHandComicAssetController extends BaseController {
     @Log(title = "官方素材-导入上游初始化数据", businessType = BusinessType.IMPORT)
     @PostMapping("/official/import")
     @Operation(
-            summary = "Imports the official AID comic asset presets",
+            summary = "Imports the official RightHand comic asset presets",
             description =
                     "Idempotently imports 306 official asset rows and 51 built-in style category relations from the bundled upstream seed; user private assets are never touched")
     public AjaxResult importOfficialAssets() {

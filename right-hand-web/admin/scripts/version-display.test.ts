@@ -22,10 +22,10 @@ assert.equal(versionLatestText(noSource), '未配置');
 const legacy = {
   ...base,
   hasUpdate: false,
-  checkError: '已忽略旧 AID Studio 更新源，请配置 RightHand 更新源'
+  checkError: '已忽略历史遗留更新源，请配置 RightHand 更新源'
 };
 assert.equal(resolveVersionDisplayState(legacy), 'unavailable');
-assert.match(versionStatusDescription('unavailable', legacy), /旧 AID Studio 更新源/);
+assert.match(versionStatusDescription('unavailable', legacy), /历史遗留更新源/);
 assert.match(versionStatusDescription('unavailable', legacy), /暂无可用版本信息/);
 
 // 配置了 RightHand 源但清单无效/网络失败：显示检查异常，不冒充已是最新。

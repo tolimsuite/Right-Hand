@@ -7,7 +7,7 @@ import {
   providerCapabilityScopeKey,
   ProviderOperationRequestGate,
   resolveProviderTaskSearchType
-} from '../src/views/aid/aimanage/providerOperations.ts';
+} from '../src/views/right-hand/aimanage/providerOperations.ts';
 
 const gate = new ProviderOperationRequestGate();
 const oldProvider = gate.begin(1);

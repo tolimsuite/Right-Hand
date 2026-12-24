@@ -1,4 +1,4 @@
-export const authoringView = 'aid/authoring/index';
+export const authoringView = 'right-hand/authoring/index';
 
 type AuthoringKind = 'skill' | 'agent';
 export type AuthoringAccess = Record<AuthoringKind, boolean>;
@@ -17,20 +17,20 @@ export interface AdminWorkspace {
 
 export const adminWorkspaces: AdminWorkspace[] = [
   { title: 'Skill 管理', tabs: [
-    { view: 'aid/skill/index', title: 'Skill 列表' },
+    { view: 'right-hand/skill/index', title: 'Skill 列表' },
     { view: authoringView, title: 'Skill 编制', authoring: 'skill' }
   ] },
   { title: 'Agent 管理', tabs: [
-    { view: 'aid/runtimeAgent/index', title: '旧版 Agent', fallbackOnly: true },
+    { view: 'right-hand/runtimeAgent/index', title: '旧版 Agent', fallbackOnly: true },
     { view: authoringView, title: '助手 Agent', authoring: 'agent' }
   ] },
   { title: '音色管理', tabs: [
-    { view: 'aid/voicelibrary/index', title: '音色库' },
-    { view: 'aid/voicetag/index', title: '标签管理' }
+    { view: 'right-hand/voicelibrary/index', title: '音色库' },
+    { view: 'right-hand/voicetag/index', title: '标签管理' }
   ] },
   { title: '错误规则管理', tabs: [
-    { view: 'aid/errorrule/index', title: '识别规则' },
-    { view: 'aid/errorlog/index', title: '未识别样本' }
+    { view: 'right-hand/errorrule/index', title: '识别规则' },
+    { view: 'right-hand/errorlog/index', title: '未识别样本' }
   ] }
 ];
 

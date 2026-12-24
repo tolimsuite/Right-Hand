@@ -14,3 +14,6 @@ build/
 # Local verification checklist is a local handoff note.
 # Formal deployment READMEs stay trackable alongside their scripts.
 /deploy/DEPLOYMENT_CHECKLIST.md
+
+# Local runtime logs; never part of feature changes unless explicitly reviewed.
+/log-archive/

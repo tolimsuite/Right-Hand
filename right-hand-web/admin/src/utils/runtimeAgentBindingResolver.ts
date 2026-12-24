@@ -3,7 +3,7 @@ import type {
   RuntimeAgentSkillOption,
   RuntimeAgentToolBinding,
   RuntimeAgentToolOption
-} from '@/api/aid/assistantRuntimeAgent';
+} from '@/api/right-hand/assistantRuntimeAgent';
 
 export interface RuntimeAgentBindingResolution {
   complete: boolean;

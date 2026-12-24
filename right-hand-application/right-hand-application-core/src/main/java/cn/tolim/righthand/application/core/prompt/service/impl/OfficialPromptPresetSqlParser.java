@@ -18,10 +18,13 @@ import java.util.List;
 import org.springframework.core.io.ClassPathResource;
 
 final class OfficialPromptPresetSqlParser {
-    static final String RESOURCE_PATH = "promptlib/official-aid-prompt-lib.sql";
-    static final String PRESET_MARKER_PREFIX = "aid-init.sql#";
+    static final String RESOURCE_PATH = "promptlib/official-right-hand-prompt-lib.sql";
+    static final String PRESET_MARKER_PREFIX = "right-hand-init.sql#";
+    /** Previously imported rows keep this marker until the next idempotent import migrates them. */
+    static final String LEGACY_PRESET_MARKER_PREFIX = "aid-init.sql#";
 
-    private static final String INSERT_PREFIX = "INSERT INTO `aid_prompt_lib` VALUES (";
+    private static final String INSERT_PREFIX = "INSERT INTO `right_hand_prompt_lib` VALUES (";
+    private static final String LEGACY_INSERT_PREFIX = "INSERT INTO `aid_prompt_lib` VALUES (";
     private static final int FIELD_COUNT = 16;
     private static final DateTimeFormatter SOURCE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -68,10 +71,13 @@ final class OfficialPromptPresetSqlParser {
     }
 
     private static List<String> parseValues(String line) {
-        if (!line.startsWith(INSERT_PREFIX) || !line.endsWith(");")) {
-            throw new IllegalArgumentException("not an aid_prompt_lib insert statement");
+        String prefix = line.startsWith(INSERT_PREFIX)
+                ? INSERT_PREFIX
+                : line.startsWith(LEGACY_INSERT_PREFIX) ? LEGACY_INSERT_PREFIX : null;
+        if (prefix == null || !line.endsWith(");")) {
+            throw new IllegalArgumentException("not a right_hand_prompt_lib insert statement");
         }
-        String body = line.substring(INSERT_PREFIX.length(), line.length() - 2);
+        String body = line.substring(prefix.length(), line.length() - 2);
         List<String> values = new ArrayList<>();
         int index = 0;
         while (index < body.length()) {

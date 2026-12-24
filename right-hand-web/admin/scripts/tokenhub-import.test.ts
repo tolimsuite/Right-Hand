@@ -5,7 +5,7 @@ import {
   tokenHubModelCode,
   tokenHubModelType,
   tokenHubRouteLabel
-} from '../src/views/aid/aimanage/tokenhubImport.ts';
+} from '../src/views/right-hand/aimanage/tokenhubImport.ts';
 
 const textRoute = {
   routeKey: 'tencent:deepseek-v4.1-flash',

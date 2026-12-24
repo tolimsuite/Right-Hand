@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { getAdminBrandPublic, AdminBrandConfig } from '@/api/aid/adminBrand';
+import { getAdminBrandPublic, AdminBrandConfig } from '@/api/right-hand/adminBrand';
 import defaultLogo from '@/assets/logo/logo.png';
 
 interface AdminBrandState extends AdminBrandConfig {
