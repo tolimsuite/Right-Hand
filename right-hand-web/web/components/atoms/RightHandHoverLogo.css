@@ -1,0 +1,3 @@
+.right-hand-hover-logo { display: inline-flex; align-items: baseline; gap: .18em; color: currentColor; font-weight: 700; line-height: 1; white-space: nowrap; flex-shrink: 0; font-size: 1.2em; letter-spacing: .02em; }
+.right-hand-hover-logo__word { font-size: 1em; }
+.right-hand-hover-logo__ai { font-size: .62em; font-weight: 600; opacity: .9; }
