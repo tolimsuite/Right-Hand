@@ -204,7 +204,7 @@ export default function ModelCapabilitiesEditor({ value, modelType, upstreamMode
           </Card>;})}
           <Button icon={<PlusOutlined />} onClick={() => update({ bindings: [...definition.bindings, { ...newBinding(definition.bindings.length + 1), upstreamModel }] })}>添加调用协议</Button>
         </Space> },
-        { key: 'preview', label: '表单预览', children: <><ModelParameterPreview disabled={previewBusy} fields={definition.parameters || []} rules={definition.rules || []} value={preview} errors={previewErrors} onChange={(next) => { setPreview(next); setPreviewErrors({}); setPreviewResult(''); }} /><Button loading={previewBusy} onClick={testPreview}>校验参数</Button>{previewResult && <Typography.Paragraph role="status">{previewResult}</Typography.Paragraph>}</> }
+        { key: 'preview', label: '表单预览', children: <><ModelParameterPreview genericImage={modelType === 'image'} disabled={previewBusy} fields={definition.parameters || []} rules={definition.rules || []} value={preview} errors={previewErrors} onChange={(next) => { setPreview(next); setPreviewErrors({}); setPreviewResult(''); }} /><Button loading={previewBusy} onClick={testPreview}>校验参数</Button>{previewResult && <Typography.Paragraph role="status">{previewResult}</Typography.Paragraph>}</> }
       ]} />
     </>}
   </Space>;
