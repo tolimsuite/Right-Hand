@@ -53,6 +53,7 @@ export default function JobPage() {
   const [saving, setSaving] = useState(false);
   const [detail, setDetail] = useState<any | null>(null);
   const [cronOpen, setCronOpen] = useState(false);
+  const [cronSeed, setCronSeed] = useState('');
   const [pressure, setPressure] = useState<any | null>(null);
   const [adviceList, setAdviceList] = useState<any[]>([]);
   const navigate = useNavigate();
@@ -187,7 +188,7 @@ export default function JobPage() {
           )}
         </div>
       </div>
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={queryForm} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
           <Form.Item name="jobName" label="任务名称"><Input allowClear style={{ width: 200 }} /></Form.Item>
           <Form.Item name="jobGroup" label="任务组名"><Select allowClear style={{ width: 160 }} options={groupDict.map((d: any) => ({ label: d.label, value: d.value }))} /></Form.Item>
@@ -198,7 +199,7 @@ export default function JobPage() {
           </Space></Form.Item>
         </Form>
       </Card>
-      <Card className="page-card" bordered={false} style={{ marginTop: 16 }}>
+      <Card className="page-card" variant="borderless" style={{ marginTop: 16 }}>
         <Tabs activeKey={activeTab} onChange={onTabChange} items={tabItems} />
         {activeTab === 'fixed' && (
           <Alert type="warning" showIcon style={{ marginBottom: 12 }}
@@ -271,7 +272,7 @@ export default function JobPage() {
       </Card>
 
       {/* 编辑弹窗 */}
-      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={760} destroyOnClose maskClosable={false}>
+      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={760} forceRender maskClosable={false}>
         {editingFixed && (
           <Alert type="info" showIcon style={{ marginBottom: 12 }}
             message="固定任务仅允许调整执行频率（cron 表达式），且必须落在安全频率范围内；名称、调用目标、状态均由系统管理。"
@@ -297,8 +298,8 @@ export default function JobPage() {
               <Form.Item name="cronExpression" label="cron表达式" rules={[{ required: true }]}>
                 <Input
                   placeholder="请输入 cron 执行表达式，如 0 0 12 * * ?"
-                  addonAfter={
-                    <span style={{ cursor: 'pointer', color: '#2563eb' }} onClick={() => setCronOpen(true)}>
+                  suffix={
+                    <span style={{ cursor: 'pointer', color: '#2563eb', whiteSpace: 'nowrap' }} onClick={() => { setCronSeed(editForm.getFieldValue('cronExpression') || ''); setCronOpen(true); }}>
                       <FieldTimeOutlined /> 生成表达式
                     </span>
                   }
@@ -354,7 +355,7 @@ export default function JobPage() {
       {/* Cron 表达式生成器弹窗 */}
       <CronGeneratorModal
         open={cronOpen}
-        value={editForm.getFieldValue('cronExpression') || ''}
+        value={cronSeed}
         onOk={(expr: string) => {
           editForm.setFieldsValue({ cronExpression: expr });
           setCronOpen(false);

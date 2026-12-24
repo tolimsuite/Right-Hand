@@ -198,7 +198,7 @@ export default function CronGeneratorModal({ open, value, onOk, onCancel }: Prop
       onOk={() => onOk(cronExpr)}
       okText="确定"
       cancelText="取消"
-      destroyOnClose
+      destroyOnHidden
     >
       <div style={{ marginBottom: 16, padding: '10px 16px', background: '#f5f7fa', borderRadius: 8 }}>
         <span style={{ color: '#606266', marginRight: 8 }}>表达式：</span>
