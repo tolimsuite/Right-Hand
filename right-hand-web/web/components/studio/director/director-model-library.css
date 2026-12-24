@@ -1,5 +1,6 @@
 /* Both model-library entrances share the sidebar's materials and width contract. */
 .director-builtin-models { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.director-builtin-models .director-choice-list button { grid-template-columns: 32px minmax(0, 1fr) auto; }
 .director-model-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .director-model-filters .director-model-search.ant-input-affix-wrapper { width: 100%; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--director-line); border-radius: 9px; background: var(--studio-ui-control); color: var(--director-text); box-shadow: none; }
 .director-model-filters .director-model-search input.ant-input { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 12px; }

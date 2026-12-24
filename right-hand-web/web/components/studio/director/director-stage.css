@@ -813,8 +813,9 @@
 .director-tool-upload span { display: flex; flex-direction: column; gap: 2px; }
 .director-tool-upload small { color: var(--director-muted); font-size: 10px; }
 .director-choice-list { display: flex; flex-direction: column; gap: 4px; }
-.director-choice-list button { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 8px; padding: 8px 9px; border: 0; border-radius: 8px; color: var(--studio-ui-text, #d7dbe1); background: transparent; text-align: left; cursor: pointer; }
+.director-choice-list button { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; padding: 8px 9px; border: 0; border-radius: 8px; color: var(--studio-ui-text, #d7dbe1); background: transparent; text-align: left; cursor: pointer; }
 .director-choice-list button:hover { background: var(--studio-ui-hover, rgba(255,255,255,.055)); }
+.director-choice-list button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .director-choice-list button em { color: var(--studio-ui-muted, #767e89); font-style: normal; font-size: 16px; }
 .director-group-config { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; border: 1px solid var(--director-line); border-radius: 12px; background: var(--studio-ui-control, rgba(255,255,255,.025)); }
 .director-group-config label { display: flex; flex-direction: column; gap: 5px; color: var(--studio-ui-muted, #9299a5); font-size: 10px; }
