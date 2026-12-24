@@ -14,16 +14,16 @@ import {
 import PageHeader from '@/components/PageHeader';
 import './style.less';
 
-import ScriptPage from '@/views/aid/aidscript';
-import EpisodePage from '@/views/aid/aidcomicepisode';
-import StoryboardPage from '@/views/aid/storyboard';
-import SceneCpPage from '@/views/aid/scenecp';
-import SceneFormPage from '@/views/aid/rolepropsceneform';
-import GenRecordPage from '@/views/aid/genrecord';
-import EditorPage from '@/views/aid/pisodeeditor';
-import AudioPage from '@/views/aid/audioasset';
-import ExtractPage from '@/views/aid/extracttask';
-import AssetUserPage from '@/views/aid/assetuser';
+import ScriptPage from '@/views/right-hand/script';
+import EpisodePage from '@/views/right-hand/comic-episode';
+import StoryboardPage from '@/views/right-hand/storyboard';
+import SceneCpPage from '@/views/right-hand/scenecp';
+import SceneFormPage from '@/views/right-hand/rolepropsceneform';
+import GenRecordPage from '@/views/right-hand/genrecord';
+import EditorPage from '@/views/right-hand/pisodeeditor';
+import AudioPage from '@/views/right-hand/audioasset';
+import ExtractPage from '@/views/right-hand/extracttask';
+import AssetUserPage from '@/views/right-hand/assetuser';
 
 interface Props {
   project: any;

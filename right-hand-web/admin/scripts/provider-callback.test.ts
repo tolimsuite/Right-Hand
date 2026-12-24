@@ -3,7 +3,7 @@ import {
   normalizeCallbackProviderCode,
   resolveProviderCallbackPath,
   validateProviderCallbackUrl
-} from '../src/views/aid/aimanage/providerCallback.ts';
+} from '../src/views/right-hand/aimanage/providerCallback.ts';
 
 assert.equal(normalizeCallbackProviderCode(' MiniMax '), 'minimax');
 assert.equal(resolveProviderCallbackPath('minimax'), '/api/media/callback/minimax-h3');

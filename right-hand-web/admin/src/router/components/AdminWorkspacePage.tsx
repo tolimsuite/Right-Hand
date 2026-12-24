@@ -48,7 +48,7 @@ export default function AdminWorkspacePage({ matched, routes }: { matched: AppRo
   const visibleTabs = tabs.filter(({ tab }) => !tab.fallbackOnly);
 
   if (workspace.title === 'Skill 管理' && authoringPath) {
-    const management = pages.find(page => page.route.view === 'aid/skill/index');
+    const management = pages.find(page => page.route.view === 'right-hand/skill/index');
     const Manager = management?.route.component;
     if (management && matched.view === authoringView) {
       params.delete('kind');

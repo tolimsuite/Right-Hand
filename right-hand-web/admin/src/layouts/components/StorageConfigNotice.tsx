@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { usePermissionStore, type AppRoute } from '@/store/usePermissionStore';
-import { getStorageStatus, STORAGE_STATUS_CHANGED, type StorageState } from '@/api/aidconfig/storageStatus';
+import { getStorageStatus, STORAGE_STATUS_CHANGED, type StorageState } from '@/api/right-hand-config/storageStatus';
+import { rightHandAdminView } from '@/utils/adminNavigation';
 
 function findConfigPath(routes: AppRoute[], parent = ''): string | undefined {
   for (const route of routes) {
     const path = route.path.startsWith('/') ? route.path : `${parent}/${route.path}`;
-    if (route.view === 'aidconfig/aidconfig/index' || route.view === 'aidconfig/aidconfig') return path;
+    const view = route.view ? rightHandAdminView(route.view) : undefined;
+    if (view === 'right-hand-config/right-hand-config/index' || view === 'right-hand-config/right-hand-config') return path;
     const child = route.children && findConfigPath(route.children, path);
     if (child) return child;
   }

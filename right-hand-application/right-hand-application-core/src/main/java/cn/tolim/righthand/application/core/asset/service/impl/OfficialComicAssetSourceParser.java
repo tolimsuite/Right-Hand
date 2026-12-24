@@ -21,8 +21,11 @@ import java.util.Set;
 import org.springframework.core.io.ClassPathResource;
 
 final class OfficialComicAssetSourceParser {
-    static final String RESOURCE_PATH = "asset/official-aid-comic-asset.json";
-    static final String IMPORT_MARKER_PREFIX = "aid-init.sql#";
+    static final String RESOURCE_PATH = "asset/official-right-hand-comic-asset.json";
+    static final String IMPORT_MARKER_PREFIX = "right-hand-init.sql#";
+    /** Previously imported rows keep this marker until the next idempotent import migrates them. */
+    static final String LEGACY_IMPORT_MARKER_PREFIX = "aid-init.sql#";
+
     private static final String STYLE_ASSET_TYPE = "style";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final DateTimeFormatter SOURCE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");

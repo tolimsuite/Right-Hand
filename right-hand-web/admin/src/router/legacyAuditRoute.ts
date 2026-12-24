@@ -9,7 +9,7 @@ export function resolveLegacyAuditRoute(
   const walk = (items: AppRoute[], base = ''): string | undefined => {
     for (const route of items) {
       const full = resolvePath(base, route.path);
-      if (route.component && ['aid/audit/index','aid/audit'].includes(route.view || '')
+      if (route.component && ['right-hand/audit/index','right-hand/audit'].includes(route.view || '')
         && full !== pathname && full.startsWith('/') && !full.startsWith('//') && !/[?:#]/.test(full)) return full;
       const child = route.children && walk(route.children, full);
       if (child) return child;

@@ -42,7 +42,8 @@ function normalizeAdminApiPath(url?: string): string {
     ['/aid/aidcomicepisode', '/comicepisode'],
     ['/aid/aidproject', '/project'],
     ['/aid/aidscript', '/script'],
-    ['/aidconfig/aidconfig', '/config/config']
+    ['/right-hand-config/upgrade', '/config/upgrade'],
+    ['/right-hand-config/right-hand-config', '/config/config']
   ];
   for (const [legacy, current] of resourceRenames) {
     if (path === legacy || path.startsWith(`${legacy}/`)) {

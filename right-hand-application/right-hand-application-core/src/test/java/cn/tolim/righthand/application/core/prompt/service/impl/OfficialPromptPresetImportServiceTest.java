@@ -59,7 +59,7 @@ class OfficialPromptPresetImportServiceTest {
         assertEquals("三分构图", first.getPromptName());
         assertEquals("三分法构图，主体置于三分线交点，画面均衡，视觉重心自然。", first.getPromptContent());
         assertEquals("/profile/aid/storyboard/img/2026/06/07/2_05三分法.jpg", first.getCoverUrl());
-        assertEquals("aid-init.sql#77", first.getCreateBy());
+        assertEquals("right-hand-init.sql#77", first.getCreateBy());
         assertEquals(1L, first.getSortOrder());
         assertEquals("0", first.getStatus());
         assertEquals("0", first.getDelFlag());
@@ -162,9 +162,29 @@ class OfficialPromptPresetImportServiceTest {
 
         ServiceException failure = assertThrows(ServiceException.class, service::importOfficialPresets);
 
-        assertTrue(failure.getMessage().contains("aid-init.sql#77"));
+        assertTrue(failure.getMessage().contains("right-hand-init.sql#77"));
         verify(mapper, never()).insert(any(RightHandPromptLib.class));
         verify(mapper, never()).updateOfficialPreset(any());
+    }
+
+    @Test
+    void migratesLegacyOfficialMarkerInPlaceWithoutDuplicating() {
+        RightHandPromptLibMapper mapper = mock(RightHandPromptLibMapper.class);
+        List<RightHandPromptLib> existingRows =
+                parser.parseResource().stream().map(copyWithId()).collect(Collectors.toList());
+        existingRows.forEach(row -> row.setCreateBy(OfficialPromptPresetSqlParser.LEGACY_PRESET_MARKER_PREFIX
+                + row.getCreateBy().substring(OfficialPromptPresetSqlParser.PRESET_MARKER_PREFIX.length())));
+        when(mapper.selectList(any())).thenReturn(existingRows);
+        when(mapper.updateOfficialPreset(any(RightHandPromptLib.class))).thenReturn(1);
+
+        OfficialPromptImportResultVO result = new OfficialPromptPresetImportService(mapper).importOfficialPresets();
+
+        assertEquals(new OfficialPromptImportResultVO(143, 0, 143, 0), result);
+        ArgumentCaptor<RightHandPromptLib> captor = ArgumentCaptor.forClass(RightHandPromptLib.class);
+        verify(mapper, times(143)).updateOfficialPreset(captor.capture());
+        assertTrue(
+                captor.getAllValues().stream().allMatch(row -> row.getCreateBy().startsWith("right-hand-init.sql#")));
+        verify(mapper, never()).insert(any(RightHandPromptLib.class));
     }
 
     private static Function<RightHandPromptLib, RightHandPromptLib> copyWithId() {

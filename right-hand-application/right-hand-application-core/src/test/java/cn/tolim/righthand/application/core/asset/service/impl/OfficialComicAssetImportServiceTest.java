@@ -111,7 +111,7 @@ class OfficialComicAssetImportServiceTest {
         assertEquals(306, store.assets.size());
         assertEquals(105, store.categories.size());
         assertTrue(store.assets.values().stream()
-                .allMatch(asset -> asset.getCreateBy().startsWith("aid-init.sql#")));
+                .allMatch(asset -> asset.getCreateBy().startsWith("right-hand-init.sql#")));
         assertEquals(
                 51,
                 store.categories.stream()
@@ -132,7 +132,7 @@ class OfficialComicAssetImportServiceTest {
         OfficialComicAssetImportService service = store.service();
         service.importOfficialAssets();
         RightHandComicAsset style = store.assets.values().stream()
-                .filter(asset -> "aid-init.sql#1".equals(asset.getCreateBy()))
+                .filter(asset -> "right-hand-init.sql#1".equals(asset.getCreateBy()))
                 .findFirst()
                 .orElseThrow();
         style.setPromptText("admin changed prompt");
@@ -164,7 +164,7 @@ class OfficialComicAssetImportServiceTest {
         OfficialComicAssetImportService service = store.service();
         service.importOfficialAssets();
         RightHandComicAsset adopted = store.assets.values().stream()
-                .filter(asset -> "aid-init.sql#1".equals(asset.getCreateBy()))
+                .filter(asset -> "right-hand-init.sql#1".equals(asset.getCreateBy()))
                 .findFirst()
                 .orElseThrow();
         adopted.setCreateBy("manual-admin");
@@ -173,8 +173,36 @@ class OfficialComicAssetImportServiceTest {
 
         assertEquals(new OfficialComicAssetImportResultVO(306, 0, 1, 305, 51, 105, 0), result);
         assertEquals(306, store.assets.size());
-        assertEquals("aid-init.sql#1", adopted.getCreateBy());
+        assertEquals("right-hand-init.sql#1", adopted.getCreateBy());
         assertEquals(1000L, adopted.getId());
+    }
+
+    @Test
+    void migratesLegacyMarkerInPlaceWithoutDuplicatingOrLosingAdminFields() {
+        Store store = new Store();
+        OfficialComicAssetImportService service = store.service();
+        service.importOfficialAssets();
+        store.assets
+                .values()
+                .forEach(asset -> asset.setCreateBy(OfficialComicAssetSourceParser.LEGACY_IMPORT_MARKER_PREFIX
+                        + asset.getCreateBy().substring(OfficialComicAssetSourceParser.IMPORT_MARKER_PREFIX.length())));
+        RightHandComicAsset customised =
+                store.assets.values().stream().findFirst().orElseThrow();
+        customised.setIsRecommended(true);
+        customised.setSortOrder(999);
+        customised.setHiddenStylePromptJson("{\"keep\":true}");
+
+        OfficialComicAssetImportResultVO migrated = service.importOfficialAssets();
+
+        assertEquals(new OfficialComicAssetImportResultVO(306, 0, 306, 0, 51, 105, 0), migrated);
+        assertEquals(306, store.assets.size());
+        assertEquals(105, store.categories.size());
+        assertTrue(store.assets.values().stream()
+                .allMatch(asset -> asset.getCreateBy().startsWith("right-hand-init.sql#")));
+        assertEquals(Boolean.TRUE, customised.getIsRecommended());
+        assertEquals(999, customised.getSortOrder());
+        assertEquals("{\"keep\":true}", customised.getHiddenStylePromptJson());
+        assertEquals(new OfficialComicAssetImportResultVO(306, 0, 0, 306, 51, 105, 0), service.importOfficialAssets());
     }
 
     private static String minimalSource(String imageUrl, String categoryCode) {

@@ -4,7 +4,7 @@ import { LoginOutlined } from '@ant-design/icons';
 import CrudPage, { type CrudConfig } from '@/components/CrudPage';
 import {
   listAidproject, getAidproject, addAidproject, updateAidproject, delAidproject
-} from '@/api/aid/aidproject';
+} from '@/api/right-hand/rightHandProject';
 import {
   PROJECT_TYPE_OPTIONS, PROJECT_STATUS_OPTIONS, CURRENT_STEP_WITH_MOVIE_OPTIONS,
   getLabelByValue, getAntdTagColor

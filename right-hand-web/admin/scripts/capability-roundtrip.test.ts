@@ -5,8 +5,8 @@ import {
   mergeManagedCapability,
   normalizeAllowedScenes,
   parseInputModalities
-} from '../src/views/aid/aimanage/capabilityMerge.ts';
-import { GENERATION_SCENE_OPTIONS } from '../src/views/aid/aimanage/constants.ts';
+} from '../src/views/right-hand/aimanage/capabilityMerge.ts';
+import { GENERATION_SCENE_OPTIONS } from '../src/views/right-hand/aimanage/constants.ts';
 
 const original = {
   requiresConfiguredBilling: true,

@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class OfficialComicAssetImportService {
     private static final String STYLE_ASSET_TYPE = "style";
     private static final String IMPORT_MARKER_PREFIX = OfficialComicAssetSourceParser.IMPORT_MARKER_PREFIX;
+    private static final String LEGACY_IMPORT_MARKER_PREFIX =
+            OfficialComicAssetSourceParser.LEGACY_IMPORT_MARKER_PREFIX;
 
     private final RightHandComicAssetMapper comicAssetMapper;
     private final RightHandComicAssetCategoryMapper categoryMapper;
@@ -44,9 +46,12 @@ public class OfficialComicAssetImportService {
         Map<String, RightHandComicAsset> byNaturalKey = new HashMap<>();
         for (RightHandComicAsset row : existingRows) {
             String createBy = row.getCreateBy();
-            if (createBy != null && createBy.startsWith(IMPORT_MARKER_PREFIX)) {
+            String markerPrefix = createBy == null || !createBy.startsWith(LEGACY_IMPORT_MARKER_PREFIX)
+                    ? IMPORT_MARKER_PREFIX
+                    : LEGACY_IMPORT_MARKER_PREFIX;
+            if (createBy != null && createBy.startsWith(markerPrefix)) {
                 try {
-                    long sourceId = Long.parseLong(createBy.substring(IMPORT_MARKER_PREFIX.length()));
+                    long sourceId = Long.parseLong(createBy.substring(markerPrefix.length()));
                     if (bySourceId.putIfAbsent(sourceId, row) != null) {
                         throw markerConflict(createBy);
                     }

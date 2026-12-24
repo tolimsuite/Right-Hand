@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { normalizeRelativeEndpoint } from '../src/views/aid/aimanage/endpointPath.ts';
+import { normalizeRelativeEndpoint } from '../src/views/right-hand/aimanage/endpointPath.ts';
 
 assert.equal(normalizeRelativeEndpoint('/api/v3/tasks', false), '/api/v3/tasks');
 assert.equal(normalizeRelativeEndpoint('/tasks?task_ids=%s', true), '/tasks?task_ids=%s');

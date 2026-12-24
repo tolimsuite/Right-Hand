@@ -72,11 +72,22 @@ public class OfficialPromptPresetImportService {
 
     private Map<String, RightHandPromptLib> loadExistingOfficialPresets() {
         LambdaQueryWrapper<RightHandPromptLib> wrapper = Wrappers.lambdaQuery();
-        wrapper.likeRight(RightHandPromptLib::getCreateBy, OfficialPromptPresetSqlParser.PRESET_MARKER_PREFIX);
+        wrapper.and(query -> query.likeRight(
+                        RightHandPromptLib::getCreateBy, OfficialPromptPresetSqlParser.PRESET_MARKER_PREFIX)
+                .or()
+                .likeRight(RightHandPromptLib::getCreateBy, OfficialPromptPresetSqlParser.LEGACY_PRESET_MARKER_PREFIX));
         List<RightHandPromptLib> existing = rightHandPromptLibMapper.selectList(wrapper);
         Map<String, RightHandPromptLib> byMarker = new HashMap<>();
         for (RightHandPromptLib row : existing) {
             byMarker.put(row.getCreateBy(), row);
+            if (row.getCreateBy() != null
+                    && row.getCreateBy().startsWith(OfficialPromptPresetSqlParser.LEGACY_PRESET_MARKER_PREFIX)) {
+                byMarker.put(
+                        OfficialPromptPresetSqlParser.PRESET_MARKER_PREFIX
+                                + row.getCreateBy()
+                                        .substring(OfficialPromptPresetSqlParser.LEGACY_PRESET_MARKER_PREFIX.length()),
+                        row);
+            }
         }
         return byMarker;
     }

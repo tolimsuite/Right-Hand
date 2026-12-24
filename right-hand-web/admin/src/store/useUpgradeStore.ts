@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { checkUpgrade, getUpgradeStatus, UpgradeStatus } from '@/api/aidconfig/upgrade';
+import { checkUpgrade, getUpgradeStatus, UpgradeStatus } from '@/api/right-hand-config/upgrade';
 
 interface UpgradeState {
   /** 升级状态快照（左上角版本面板与升级页共享，任一处刷新全局联动） */

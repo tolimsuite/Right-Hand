@@ -47,22 +47,22 @@ import {
   updateAgent,
   listAgentByBizCategoryAdmin,
   type AgentItem
-} from '@/api/aid/agent';
+} from '@/api/right-hand/agent';
 import {
   getAgentRetirementImpact,
   retireAgent,
   type OrchestrationImpact
-} from '@/api/aid/orchestration';
-import { getDocLinks } from '@/api/aidconfig/upgrade';
-import { listModel } from '@/api/aid/aimanage';
-import { listFuncconfig } from '@/api/aid/funcconfig';
+} from '@/api/right-hand/orchestration';
+import { getDocLinks } from '@/api/right-hand-config/upgrade';
+import { listModel } from '@/api/right-hand/aimanage';
+import { listFuncconfig } from '@/api/right-hand/funcconfig';
 import Auth from '@/components/Auth';
 import ImageUpload from '@/components/ImageUpload';
 import PageHeader from '@/components/PageHeader';
 import StatCard from '@/components/StatCard';
 import { useAuth } from '@/hooks/useAuth';
 import { resolveAppUrl } from '@/utils/ruoyi';
-import RetirementModal from '@/views/aid/orchestration/RetirementModal';
+import RetirementModal from '@/views/right-hand/orchestration/RetirementModal';
 
 const STATUS_OPTIONS = [
   { label: '启用', value: 1 },
