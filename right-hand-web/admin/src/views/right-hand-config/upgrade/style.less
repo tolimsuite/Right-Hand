@@ -28,7 +28,6 @@
     }
   }
 
-  &__status-card,
   &__release-card {
     min-width: 0;
     border: 1px solid @border-color !important;
@@ -51,31 +50,6 @@
           color: @primary-color;
         }
       }
-    }
-  }
-
-  &__status-card {
-    > .ant-card-body {
-      padding: 16px;
-    }
-  }
-
-  &__notice {
-    min-width: 0;
-
-    .ant-alert {
-      align-items: flex-start;
-      padding: 12px 14px;
-      border-radius: 8px;
-    }
-
-    .ant-alert-content,
-    .ant-alert-description {
-      min-width: 0;
-    }
-
-    .ant-alert-action {
-      margin-inline-start: 12px;
     }
   }
 
@@ -407,15 +381,6 @@
     margin-left: 3px;
     background: #d97706;
     border-radius: 50%;
-  }
-
-  &__confirm-details {
-    margin-top: 14px;
-
-    .ant-descriptions-item-label {
-      width: 84px;
-      color: @text-color-secondary;
-    }
   }
 
   &__modal-alert {
@@ -910,30 +875,6 @@
     }
   }
 
-  &__resource-risk {
-    margin-bottom: 16px;
-    border: 1px solid #ff7875;
-    box-shadow: 0 8px 22px rgb(255 77 79 / 12%);
-
-    .ant-alert-message {
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .ant-alert-description {
-      line-height: 1.7;
-    }
-  }
-
-  &__resource-risk-checklist {
-    margin-top: 14px;
-    padding: 12px 14px;
-    color: #a8071a;
-    line-height: 1.7;
-    background: #fff1f0;
-    border-left: 4px solid #ff4d4f;
-    border-radius: 6px;
-  }
 }
 
 @keyframes aid-terminal-pulse {
@@ -1000,14 +941,12 @@
       gap: 10px;
     }
 
-    &__status-card,
     &__release-card {
       > .ant-card-head {
         padding-inline: 14px;
       }
     }
 
-    &__status-card > .ant-card-body,
     &__release-card > .ant-card-body {
       padding: 14px;
     }
@@ -1037,17 +976,6 @@
       display: flex;
       align-items: flex-start;
       flex-direction: column;
-    }
-
-    &__notice {
-      .ant-alert {
-        padding: 10px 12px;
-      }
-
-      .ant-alert-action {
-        margin-top: 10px;
-        margin-inline-start: 0;
-      }
     }
 
     &__workspace {
