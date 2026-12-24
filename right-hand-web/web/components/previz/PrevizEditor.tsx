@@ -538,7 +538,7 @@ export function PrevizAuthoring({
           <div className="director-choice-list">
             {Object.entries(PREVIZ_KINDS).filter(([kind]) => !["GLB", "ACTOR", "CAMERA", "BOX", "SPHERE", "CONE"].includes(kind))
               .map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind)}>
-                <BoxMark /><span>{label}</span><em>+</em>
+                <BoxMark small /><span>{label}</span><em>+</em>
               </button>)}
           </div>
         </section>,

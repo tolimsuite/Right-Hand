@@ -38,14 +38,19 @@ public interface PrevizProjectLifecycleMapper {
             @Param("deleted") String deleted);
 
     @Select(
-            "SELECT EXISTS(SELECT 1 FROM right_hand_runtime_run r JOIN right_hand_chat_session s ON s.id=r.session_id WHERE s.module_code='PREVIZ_3DBOX' AND (s.base_input_json::jsonb ->> 'previzProjectId')=#{project} AND (r.status NOT IN ('SUCCEEDED','COMPLETED','FAILED','STOPPED','CANCELLED') OR EXISTS(SELECT 1 FROM right_hand_runtime_run_step t WHERE t.run_id=r.id AND t.status IN ('SUBMITTING','RUNNING','RECONCILING','UNKNOWN')) OR EXISTS(SELECT 1 FROM right_hand_runtime_run_step t JOIN right_hand_media_task m ON m.id=t.media_task_id WHERE t.run_id=r.id AND m.status NOT IN ('SUCCEEDED','SUCCESS','FAILED','CANCELLED'))))")
+            "SELECT CASE WHEN EXISTS(SELECT 1 FROM right_hand_runtime_run r JOIN right_hand_chat_session s ON s.id=r.session_id WHERE s.module_code='PREVIZ_3DBOX' AND (s.base_input_json::jsonb ->> 'previzProjectId')=#{project} AND (r.status NOT IN ('SUCCEEDED','COMPLETED','FAILED','STOPPED','CANCELLED') OR EXISTS(SELECT 1 FROM right_hand_runtime_run_step t WHERE t.run_id=r.id AND t.status IN ('SUBMITTING','RUNNING','RECONCILING','UNKNOWN')) OR EXISTS(SELECT 1 FROM right_hand_runtime_run_step t JOIN right_hand_media_task m ON m.id=t.media_task_id WHERE t.run_id=r.id AND m.status NOT IN ('SUCCEEDED','SUCCESS','FAILED','CANCELLED')))) THEN 1 ELSE 0 END")
     int activeRuntime(String project);
 
     @Select(
-            "SELECT EXISTS(SELECT 1 FROM right_hand_compute_reservation WHERE project_key=#{project} AND state NOT IN ('BUILT','FAILED','CANCELLED'))")
+            "SELECT CASE WHEN EXISTS(SELECT 1 FROM right_hand_compute_reservation WHERE project_key=#{project} AND state NOT IN ('BUILT','FAILED','CANCELLED')) THEN 1 ELSE 0 END")
     int activeCompute(String project);
 
-    @Select(
-            "SELECT id,title,owner_user_id,revision,del_flag,update_time FROM right_hand_previz_project WHERE owner_user_id=#{actor} AND del_flag='2' AND (#{before} IS NULL OR id<#{before}) ORDER BY id DESC LIMIT #{limit}")
+    @Select("<script>"
+            + "SELECT id,title,owner_user_id,revision,del_flag,update_time "
+            + "FROM right_hand_previz_project "
+            + "WHERE owner_user_id=#{actor} AND del_flag='2' "
+            + "<if test='before != null'>AND id &lt; #{before} </if>"
+            + "ORDER BY id DESC LIMIT #{limit}"
+            + "</script>")
     List<PrevizProject> trash(@Param("actor") Long actor, @Param("before") String before, @Param("limit") int limit);
 }
