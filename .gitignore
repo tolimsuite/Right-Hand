@@ -17,3 +17,4 @@ build/
 
 # Local runtime logs; never part of feature changes unless explicitly reviewed.
 /log-archive/
+.right-hand-data/
