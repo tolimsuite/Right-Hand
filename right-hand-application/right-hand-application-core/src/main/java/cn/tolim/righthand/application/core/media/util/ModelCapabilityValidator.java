@@ -95,12 +95,14 @@ public final class ModelCapabilityValidator {
             return;
         }
         String effectiveSize = StrUtil.isNotBlank(size) ? size : readFirstText(options, OPTION_SIZE_KEYS);
-        validateOption(
-                capability,
-                KEY_SIZE_OPTIONS,
-                effectiveSize,
-                modelConfig.getModelCode(),
-                ModelCapabilityResolver.MSG_SIZE_UNSUPPORTED);
+        if (!allowCustomPixelSize(capability, null, effectiveSize)) {
+            validateOption(
+                    capability,
+                    KEY_SIZE_OPTIONS,
+                    effectiveSize,
+                    modelConfig.getModelCode(),
+                    ModelCapabilityResolver.MSG_SIZE_UNSUPPORTED);
+        }
         String ratio = readFirstText(options, OPTION_RATIO_KEYS);
         validateOption(
                 capability,
@@ -123,14 +125,16 @@ public final class ModelCapabilityValidator {
         JsonNode sceneCapability = capability.path("sceneRules").path(sceneCode);
         String effectiveSize =
                 StrUtil.isNotBlank(request.getSize()) ? request.getSize() : readFirstText(options, OPTION_SIZE_KEYS);
-        validateSceneOption(
-                capability,
-                sceneCapability,
-                KEY_SIZE_OPTIONS,
-                effectiveSize,
-                modelConfig.getModelCode(),
-                sceneCode,
-                ModelCapabilityResolver.MSG_SIZE_UNSUPPORTED);
+        if (!allowCustomPixelSize(capability, sceneCapability, effectiveSize)) {
+            validateSceneOption(
+                    capability,
+                    sceneCapability,
+                    KEY_SIZE_OPTIONS,
+                    effectiveSize,
+                    modelConfig.getModelCode(),
+                    sceneCode,
+                    ModelCapabilityResolver.MSG_SIZE_UNSUPPORTED);
+        }
         validateOutputDimensions(capability, sceneCapability, effectiveSize, modelConfig.getModelCode());
         String ratio = readFirstText(options, OPTION_RATIO_KEYS);
         validateSceneOption(
@@ -141,6 +145,17 @@ public final class ModelCapabilityValidator {
                 modelConfig.getModelCode(),
                 sceneCode,
                 ModelCapabilityResolver.MSG_ASPECT_RATIO_UNSUPPORTED);
+    }
+
+    /** Provider capability explicitly enables a custom W×H size in addition to its size presets. */
+    private static boolean allowCustomPixelSize(JsonNode capability, JsonNode sceneCapability, String size) {
+        if (StrUtil.isBlank(size)) return false;
+        boolean enabled = capability != null && capability.path("allowCustomWH").asBoolean(false);
+        if (!enabled && sceneCapability != null)
+            enabled = sceneCapability.path("allowCustomWH").asBoolean(false);
+        if (!enabled) return false;
+        String normalized = size.trim().replace('×', 'x').replace('*', 'x').replace('X', 'x');
+        return normalized.matches("\\d{1,5}\\s*x\\s*\\d{1,5}");
     }
 
     private static void validateOutputDimensions(
@@ -362,10 +377,13 @@ public final class ModelCapabilityValidator {
             return;
         }
         List<ReferenceAudioInput> audios = request.getReferenceAudios();
+        ReferenceAudioCapability capability = ReferenceAudioLimiter.readCapability(modelConfig);
         if (CollectionUtil.isEmpty(audios)) {
+            if (capability.isRequired()) {
+                throw TaskErrorPresentation.fromCode(TaskErrorCode.USER_INPUT_INVALID, "请上传参考音频");
+            }
             return;
         }
-        ReferenceAudioCapability capability = ReferenceAudioLimiter.readCapability(modelConfig);
         if (capability.isIncomplete()) {
             log.warn(Messages.get(
                     "log.application_core.media.util.model_capability_validator.8",
@@ -433,13 +451,18 @@ public final class ModelCapabilityValidator {
         if (!capability.acceptsDuration(audio.getDurationMs())) {
             return "时长:" + audio.getDurationMs();
         }
+        if (!capability.acceptsFileSize(audio.getFileSize())) {
+            return "大小:" + audio.getFileSize();
+        }
         return null;
     }
 
     private static void rejectReferenceAudio(AiModelConfigVo modelConfig, ReferenceAudioInput audio, String reason) {
         String message = reason.startsWith("格式")
                 ? "参考音频格式不符"
-                : (reason.startsWith("时长") || reason.startsWith("总时长")) ? "参考音频时长不符" : "参考音频不可用";
+                : reason.startsWith("大小")
+                        ? "参考音频文件过大"
+                        : (reason.startsWith("时长") || reason.startsWith("总时长")) ? "参考音频时长不符" : "参考音频不可用";
         log.info(Messages.get(
                 "log.application_core.media.util.model_capability_validator.10",
                 modelConfig.getModelCode(),

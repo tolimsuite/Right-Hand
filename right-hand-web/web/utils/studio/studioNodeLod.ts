@@ -1,5 +1,6 @@
 import type { StudioCanvasNode, StudioNodeData, StudioNodeKind } from '@/types/studio'
-import { parseGenerationAspectRatio } from '@/utils/studio/studioImageNode'
+import { studioDecodedMediaAspectRatio, rememberStudioMediaAspectRatio } from '@/utils/studio/studioMediaAspectRatioCache'
+import { studioPreviewAspectRatio } from '@/utils/studio/studioPreviewAspectRatio'
 import { isStudioScriptContentNode, resolveStudioScriptNodeText } from '@/utils/studio/studioScriptNode'
 
 export type StudioNodeLod = 'ghost' | 'compact' | 'full'
@@ -44,24 +45,9 @@ const STUDIO_MEDIA_MIN_WIDTH = 280
 const STUDIO_MEDIA_MAX_WIDTH = 640
 const STUDIO_MEDIA_MIN_HEIGHT = 200
 const STUDIO_MEDIA_MAX_HEIGHT = 640
-const STUDIO_MEDIA_RATIO_CACHE_LIMIT = 400
 export const STUDIO_GRID_STORYBOARD_MIN_HEIGHT = 220
 export const STUDIO_GRID_STORYBOARD_MAX_HEIGHT = 1_600
-const studioMediaAspectRatioCache = new Map<string, number>()
-
-/** 仅缓存浏览器解码出的媒体比例，用于画布布局；不得作为模型生成参数。 */
-export function rememberStudioMediaAspectRatio(mediaUrl: string, width: number, height: number): number | null {
-  const key = mediaUrl.trim()
-  if (!key || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null
-  const ratio = width / height
-  if (!Number.isFinite(ratio) || ratio <= 0) return null
-  if (!studioMediaAspectRatioCache.has(key) && studioMediaAspectRatioCache.size >= STUDIO_MEDIA_RATIO_CACHE_LIMIT) {
-    const oldest = studioMediaAspectRatioCache.keys().next().value
-    if (typeof oldest === 'string') studioMediaAspectRatioCache.delete(oldest)
-  }
-  studioMediaAspectRatioCache.set(key, ratio)
-  return ratio
-}
+export { rememberStudioMediaAspectRatio }
 
 export function isStudioEmptyAspectNode(data: StudioNodeData): boolean {
   if (data.flowBinding || data.mediaUrl || data.canvasTransient) return false
@@ -130,17 +116,17 @@ export function studioNodeDimensions(node: Pick<StudioCanvasNode, 'data'>, intri
   }
   if (!node.data.mediaUrl) {
     if (isStudioEmptyAspectNode(node.data)) {
-      const ratio = parseGenerationAspectRatio(node.data.generationOptions?.aspectRatio)
+      const ratio = studioPreviewAspectRatio(node.data)
       if (ratio) return studioMediaNodeDimensions(ratio)
     }
     if (node.data.kind === 'image' || node.data.kind === 'video') return STUDIO_EMPTY_VISUAL_NODE_DIMENSIONS
     return base
   }
-  const cachedRatio = studioMediaAspectRatioCache.get(node.data.mediaUrl.trim())
+  const cachedRatio = studioDecodedMediaAspectRatio(node.data.mediaUrl)
   const persistedRatio = typeof node.data.mediaAspectRatio === 'number' && node.data.mediaAspectRatio > 0
     ? node.data.mediaAspectRatio
     : null
-  const optionRatio = parseGenerationAspectRatio(node.data.generationOptions?.aspectRatio)
+  const optionRatio = studioPreviewAspectRatio(node.data)
   const mediaRatio = intrinsicMediaAspectRatio ?? cachedRatio ?? persistedRatio ?? optionRatio
   if ((node.data.kind === 'image' || node.data.kind === 'video' || node.data.mediaKind === 'image' || node.data.mediaKind === 'video') && mediaRatio) {
     return studioMediaNodeDimensions(mediaRatio)

@@ -4,7 +4,7 @@ import { HomeSegmented } from '~/components/home/theme/HomeSegmented'
 import { FlowActionIcon } from '~/components/common/FlowActionIcon'
 
 /**
- * 分镜脚本/分镜图步骤主面板（原 aid-pc/components/steps/StoryboardScript.vue，3157 行拆分迁移）。
+ * 分镜脚本/分镜图步骤主面板（原 legacy web client/components/steps/StoryboardScript.vue，3157 行拆分迁移）。
  *
  * 对外 props 契约（原 defineProps / defineEmits）：
  * - value: StoryboardPanel[]                    —— 原 v-model / modelValue（分镜脚本 panels）

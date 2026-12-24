@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.enums.CreationModeEnum;
 import cn.tolim.righthand.application.core.enums.ProjectTypeEnum;
 import cn.tolim.righthand.application.core.media.provider.ReferenceImageLimiter;
 import cn.tolim.righthand.application.core.media.util.ModelCapabilityResolver;
+import cn.tolim.righthand.application.core.model.definition.ModelClientParameterVisibility;
 import cn.tolim.righthand.application.core.model.dto.AiModelListRequest;
 import cn.tolim.righthand.application.core.model.service.IAiModelBusinessService;
 import cn.tolim.righthand.application.core.model.util.BuiltInBrandIcons;
@@ -461,9 +462,16 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
         option.setCode(effective.getCode());
         option.setLabel(presentCapabilityLabel(effective));
         option.setGenerateMode(effective.getGenerateMode());
-        option.setParameterSchema(effective.getParameters());
+        ModelClientParameterVisibility.Result clientParameters = ModelClientParameterVisibility.sanitize(
+                effective.getParameters(), model.getModelType(), effective.getGenerateMode());
+        option.setParameterSchema(clientParameters.parameters());
         option.setParameterRules(effective.getRules());
-        option.setPresentation(clientCapabilityPresentation(effective.getPresentation()));
+        Map<String, Object> presentation = clientCapabilityPresentation(effective.getPresentation());
+        if (!clientParameters.hiddenUnsupported().isEmpty()) {
+            presentation = presentation == null ? new LinkedHashMap<>() : new LinkedHashMap<>(presentation);
+            presentation.put("hiddenUnsupportedParameters", clientParameters.hiddenUnsupported());
+        }
+        option.setPresentation(presentation);
         option.setBilling(billingDetailQueryService.buildModelBillingDetail(
                 projection, providerName, providerLogo, globalFactor));
         if (option.getAudio() != null && !audioBillingConfigured(option.getBilling())) return null;
@@ -532,7 +540,9 @@ public class AiModelBusinessServiceImpl implements IAiModelBusinessService {
                     .filter(d -> Objects.equals(d.getCode(), model.getSelectedCapabilityCode()))
                     .findFirst()
                     .ifPresent(d -> {
-                        vo.setParameterSchema(d.getParameters());
+                        vo.setParameterSchema(ModelClientParameterVisibility.sanitize(
+                                        d.getParameters(), model.getModelType(), d.getGenerateMode())
+                                .parameters());
                         vo.setParameterRules(d.getRules());
                     });
         vo.setModelName(model.getModelName());

@@ -85,6 +85,21 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 describe('StudioSchemaVideoFields visual form', () => {
+  it('renders named-reference subjects as Chinese structured rows instead of a JSON textarea', () => {
+    const subjectModel = videoModel([
+      { name: 'prompt', label: '提示词', type: 'string' },
+      { name: 'subjects', label: '主体参考', type: 'array', widget: 'image', items: { name: 'item', type: 'string' } },
+    ])
+    const host = mountStatic(subjectModel, { subjects: [{ name: 'girl', images: ['girl_image'], videos: ['girl_motion'], voice_id: 'voice-1' }] })
+    expect(host.querySelector('[data-schema-role="subjects"]')).not.toBeNull()
+    expect(host.querySelectorAll('textarea').length).toBe(0)
+    expect(host.querySelector('input[aria-label="主体 1 名称"]')?.getAttribute('value')).toBe('girl')
+    expect(host.querySelector('input[aria-label="主体 1 图片引用名称"]')?.getAttribute('value')).toBe('girl_image')
+    expect(host.querySelector('input[aria-label="主体 1 视频引用名称"]')?.getAttribute('value')).toBe('girl_motion')
+    expect(host.querySelector('input[aria-label="主体 1 音色 ID"]')?.getAttribute('value')).toBe('voice-1')
+    expect(host.textContent).toContain('不要填写 URL')
+  })
+
   it('renders schema choices as upstream visual controls in the required order without native selects', () => {
     const model = videoModel()
     const host = mountStatic(model)
@@ -191,8 +206,8 @@ describe('StudioSchemaVideoFields visual form', () => {
     const host = mountStatic(model)
     const field = host.querySelector('[data-studio-model-param="aspect_ratio"]')!
     expect(field.querySelector('input[type="text"]')).not.toBeNull()
-    expect(field.querySelector('input')?.getAttribute('placeholder')).toBe('比例格式 X:Y，例如 16:9；auto 表示自适应')
-    expect(field.textContent).toContain('比例格式 X:Y，例如 16:9；auto 表示自适应')
+    expect(field.querySelector('input')?.getAttribute('placeholder')).toBe('比例格式 X:Y，例如 16:9；选“自动”由模型决定')
+    expect(field.textContent).toContain('比例格式 X:Y，例如 16:9；选“自动”由模型决定')
     expect(field.querySelectorAll('button')).toHaveLength(0)
     expect(field.querySelector('select')).toBeNull()
   })
@@ -259,11 +274,11 @@ describe('StudioSchemaVideoFields image generation form', () => {
 
     const ratio = host.querySelector('[data-studio-model-param="aspect_ratio"]')!
     expect(ratio.querySelector('input')?.getAttribute('placeholder')).toBe('默认 auto')
-    expect(ratio.textContent).toContain('比例格式 X:Y，例如 16:9；auto 表示自适应')
+    expect(ratio.textContent).toContain('比例格式 X:Y，例如 16:9；选“自动”由模型决定')
     expect(ratio.querySelectorAll('button')).toHaveLength(0)
 
     const size = host.querySelector('[data-schema-role="custom-size"] input')!
-    expect(size.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或 auto')
+    expect(size.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或输入“自动”')
 
     const seed = host.querySelector('[data-studio-model-param="seed"]')!
     expect(seed.querySelector('input')?.getAttribute('placeholder')).toBe('请输入随机种子')
@@ -273,7 +288,7 @@ describe('StudioSchemaVideoFields image generation form', () => {
     const editHost = mountStatic(editCapability, { response_format: 'b64_json' })
     expect(editHost.querySelector('[data-studio-model-param="response_format"]')).toBeNull()
     expect(editHost.querySelector('[data-studio-model-param="aspect_ratio"] input')?.getAttribute('placeholder')).toBe('默认 auto')
-    expect(editHost.querySelector('[data-studio-model-param="aspect_ratio"]')?.textContent).toContain('比例格式 X:Y，例如 16:9；auto 表示自适应')
+    expect(editHost.querySelector('[data-studio-model-param="aspect_ratio"]')?.textContent).toContain('比例格式 X:Y，例如 16:9；选“自动”由模型决定')
   })
 
   it('renders ratio tiles, count tiles, quality/custom size, background, format and watermark from the schema', () => {
@@ -306,7 +321,7 @@ describe('StudioSchemaVideoFields image generation form', () => {
     const background = host.querySelector('[data-studio-model-param="background"]')!
     expect([...background.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['自动', '透明', '不透明'])
     const format = host.querySelector('[data-studio-model-param="output_format"]')!
-    expect([...format.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['PNG', 'JPEG'])
+    expect([...format.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['PNG 图片', 'JPEG 图片'])
     const watermark = host.querySelector('[data-studio-model-param="watermark"]')!
     expect([...watermark.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['开启', '关闭'])
 
@@ -475,7 +490,7 @@ describe('StudioSchemaVideoFields nested Kling-style settings', () => {
     expect(duration.getAttribute('aria-valuenow')).toBe('10')
     expect(settings.querySelector('[data-studio-model-param="duration"] .studio-video-duration__value')?.textContent).toBe('10 秒')
     const audio = settings.querySelector('[data-studio-model-param="audio"]')!
-    expect([...audio.querySelectorAll('button')].map(button => button.textContent)).toEqual(['NATIVE', 'OFF'])
+    expect([...audio.querySelectorAll('button')].map(button => button.textContent)).toEqual(['原生音频', '关闭'])
   })
 
   it('writes nested changes into the parent settings object with the displayed defaults', async () => {
@@ -613,7 +628,7 @@ describe('P0 image template presentation', () => {
     expect(size.getAttribute('data-schema-role')).toBe('custom-size')
     expect(size.textContent).toContain('宽高 [256, 8192]')
     expect(size.textContent).toContain('面积 ≤ 16777216')
-    expect(size.querySelector('input')?.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或 auto')
+    expect(size.querySelector('input')?.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或输入“自动”')
     expect(host.querySelector('[data-studio-model-param="messages"]')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="use_search_tool"]')?.getAttribute('data-schema-role')).toBe('object-fields')
   })

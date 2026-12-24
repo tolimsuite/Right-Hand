@@ -15,7 +15,7 @@
 }
 
 .studio-disclaimer-modal--canvas {
-  --aid-modal-header-padding: 0;
+  --right-hand-modal-header-padding: 0;
   width: min(760px, calc(100vw - 32px)) !important;
 }
 .studio-disclaimer-modal--canvas.ant-modal :is(.ant-modal-content, .ant-modal-container) {
@@ -54,7 +54,7 @@
 
 .studio-material-library {
   --studio-dialog-height: min(78dvh, 760px);
-  --aid-modal-header-padding: 16px 20px;
+  --right-hand-modal-header-padding: 16px 20px;
   --studio-library-divider: var(--studio-ui-border, rgba(255,255,255,.12));
   width: min(1080px, calc(100vw - 32px)) !important;
 }
@@ -101,7 +101,7 @@
   --studio-project-library-gutter: 20px;
   --studio-project-library-header: 60px;
   --studio-project-library-close: 32px;
-  --aid-modal-header-padding: 0 var(--studio-project-library-gutter);
+  --right-hand-modal-header-padding: 0 var(--studio-project-library-gutter);
 }
 
 .studio-asset-library-modal--canvas.ant-modal :is(.ant-modal-content, .ant-modal-container) {

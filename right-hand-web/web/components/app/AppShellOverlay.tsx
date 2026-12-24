@@ -90,11 +90,11 @@ export function AppShellOverlay() {
   const { siteName } = useAuthPublicConfig()
   /**
    * 全屏加载品牌统一走 /auth/public-config → basic.site_name。
-   * 接口未返回时用「视觉·AID」兜底。
+   * 接口未返回时用「右手 AI」兜底。
    * （首屏还会读 sessionStorage 缓存，多数情况一进来就是接口名。）
    */
-  const brandDisplayName = siteName || '视觉·AID'
-  const brandShortName = siteName || '视觉·AID'
+  const brandDisplayName = siteName || '右手 AI'
+  const brandShortName = siteName || '右手 AI'
   const { enterCreateFlowOverlayPending, endEnterCreateFlowOverlay } = useEnterCreateFlowOverlay()
 
   // 全局 loading 仅作为遮罩，不再通过 v-if 卸载 NuxtLayout（避免路由切换时空 vnode 报错）
@@ -292,7 +292,7 @@ export function AppShellOverlay() {
     <>
       {showGlobalLoading && (
         <div
-          className="global-page-loading aid-loading-screen"
+          className="global-page-loading right-hand-loading-screen"
           role="status"
           aria-live="polite"
           aria-label="页面加载中"

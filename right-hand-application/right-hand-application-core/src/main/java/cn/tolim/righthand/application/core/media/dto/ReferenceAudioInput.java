@@ -38,6 +38,8 @@ public class ReferenceAudioInput {
 
     private Integer durationMs;
 
+    private Long fileSize;
+
     @JsonIgnore
     public boolean isExplicit() {
         return SOURCE_AUDIO_RECORD.equals(sourceType)

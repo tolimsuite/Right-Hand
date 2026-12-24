@@ -35,6 +35,10 @@ public final class ReferenceAudioLimiter {
 
     public static final String KEY_REFERENCE_AUDIO_FORMATS = "referenceAudioFormats";
 
+    public static final String KEY_REQUIRED = "referenceAudioRequired";
+
+    public static final String KEY_MAX_FILE_SIZE_MB = "referenceAudioMaxFileSizeMb";
+
     private static final List<String> PROBEABLE_FORMATS = List.of("wav", "pcm", "mp3", "m4a", "aac", "adts");
 
     private ReferenceAudioLimiter() {}
@@ -59,6 +63,7 @@ public final class ReferenceAudioLimiter {
             return capability;
         }
         capability.supported = node.path(KEY_SUPPORTS_REFERENCE_AUDIO).asBoolean(false);
+        capability.required = node.path(KEY_REQUIRED).asBoolean(false);
         capability.generatedAudioRequired = !node.has(KEY_REQUIRES_GENERATED_AUDIO)
                 || node.path(KEY_REQUIRES_GENERATED_AUDIO).asBoolean(true);
         capability.maxCount = node.path(KEY_MAX_REFERENCE_AUDIOS).asInt(0);
@@ -66,6 +71,7 @@ public final class ReferenceAudioLimiter {
         capability.maxDurationSeconds = decimal(node.path(KEY_MAX_DURATION_SECONDS));
         capability.maxTotalDurationSeconds = decimal(node.path(KEY_MAX_TOTAL_DURATION_SECONDS));
         capability.clipDurationSeconds = decimal(node.path("referenceAudioClipDurationSeconds"));
+        capability.maxFileSizeMb = decimal(node.path(KEY_MAX_FILE_SIZE_MB));
         capability.formats = readFormats(node);
         return capability;
     }
@@ -131,6 +137,8 @@ public final class ReferenceAudioLimiter {
 
         private boolean supported;
 
+        private boolean required;
+
         private boolean generatedAudioRequired = true;
 
         private int maxCount;
@@ -142,6 +150,8 @@ public final class ReferenceAudioLimiter {
         private BigDecimal maxTotalDurationSeconds = BigDecimal.ZERO;
 
         private BigDecimal clipDurationSeconds = BigDecimal.ZERO;
+
+        private BigDecimal maxFileSizeMb = BigDecimal.ZERO;
 
         private List<String> formats = new ArrayList<>();
 
@@ -183,6 +193,14 @@ public final class ReferenceAudioLimiter {
             return clipDurationSeconds.signum() > 0
                     ? millis.min(clipDurationSeconds.multiply(BigDecimal.valueOf(1000)))
                     : millis;
+        }
+
+        public boolean acceptsFileSize(Long fileSizeBytes) {
+            if (Objects.isNull(fileSizeBytes) || fileSizeBytes <= 0 || maxFileSizeMb.signum() <= 0) {
+                return true;
+            }
+            BigDecimal limit = maxFileSizeMb.multiply(BigDecimal.valueOf(1024L * 1024L));
+            return BigDecimal.valueOf(fileSizeBytes).compareTo(limit) <= 0;
         }
     }
 }

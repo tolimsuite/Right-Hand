@@ -2,7 +2,7 @@
 
 import { bootstrapAuthPublicConfig } from '@/hooks/useAuthPublicConfig'
 import { useUserStore } from '@/stores/user'
-import { installAidAntdStaticTheme } from './AntdThemeProvider'
+import { installRightHandAntdStaticTheme } from './AntdThemeProvider'
 import { message } from 'antd'
 import { useEffect } from 'react'
 import { installAppConfirmModalPatch } from '~/utils/appConfirm'
@@ -17,7 +17,7 @@ import { consumeBrainIdCallbackToken, forwardBrainIdTokenToAdmin } from '~/utils
  */
 export function AppBootstrap() {
   useEffect(() => {
-    installAidAntdStaticTheme()
+    installRightHandAntdStaticTheme()
     message.config({ top: 24, duration: 3, maxCount: 1 })
     installAppConfirmModalPatch()
 

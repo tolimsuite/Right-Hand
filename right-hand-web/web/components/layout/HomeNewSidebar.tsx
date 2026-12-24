@@ -13,7 +13,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent
 } from 'react'
-import AidHoverLogo from '~/components/atoms/AidHoverLogo'
+import RightHandHoverLogo from '~/components/atoms/RightHandHoverLogo'
 import SidebarNavHoverIcon from '~/components/atoms/SidebarNavHoverIcon'
 import OpenSourcePanel, { type FloatingPanelHandle } from '~/components/common/OpenSourcePanel'
 import DiscussionGroupPanel from '~/components/common/DiscussionGroupPanel'
@@ -313,7 +313,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
       }
     }, [isLoggedIn])
 
-    const brandChildren = <AidHoverLogo className="home-new-logo" alt="AID" />
+    const brandChildren = <RightHandHoverLogo className="home-new-logo" alt="右手 AI" />
 
     return (
       <aside

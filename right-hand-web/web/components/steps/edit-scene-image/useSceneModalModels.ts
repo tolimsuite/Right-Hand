@@ -17,7 +17,7 @@ import {
   IMAGE_MULTI_VIEW_AGENT_CODE
 } from '~/utils/extractAgentBiz'
 import { modelsFromListByFuncGroups, uniqueTrimmedCodes } from '~/utils/modelListByFuncBatch'
-import { buildAidAgentListScopeParams } from '~/utils/createFlowProjectContext'
+import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import { userModelListByFuncCodes } from '~/utils/businessApi'
 import type { UserModelListItem } from '~/types/business-api'
 import type { SelectOption } from '~/utils/modelCapability'
@@ -160,7 +160,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
       AI_MODEL_FUNC_CODE.IMAGE_MULTI_VIEW,
       AI_MODEL_FUNC_CODE.IMAGE_UPSCALE
     ])
-    const listScope = buildAidAgentListScopeParams(ctx.store())
+    const listScope = buildRightHandAgentListScopeParams(ctx.store())
     const agentPayloads = [
       { bizCategoryCode: formImageBiz, agentCode, ...listScope },
       {
@@ -175,7 +175,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
       userModelListByFuncCodes(funcCodes, listScope)
     ])
     if (version !== modelLoadVersion.current || !ctx.props().open
-      || JSON.stringify(buildAidAgentListScopeParams(ctx.store())) !== JSON.stringify(listScope)
+      || JSON.stringify(buildRightHandAgentListScopeParams(ctx.store())) !== JSON.stringify(listScope)
       || ctx.resolveSceneModalAssetType() !== assetType) return
     if (modelResult.status === 'rejected') {
       message.warning('模型列表加载失败，请重新打开弹窗或稍后重试')

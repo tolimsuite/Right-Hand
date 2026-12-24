@@ -16,6 +16,7 @@ import {
   canvasModelParameterFields,
   canvasModelParameterValues,
   canvasSchemaVisualRole,
+  describeSchemaFieldValue,
   formatAreaTierLabel,
   schemaFieldDefault,
   videoAspectRatioDisplayLabel,
@@ -76,7 +77,7 @@ function schemaChipLabel(model: UserModelListItem, fields: ReturnType<typeof can
       const value = valueOf(topEntries.find(entry => entry.field === field))
       if (value === undefined) continue
       if (Array.isArray(value) || typeof value === 'object') continue
-      parts.push(typeof value === 'boolean' ? (value ? '开启' : '关闭') : String(value))
+      parts.push(describeSchemaFieldValue(field, value))
       if (parts.length === 3) break
     }
     return parts.join(' · ') || '模型参数'
@@ -116,11 +117,26 @@ function schemaChipLabel(model: UserModelListItem, fields: ReturnType<typeof can
       if (parts.length === 3) break
     }
   }
+  if (parts.length < 3) {
+    const subjects = topEntries.find(entry => entry.field.name === 'subjects')?.value
+    if (Array.isArray(subjects) && subjects.length) parts.push(subjects.length + '个主体')
+  }
+  if (parts.length < 3) {
+    const logoParam = topEntries.find(entry => entry.field.name === 'logo_param')?.value
+    const rect = logoParam && typeof logoParam === 'object' && !Array.isArray(logoParam)
+      ? (logoParam as Record<string, unknown>).logo_rect : undefined
+    if (rect && typeof rect === 'object' && !Array.isArray(rect)) {
+      const values = rect as Record<string, unknown>
+      if (['x', 'y', 'width', 'height'].every(key => typeof values[key] === 'number')) {
+        parts.push('标识位置 ' + String(values.x) + ',' + String(values.y) + ' · ' + String(values.width) + '×' + String(values.height))
+      }
+    }
+  }
   return parts.join(' · ') || '模型参数'
 }
 
 /** Renders only the parameter definitions declared by the selected Heart model, in the upstream visual language. */
-export function StudioSchemaParamsPopover({ model, value, onChange, disabled, mediaKind, recommendedDurationSeconds, videoModeLabel }: {
+export function StudioSchemaParamsPopover({ model, value, onChange, disabled, mediaKind, recommendedDurationSeconds, videoModeLabel, materials }: {
   model: UserModelListItem
   value: GenerationOptions
   onChange: (next: GenerationOptions) => void
@@ -130,19 +146,35 @@ export function StudioSchemaParamsPopover({ model, value, onChange, disabled, me
   recommendedDurationSeconds?: number | null
   /** Label of the currently resolved video generation mode (first template slot). */
   videoModeLabel?: string
+  /** The real input materials this node will submit, for generic parameterRules conditions. */
+  materials?: Record<string, number>
 }) {
   const [open, setOpen] = useState(false)
   const [validated, setValidated] = useState(false)
   const mode = modeOf(model, mediaKind)
   const schemaScope = `${model.modelCode}\u0000${model.capabilityCode ?? ''}`
   useEffect(() => { setValidated(false) }, [schemaScope])
-  const values = canvasModelParameterValues(model, value.modelParameters)
-  const fields = canvasModelParameterFields(model, values)
+  const ruleContext = materials ? { materials } : undefined
+  const materialKey = JSON.stringify(materials ?? {})
+  const values = canvasModelParameterValues(model, value.modelParameters, ruleContext)
+  const fields = canvasModelParameterFields(model, values, ruleContext)
   const visibleFields = fields.filter(field => !field.hidden)
-  const errors = canvasModelParameterErrors(model, value.modelParameters)
+  const errors = canvasModelParameterErrors(model, value.modelParameters, ruleContext)
   const declaredNames = new Set(canvasModelParameterFields(model, value.modelParameters).map(field => field.name))
   const staleKeys = Object.keys(value.modelParameters ?? {}).filter(key => !declaredNames.has(key))
   const label = schemaChipLabel(model, visibleFields, values, mode)
+  // When a legal option disappears because real inputs changed (for example auto after removing",
+  // all reference images, or negative_prompt after attaching one), persist the cleaned values.
+  // Unknown keys stay untouched so the explicit unsupported-parameter error is never hidden.
+  useEffect(() => {
+    if (!materials) return
+    const raw = value.modelParameters ?? {}
+    const known = canvasModelParameterValues(model, raw, ruleContext)
+    const unknown = Object.fromEntries(Object.entries(raw).filter(([key]) => !declaredNames.has(key)))
+    const cleaned = { ...unknown, ...known }
+    if (JSON.stringify(cleaned) !== JSON.stringify(raw)) onChange({ ...value, modelParameters: Object.keys(cleaned).length ? cleaned : undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemaScope, materialKey])
   const resolvedModeLabel = mode === 'video'
     ? (videoModeLabel || canvasVideoCapabilityLabel(canvasVideoCapabilityCode(model.capabilityCode, model.generateMode, (model.capability as { label?: string } | undefined)?.label)))
     : undefined
@@ -157,7 +189,7 @@ export function StudioSchemaParamsPopover({ model, value, onChange, disabled, me
     // narrows duration to [5,8], or a custom size forbids area/aspect_ratio). Reset now-invalid
     // dependent selections to the model default instead of leaving an unfixable stale value.
     if (nextValue !== undefined) {
-      const nextFields = canvasModelParameterFields(model, next)
+      const nextFields = canvasModelParameterFields(model, next, ruleContext)
       for (const key of Object.keys(next)) {
         if (key === name) continue
         const field = nextFields.find(item => item.name === key)
@@ -172,7 +204,12 @@ export function StudioSchemaParamsPopover({ model, value, onChange, disabled, me
         }
       }
     }
-    onChange({ ...value, modelParameters: Object.keys(next).length ? next : undefined })
+    // Persist the same rule-cleaned values the user actually sees (for example nested
+    // dynamic_range=hdr after switching to 720p must be stored as sdr immediately, not only
+    // after the next mount). Unknown keys are preserved so their explicit error is not hidden.
+    const unknownEntries = Object.fromEntries(Object.entries(next).filter(([key]) => !declaredNames.has(key)))
+    const cleaned = { ...unknownEntries, ...canvasModelParameterValues(model, next, ruleContext) }
+    onChange({ ...value, modelParameters: Object.keys(cleaned).length ? cleaned : undefined })
   }
   if (!visibleFields.length) return null
   const ariaLabel = mode === 'image' ? '图片生成参数' : mode === 'video' ? '视频生成参数' : '模型参数'

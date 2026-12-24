@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuthPublicConfig } from '~/composables/useAuthPublicConfig'
-import { getAidPortalRoot } from '~/utils/portalRoot'
+import { getRightHandPortalRoot } from '~/utils/portalRoot'
 import { AppLoadingIndicator } from './AppLoadingIndicator'
 import './page-loading-overlay.css'
 
@@ -18,7 +18,7 @@ export function PageLoadingOverlay({ label = '页面加载中…' }: { label?: s
 
   if (!mounted) return null
 
-  const portalRoot = getAidPortalRoot()
+  const portalRoot = getRightHandPortalRoot()
   if (!portalRoot) return null
 
   return createPortal(<RouteLoadingScreen label={label} brand={siteName} />, portalRoot)
@@ -27,8 +27,8 @@ export function PageLoadingOverlay({ label = '页面加载中…' }: { label?: s
 /** 新版分支的所有路由共用同一加载视觉，不按来源或目标路径切回旧版。 */
 export function RouteLoadingScreen({ label, brand }: { label: string; brand?: string }) {
   return (
-    <div className="route-overlay aid-loading-screen" role="status" aria-live="polite" aria-label={label}>
-      <AppLoadingIndicator label={label} brand={brand || 'AID'} />
+    <div className="route-overlay right-hand-loading-screen" role="status" aria-live="polite" aria-label={label}>
+      <AppLoadingIndicator label={label} brand={brand || '右手 AI'} />
     </div>
   )
 }

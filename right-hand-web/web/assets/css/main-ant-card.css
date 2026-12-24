@@ -58,7 +58,7 @@
 
 .ant-modal-header {
   border-bottom: 1px solid var(--dark-border);
-  padding: var(--aid-modal-header-padding, var(--spacing-lg) var(--spacing-xl)) !important;
+  padding: var(--right-hand-modal-header-padding, var(--spacing-lg) var(--spacing-xl)) !important;
 }
 
 .ant-modal-title {

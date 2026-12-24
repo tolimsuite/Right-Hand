@@ -1,6 +1,7 @@
 import type { AudioClientContract, AudioSchema } from '@/types/audio-model'
 import { audioFieldContract, audioGet, audioSchema, audioSchemaType, isImplicitAudioField } from '@/utils/audioModelContract'
 import type { ParameterConstraint } from '@/utils/modelParameterConstraints'
+import { parameterChoiceLabel } from '@/utils/studio/parameterChoiceLabels'
 
 /** 接口没给可读标题时的中文名。有标题时以接口标题为准，这里不覆盖。 */
 const LABELS: Record<string, string> = {
@@ -85,15 +86,18 @@ export function audioSettingLabel(name: string, schema?: AudioSchema) {
   return LABELS[name] ?? title ?? name
 }
 
-function choiceLabel(contract: AudioClientContract, name: string, item: unknown) {
+export function audioChoiceDisplayLabel(contract: AudioClientContract, name: string, item: unknown): string {
   const custom = contract.choiceLabels?.[name]?.[String(item)]
   if (custom) return custom
   if ((name === 'sample_rate' || name === 'audio_sample_rate') && typeof item === 'number' && item >= 1000 && item % 100 === 0) {
     const khz = item / 1000
-    return `${Number.isInteger(khz) ? khz : Math.round(khz * 10) / 10}k`
+    return `${Number.isInteger(khz) ? khz : Math.round(khz * 10) / 10}kHz`
   }
+  if (typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean') return parameterChoiceLabel(name, item)
   return String(item)
 }
+
+const choiceLabel = audioChoiceDisplayLabel
 
 function pushGroup(
   groups: AudioSettingGroup[],

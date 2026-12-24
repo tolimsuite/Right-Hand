@@ -213,6 +213,13 @@ public class ModelInvocationResolver {
         parameters.put("materials", ModelMaterialStatistics.fromVerifiedVideo(request));
         if (!tokenhubProviderSchema(config.getResolvedDefinition())) {
             ModelParameterValidator.normalize(config.getResolvedDefinition(), parameters);
+        } else {
+            // TokenHub provider schemas live in options; validate material-dependent rules
+            // once the real verified frame/reference counts are known.
+            Map<String, Object> ruleValues =
+                    request.getOptions() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(request.getOptions());
+            ruleValues.put("materials", parameters.get("materials"));
+            ModelParameterValidator.validateRules(config.getResolvedDefinition(), ruleValues);
         }
         for (var field : config.getResolvedDefinition().getParameters() == null
                 ? List.<ModelParameter>of()
@@ -234,6 +241,12 @@ public class ModelInvocationResolver {
     private static final Set<String> TOKENHUB_RUNTIME_OPTION_KEYS = Set.of(
             "referenceImages",
             "referenceVideos",
+            "referenceVideoDurations",
+            "referenceVideoSeconds",
+            "inputVideoSeconds",
+            "image_references",
+            "video_references",
+            "audio_references",
             "lastFrameImageUrl",
             "styleId",
             "sourceTaskId",
@@ -333,6 +346,7 @@ public class ModelInvocationResolver {
                 putIfDeclared(values, declared, "voiceId", video.getVoiceId());
             }
         }
+        if (image != null) values.put("materials", ModelMaterialStatistics.fromImageRequest(image));
         return values;
     }
 

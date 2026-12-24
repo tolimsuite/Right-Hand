@@ -14,7 +14,7 @@ import { FlowActionIcon } from '~/components/common/FlowActionIcon'
  * - onGoStep(stepIndex)                          —— 原 emit('go-step', stepIndex)
  * - onJumpToStoryboardScript(panelIndex)         —— 原 emit('jump-to-storyboard-script', panelIndex)
  *
- * 原 Vue 调用点（后续批次接线）：aid-pc/pages/create/storyboard-video.vue（创作壳步骤页）。
+ * 原 Vue 调用点（后续批次接线）：legacy web client/pages/create/storyboard-video.vue（创作壳步骤页）。
  * 本批次暂不接线，由创作壳步骤页批次统一挂载。
  *
  * 拆分：列表/卡片视图、面板行操作、播放控制、后台任务恢复编排均在 storyboard-video/ 子目录；

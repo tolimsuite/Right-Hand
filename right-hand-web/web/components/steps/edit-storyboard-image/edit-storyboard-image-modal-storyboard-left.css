@@ -1,5 +1,5 @@
 /* Tailwind/PostCSS component styles for edit-storyboard-image-modal. */
-/* 原 aid-pc/assets/css/edit-storyboard-image-modal.scoped.scss（scoped）展平：
+/* 原 legacy web client/assets/css/edit-storyboard-image-modal.scoped.scss（scoped）展平：
    1) 去除 :deep()/::v-deep() 包裹（等价后代选择器）；2) sass 展平嵌套；
    3) 原 scoped 属性隔离改为根类前缀 .edit-storyboard-image-modal（wrapClassName / Modal className
       上附加该类；原 create-flow-modal / edit-scene-image-modal 契约类保持不变），

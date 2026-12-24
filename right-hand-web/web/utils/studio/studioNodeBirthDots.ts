@@ -9,7 +9,7 @@ export type NodeBirthState = {
   nodes: readonly StudioCanvasNode[]
 }
 
-/** AID mark shares the traveling radius so it grows from the node, not a fixed peak icon. */
+/** RightHand mark shares the traveling radius so it grows from the node, not a fixed peak icon. */
 export const NODE_BIRTH_DURATION_MS = 1400
 /** The card lands first; the lattice answers a beat later. */
 export const NODE_BIRTH_DELAY_MS = 90
@@ -43,7 +43,7 @@ const BIRTH_TINT_SPAN_X = 0.82
 const BIRTH_TINT_VERTICAL = 0.18
 
 /**
- * AID lattice ink, loosely the reference wash: amber, gold, yellow, then blue.
+ * RightHand lattice ink, loosely the reference wash: amber, gold, yellow, then blue.
  * Stops stay muted so a two-color mix does not turn the middle gray or neon.
  */
 export const NODE_BIRTH_HIGHLIGHT: Record<StudioFreeTheme, readonly BirthTintStop[]> = {
@@ -65,7 +65,7 @@ export const NODE_BIRTH_HIGHLIGHT: Record<StudioFreeTheme, readonly BirthTintSto
   ]
 }
 
-/** Color of one lit AID dot. x/y are 0 at the mark's top-left and 1 at its bottom-right. */
+/** Color of one lit RightHand dot. x/y are 0 at the mark's top-left and 1 at its bottom-right. */
 export function nodeBirthTint(x: number, y: number, theme: StudioFreeTheme): Rgb {
   const across = (x - BIRTH_TINT_ORIGIN_X) / BIRTH_TINT_SPAN_X + (y - 0.5) * BIRTH_TINT_VERTICAL
   const along = Math.min(1, Math.max(0, across))
@@ -131,7 +131,7 @@ export function nodeBirthFade(elapsedMs: number): number {
   return rise * settle
 }
 
-/** Traveling world radius; AID UV is the current diameter so the mark grows with the wash. */
+/** Traveling world radius; RightHand UV is the current diameter so the mark grows with the wash. */
 export function nodeBirthField(
   elapsedMs: number,
   nodeWidth: number,
@@ -152,7 +152,7 @@ export function nodeBirthField(
   }
 }
 
-/** World-pixel sample from the node center; AID alpha is only a shape gate. */
+/** World-pixel sample from the node center; RightHand alpha is only a shape gate. */
 export function nodeBirthLight(
   offsetX: number,
   offsetY: number,

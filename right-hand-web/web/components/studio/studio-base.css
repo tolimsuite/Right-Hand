@@ -169,8 +169,8 @@
   flex-shrink: 0;
 }
 
-.studio-topbar__aid-logo.aid-hover-logo,
-.studio-topbar__aid-logo {
+.studio-topbar__right-hand-logo.right-hand-hover-logo,
+.studio-topbar__right-hand-logo {
   display: grid;
   place-items: center;
   width: 36px;
@@ -178,7 +178,7 @@
   height: 36px;
 }
 
-.studio-topbar__aid-logo .aid-hover-logo__svg {
+.studio-topbar__right-hand-logo .right-hand-hover-logo__svg {
   width: 36px;
   height: 36px;
 }

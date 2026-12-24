@@ -27,6 +27,7 @@ import { canvasGenerationCapability, compatibleCanvasGenerationModels } from '@/
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 import { useCanvasComposerModel } from '@/hooks/studio/useCanvasComposerModel'
 import { studioExplicitModelSelection } from '@/utils/studio/studioExplicitModelSelection'
+import { studioMaterialStatistics, studioParameterRuleContext } from '@/utils/studio/studioParameterRuleContext'
 
 export function StudioImageComposer({ node: original }: { node: StudioCanvasNode }) {
   const referencePicker = useStudioUiStore((state) => state.referencePicker)
@@ -53,7 +54,9 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
     ? modelForCapability(selectedImageModel, canvasGenerationCapability('image', hasImageReference)) ?? selectedImageModel
     : null
   const schemaDriven = Boolean(schemaModel && canvasModelDeclaresParameters(schemaModel))
-  const schemaErrors = schemaDriven && schemaModel ? canvasModelParameterErrors(schemaModel, options.modelParameters) : {}
+  const materialStats = studioMaterialStatistics(node.data)
+  const ruleContext = studioParameterRuleContext(node.data)
+  const schemaErrors = schemaDriven && schemaModel ? canvasModelParameterErrors(schemaModel, options.modelParameters, ruleContext) : {}
   const schemaErrorMessage = Object.values(schemaErrors)[0]
   const schemaScope = schemaModel ? `${schemaModel.modelCode}\u0000${schemaModel.capabilityCode ?? ''}` : ''
   const previousSchemaScope = useRef(schemaScope)
@@ -134,6 +137,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
               model={schemaModel}
               mediaKind="image"
               value={options}
+              materials={materialStats}
               disabled={canvasRuntime ? (!canvasRuntime.canMutate || Boolean(canvasRuntime.isNodeBusy(node.id))) : false}
               onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
             />

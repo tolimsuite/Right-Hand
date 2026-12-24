@@ -57,6 +57,7 @@ const FIELD_TITLES: Record<string, string> = {
   producer_id: '服务提供者编号', produce_id: '业务追踪标识',
   frame_rate: '生成帧率', logo_add: 'AI 生成标识', logo_param: '标识设置',
   enable_ir: '提示词优化',
+  subjects: '主体参考',
 }
 
 const FIELD_CHOICE_LABELS: Record<string, Record<string, string>> = {
@@ -71,10 +72,10 @@ const FIELD_CHOICE_LABELS: Record<string, Record<string, string>> = {
 }
 
 const TEXT_FORMAT_HINTS: Record<string, string> = {
-  aspect_ratio: '比例格式 X:Y，例如 16:9；auto 表示自适应',
-  ratio: '比例格式 X:Y，例如 16:9；auto 表示自适应',
-  aspectRatio: '比例格式 X:Y，例如 16:9；auto 表示自适应',
-  size: '宽x高，例如 1280x720；也可以按模型说明填写 auto',
+  aspect_ratio: '比例格式 X:Y，例如 16:9；选“自动”由模型决定',
+  ratio: '比例格式 X:Y，例如 16:9；选“自动”由模型决定',
+  aspectRatio: '比例格式 X:Y，例如 16:9；选“自动”由模型决定',
+  size: '宽x高，例如 1280x720；也可按模型说明选择“自动”',
 }
 
 function fieldTitle(field: CanvasSchemaField): string {
@@ -160,6 +161,58 @@ function JsonSchemaValue({ field, value, defaultValue, disabled, onChange }: { f
       onChange={event => setDraft(event.target.value)} onBlur={commit} />
     {error ? <p role="alert" className="studio-schema-param__error">{error}</p> : null}
   </>
+}
+
+function splitSubjectAliases(text: string): string[] | undefined {
+  const aliases = [...new Set(text.split(/[,，\\s]+/).map(value => value.trim().replace(/^@/, '')).filter(Boolean))]
+  return aliases.length ? aliases : undefined
+}
+
+/** Structured named-reference editor. Values are canvas aliases, never raw URLs; the server resolves them to trusted URLs. */
+function SubjectsEditor({ field, rawValue, disabled, error, onChange }: {
+  field: CanvasSchemaField
+  rawValue: unknown
+  disabled?: boolean
+  error?: string
+  onChange: (value: unknown) => void
+}) {
+  const rows = Array.isArray(rawValue)
+    ? rawValue.filter(value => value && typeof value === 'object' && !Array.isArray(value)) as Record<string, unknown>[]
+    : []
+  const replace = (next: Record<string, unknown>[]) => onChange(next.length ? next : undefined)
+  const update = (index: number, key: string, value: unknown) => replace(rows.map((row, rowIndex) => {
+    if (rowIndex !== index) return row
+    const next = { ...row }
+    if (value === undefined) delete next[key]
+    else next[key] = value
+    return next
+  }))
+  const title = (FIELD_TITLES[field.name] || field.label || '主体参考') + (field.required ? ' *' : '')
+  return <ParamGroup title={title} fieldName={field.name} role="subjects" titleAttr={field.description}>
+    <p className="studio-schema-param__hint">主体名称可在提示词中用 @名称 引用；图片/视频引用请填写当前已添加画布素材的名称（多个用逗号分隔），不要填写 URL。留空则沿用普通参考素材模式。</p>
+    <div className="studio-schema-subjects">
+      {rows.map((row, index) => <div key={index} className="studio-schema-subject" data-subject-index={index}>
+        <div className="studio-schema-subject__head"><strong>主体 {index + 1}</strong>
+          <button type="button" aria-label={'移除主体 ' + (index + 1)} disabled={disabled}
+            onClick={() => replace(rows.filter((_, rowIndex) => rowIndex !== index))}>移除</button></div>
+        <label>主体名称<input className="studio-schema-input" type="text" aria-label={'主体 ' + (index + 1) + ' 名称'} disabled={disabled}
+          placeholder="例如 girl" value={row.name == null ? '' : String(row.name)}
+          onChange={event => update(index, 'name', event.target.value)} /></label>
+        <label>图片引用名称<input className="studio-schema-input" type="text" aria-label={'主体 ' + (index + 1) + ' 图片引用名称'} disabled={disabled}
+          placeholder="例如 girl_img（多个用逗号分隔）" value={Array.isArray(row.images) ? row.images.join(', ') : ''}
+          onChange={event => update(index, 'images', splitSubjectAliases(event.target.value))} /></label>
+        <label>视频引用名称<input className="studio-schema-input" type="text" aria-label={'主体 ' + (index + 1) + ' 视频引用名称'} disabled={disabled}
+          placeholder="例如 girl_move（多个用逗号分隔）" value={Array.isArray(row.videos) ? row.videos.join(', ') : ''}
+          onChange={event => update(index, 'videos', splitSubjectAliases(event.target.value))} /></label>
+        <label>音色 ID（可选）<input className="studio-schema-input" type="text" aria-label={'主体 ' + (index + 1) + ' 音色 ID'} disabled={disabled}
+          placeholder="例如 voice-1" value={row.voice_id == null ? '' : String(row.voice_id)}
+          onChange={event => update(index, 'voice_id', event.target.value || undefined)} /></label>
+      </div>)}
+      <button type="button" className="studio-schema-subjects__add" disabled={disabled}
+        onClick={() => replace([...rows, { name: '' }])}>添加主体</button>
+    </div>
+    <SchemaError field={field} error={error} />
+  </ParamGroup>
 }
 
 function ObjectFieldsEditor({ model, field, rawValue, disabled, errors, errorPath, onChange }: {
@@ -295,11 +348,12 @@ function ChoiceButtons({ role, field, effective, disabled, onChange }: {
 }) {
   return <>{sortedChoices(role, field).map(choice => {
     const active = effective === choice.value
-    return <button key={String(choice.value)} type="button" aria-pressed={active} aria-label={choiceLabel(role, field, choice)}
-      title={String(choice.value)} data-choice-value={String(choice.value)} className={active ? 'is-active' : ''} disabled={disabled}
+    const label = choiceLabel(role, field, choice)
+    return <button key={String(choice.value)} type="button" aria-pressed={active} aria-label={label}
+      title={label} data-choice-value={String(choice.value)} className={active ? 'is-active' : ''} disabled={disabled}
       onClick={() => onChange(choice.value)}>
       {role === 'aspect-ratio' ? <AspectRatioShape value={String(choice.value)} /> : null}
-      <span>{choiceLabel(role, field, choice)}</span>
+      <span>{label}</span>
     </button>
   })}</>
 }
@@ -484,10 +538,16 @@ function CustomSizeInput({ model, field, value, disabled, error, onChange }: {
   error?: string
   onChange: (value: unknown) => void
 }) {
+  const wire = value == null ? '' : String(value)
+  // Display-only Chinese for the automatic sentinel; the stored/submitted wire value stays "auto".
+  const display = /^auto$/i.test(wire.trim()) ? '自动' : wire
   return <ParamGroup title={field.required ? '自定义尺寸 *' : '自定义尺寸'} fieldName={field.name} role="custom-size" titleAttr={field.description}>
     <input type="text" className="studio-schema-input studio-schema-custom-size" aria-label="自定义尺寸（宽x高）"
-      placeholder="宽x高，例如 1280x720；或 auto" value={value == null ? '' : String(value)} maxLength={30} disabled={disabled}
-      onChange={event => onChange(event.target.value || undefined)} />
+      placeholder="宽x高，例如 1280x720；或输入“自动”" value={display} maxLength={30} disabled={disabled}
+      onChange={event => {
+        const raw = event.target.value
+        onChange(raw.trim() === '自动' ? 'auto' : raw || undefined)
+      }} />
     {field.description?.trim() ? <p className="studio-schema-param__hint">{field.description}</p> : null}
     <SchemaError field={field} error={error} />
   </ParamGroup>
@@ -552,6 +612,7 @@ function OtherFieldEditor({ model, field, effective, rawValue, disabled, error, 
 }) {
   if (field.hidden) return null
   const role = canvasSchemaVisualRole(model, field)
+  if (role === 'subjects') return <SubjectsEditor field={field} rawValue={rawValue} disabled={disabled} error={error} onChange={onChange} />
   if (role === 'duration') return <DurationEditor field={field} rawValue={effective} disabled={disabled} error={error} onChange={onChange} />
   if (role === 'duration-default') return <DurationDefaultGroup field={field} value={effective} fromDefault={rawValue === undefined} />
   if (role === 'compression') return <CompressionGroup model={model} field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />

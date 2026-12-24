@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { ConfigProvider, message } from 'antd'
 import { usePathname, useRouter } from 'next/navigation'
-import AidHoverLogo from '@/components/atoms/AidHoverLogo'
+import RightHandHoverLogo from '@/components/atoms/RightHandHoverLogo'
 import logoMod from '~/assets/img/home/logo-new.svg'
 import { LoginAltMethods } from './LoginAltMethods'
 import { LoginCodePanel } from './LoginCodePanel'
@@ -108,7 +108,7 @@ export function LoginModal({ visible = true }: LoginModalProps) {
       <section className="mobile-login-card" role="dialog" aria-modal="true" aria-label="登录" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="mobile-login-close" aria-label="关闭登录" onClick={closeLoginModal}>×</button>
         <div className="mobile-login-brand">
-          <img src={platformLogoUrl || MOBILE_LOGO_URL} alt="视觉 AID" />
+          <img src={platformLogoUrl || MOBILE_LOGO_URL} alt="右手 AI" />
         </div>
         <h2>欢迎回来</h2>
         <p className="mobile-login-subtitle">登录后继续浏览与创作</p>
@@ -187,11 +187,11 @@ export function LoginModal({ visible = true }: LoginModalProps) {
               {platformLogoUrl ? (
                 <img
                   src={platformLogoUrl}
-                  alt={siteName || 'AID'}
+                  alt={siteName || '右手 AI'}
                   className="h-16 w-16 object-contain"
                 />
               ) : (
-                <AidHoverLogo className="!h-16 !w-16 !min-w-0" alt={siteName || 'AID'} />
+                <RightHandHoverLogo className="!h-16 !w-16 !min-w-0" alt={siteName || '右手 AI'} />
               )}
               <h2 className={LOGIN_MODAL_TITLE_CLASS}>{TITLE_MAP[tab]}</h2>
             </div>

@@ -130,7 +130,7 @@ export default function HomeUpdatesDialog({ onDismiss }: { onDismiss: () => void
             }}>
               <LeftOutlined aria-hidden />
             </button>
-          ) : <span className="home-updates-mark">AID</span>}
+          ) : <span className="home-updates-mark">右手 AI</span>}
           <h2 id={titleId}>{selected ? '公告详情' : '最新公告'}</h2>
         </div>
         <button type="button" aria-label="关闭弹窗" className="home-updates-icon" onClick={close}>

@@ -33,7 +33,7 @@ import { authLogout } from '~/utils/business/auth'
 import { startBrainIdLogout } from '~/utils/brainIdAuth'
 
 function userDisplayName(user: ReturnType<typeof useUserStore.getState>['user']) {
-  return user?.nickName?.trim() || user?.username?.trim() || user?.email?.trim() || (user?.id ? `用户 ${user.id}` : 'AID 用户')
+  return user?.nickName?.trim() || user?.username?.trim() || user?.email?.trim() || (user?.id ? `用户 ${user.id}` : '右手 AI 用户')
 }
 
 function expiryText(value?: string | null) {

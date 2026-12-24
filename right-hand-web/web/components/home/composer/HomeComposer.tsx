@@ -57,7 +57,7 @@ const ACTION_CARD_DESCRIPTIONS = {
   tutorial: '三分钟上手'
 } as const
 
-const HOME_TITLE = '和 AID 一起'
+const HOME_TITLE = '和右手 AI 一起'
 
 const RATIO_OPTIONS: AspectRatioOption<HomeComposerRatio>[] = [
   { value: '16:9', label: '16:9' },

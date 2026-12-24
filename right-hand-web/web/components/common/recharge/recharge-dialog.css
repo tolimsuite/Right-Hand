@@ -14,7 +14,7 @@
   --recharge-viewport: var(--vps-comp-dvh, var(--viewport-compensated-dvh, 100dvh));
 }
 
-html:is([data-aid-ui='v10'], [data-aid-ui='home']) .recharge-modal {
+html:is([data-right-hand-ui='v10'], [data-right-hand-ui='home']) .recharge-modal {
   --recharge-surface: var(--v10-s1);
   --recharge-control: var(--v10-s2);
   --recharge-text: var(--v10-text);

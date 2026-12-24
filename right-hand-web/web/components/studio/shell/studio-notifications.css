@@ -8,7 +8,7 @@
   --notification-accent: var(--ui-brand, var(--studio-ui-accent, #4ae7fd));
   --notification-radius: var(--v10-r-modal, var(--studio-theme-radius, 16px));
   --notification-gutter: clamp(14px, 2.5vw, 24px);
-  --aid-modal-header-padding: 17px max(56px, var(--notification-gutter)) 17px var(--notification-gutter);
+  --right-hand-modal-header-padding: 17px max(56px, var(--notification-gutter)) 17px var(--notification-gutter);
 }
 
 .studio-notification-modal :is(.ant-modal-container, .ant-modal-content) {

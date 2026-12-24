@@ -2,8 +2,10 @@
 
 import { StudioCanvasPopover } from '@/components/studio/canvas/StudioCanvasPopover'
 import { StudioComposerReferenceMentionButton } from './StudioComposerReferenceMentionButton'
+import { useEffect, useState } from 'react'
 import {
   CloseOutlined,
+  EditOutlined,
   FileImageOutlined,
   FileTextOutlined,
   PlayCircleOutlined
@@ -27,7 +29,8 @@ export function StudioComposerReferenceCard({
   mediaKind,
   index,
   onInsert,
-  onRemove
+  onRemove,
+  onRename
 }: {
   refItem: StudioComposerRef
   title: string
@@ -36,8 +39,18 @@ export function StudioComposerReferenceCard({
   index?: number
   onInsert?: (ref: StudioComposerRef) => void
   onRemove?: (ref: StudioComposerRef) => void
+  onRename?: (ref: StudioComposerRef, title: string) => void
 }) {
   const audio = mediaKind === 'audio'
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [titleDraft, setTitleDraft] = useState(title)
+  useEffect(() => { if (!editingTitle) setTitleDraft(title) }, [editingTitle, title])
+  const commitTitle = () => {
+    const next = titleDraft.trim()
+    setEditingTitle(false)
+    if (next && next !== title) onRename?.(refItem, next)
+    else setTitleDraft(title)
+  }
   return (
     <span className="studio-composer-reference-card">
       <StudioCanvasPopover
@@ -82,6 +95,29 @@ export function StudioComposerReferenceCard({
         >
           <CloseOutlined />
         </button>
+      ) : null}
+      {onRename && !editingTitle ? (
+        <button
+          type="button"
+          className="studio-composer-reference-card__rename"
+          aria-label={`重命名引用：${title}`}
+          onClick={(event) => { event.stopPropagation(); setEditingTitle(true) }}
+        ><EditOutlined /></button>
+      ) : null}
+      {editingTitle ? (
+        <input
+          className="studio-composer-reference-card__rename-input"
+          aria-label={`引用名称：${title}`}
+          value={titleDraft}
+          autoFocus
+          onChange={(event) => setTitleDraft(event.target.value)}
+          onClick={(event) => event.stopPropagation()}
+          onBlur={commitTitle}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') { event.preventDefault(); commitTitle() }
+            if (event.key === 'Escape') { setEditingTitle(false); setTitleDraft(title) }
+          }}
+        />
       ) : null}
     </span>
   )

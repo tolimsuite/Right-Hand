@@ -651,8 +651,8 @@ html[data-studio-free-theme] .studio-topbar__tools .studio-canvas-toolbar {
   border-radius: 999px;
 }
 
-:is(html[data-studio-free-theme], [data-studio-free-theme-scope]) .studio-workspace--free .studio-topbar__aid-logo {
-  --aid-logo-color: var(--studio-text);
+:is(html[data-studio-free-theme], [data-studio-free-theme-scope]) .studio-workspace--free .studio-topbar__right-hand-logo {
+  --right-hand-logo-color: var(--studio-text);
 }
 
 :is(html[data-studio-free-theme], [data-studio-free-theme-scope]) .studio-workspace--free .studio-topbar__project-chevron {

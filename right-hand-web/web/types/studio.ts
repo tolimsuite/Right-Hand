@@ -365,6 +365,8 @@ export interface StudioComposerRef {
   promptMentionOffsets?: number[]
   mediaKind: StudioMediaKind
   previewUrl?: string
+  /** 真实输入素材解码后的宽高比（仅展示输入跟随，不提交给模型）。 */
+  mediaAspectRatio?: number
   /** 文本引用的完整正文；chip 只展示 title，详情通过浮层读取。 */
   textContent?: string
   /** 同源键，多实例共享；如 node:xxx / asset:yyy */

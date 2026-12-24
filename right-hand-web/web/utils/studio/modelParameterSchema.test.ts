@@ -369,3 +369,51 @@ describe('nested required object semantics', () => {
     expect(canvasModelParameterErrors(nestedModel, { implicit_label: { producer_id: 'p', produce_id: 'q' } })).toEqual({})
   })
 })
+
+describe('hidden nested raw URL controls', () => {
+  const visibilityModel = model([
+    { name: 'wm_url', type: 'string', widget: 'hidden' },
+    { name: 'logo_param', type: 'object', properties: [
+      { name: 'logo_url', type: 'string', widget: 'hidden' },
+      { name: 'logo_image', type: 'string', widget: 'hidden' },
+      { name: 'logo_rect', type: 'object', properties: [
+        { name: 'x', type: 'integer' },
+        { name: 'width', type: 'integer' },
+      ] },
+    ] },
+  ], [], { modelType: 'video' })
+
+  it('drops stale hidden raw URL values before UI state and request assembly', () => {
+    const stale = {
+      wm_url: 'https://example.test/watermark.png',
+      logo_param: {
+        logo_url: 'https://example.test/logo.png',
+        logo_image: 'raw-base64',
+        logo_rect: { x: 12, width: 80 },
+      },
+    }
+    expect(canvasModelParameterValues(visibilityModel, stale)).toEqual({ logo_param: { logo_rect: { x: 12, width: 80 } } })
+    expect(canvasModelEffectiveParameterValues(visibilityModel, stale)).toEqual({ logo_param: { logo_rect: { x: 12, width: 80 } } })
+    expect(canvasModelParameterErrors(visibilityModel, stale)).toEqual({})
+  })
+})
+
+describe('structured named-reference subjects', () => {
+  const subjectModel = model([
+    { name: 'prompt', type: 'string' },
+    { name: 'subjects', label: '主体参考', type: 'array', widget: 'image', items: { name: 'item', type: 'string' } },
+  ], [], { modelType: 'video', generateMode: 'reference_to_video' })
+
+  it('exposes structured subjects instead of a raw protocol array and validates its official fields', () => {
+    const fields = canvasModelParameterFields(subjectModel)
+    expect(fields.find(field => field.name === 'subjects')).toMatchObject({ type: 'array', kind: 'json' })
+    expect(canvasSchemaVisualRole(subjectModel, fields.find(field => field.name === 'subjects')!)).toBe('subjects')
+    const valid = [{ name: 'girl', images: ['girl_image'], videos: ['girl_motion'], voice_id: 'voice-1' }]
+    expect(canvasModelEffectiveParameterValues(subjectModel, { subjects: valid }).subjects).toEqual(valid)
+    expect(canvasModelParameterErrors(subjectModel, { subjects: valid })).toEqual({})
+    expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: '', images: ['girl_image'] }] })).toMatchObject({ subjects: '请填写此项' })
+    expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: 'girl', images: ['https://example.test/raw.png'] }] })).toMatchObject({ subjects: expect.stringContaining('不要填写 URL') })
+    expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: 'girl', images: ['girl_image'], caption: 'unknown' }] })).toMatchObject({ subjects: expect.stringContaining('不支持的字段') })
+    expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: 'girl' }] })).toMatchObject({ subjects: expect.stringContaining('请为主体添加') })
+  })
+})

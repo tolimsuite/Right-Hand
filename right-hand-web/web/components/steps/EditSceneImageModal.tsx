@@ -5,7 +5,7 @@ import { FlowActionIcon } from '~/components/common/FlowActionIcon'
 import { CreateEditorViewport } from '~/components/common/CreateEditorViewport'
 
 /**
- * 编辑场景图/形态图弹窗（原 aid-pc/components/steps/EditSceneImageModal.vue，5665 行）。
+ * 编辑场景图/形态图弹窗（原 legacy web client/components/steps/EditSceneImageModal.vue，5665 行）。
  *
  * 对外契约（原 defineProps / defineEmits）：
  * - props：open、sceneIndex、initialImageIndex?、scenes、imageType?('scene'|'character'|'prop'|'form')、

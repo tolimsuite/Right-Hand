@@ -2,7 +2,7 @@
 /* 账号抽屉是独立主题边界，画布不接收全站主题属性。 */
 :root,
 .account-settings-drawer {
-  --v10-font-sans: var(--aid-font-sans);
+  --v10-font-sans: var(--right-hand-font-sans);
   --v10-bg: #0f1012;
   --v10-s1: #16171a;
   --v10-s2: #1d1e22;
@@ -124,10 +124,10 @@ html[data-v10-theme='paper'],
 }
 
 /* Variables opt in at the route boundary. Shared components keep their original fallbacks elsewhere. */
-html[data-aid-ui='v10'],
+html[data-right-hand-ui='v10'],
 .account-settings-drawer,
-html[data-v10-theme='paper']:is([data-aid-ui='home'],[data-aid-ui='original']),
-html[data-aid-ui='home'] :is(:where(#aid-portal-root), .ant-modal-root, .ant-drawer, .ant-select-dropdown, .ant-dropdown, .ant-popover, .ant-tooltip, .ant-message, .ant-notification, .user-menu-card, .user-menu-dropdown, .setting-select-panel) {
+html[data-v10-theme='paper']:is([data-right-hand-ui='home'],[data-right-hand-ui='original']),
+html[data-right-hand-ui='home'] :is(:where(#right-hand-portal-root), .ant-modal-root, .ant-drawer, .ant-select-dropdown, .ant-dropdown, .ant-popover, .ant-tooltip, .ant-message, .ant-notification, .user-menu-card, .user-menu-dropdown, .setting-select-panel) {
   --ui-font: var(--v10-font-sans);
   --ui-bg: var(--v10-bg);
   --ui-surface: var(--v10-s1);
@@ -232,14 +232,14 @@ html[data-aid-ui='home'] :is(:where(#aid-portal-root), .ant-modal-root, .ant-dra
 
 html[data-v10-theme='paper'] { color-scheme: light !important; }
 html[data-v10-theme='graphite'] { color-scheme: dark !important; }
-html[data-aid-ui='v10'] body { background: var(--v10-bg); color: var(--v10-text); }
-html[data-aid-ui='v10'] ::selection { background: color-mix(in srgb, var(--v10-brand) 24%, transparent); }
+html[data-right-hand-ui='v10'] body { background: var(--v10-bg); color: var(--v10-text); }
+html[data-right-hand-ui='v10'] ::selection { background: color-mix(in srgb, var(--v10-brand) 24%, transparent); }
 /* Buttons and links keep a keyboard ring. Text fields do not: a brand outline
    on the inner control draws a second box inside the field. Graphite and paper
    each express field focus with --v10-ring on the field chrome. */
-html[data-aid-ui='v10'] :is(button, a, [tabindex], input:is([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='image'], [type='color'])):where(:not(.auth-dark-field-input)):focus-visible { outline: 2px solid var(--v10-brand); outline-offset: 3px; }
-html[data-aid-ui='v10'] :is(input:where(:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='image'], [type='color'])), textarea, select):is(:focus, :focus-visible) { outline: none; }
-html[data-aid-ui='v10'] ::-webkit-scrollbar-thumb { background: var(--v10-s4); border-radius: 8px; }
+html[data-right-hand-ui='v10'] :is(button, a, [tabindex], input:is([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='image'], [type='color'])):where(:not(.auth-dark-field-input)):focus-visible { outline: 2px solid var(--v10-brand); outline-offset: 3px; }
+html[data-right-hand-ui='v10'] :is(input:where(:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='image'], [type='color'])), textarea, select):is(:focus, :focus-visible) { outline: none; }
+html[data-right-hand-ui='v10'] ::-webkit-scrollbar-thumb { background: var(--v10-s4); border-radius: 8px; }
 
 /* Body text and native controls use the same family as themed Ant components. */
-html:is([data-aid-ui='v10'],[data-aid-ui='home']) body { --ui-font:var(--v10-font-sans); font-family:var(--v10-font-sans); }
+html:is([data-right-hand-ui='v10'],[data-right-hand-ui='home']) body { --ui-font:var(--v10-font-sans); font-family:var(--v10-font-sans); }

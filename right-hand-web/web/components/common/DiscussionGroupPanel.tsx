@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import type { FloatingPanelHandle } from '~/components/common/OpenSourcePanel'
-import { getAidPortalRoot } from '~/utils/portalRoot'
+import { getRightHandPortalRoot } from '~/utils/portalRoot'
 import './DiscussionGroupPanel.css'
 
 export type { FloatingPanelHandle }
@@ -88,7 +88,7 @@ const DiscussionGroupPanel = forwardRef<FloatingPanelHandle, DiscussionGroupPane
     }, [])
 
     if (!rendered || typeof document === 'undefined') return null
-    const portalRoot = getAidPortalRoot()
+    const portalRoot = getRightHandPortalRoot()
     if (!portalRoot) return null
 
     return createPortal(

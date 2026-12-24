@@ -817,7 +817,7 @@ html.layout-home-new [data-home-theme] .home-new-index.home-ui-v4 .section-heade
 html.layout-home-new [data-home-theme] .home-new-index.home-ui-v4 .section-title {
   margin: 0;
   color: var(--home-text);
-  font-family: var(--aid-font-sans);
+  font-family: var(--right-hand-font-sans);
   font-size: 16px;
   font-weight: 600;
 }

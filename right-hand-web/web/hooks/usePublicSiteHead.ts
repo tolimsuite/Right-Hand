@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { loadPublicConfig,useAuthPublicConfig } from '~/composables/useAuthPublicConfig'
 import { setBaseSeo } from '~/utils/seoHead'
-const DEFAULT_TITLE = '视觉·AID'
+const DEFAULT_TITLE = '右手 AI'
 const DEFAULT_DESCRIPTION = '专业的漫画动漫视频创作平台，提供从剧本到成片的全流程创作工具'
 const DEFAULT_FAVICON = '/favicon.svg'
 

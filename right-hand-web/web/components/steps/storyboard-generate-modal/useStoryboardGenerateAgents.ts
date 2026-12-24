@@ -7,7 +7,7 @@ import type { AiModelType } from '~/types/business-api'
 import type { AgentOption } from '~/types/modelAgentOptions'
 import { AI_MODEL_FUNC_CODE } from '~/utils/aiModelFuncCodes'
 import { aidAgentList } from '~/utils/businessApi'
-import { buildAidAgentListScopeParams } from '~/utils/createFlowProjectContext'
+import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import {
 STORYBOARD_SCRIPT_AGENT_BIZ_CATEGORY,
 STORYBOARD_SCRIPT_MODEL_FUNC_CODE,
@@ -109,7 +109,7 @@ export function useStoryboardGenerateAgents(options: {
   }
 
   function aidAgentListScopeParams() {
-    return buildAidAgentListScopeParams(useCreationStore.getState())
+    return buildRightHandAgentListScopeParams(useCreationStore.getState())
   }
 
   async function loadScriptAgents(autoPickDefault = false) {

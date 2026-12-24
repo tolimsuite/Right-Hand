@@ -2,8 +2,11 @@
 import type { UserModelListItem } from '~/types/business-api'
 import type { ModelParameter } from '~/types/modelParameters'
 import { modelParameterConstraints } from '~/utils/modelParameterConstraints'
+import { parameterChoiceLabel, parameterNamedValueLabel } from '~/utils/studio/parameterChoiceLabels'
 
 export type CanvasSchemaChoice = { value: string | number | boolean; label: string }
+export type CanvasParameterRuleContext = { materials?: Record<string, number> }
+
 export type CanvasSchemaField = {
   name: string
   label: string
@@ -25,6 +28,8 @@ export type CanvasSchemaField = {
   numericConstraintsMissing?: boolean
   /** parameterRules currently forbid this field for the supplied parameter values. */
   forbidden?: boolean
+  /** choices were narrowed by parameterRules (not by the base schema). */
+  constrained?: boolean
   /** Control metadata hides this field from users; its schema default is still sent. */
   hidden?: boolean
 }
@@ -40,11 +45,16 @@ export type CanvasVideoDurationControl = {
   step?: number
 }
 
+const ruleValues = (supplied: Record<string, unknown> | null | undefined, context?: CanvasParameterRuleContext): Record<string, unknown> =>
+  context?.materials ? { ...(supplied ?? {}), materials: context.materials } : (supplied ?? {})
+const sameChoice = (left: unknown, right: unknown): boolean => left === right
+  || (left != null && right != null && typeof left !== 'object' && typeof right !== 'object' && String(left) === String(right))
+
 const PROMPT_FIELDS = new Set(['prompt', 'text', 'ttsText'])
 const CANVAS_INPUT_FIELDS = new Set([
   'image', 'images', 'image_list', 'image_url', 'imageUrl', 'referenceImageUrl', 'element_list', 'input', 'inputs',
   'first_frame', 'last_frame', 'first_frame_image', 'last_frame_image', 'first_frame_img', 'last_frame_img',
-  'img_id', 'img_ids', 'image_references', 'subjects', 'submitted', 'videos',
+  'img_id', 'img_ids', 'image_references', 'submitted', 'videos',
 ])
 const MEDIA_WIDGETS = new Set(['image', 'media', 'video', 'audio', 'file'])
 // Protocol payload arrays built by the provider adapter from the user's prompt + canvas references.
@@ -151,7 +161,7 @@ export function canvasVideoSchemaFieldGroup(field: CanvasSchemaField): CanvasVid
 
 /** Visual role driven only by the selected Heart schema field (never by a hardcoded model list). */
 export type CanvasSchemaVisualRole = 'aspect-ratio' | 'duration' | 'duration-default' | 'audio' | 'count' | 'quality' | 'custom-size'
-  | 'background' | 'output-format' | 'watermark' | 'compression' | 'model-options' | 'choice-tiles' | 'number' | 'text' | 'json'
+  | 'background' | 'output-format' | 'watermark' | 'compression' | 'model-options' | 'choice-tiles' | 'number' | 'text' | 'subjects' | 'json'
 
 export function canvasSchemaFieldAllowsCustomSize(model: UserModelListItem | null | undefined, field: CanvasSchemaField): boolean {
   if (model?.modelType !== 'image') return false
@@ -192,6 +202,7 @@ export function canvasSchemaVisualRole(model: UserModelListItem | null | undefin
   // Primary model-specific option groups (for example generation_mode) stay in the main area
   // before the generic "more parameters" section, using the same choice-tile control everywhere.
   if ((isImage || isVideo) && hasChoices && (name === 'generation_mode' || widget === 'model-options')) return 'model-options'
+  if (field.type === 'array' && name === 'subjects') return 'subjects'
   if (field.type === 'object' || field.type === 'array') return 'json'
   if (hasChoices) return 'choice-tiles'
   if (numeric) return 'number'
@@ -204,6 +215,11 @@ export function videoAspectRatioDisplayLabel(value: unknown): string {
   if (normalized === 'adaptive') return '自适应'
   if (normalized === 'auto') return '自动'
   return text
+}
+
+/** Chinese label for a value outside a declared choice list (used in chips/fallbacks). */
+export function schemaNamedValueLabel(fieldName: string, value: unknown): string | undefined {
+  return parameterNamedValueLabel(fieldName, value)
 }
 
 export function videoSchemaChoiceDisplayLabel(field: CanvasSchemaField, choice: CanvasSchemaChoice): string {
@@ -259,7 +275,7 @@ function parameterChoices(parameter: ModelParameter): CanvasSchemaChoice[] {
     if (seen.has(key)) continue
     seen.add(key)
     const explicit = rawChoiceLabel(raw)
-    result.push({ value, label: explicit ?? choiceLabel(value) })
+    result.push({ value, label: parameterChoiceLabel(parameter.name, value, explicit) })
   }
   return result
 }
@@ -319,22 +335,24 @@ function schemaFieldBase(model: UserModelListItem | null | undefined, parameter:
   }
 }
 
-export function canvasModelParameterFields(model?: UserModelListItem | null, supplied?: Record<string, unknown> | null): CanvasSchemaField[] {
-  const result: CanvasSchemaField[] = []
-  const constraints = model?.parameterRules?.length ? modelParameterConstraints(model, supplied ?? {}) : undefined
-  for (const parameter of schemaOf(model)) {
-    if (!parameter.name || TRANSPORT_FIELDS.has(parameter.name) || PROMPT_FIELDS.has(parameter.name) || isCanvasManagedInput(parameter)) continue
-    if (model?.modelType === 'text' && !TEXT_PARAMETER_FIELDS.has(parameter.name)) continue
-    const constraint = constraints?.get(parameter.name)
+export function canvasModelParameterFields(model?: UserModelListItem | null, supplied?: Record<string, unknown> | null, context?: CanvasParameterRuleContext): CanvasSchemaField[] {
+  const constraints = model?.parameterRules?.length ? modelParameterConstraints(model, ruleValues(supplied, context)) : undefined
+  const project = (parameter: ModelParameter, prefix: string, top: boolean): CanvasSchemaField | null => {
+    if (!parameter.name) return null
+    if (top && (TRANSPORT_FIELDS.has(parameter.name) || PROMPT_FIELDS.has(parameter.name) || isCanvasManagedInput(parameter))) return null
+    if (top && model?.modelType === 'text' && !TEXT_PARAMETER_FIELDS.has(parameter.name)) return null
+    const path = prefix + parameter.name
+    const constraint = constraints?.get(path)
+    const value = path.split('.').reduce<unknown>((current, key) => current && typeof current === 'object' && !Array.isArray(current) ? (current as Record<string, unknown>)[key] : undefined, supplied ?? {})
     // A forbidden optional field disappears; keep a stale explicit value visible so its error can be fixed.
-    if (constraint?.forbidden && isEmptySchemaValue(supplied?.[parameter.name])) continue
+    if (constraint?.forbidden && isEmptySchemaValue(value)) return null
     // The raw schema is authoritative. Legacy normalized capability option lists are not schema fallbacks.
     let choices: CanvasSchemaChoice[] = parameterChoices(parameter)
     if (constraint?.choices) {
-      const allowed = constraint.choices.map((value) => coerceSchemaChoice(parameter, value))
+      const allowed = constraint.choices.map((item) => coerceSchemaChoice(parameter, item))
       choices = choices.length
-        ? choices.filter((option) => allowed.some((value) => value === option.value))
-        : allowed.filter((value, index) => allowed.indexOf(value) === index).map((value) => ({ value, label: choiceLabel(value) }))
+        ? choices.filter((option) => allowed.some((item) => item === option.value))
+        : allowed.filter((item, index) => allowed.indexOf(item) === index).map((item) => ({ value: item, label: parameterChoiceLabel(parameter.name, item) }))
     }
     const numeric = parameter.type === 'number' || parameter.type === 'integer'
     const structured = parameter.type === 'object' || parameter.type === 'array'
@@ -342,7 +360,14 @@ export function canvasModelParameterFields(model?: UserModelListItem | null, sup
     const minimum = constraint?.minimum ?? parameter.minimum
     const maximum = constraint?.maximum ?? parameter.maximum
     const step = constraint?.step ?? parameter.step
-    result.push({
+    const properties = parameter.properties?.map((child) => project(child, path + '.', false)).filter((child): child is CanvasSchemaField => Boolean(child))
+    const baseDefault = schemaFieldBase(model, parameter)?.defaultValue
+    // A narrowed choice list must never present or send a default that the official rule excludes.
+    const defaultValue = constraint?.choices && baseDefault !== undefined && baseDefault !== null
+      && !choices.some((option) => sameChoice(option.value, baseDefault))
+      ? (choices.some((option) => sameChoice(option.value, baseDefault)) ? baseDefault : choices[0]?.value)
+      : baseDefault
+    return {
       name: parameter.name,
       label: parameter.label?.trim() || parameter.name.replaceAll('_', ' '),
       description: parameter.description,
@@ -354,35 +379,69 @@ export function canvasModelParameterFields(model?: UserModelListItem | null, sup
       minimum,
       maximum,
       step,
-      defaultValue: schemaFieldBase(model, parameter)?.defaultValue,
-      ...(parameter.properties?.length ? { properties: schemaFieldBase(model, parameter)?.properties } : {}),
+      defaultValue,
+      ...(properties?.length ? { properties } : {}),
       ...(numeric && !choices.length && minimum === undefined && maximum === undefined && step === undefined
         ? { numericConstraintsMissing: true } : {}),
       ...(constraint?.forbidden ? { forbidden: true } : {}),
+      ...(constraint?.choices ? { constrained: true } : {}),
       ...(widget === 'hidden' ? { hidden: true } : {}),
-    })
+    }
   }
-  return result
+  return schemaOf(model).map((parameter) => project(parameter, '', true)).filter((field): field is CanvasSchemaField => Boolean(field))
 }
 
 /** Values retained for a canvas node are raw backend names, never invented defaults. */
-export function canvasModelParameterValues(model?: UserModelListItem | null, raw?: Record<string, unknown> | null): Record<string, unknown> {
-  const allowed = new Set(canvasModelParameterFields(model, raw).filter((field) => !field.hidden).map((field) => field.name))
+export function canvasModelParameterValues(model?: UserModelListItem | null, raw?: Record<string, unknown> | null, context?: CanvasParameterRuleContext): Record<string, unknown> {
+  const fields = canvasModelParameterFields(model, raw, context).filter((field) => !field.hidden && !field.forbidden)
   const result: Record<string, unknown> = {}
   for (const [name, value] of Object.entries(raw ?? {})) {
-    if (!allowed.has(name) || value === undefined) continue
-    result[name] = value
+    const field = fields.find((item) => item.name === name)
+    if (!field || value === undefined) continue
+    const pruned = pruneHiddenSchemaValue(field, value)
+    if (pruned !== undefined) result[name] = pruned
   }
   return result
 }
 
+/** Removes stale values for hidden nested controls (for example a raw URL removed from a logo object). */
+function pruneHiddenSchemaValue(field: CanvasSchemaField, value: unknown, sanitizeConstrained = true): unknown {
+  // A legal option can disappear after another field changes (for example auto when references are removed).
+  if (sanitizeConstrained && field.constrained && field.choices?.length && value != null && !field.choices.some((choice) => sameChoice(choice.value, value))) {
+    return field.choices.some((choice) => sameChoice(choice.value, field.defaultValue)) ? field.defaultValue : field.choices[0]?.value
+  }
+  if (value === undefined || value === null || field.type !== 'object' || !field.properties?.length
+    || typeof value !== 'object' || Array.isArray(value)) return value
+  const source = value as Record<string, unknown>
+  const result: Record<string, unknown> = {}
+  for (const child of field.properties) {
+    if (child.hidden || child.forbidden || !(child.name in source)) continue
+    let childValue = source[child.name]
+    // A resolution change can invalidate a previously selected sibling option. Never retain that stale
+    // choice as the effective value: use the model default when still legal, otherwise the first legal option.
+    if (child.choices?.length && childValue != null && !child.choices.some(choice => choice.value === childValue)) {
+      childValue = child.choices.some(choice => choice.value === child.defaultValue)
+        ? child.defaultValue : child.choices[0]?.value
+    }
+    const pruned = pruneHiddenSchemaValue(child, childValue, sanitizeConstrained)
+    if (pruned !== undefined) result[child.name] = pruned
+  }
+  return Object.keys(result).length ? result : undefined
+}
+
 export function schemaFieldDefault(model: UserModelListItem | null | undefined, field: CanvasSchemaField): unknown {
-  if (field.defaultValue !== undefined) return field.defaultValue
+  const legal = (candidate: unknown): unknown => {
+    if (candidate === undefined || !field.choices?.length) return candidate
+    if (field.choices.some((option) => sameChoice(option.value, candidate))) return candidate
+    if (field.defaultValue !== undefined && field.choices.some((option) => sameChoice(option.value, field.defaultValue))) return field.defaultValue
+    return field.choices[0]?.value
+  }
+  if (field.defaultValue !== undefined) return legal(field.defaultValue)
   const parameter = schemaOf(model).find((item) => item.name === field.name)
   const raw = parameter?.defaultValue
   if (raw !== undefined && raw !== null && !(typeof raw === 'string' && !raw.trim())) {
     if (field.type === 'object' || field.type === 'array') return raw
-    return parameter ? coerceSchemaChoice(parameter, raw) : raw
+    return legal(parameter ? coerceSchemaChoice(parameter, raw) : raw)
   }
   // Provider objects (for example Kling settings) have no single default map but their
   // declared child defaults are sent so the vendor body matches what the user sees.
@@ -397,11 +456,12 @@ export function schemaFieldDefault(model: UserModelListItem | null | undefined, 
   return undefined
 }
 
+
 export function describeSchemaFieldValue(field: CanvasSchemaField, value: unknown): string {
   if (field.choices) return field.choices.find((option) => option.value === value)?.label ?? String(value)
   if (typeof value === 'boolean') return value ? '开启' : '关闭'
   if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
+  return parameterNamedValueLabel(field.name, value) ?? String(value)
 }
 
 /** Official pixel-area tiers may be displayed without exposing raw pixel counts. */
@@ -476,23 +536,27 @@ export function stringFromSchemaValues(values: Record<string, unknown>, names: s
 }
 
 /** Defaults shown by the canvas plus the user's explicit overrides, limited to this capability's declared fields. */
-export function canvasModelEffectiveParameterValues(model?: UserModelListItem | null, raw?: Record<string, unknown> | null): Record<string, unknown> {
+export function canvasModelEffectiveParameterValues(model?: UserModelListItem | null, raw?: Record<string, unknown> | null, context?: CanvasParameterRuleContext): Record<string, unknown> {
   const result: Record<string, unknown> = {}
-  for (const field of canvasModelParameterFields(model, raw)) {
+  for (const field of canvasModelParameterFields(model, raw, context)) {
     if (field.forbidden) continue
     // A hidden control is not user-editable: transmit the schema default even if an old
     // canvas node still carries a value from before the model metadata was updated.
-    const explicit = field.hidden ? undefined : raw?.[field.name]
+    const explicit = field.hidden ? undefined : pruneHiddenSchemaValue(field, raw?.[field.name], false)
     const value = explicit === undefined ? schemaFieldDefault(model, field) : explicit
     if (value !== undefined && value !== null && value !== '') result[field.name] = value
   }
   return result
 }
 
-function validateSchemaValue(field: CanvasSchemaField, value: unknown, key: string, errors: Record<string, string>, maxOutputCount?: number) {
+function validateSchemaValue(field: CanvasSchemaField, value: unknown, key: string, errors: Record<string, string>, maxOutputCount?: number, model?: UserModelListItem | null) {
   if (field.hidden) return
   if (isEmptySchemaValue(value)) {
     if (field.required) errors[key] = '请填写此项'
+    return
+  }
+  if (field.name === 'footnote' && typeof value === 'string' && Array.from(value).length > 16) {
+    errors[key] = '水印文字最多 16 个 Unicode 字符'
     return
   }
   if (field.type === 'object' || field.type === 'array') {
@@ -503,9 +567,10 @@ function validateSchemaValue(field: CanvasSchemaField, value: unknown, key: stri
         if (child.hidden) continue
         const record = value as Record<string, unknown>
         const provided = record[child.name]
-        validateSchemaValue(child, isEmptySchemaValue(provided) ? child.defaultValue : provided, key + '.' + child.name, errors, undefined)
+        validateSchemaValue(child, isEmptySchemaValue(provided) ? child.defaultValue : provided, key + '.' + child.name, errors, undefined, model)
       }
     }
+    if (field.type === 'array' && field.name === 'subjects') validateSubjectReferences(value, key, errors)
     return
   }
   if (field.type === 'boolean') {
@@ -529,30 +594,115 @@ function validateSchemaValue(field: CanvasSchemaField, value: unknown, key: stri
     }
     return
   }
-  if (field.choices && !field.choices.some((option) => option.value === value)) {
+  // Some official image models expose resolution choices *and* support a custom W×H string.
+  const customSize = field.name === 'size' && canvasSchemaFieldAllowsCustomSize(model, field)
+    && typeof value === 'string' && /^\d+\s*[x×*]\s*\d+$/i.test(value.trim())
+  if (field.choices && !field.choices.some((option) => option.value === value) && !customSize) {
     errors[key] = '请选择当前参数组合允许的选项'
     return
   }
   if (typeof value !== 'string') errors[key] = '请输入文本'
 }
 
+function validateSubjectReferences(value: unknown, key: string, errors: Record<string, string>) {
+  if (!Array.isArray(value)) { errors[key] = '请输入主体引用列表'; return }
+  const allowed = new Set(['name', 'images', 'videos', 'voice_id', 'voiceId'])
+  const aliasError = (aliases: unknown): boolean => Array.isArray(aliases)
+    ? aliases.some(alias => typeof alias !== 'string' || !alias.trim() || /^[a-z][a-z0-9+.-]*:/i.test(alias.trim()) || /[\\/]/.test(alias.trim()))
+    : true
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { errors[key] = '主体引用结构有误'; return }
+    const item = raw as Record<string, unknown>
+    const unknown = Object.keys(item).find(name => !allowed.has(name))
+    if (unknown) { errors[key] = `主体引用包含不支持的字段：${unknown}`; return }
+    if (typeof item.name !== 'string' || !item.name.trim()) { errors[key] = '请填写此项'; return }
+    if (item.images !== undefined && aliasError(item.images)) { errors[key] = '图片引用请填写画布素材名称，不要填写 URL 或路径'; return }
+    if (item.videos !== undefined && aliasError(item.videos)) { errors[key] = '视频引用请填写画布素材名称，不要填写 URL 或路径'; return }
+    const hasImages = Array.isArray(item.images) && item.images.length > 0
+    const hasVideos = Array.isArray(item.videos) && item.videos.length > 0
+    const hasVoice = typeof (item.voice_id ?? item.voiceId) === 'string' && String(item.voice_id ?? item.voiceId).trim().length > 0
+    if (!hasImages && !hasVideos && !hasVoice) { errors[key] = '请为主体添加图片、视频引用或音色 ID'; return }
+    if ((item.voice_id !== undefined && typeof item.voice_id !== 'string') || (item.voiceId !== undefined && typeof item.voiceId !== 'string')) {
+      errors[key] = '音色 ID 请填写文本'; return
+    }
+  }
+}
+
 /** Client-side required / type / range / parameterRules check for the schema popover and submit button. */
-export function canvasModelParameterErrors(model: UserModelListItem, raw?: Record<string, unknown> | null): Record<string, string> {
+export function canvasModelParameterErrors(model: UserModelListItem, raw?: Record<string, unknown> | null, context?: CanvasParameterRuleContext): Record<string, string> {
   const errors: Record<string, string> = {}
-  const declared = new Set(canvasModelParameterFields(model, raw).map((field) => field.name))
+  const declared = new Set(canvasModelParameterFields(model, raw, context).map((field) => field.name))
   for (const key of Object.keys(raw ?? {})) {
     if (!declared.has(key)) errors['__unknown__'] = `当前模型不支持参数：${key}`
   }
-  const values = canvasModelEffectiveParameterValues(model, raw)
+  const values = canvasModelEffectiveParameterValues(model, raw, context)
   const maxOutputCount = typeof model.maxOutputCount === 'number' && Number.isFinite(model.maxOutputCount) && model.maxOutputCount > 0
     ? Math.floor(model.maxOutputCount) : undefined
-  for (const field of canvasModelParameterFields(model, raw)) {
+  for (const field of canvasModelParameterFields(model, raw, context)) {
     if (field.hidden) continue
     if (field.forbidden) {
       if (!isEmptySchemaValue(raw?.[field.name])) errors[field.name] = '当前参数组合不支持此项，请恢复模型默认后重新选择'
       continue
     }
-    validateSchemaValue(field, values[field.name], field.name, errors, maxOutputCount)
+    validateSchemaValue(field, values[field.name], field.name, errors, maxOutputCount, model)
+  }
+  // Hy-Image-3.5 family (identified structurally: size + generate_max_pixels):
+  // official width/height [256, 8192]; area ≤ 4194304 (non-preview / 2K) or 16777216 (preview / 4K).
+  const allFields = canvasModelParameterFields(model, raw, context)
+  const hyImageSize = model?.modelType === 'image'
+    && allFields.some(f => f.name === 'size') && allFields.some(f => f.name === 'generate_max_pixels')
+  if (hyImageSize && errors.size === undefined) {
+    const rawSize = values.size
+    if (typeof rawSize === 'string' && rawSize.trim()) {
+      const match = rawSize.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i)
+      const maxArea = allFields.some(f => f.name === 'session') ? 16777216 : 4194304
+      const width = match ? Number(match[1]) : 0
+      const height = match ? Number(match[2]) : 0
+      if (!match || width < 256 || width > 8192 || height < 256 || height > 8192 || width * height > maxArea) {
+        errors.size = `尺寸须为 宽x高，宽高各 256~8192 像素，面积不超过 ${maxArea} 像素`
+      }
+    }
+  }
+  // Seedream family (identified structurally: size + layer_decomposition + images): official custom W×H
+  // total pixels [921600, 4624220] and aspect ratio [1/16, 16]; layer decomposition accepts tiers only.
+  const seedreamSize = model?.modelType === 'image'
+    && allFields.some(f => f.name === 'size') && allFields.some(f => f.name === 'layer_decomposition')
+  if (seedreamSize && errors.size === undefined && typeof values.size === 'string') {
+    const sizeText = values.size.trim()
+    const match = sizeText.match(/^(\d+)\s*[x×*]\s*(\d+)$/i)
+    if (match) {
+      const width = Number(match[1])
+      const height = Number(match[2])
+      const pixels = width * height
+      const layer = values.layer_decomposition === true || String(values.layer_decomposition) === 'true'
+      if (layer) errors.size = '图层拆分场景仅支持 1K、1.5K、2K 分辨率档位，不支持自定义宽高'
+      else if (!(width > 0) || !(height > 0) || pixels < 921600 || pixels > 4624220 || width / height < 1 / 16 || width / height > 16) {
+        errors.size = '自定义尺寸总像素须在 921600~4624220 之间，宽高比在 1:16~16:1 之间'
+      }
+    }
+  }
+  // Minimax H3-Image family (identified structurally: size + area + output_compression): official custom
+  // W×H area [655360, 20000000], aspect ratio [1:3,3:1]; aspect_ratio X:Y with 1..300 integers, ratio [1:3,3:1].
+  const minimaxImageSize = model?.modelType === 'image'
+    && allFields.some(f => f.name === 'size') && allFields.some(f => f.name === 'area') && allFields.some(f => f.name === 'output_compression')
+  if (minimaxImageSize) {
+    if (errors.size === undefined && typeof values.size === 'string' && values.size.trim() && values.size.trim().toLowerCase() !== 'auto') {
+      const sizeMatch = values.size.trim().match(/^(\d+)\s*[x×*]\s*(\d+)$/i)
+      const width = sizeMatch ? Number(sizeMatch[1]) : 0
+      const height = sizeMatch ? Number(sizeMatch[2]) : 0
+      const pixels = width * height
+      if (!sizeMatch || width <= 0 || height <= 0 || pixels < 655360 || pixels > 20000000 || width / height < 1 / 3 || width / height > 3) {
+        errors.size = '自定义尺寸面积须在 655360~20000000 像素之间，宽高比在 1:3~3:1 之间'
+      }
+    }
+    if (errors.aspect_ratio === undefined && typeof values.aspect_ratio === 'string' && values.aspect_ratio.trim() && values.aspect_ratio.trim().toLowerCase() !== 'auto') {
+      const ratioMatch = values.aspect_ratio.trim().match(/^(\d+)\s*:\s*(\d+)$/)
+      const rw = ratioMatch ? Number(ratioMatch[1]) : 0
+      const rh = ratioMatch ? Number(ratioMatch[2]) : 0
+      if (!ratioMatch || rw < 1 || rw > 300 || rh < 1 || rh > 300 || rw / rh < 1 / 3 || rw / rh > 3) {
+        errors.aspect_ratio = '宽高比须为 X:Y（X、Y 为 1~300 整数），且比例在 1:3~3:1 之间'
+      }
+    }
   }
   return errors
 }

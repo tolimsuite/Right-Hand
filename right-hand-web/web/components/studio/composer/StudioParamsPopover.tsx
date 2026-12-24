@@ -29,6 +29,7 @@ import {
 import { StudioComposerChip } from './StudioComposerChip'
 import { StudioCanvasTooltip } from '../canvas/StudioCanvasTooltip'
 import { ParamGroup, StudioVideoDurationSlider, formatQualityLabel } from './studioParamsPrimitives'
+import { parameterChoiceLabel } from '@/utils/studio/parameterChoiceLabels'
 
 type GenerationOptions = NonNullable<StudioNodeData['generationOptions']>
 
@@ -310,8 +311,7 @@ export function StudioParamsPopover({
                     className={selected ? 'is-active' : ''}
                     disabled={parameter.name === 'output_format' && option === 'jpeg' && imageOptions.background === 'transparent'}
                     onClick={() => setImageOption(parameter.name, option)}>
-                    {option === true ? '开启' : option === false ? '关闭'
-                      : option === 'auto' ? '自动' : option === 'transparent' ? '透明' : option === 'opaque' ? '不透明' : option.toUpperCase()}
+                    {parameterChoiceLabel(parameter.name, option)}
                   </button>
                 )
               })}

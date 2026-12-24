@@ -51,7 +51,7 @@ export function studioGenerationCompleteNotice(task: StudioGenerationNoticeTask)
   const prompt = clipNoticeText(formatStudioPromptForDisplay(task.prompt || ''), 80)
   const headline = `${project} · ${label}${spatial ? '' : '节点'}${named}`
   return {
-    title: `视觉AID · ${toastTitle}`,
+    title: `右手 AI · ${toastTitle}`,
     body: prompt ? `${headline}\n${prompt}` : `${headline}已完成`,
     toastTitle
   }

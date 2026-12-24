@@ -1352,7 +1352,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         }
         putAudioSelectionSnapshot(target, ps.referenceAudios);
         putVideoSelectionSnapshot(target, ps.referenceVideos);
-        Map<String, Object> advanced = StoryboardVideoAdvancedOptions.snapshot(ps.providerExtraOptions);
+        Map<String, Object> advanced =
+                StoryboardVideoAdvancedOptions.snapshot(ps.providerExtraOptions, ps.submittedModelParameters);
         if (!advanced.isEmpty()) target.put("videoOptions", advanced);
     }
 
@@ -2081,6 +2082,7 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
         final List<ReferenceAudioInput> referenceAudios;
         final List<ReferenceVideoInput> referenceVideos;
         final Map<String, Object> providerExtraOptions;
+        final Map<String, Object> submittedModelParameters;
         final Integer recommendedDurationSeconds;
         final Integer durationSeconds;
         final String durationSource;
@@ -2234,6 +2236,48 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 Integer durationSeconds,
                 String durationSource,
                 List<ReferenceVideoInput> referenceVideos) {
+            this(
+                    storyboard,
+                    finalPrompt,
+                    rawVideoPrompt,
+                    referenceImages,
+                    baseImageUrl,
+                    userVideoPromptInput,
+                    takeCount,
+                    lastFrameImageUrl,
+                    firstImageRecordId,
+                    lastImageRecordId,
+                    firstImageUrl,
+                    lastImageUrl,
+                    referenceAudios,
+                    providerExtraOptions,
+                    recommendedDurationSeconds,
+                    durationSeconds,
+                    durationSource,
+                    referenceVideos,
+                    Map.of());
+        }
+
+        PreparedShot(
+                RightHandStoryboard storyboard,
+                String finalPrompt,
+                String rawVideoPrompt,
+                List<String> referenceImages,
+                String baseImageUrl,
+                String userVideoPromptInput,
+                int takeCount,
+                String lastFrameImageUrl,
+                Long firstImageRecordId,
+                Long lastImageRecordId,
+                String firstImageUrl,
+                String lastImageUrl,
+                List<ReferenceAudioInput> referenceAudios,
+                Map<String, Object> providerExtraOptions,
+                Integer recommendedDurationSeconds,
+                Integer durationSeconds,
+                String durationSource,
+                List<ReferenceVideoInput> referenceVideos,
+                Map<String, Object> submittedModelParameters) {
             this.storyboard = storyboard;
             this.finalPrompt = finalPrompt;
             this.rawVideoPrompt = rawVideoPrompt;
@@ -2251,6 +2295,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     (referenceVideos == null) ? java.util.Collections.emptyList() : List.copyOf(referenceVideos);
             this.providerExtraOptions =
                     (providerExtraOptions == null) ? java.util.Collections.emptyMap() : providerExtraOptions;
+            this.submittedModelParameters = (submittedModelParameters == null)
+                    ? java.util.Collections.emptyMap()
+                    : new java.util.LinkedHashMap<>(submittedModelParameters);
             this.recommendedDurationSeconds = recommendedDurationSeconds;
             this.durationSeconds = durationSeconds;
             this.durationSource = durationSource;
@@ -2275,7 +2322,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                     recommendedDurationSeconds,
                     durationSeconds,
                     durationSource,
-                    referenceVideos);
+                    referenceVideos,
+                    submittedModelParameters);
         }
     }
 
@@ -2523,7 +2571,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 null,
                 null,
                 null,
-                referenceVideos);
+                referenceVideos,
+                request.getModelParameters());
     }
 
     private int countDistinctReferenceImages(List<ResolvedReference> references, String baseImageUrl) {
@@ -2679,7 +2728,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 null,
                 null,
                 null,
-                referenceVideos);
+                referenceVideos,
+                request.getModelParameters());
     }
 
     static void validateKlingPlannedReferenceInputs(AiModelConfigVo modelConfig, VideoReferencePlan plan) {
@@ -2822,7 +2872,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         plan.getExtraOptions(), request.getModelParameters(), modelConfig),
                 null,
                 null,
-                null);
+                null,
+                null,
+                request.getModelParameters());
     }
 
     private PreparedShot preparePlannedImageShot(
@@ -2881,7 +2933,9 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         plan.getExtraOptions(), request.getModelParameters(), modelConfig),
                 null,
                 null,
-                null);
+                null,
+                null,
+                request.getModelParameters());
     }
 
     private String resolveImageDirectionInput(
@@ -4179,6 +4233,7 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                 request.setGenerateAudio(generateAudio);
                 request.setUserInputText(userInputText);
                 EdgeResolved snapshot = edgeByShot.get(entry.getKey());
+                StoryboardVideoAdvancedOptions.restore(request, snapshot == null ? null : snapshot.videoOptions);
                 shot = prepareImageShot(
                         storyboard,
                         false,
@@ -4551,6 +4606,8 @@ public class StoryboardVideoGenerationServiceImpl implements IStoryboardVideoGen
                         r.setGenerateAudio(genAudioF);
                         r.setUserInputText(userInputF);
                         EdgeResolved snapshot = edgeResolvedByShot.get(id);
+                        StoryboardVideoAdvancedOptions.restore(
+                                r, Objects.isNull(snapshot) ? null : snapshot.videoOptions);
                         ps = prepareImageShot(
                                 sb,
                                 false,

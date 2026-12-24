@@ -14,7 +14,7 @@ import {
 } from '@/utils/studio/studioImageGridSession'
 import { placeStudioNodeWithoutOverlap, toStudioNodeRect } from '@/utils/studio/studioNodePlacement'
 import { studioNodeDimensions } from '@/utils/studio/studioNodeLod'
-import { parseGenerationAspectRatio } from '@/utils/studio/studioImageNode'
+import { studioPreviewAspectRatio } from '@/utils/studio/studioPreviewAspectRatio'
 
 export interface StudioGridCellUpload {
   row: number
@@ -226,10 +226,8 @@ export function resolveGridStoryboardCellAspectRatio(
   }
   const storyboard = gridNode.data.gridStoryboard
   const sourceNode = allNodes.find((node) => node.id === storyboard?.sourceNodeId)
-  const sourceRatio = sourceNode?.data.mediaAspectRatio
-    ?? gridNode.data.mediaAspectRatio
-    ?? parseGenerationAspectRatio(sourceNode?.data.generationOptions?.aspectRatio)
-    ?? parseGenerationAspectRatio(gridNode.data.generationOptions?.aspectRatio)
+  const sourceRatio = (sourceNode ? studioPreviewAspectRatio(sourceNode.data) : null)
+    ?? studioPreviewAspectRatio(gridNode.data)
     ?? 1
   return storyboard
     ? sourceRatio * Math.max(1, storyboard.rows) / Math.max(1, storyboard.columns)

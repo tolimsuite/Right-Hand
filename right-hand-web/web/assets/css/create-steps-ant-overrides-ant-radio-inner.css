@@ -33,7 +33,7 @@ html:where(:not([data-studio-free-theme])).app-shell-create  .ant-modal-wrap  {
 /* antd 6 的标题间距在容器上。预演台等工作室弹窗会把容器内边距清掉，再写到头部。
    创作流程的头部清零不能带到 app-shell-studio，否则标题会贴边。 */
 html.app-shell-create:not(.app-shell-studio) .ant-modal .ant-modal-header {
-  padding: var(--aid-modal-header-padding, 0) !important;
+  padding: var(--right-hand-modal-header-padding, 0) !important;
 }
 html:where(:not([data-studio-free-theme])).app-shell-create .ant-modal .ant-modal-header {
   background: transparent !important;

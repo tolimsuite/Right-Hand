@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { AudioClientContract, AudioSchema } from '@/types/audio-model'
 import { audioConstraints, audioDefault, audioFieldContract, audioSchema, audioSchemaType, audioSet } from '@/utils/audioModelContract'
 import type { ParameterConstraint } from '@/utils/modelParameterConstraints'
-import { audioSettingLabel, projectAudioSettingGroups, projectAudioSettingSlice, type AudioSettingGroup } from '@/utils/studio/studioAudioSettingGroups'
+import { audioChoiceDisplayLabel, audioSettingLabel, projectAudioSettingGroups, projectAudioSettingSlice, type AudioSettingGroup } from '@/utils/studio/studioAudioSettingGroups'
 import { StudioCanvasDropdownPopover } from '@/components/studio/canvas/StudioCanvasDropdownMenu'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
 import './studio-audio-capability.css'
@@ -249,11 +249,11 @@ function AudioField({ contract, schema: raw, path, value, required, errors, cons
         onClick={() => update([...(Array.isArray(value) ? value : []), audioDefault(schema.items ?? { type: 'string' }, contract.schema)])}>添加{label}</button>
     </div> : options?.length && options.length <= 6 ? <div className="studio-audio-capability__segments" role="group" aria-label={label}>
       {options.map((item, index) => <button type="button" key={String(item)} id={index === 0 ? id : undefined} disabled={disabledField} aria-pressed={value === item}
-        onClick={() => update(item)}>{contract.choiceLabels?.[name]?.[String(item)] ?? String(item)}</button>)}
+        onClick={() => update(item)}>{audioChoiceDisplayLabel(contract, name, item)}</button>)}
     </div> : options?.length ? <StudioCanvasDropdownPopover nodePlacement ariaLabel={label} activeKey={String(value ?? '')}
-      items={options.map(item => ({ key: String(item), label: contract.choiceLabels?.[name]?.[String(item)] ?? String(item) }))}
+      items={options.map(item => ({ key: String(item), label: audioChoiceDisplayLabel(contract, name, item) }))}
       onSelect={key => update(options.find(item => String(item) === key))}
-      trigger={<button type="button" id={id} disabled={disabledField}>{value == null ? '请选择' : contract.choiceLabels?.[name]?.[String(value)] ?? String(value)}</button>} />
+      trigger={<button type="button" id={id} disabled={disabledField}>{value == null ? '请选择' : audioChoiceDisplayLabel(contract, name, value)}</button>} />
       : type === 'boolean' ? <button type="button" role="switch" id={id} aria-checked={value === true} disabled={disabledField}
         onClick={() => update(value !== true)}>{value === true ? '开启' : '关闭'}</button>
       : type === 'number' || type === 'integer' ? <input id={id} type="number" inputMode="decimal" value={value == null ? '' : String(value)}

@@ -67,7 +67,7 @@ export default function AboutPanel() {
         <section className="about-page__hero">
           <img className="about-page__hero-bg" src={aboutBanner} alt="" aria-hidden="true" />
           <div className="about-page__hero-content">
-            <p className="about-page__intro">AID 漫剧工坊面向创作者与团队,</p>
+            <p className="about-page__intro">右手 AI面向创作者与团队,</p>
             <p className="about-page__intro">提供从剧本创作、素材准备、分镜设计到视频生成、音画同步与成品输出的完整链路。</p>
             <p className="about-page__intro">通过多模型协同与可视化工作流，降低视频制作门槛，让创意更快落地。</p>
             <div className="about-page__mission">
@@ -165,7 +165,7 @@ export default function AboutPanel() {
         </section>
 
         <footer className="about-page__footer">
-          <span>© {currentYear} AID 漫剧工坊</span>
+          <span>© {currentYear} 右手 AI</span>
         </footer>
       </div>
     </div>

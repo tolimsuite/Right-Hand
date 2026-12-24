@@ -5,7 +5,7 @@ import { FlowActionIcon } from '~/components/common/FlowActionIcon'
 import { CreateEditorViewport } from '~/components/common/CreateEditorViewport'
 
 /**
- * 编辑分镜图弹窗（原 aid-pc/components/steps/EditStoryboardImageModal.vue，5029 行拆分迁移）。
+ * 编辑分镜图弹窗（原 legacy web client/components/steps/EditStoryboardImageModal.vue，5029 行拆分迁移）。
  *
  * 对外 props 契约（原 defineProps / defineEmits）：
  * - open: boolean                           —— 原 v-model:open

@@ -822,6 +822,9 @@ export function StudioComposerFrame({
           onInsert={insertInlineMention}
           showMention={richPrompt}
           onRemove={canRemoveReference ? removeReference : undefined}
+          onRenameRef={(ref, title) => updateNodeData(node.id, {
+            composerRefs: node.data.composerRefs?.map(item => item.id === ref.id ? { ...item, title } : item)
+          })}
           issueForRef={issueForRef}
         />
         {!readOnly ? (
@@ -926,6 +929,9 @@ export function StudioComposerFrame({
       </div>
       {groups.size > 0 ? (
         <StudioVideoReferenceErrors groups={[...groups.values()]} onLocate={locateReference} renderAction={referenceIssueAction} />
+      ) : null}
+      {quoteFeedbackError && (activeQuote.error || ordinaryQuote.error) ? (
+        <p role="alert" className="studio-composer-quote-error">{quoteFeedbackError}</p>
       ) : null}
       <div className="studio-composer__footer">
         <div className="studio-composer__tools">{attachmentControl === undefined ? <StudioComposerUploadButton node={node} /> : attachmentControl}{bottomLeft}</div>

@@ -72,6 +72,7 @@ import {
   isStudioEmptyPlaceholderNode,
   needsStudioStoryboardImage
 } from '@/utils/studio/studioImageNode'
+import { studioPreviewAspectRatio } from '@/utils/studio/studioPreviewAspectRatio'
 import { StudioNodeEmptyPreview } from './StudioNodeEmptyPreview'
 import { StudioTextNodeEditor } from './StudioTextNodeEditor'
 import { isStudioScriptContentNode, resolveStudioScriptNodeText } from '@/utils/studio/studioScriptNode'
@@ -185,8 +186,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
   const intrinsicMediaAspectRatio = intrinsicMedia && intrinsicMedia.url === cardData.mediaUrl ? intrinsicMedia.aspectRatio : null
   const storedDimensions = studioNodeDimensions({ data: cardData }, intrinsicMediaAspectRatio)
   const animateAspectSize = studioMode === 'free' && selected && !resizePreview && isStudioEmptyAspectNode(cardData)
-  const [previewW, previewH] = (cardData.generationOptions?.aspectRatio || '16:9').split(/[:/]/).map(Number)
-  const previewRatio = previewW > 0 && previewH > 0 ? previewW / previewH : 16 / 9
+  const previewRatio = intrinsicMediaAspectRatio ?? studioPreviewAspectRatio(cardData) ?? 16 / 9
   const galleryColumns = Math.ceil(Math.sqrt(imageGallery.results.length))
   const galleryRows = Math.ceil(imageGallery.results.length / galleryColumns)
   const dimensions = smartEditPreview ? { width: Math.min(480, 480 * previewRatio), height: Math.min(480, 480 / previewRatio) }
