@@ -280,9 +280,7 @@ describe('StudioSchemaVideoFields image generation form', () => {
     const size = host.querySelector('[data-schema-role="custom-size"] input')!
     expect(size.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或输入“自动”')
 
-    const seed = host.querySelector('[data-studio-model-param="seed"]')!
-    expect(seed.querySelector('input')?.getAttribute('placeholder')).toBe('请输入随机种子')
-    expect(seed.textContent).toContain('Random seed; leave empty for random')
+    expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
 
     const editCapability = { ...model, capabilityCode: 'wand_minimax_image_edits', generateMode: 'image_to_image' }
     const editHost = mountStatic(editCapability, { response_format: 'b64_json' })
@@ -302,7 +300,10 @@ describe('StudioSchemaVideoFields image generation form', () => {
     expect(host.textContent).toContain('背景')
     expect(host.textContent).toContain('输出格式')
     expect(host.textContent).toContain('水印')
-    expect(host.textContent).toContain('更多参数')
+    expect(host.textContent).not.toContain('更多参数')
+    expect(host.querySelector('[data-studio-model-param="layer_decomposition"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="response_format"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="optimize_prompt_options"]')).toBeNull()
 
     const ratio = host.querySelector('[data-studio-model-param="aspect_ratio"]')!
     expect(ratio.querySelectorAll('.aspect-ratio-picker__shape').length).toBe(3)
@@ -568,9 +569,9 @@ describe('StudioSchemaVideoFields fixed media templates', () => {
     expect(host.querySelector('[data-studio-model-param="size"]')).not.toBeNull()
     expect(host.querySelector('[data-studio-model-param="output_format"]')?.textContent).toContain('PNG')
     expect(host.querySelector('[data-studio-model-param="__reference_input"]')?.textContent).toContain('参考')
-    expect(host.textContent).toContain('更多参数')
-    expect(host.querySelector('.studio-schema-more-params')?.textContent).toContain('随机种子')
-    expect(host.querySelector('.studio-schema-more-params')?.textContent).toContain('联网搜索增强')
+    expect(host.textContent).not.toContain('更多参数')
+    expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="use_search_tool"]')).toBeNull()
   })
 
   it('places bounded output compression in the image watermark/compression slot, not in more params', () => {
@@ -588,11 +589,12 @@ describe('StudioSchemaVideoFields fixed media templates', () => {
     expect(compression.querySelector('input')?.getAttribute('max')).toBe('100')
     expect(compression.querySelector('input')?.getAttribute('step')).toBe('1')
     expect(compression.closest('.studio-schema-more-params')).toBeNull()
-    expect(host.querySelector('.studio-schema-more-params')?.textContent).toContain('随机种子')
+    expect(host.querySelector('.studio-schema-more-params')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
   })
 })
 
-describe('P0 image template presentation', () => {
+describe('Generic image template presentation', () => {
   const previewFields: ModelParameter[] = [
     { name: 'messages', label: 'Messages', type: 'array', required: true, widget: 'image' },
     { name: 'size', label: 'Size', type: 'string', description: '宽 x 高（如 1024x1536）；宽高 [256, 8192]，面积 ≤ 16777216；留空时由模型按提示词与面积档位自动决定尺寸。' },
@@ -614,34 +616,28 @@ describe('P0 image template presentation', () => {
     actions: [{ field: 'generate_max_pixels', operator: 'forbidden' }],
   }]
 
-  it('shows the document area tiers in the main image slot with readable labels and keeps size custom', () => {
+  it('keeps generic size controls and removes provider-specific image parameter blocks', () => {
     const host = mountStatic(previewModel(sizeRule))
-    const area = host.querySelector('[data-studio-model-param="generate_max_pixels"]')!
-    expect(area.getAttribute('data-schema-role')).toBe('quality')
-    expect(area.textContent).toContain('面积档位')
-    expect([...area.querySelectorAll('button')].map(button => button.textContent)).toEqual(['1K', '1.5K', '2K'])
-    expect(area.querySelector('button[aria-pressed="true"]')?.getAttribute('data-choice-value')).toBe('2359296')
-    const roles = [...host.querySelectorAll('[data-schema-role]')].map(node => node.getAttribute('data-schema-role'))
-    expect(roles.indexOf('quality')).toBeLessThan(roles.indexOf('custom-size'))
-    expect(roles.indexOf('custom-size')).toBeLessThan(roles.indexOf('reference-input'))
-    const size = host.querySelector('[data-studio-model-param="size"]')!
-    expect(size.getAttribute('data-schema-role')).toBe('custom-size')
-    expect(size.textContent).toContain('宽高 [256, 8192]')
-    expect(size.textContent).toContain('面积 ≤ 16777216')
-    expect(size.querySelector('input')?.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或输入“自动”')
+    expect(host.querySelector('[data-studio-model-param="size"]')?.getAttribute('data-schema-role')).toBe('custom-size')
+    for (const name of ['generate_max_pixels', 'resize_max_pixels', 'seed', 'session', 'footnote', 'use_search_tool']) {
+      expect(host.querySelector(`[data-studio-model-param="${name}"]`)).toBeNull()
+    }
     expect(host.querySelector('[data-studio-model-param="messages"]')).toBeNull()
-    expect(host.querySelector('[data-studio-model-param="use_search_tool"]')?.getAttribute('data-schema-role')).toBe('object-fields')
+    expect(host.querySelector('.studio-schema-more-params')).toBeNull()
+    expect(host.textContent).not.toContain('参考图面积上限')
+    expect(host.textContent).not.toContain('会话 ID')
+    expect(host.textContent).not.toContain('水印文字')
+    expect(host.textContent).not.toContain('联网搜索增强')
   })
 
-  it('hides the area tier while an explicit size is present and restores it after clearing size', () => {
-    const model = previewModel(sizeRule)
-    expect(mountStatic(model).querySelector('[data-studio-model-param="generate_max_pixels"]')).not.toBeNull()
-    const withSize = mountStatic(model, { size: '1024x1024' })
-    expect(withSize.querySelector('[data-studio-model-param="size"]')).not.toBeNull()
-    expect(withSize.querySelector('[data-studio-model-param="generate_max_pixels"]')).toBeNull()
+  it('keeps provider-specific blocks hidden when an explicit generic size is saved', () => {
+    const host = mountStatic(previewModel(sizeRule), { size: '1024x1024', footnote: '保留但不展示' })
+    expect(host.querySelector('[data-studio-model-param="size"] input')?.getAttribute('value')).toBe('1024x1024')
+    expect(host.querySelector('[data-studio-model-param="generate_max_pixels"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="footnote"]')).toBeNull()
   })
 
-  it('localizes generation mode and hides internal audit objects from the canvas form', () => {
+  it('removes image-specific choice groups without changing hidden widget handling', () => {
     const technical: ModelParameter[] = [
       { name: 'generation_mode', label: 'Generation mode', type: 'string', choices: ['single_realistic', 'single_non_realistic', 'single_local_edit'], widget: 'choice-tiles' },
       { name: 'allow_auto_multi', label: 'Allow auto multi', type: 'boolean', defaultValue: false, choices: ['true', 'false'] },
@@ -650,14 +646,49 @@ describe('P0 image template presentation', () => {
       { name: 'skip_llm', label: 'Skip LLM', type: 'object', widget: 'hidden', properties: [{ name: 'value', type: 'boolean', required: true, defaultValue: false, choices: ['true', 'false'] }] },
     ]
     const host = mountStatic(imageModel(technical), {}, { showValidation: true })
-    const mode = host.querySelector('[data-studio-model-param="generation_mode"]')!
-    expect([...mode.querySelectorAll('button')].map(button => button.textContent)).toEqual(['写实单图', '非写实单图', '局部编辑'])
-    expect(mode.textContent).not.toContain('SINGLE_REALISTIC')
-    expect(host.textContent).toContain('自动组图')
-    expect(host.textContent).not.toContain('Producer ID')
-    expect(host.textContent).not.toContain('Skip LLM')
-    expect(host.querySelector('[data-studio-model-param="implicit_label"]')).toBeNull()
-    expect(host.querySelector('[data-studio-model-param="moderation"]')).toBeNull()
-    expect(host.querySelector('[data-studio-model-param="skip_llm"]')).toBeNull()
+    for (const name of ['generation_mode', 'allow_auto_multi', 'implicit_label', 'moderation', 'skip_llm']) {
+      expect(host.querySelector(`[data-studio-model-param="${name}"]`)).toBeNull()
+    }
+    expect(host.querySelector('.studio-schema-more-params')).toBeNull()
+  })
+
+  it('expands and restores a multiline negative prompt without changing its wire value', async () => {
+    const model = imageModel([{ name: 'negative_prompt', label: 'Negative prompt', type: 'string' }])
+    let latest: Record<string, unknown> = { negative_prompt: '第一行\n第二行' }
+    function Harness() {
+      const [values, setValues] = useState<Record<string, unknown>>({ negative_prompt: '第一行\n第二行' })
+      latest = values
+      return createElement(StudioSchemaVideoFields, {
+        model, mediaKind: 'image', fields: canvasModelParameterFields(model, values), values, errors: {},
+        onChange: (name: string, next: unknown) => setValues(current => ({ ...current, [name]: next })),
+      })
+    }
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    await act(async () => { const root = createRoot(host); root.render(createElement(Harness)); roots.push(root) })
+    const group = host.querySelector('[data-studio-model-param="negative_prompt"]')!
+    let textarea = group.querySelector('textarea')!
+    let toggle = group.querySelector('button')!
+    expect(textarea.rows).toBe(3)
+    expect(textarea.value).toBe('第一行\n第二行')
+    expect(toggle.textContent).toBe('拉高输入框')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => { toggle.click() })
+    textarea = group.querySelector('textarea')!
+    toggle = group.querySelector('button')!
+    expect(textarea.rows).toBe(8)
+    expect(toggle.textContent).toBe('收起')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')!.set!
+      setter.call(textarea, '不要文字\n不要水印')
+      textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(latest.negative_prompt).toBe('不要文字\n不要水印')
+    await act(async () => { group.querySelector('button')!.click() })
+    textarea = group.querySelector('textarea')!
+    expect(textarea.rows).toBe(3)
+    expect(textarea.value).toBe('不要文字\n不要水印')
+    expect(group.querySelector('button')?.textContent).toBe('拉高输入框')
   })
 })

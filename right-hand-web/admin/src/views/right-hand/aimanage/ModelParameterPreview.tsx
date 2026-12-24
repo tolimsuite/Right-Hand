@@ -55,13 +55,46 @@ const aspectRatioShape = (choice: ConfigValue): { width: number; height: number 
     : { width: Math.max(6, Math.round(longest * ratio)), height: longest };
 };
 
-export default function ModelParameterPreview({ fields, value, onChange, rules = [], actions, prefix = '', disabled = false, showMaterialStatistics = true, errors = {}, skipDefaults = false, rawValue = value }: { fields: ModelParameter[]; value: Record<string, ConfigValue>; onChange: (value: Record<string, ConfigValue>) => void; rules?: ModelParameterRule[]; actions?: ModelParameterRule['actions']; prefix?: string; disabled?: boolean; showMaterialStatistics?: boolean; errors?: Record<string, string>; skipDefaults?: boolean; rawValue?: Record<string, ConfigValue> }) {
+const IMAGE_RATIO_FIELDS = new Set(['ratio', 'aspect_ratio', 'aspectRatio']);
+const IMAGE_COUNT_FIELDS = new Set(['n', 'expectedImageCount']);
+const IMAGE_QUALITY_FIELDS = new Set(['size', 'resolution', 'quality', 'area']);
+
+const projectGenericImageField = (field: ModelParameter): ModelParameter | null => {
+  const name = field.name;
+  const widget = String(field.widget || '').toLowerCase();
+  const numeric = field.type === 'number' || field.type === 'integer';
+  if (field.properties?.length) {
+    const properties = field.properties.map(projectGenericImageField).filter((child): child is ModelParameter => Boolean(child));
+    if (properties.length) return { ...field, properties };
+  }
+  if (IMAGE_RATIO_FIELDS.has(name) || widget === 'aspect-ratio') return field;
+  if ((IMAGE_COUNT_FIELDS.has(name) || widget === 'count-tiles') && (numeric || field.choices?.length)) return field;
+  if (IMAGE_QUALITY_FIELDS.has(name) || widget === 'custom-size') return field;
+  if (name === 'background' || name === 'output_format' || name === 'output_compression') return field;
+  if ((name === 'watermark' || name === 'aigc_watermark') && field.type === 'boolean') return field;
+  if (name === 'negative_prompt' || name === 'negativePrompt') return field;
+  return null;
+};
+
+function NegativePromptPreviewInput({ value, disabled, onChange }: { value: unknown; disabled: boolean; onChange: (value: ConfigValue) => void }) {
+  const [expanded, setExpanded] = React.useState(false);
+  const id = React.useId();
+  return <Space direction="vertical" style={{ width: '100%' }}>
+    <Input.TextArea id={id} aria-label="反向提示词" disabled={disabled} rows={expanded ? 8 : 3}
+      value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />
+    <Button type="link" size="small" aria-expanded={expanded} aria-controls={id} style={{ alignSelf: 'flex-end', paddingInline: 4 }}
+      onClick={() => setExpanded(open => !open)}>{expanded ? '收起' : '拉高输入框'}</Button>
+  </Space>;
+}
+
+export default function ModelParameterPreview({ fields, value, onChange, rules = [], actions, prefix = '', disabled = false, showMaterialStatistics = true, errors = {}, skipDefaults = false, rawValue = value, genericImage = false }: { fields: ModelParameter[]; value: Record<string, ConfigValue>; onChange: (value: Record<string, ConfigValue>) => void; rules?: ModelParameterRule[]; actions?: ModelParameterRule['actions']; prefix?: string; disabled?: boolean; showMaterialStatistics?: boolean; errors?: Record<string, string>; skipDefaults?: boolean; rawValue?: Record<string, ConfigValue>; genericImage?: boolean }) {
   const usesStatistics = showMaterialStatistics && prefix === '' && rules.some((rule) => JSON.stringify(rule).includes('materials.'));
   const statistics = { ...Object.fromEntries(MATERIAL_STATISTICS.map((item) => [item.value.split('.')[1], 0])),
     ...(value.materials && typeof value.materials === 'object' && !Array.isArray(value.materials) ? value.materials : {}) };
   const defaults = skipDefaults ? value : previewDefaults(fields, usesStatistics ? { ...value, materials: statistics } : value);
   const constraints = actions || previewActions(showMaterialStatistics ? rules : rules.filter((rule) => !JSON.stringify(rule).includes('materials.')), defaults);
-  return <>{usesStatistics && <Card size="small" title="预览素材统计" extra="实际提交时由服务端核验素材后计算"><Space wrap>{MATERIAL_STATISTICS.map((item) => <Form.Item key={item.value} label={item.label}><InputNumber min={0} value={Number(statistics[item.value.split('.')[1]] || 0)} onChange={(next) => onChange({ ...value, materials: { ...statistics, [item.value.split('.')[1]]: next || 0 } })} /></Form.Item>)}</Space></Card>}{fields.map((field) => {
+  const visibleFields = genericImage && prefix === '' ? fields.map(projectGenericImageField).filter((field): field is ModelParameter => Boolean(field)) : fields;
+  return <>{usesStatistics && <Card size="small" title="预览素材统计" extra="实际提交时由服务端核验素材后计算"><Space wrap>{MATERIAL_STATISTICS.map((item) => <Form.Item key={item.value} label={item.label}><InputNumber min={0} value={Number(statistics[item.value.split('.')[1]] || 0)} onChange={(next) => onChange({ ...value, materials: { ...statistics, [item.value.split('.')[1]]: next || 0 } })} /></Form.Item>)}</Space></Card>}{visibleFields.map((field) => {
     if (field.widget === 'hidden') return null;
     const rulesForField = constraints.filter((action) => action.field === prefix + field.name);
     const fixed = rulesForField.find((action) => action.operator === 'fixed');
@@ -101,7 +134,8 @@ export default function ModelParameterPreview({ fields, value, onChange, rules =
       }
     }
     let control: React.ReactNode;
-    if (field.alternatives?.length) control = <StructuredValueEditor label={field.label} disabled={locked} value={current ?? null} onChange={change} />;
+    if (genericImage && (field.name === 'negative_prompt' || field.name === 'negativePrompt')) control = <NegativePromptPreviewInput value={current} disabled={locked} onChange={change} />;
+    else if (field.alternatives?.length) control = <StructuredValueEditor label={field.label} disabled={locked} value={current ?? null} onChange={change} />;
     else if (widget && (TILE_WIDGETS.has(widget) || TOGGLE_WIDGETS.has(widget) || widget === 'aspect-ratio') && widgetChoices) {
       if (!widgetChoices.length) control = <Typography.Text type="secondary">当前条件下无可用选项</Typography.Text>;
       else if (widget === 'aspect-ratio') control = <div role="group" aria-label={field.label}><Space wrap size={[8, 8]}>{widgetChoices.map((option, index) => {
@@ -130,7 +164,7 @@ export default function ModelParameterPreview({ fields, value, onChange, rules =
     }
     else if (field.type === 'boolean') control = <Switch disabled={locked} checked={current === true} onChange={change} />;
     else if (field.type === 'number' || field.type === 'integer') control = numericControl;
-    else if (field.type === 'object') control = <ModelParameterPreview disabled={locked} fields={field.properties || []} value={current && typeof current === 'object' && !Array.isArray(current) ? current : {}} rawValue={rawObject} onChange={change} actions={constraints} errors={errors} prefix={prefix + field.name + '.'} skipDefaults={skipDefaults || forbidden} />;
+    else if (field.type === 'object') control = <ModelParameterPreview disabled={locked} fields={field.properties || []} value={current && typeof current === 'object' && !Array.isArray(current) ? current : {}} rawValue={rawObject} onChange={change} actions={constraints} errors={errors} prefix={prefix + field.name + '.'} skipDefaults={skipDefaults || forbidden} genericImage={genericImage} />;
     else if (field.type === 'array' && field.items) {
       const list = Array.isArray(current) ? current : [];
       const item = field.items;
@@ -140,6 +174,6 @@ export default function ModelParameterPreview({ fields, value, onChange, rules =
     else if (field.widget === 'textarea') control = <Input.TextArea disabled={locked} value={typeof current === 'string' ? current : ''} onChange={(e) => change(e.target.value)} />;
     else control = <Input disabled={locked} value={typeof current === 'string' ? current : ''} onChange={(e) => change(e.target.value)} placeholder={field.materialRole ? '输入素材地址预览参数' : undefined} />;
     const error = errors[prefix + field.name] || Object.entries(errors).find(([path]) => path.startsWith(prefix + field.name + '['))?.[1];
-    return <Form.Item key={field.name} label={field.label} validateStatus={error ? 'error' : undefined} help={error} required={field.required || rulesForField.some((a) => a.operator === 'required')} extra={<>{field.description}{forbidden && ' 当前组合禁用此参数。'}{fixed && ' 当前组合使用固定值。'}{(forbidden || fixed) && value[field.name] != null && <Button size="small" type="link" onClick={() => { const next = { ...value }; delete next[field.name]; onChange(next); }}>清除原值</Button>}</>}>{control}</Form.Item>;
+    return <Form.Item key={field.name} label={genericImage && (field.name === 'negative_prompt' || field.name === 'negativePrompt') ? '反向提示词' : field.label} validateStatus={error ? 'error' : undefined} help={error} required={field.required || rulesForField.some((a) => a.operator === 'required')} extra={<>{field.description}{forbidden && ' 当前组合禁用此参数。'}{fixed && ' 当前组合使用固定值。'}{(forbidden || fixed) && value[field.name] != null && <Button size="small" type="link" onClick={() => { const next = { ...value }; delete next[field.name]; onChange(next); }}>清除原值</Button>}</>}>{control}</Form.Item>;
   })}</>;
 }

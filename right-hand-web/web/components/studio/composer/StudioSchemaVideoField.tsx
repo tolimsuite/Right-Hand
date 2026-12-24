@@ -21,8 +21,8 @@ import './studio-schema-params.css'
 type MediaMode = 'image' | 'video' | 'text'
 
 // Fixed media templates: only the role decides the slot, never the model code.
-// Image: 张数 → 比例 → 清晰度/尺寸 → 参考图/输入 → 背景 → 输出格式 → 水印/压缩 → 更多参数
-const IMAGE_PRIMARY: CanvasSchemaVisualRole[] = ['count', 'aspect-ratio', 'quality', 'custom-size', 'background', 'output-format', 'watermark', 'compression', 'model-options']
+// Image: only shared generation controls; provider-specific schema fields stay out of the panel.
+const IMAGE_PRIMARY: CanvasSchemaVisualRole[] = ['count', 'aspect-ratio', 'quality', 'custom-size', 'background', 'output-format', 'watermark', 'compression', 'negative-prompt']
 // Video: 生成方式 → 比例 → 时长 → 音频 → 清晰度/质量 → 水印/输出 → 更多参数
 const VIDEO_PRIMARY: CanvasSchemaVisualRole[] = ['aspect-ratio', 'duration', 'duration-default', 'audio', 'quality', 'custom-size', 'watermark', 'compression', 'model-options']
 
@@ -44,9 +44,7 @@ const FIELD_TITLES: Record<string, string> = {
   optimize_prompt_options: '提示词优化选项', prompt_optimizer: '提示词优化',
   fast_pretreatment: '快速预处理', generate_multi_clip_switch: '多片段生成',
   motion: '运动强度', shootingTechnique: '拍摄手法', extra: '扩展参数',
-  generate_max_pixels: '目标面积档位', resize_max_pixels: '参考图最大像素',
   result_type: '生成类型', series_amount: '组图张数',
-  footnote: '水印文字', session: '会话 ID', use_search_tool: '联网搜索增强',
   gender: '音色性别', lyrics: '歌词',
   settings: '输出设置', options: '高级选项', skill: '长图场景', length: '页面长度',
   dynamic_range: '动态范围', multi_shot: '多镜头', character_orientation: '人物朝向',
@@ -269,6 +267,9 @@ function BasicSchemaInput({ model, field, value, disabled, id, onChange }: {
   onChange: (value: unknown) => void
 }) {
   const defaultValue = schemaFieldDefault(model, field)
+  if (canvasSchemaVisualRole(model, field) === 'negative-prompt') {
+    return <NegativePromptInput model={model} field={field} value={value} disabled={disabled} id={id} onChange={onChange} />
+  }
   if (field.kind === 'json') return <JsonSchemaValue field={field} value={value} defaultValue={defaultValue} disabled={disabled} onChange={onChange} />
   if (field.kind === 'number') {
     return <>
@@ -297,6 +298,43 @@ function BasicSchemaInput({ model, field, value, disabled, id, onChange }: {
       onChange={event => onChange(event.target.value || undefined)} />
     {guidance.hint ? <p className="studio-schema-param__hint">{guidance.hint}</p> : null}
   </>
+}
+
+function NegativePromptInput({ model, field, value, disabled, id, onChange }: {
+  model: UserModelListItem
+  field: CanvasSchemaField
+  value: unknown
+  disabled?: boolean
+  id: string
+  onChange: (value: unknown) => void
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const guidance = basicTextGuidance(field, schemaFieldDefault(model, field))
+  return <div className="studio-schema-negative-prompt">
+    <textarea id={id} className={'studio-schema-textarea' + (expanded ? ' studio-schema-textarea--expanded' : '')}
+      rows={expanded ? 8 : 3} aria-label={fieldTitle(field)} value={value == null ? '' : String(value)} disabled={disabled}
+      placeholder={guidance.placeholder} title={field.description}
+      onChange={event => onChange(event.target.value || undefined)} />
+    <div className="studio-schema-negative-prompt__footer">
+      {guidance.hint ? <p className="studio-schema-param__hint">{guidance.hint}</p> : <span />}
+      <button type="button" className="studio-schema-negative-prompt__toggle" aria-expanded={expanded} aria-controls={id}
+        onClick={() => setExpanded(open => !open)}>{expanded ? '收起' : '拉高输入框'}</button>
+    </div>
+  </div>
+}
+
+function NegativePromptGroup({ model, field, effective, disabled, error, onChange }: {
+  model: UserModelListItem
+  field: CanvasSchemaField
+  effective: unknown
+  disabled?: boolean
+  error?: string
+  onChange: (value: unknown) => void
+}) {
+  return <ParamGroup title={'反向提示词' + (field.required ? ' *' : '')} fieldName={field.name} role="negative-prompt" titleAttr={field.description}>
+    <NegativePromptInput model={model} field={field} value={effective} disabled={disabled} id={parameterId(model, field)} onChange={onChange} />
+    <SchemaError field={field} error={error} />
+  </ParamGroup>
 }
 
 function qualityDisplayLabel(value: unknown): string {
@@ -358,7 +396,8 @@ function ChoiceButtons({ role, field, effective, disabled, onChange }: {
   })}</>
 }
 
-function RatioGroup({ field, effective, disabled, error, onChange }: {
+function RatioGroup({ model, field, effective, disabled, error, onChange }: {
+  model: UserModelListItem
   field: CanvasSchemaField
   effective: unknown
   disabled?: boolean
@@ -366,7 +405,9 @@ function RatioGroup({ field, effective, disabled, error, onChange }: {
   onChange: (value: unknown) => void
 }) {
   return <ParamGroup title={field.required ? '比例 *' : '比例'} variant="ratios" fieldName={field.name} role="aspect-ratio" titleAttr={field.description}>
-    <ChoiceButtons role="aspect-ratio" field={field} effective={effective} disabled={disabled} onChange={onChange} />
+    {field.choices?.length
+      ? <ChoiceButtons role="aspect-ratio" field={field} effective={effective} disabled={disabled} onChange={onChange} />
+      : <BasicSchemaInput model={model} field={field} value={effective} disabled={disabled} id={parameterId(model, field)} onChange={onChange} />}
     <RequiredHint field={field} effective={effective} />
     <SchemaError field={field} error={error} />
   </ParamGroup>
@@ -521,7 +562,7 @@ function QualityGroup({ field, effective, disabled, error, onChange }: {
   onChange: (value: unknown) => void
 }) {
   const activeIsChoice = field.choices?.some(choice => choice.value === effective)
-  const qualityTitle = field.name === 'generate_max_pixels' ? '面积档位' : '清晰度'
+  const qualityTitle = '清晰度'
   return <ParamGroup title={field.required ? qualityTitle + ' *' : qualityTitle} variant="quality" fieldName={field.name} role="quality" titleAttr={field.description}>
     <ChoiceButtons role="quality" field={field} effective={effective} disabled={disabled} onChange={onChange} />
     {typeof effective === 'string' && effective && !activeIsChoice ? <span className="studio-schema-default">{qualityDisplayLabel(effective)}</span> : null}
@@ -626,7 +667,7 @@ function OtherFieldEditor({ model, field, effective, rawValue, disabled, error, 
       : (FIELD_TITLES[field.name] || field.label)
     const variant = role === 'quality' ? 'quality' : role === 'audio' ? 'segmented' : role === 'aspect-ratio' ? 'ratios' : 'choices'
     const displayRole = role === 'audio' ? 'audio' : role === 'model-options' ? 'choice-tiles' : role
-    if (role === 'aspect-ratio') return <RatioGroup field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />
+    if (role === 'aspect-ratio') return <RatioGroup model={model} field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />
     if (role === 'audio') return <AudioGroup field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />
     return <ParamGroup title={title + (field.required ? ' *' : '')} variant={variant} fieldName={field.name} role={displayRole} titleAttr={field.description}>
       <ChoiceButtons role={role === 'watermark' ? 'watermark' : role} field={field} effective={effective} disabled={disabled} onChange={onChange} />
@@ -668,7 +709,16 @@ type FieldsProps = {
 export function StudioSchemaParamsFields({ model, fields, values, errors, disabled, mediaKind, recommendedDurationSeconds, videoModeLabel, showValidation, onChange }: FieldsProps) {
   const [moreOpen, setMoreOpen] = useState(true)
   const mode = modeOf(model, mediaKind)
-  const visibleFields = fields.filter(field => !field.hidden)
+  const projectField = (field: CanvasSchemaField): CanvasSchemaField | null => {
+    if (mode !== 'image') return field
+    const role = canvasSchemaVisualRole(model, field)
+    if (field.properties?.length) {
+      const properties = field.properties.map(projectField).filter((child): child is CanvasSchemaField => Boolean(child))
+      if (properties.length) return { ...field, properties }
+    }
+    return IMAGE_PRIMARY.includes(role) ? field : null
+  }
+  const visibleFields = fields.filter(field => !field.hidden).map(projectField).filter((field): field is CanvasSchemaField => Boolean(field))
   const roles = new Map(visibleFields.map(field => [field.name, canvasSchemaVisualRole(model, field)]))
   const effectiveOf = (field: CanvasSchemaField) => effectiveValue(model, field, values)
   const write = (field: CanvasSchemaField) => (next: unknown) => onChange(field.name, next)
@@ -711,14 +761,14 @@ export function StudioSchemaParamsFields({ model, fields, values, errors, disabl
     .filter(field => field.name === 'settings' && field.properties?.length && roles.get(field.name) === 'json')
   const nestedMinRank = (field: CanvasSchemaField) => Math.min(...(field.properties ?? []).map(child => templateRank(mode, canvasSchemaVisualRole(model, child))))
   for (const field of nestedFields) primaryNames.add(field.name)
-  const others = visibleFields.filter(field => !primaryNames.has(field.name))
+  const others = mode === 'image' ? [] : visibleFields.filter(field => !primaryNames.has(field.name))
 
   const renderPrimary = ({ role, field }: { role: CanvasSchemaVisualRole; field?: CanvasSchemaField }) => {
     if (!field) return null
     const effective = effectiveOf(field)
     const common = { field, effective, disabled: isDisabled(field), error: displayError(field), onChange: write(field) }
     switch (role) {
-      case 'aspect-ratio': return <RatioGroup key={field.name} {...common} />
+      case 'aspect-ratio': return <RatioGroup key={field.name} model={model} {...common} />
       case 'audio': return <AudioGroup key={field.name} {...common} />
       case 'duration': return <DurationEditor key={field.name} field={field} rawValue={effective} disabled={common.disabled} error={common.error} recommendedDurationSeconds={recommendedDurationSeconds} onChange={common.onChange} />
       case 'duration-default': return <DurationDefaultGroup key={field.name} field={field} value={effective} fromDefault={values[field.name] === undefined} />
@@ -728,6 +778,7 @@ export function StudioSchemaParamsFields({ model, fields, values, errors, disabl
       case 'output-format':
       case 'watermark': return <ImageOutputGroup key={field.name} role={role} {...common} />
       case 'compression': return <CompressionGroup key={field.name} model={model} {...common} />
+      case 'negative-prompt': return <NegativePromptGroup key={field.name} model={model} {...common} />
       case 'model-options': return <GenericChoiceGroup key={field.name} {...common} />
       default: return null
     }

@@ -161,7 +161,7 @@ export function canvasVideoSchemaFieldGroup(field: CanvasSchemaField): CanvasVid
 
 /** Visual role driven only by the selected Heart schema field (never by a hardcoded model list). */
 export type CanvasSchemaVisualRole = 'aspect-ratio' | 'duration' | 'duration-default' | 'audio' | 'count' | 'quality' | 'custom-size'
-  | 'background' | 'output-format' | 'watermark' | 'compression' | 'model-options' | 'choice-tiles' | 'number' | 'text' | 'subjects' | 'json'
+  | 'background' | 'output-format' | 'watermark' | 'compression' | 'negative-prompt' | 'model-options' | 'choice-tiles' | 'number' | 'text' | 'subjects' | 'json'
 
 export function canvasSchemaFieldAllowsCustomSize(model: UserModelListItem | null | undefined, field: CanvasSchemaField): boolean {
   if (model?.modelType !== 'image') return false
@@ -177,8 +177,8 @@ export function canvasSchemaVisualRole(model: UserModelListItem | null | undefin
   const numeric = field.type === 'number' || field.type === 'integer'
   const isImage = model?.modelType === 'image'
   const isVideo = model?.modelType === 'video'
-  if ((isImage || isVideo) && SCHEMA_RATIO_FIELDS.has(name)) return hasChoices ? 'aspect-ratio' : 'text'
-  if ((isImage || isVideo) && widget === 'aspect-ratio') return hasChoices ? 'aspect-ratio' : 'text'
+  if ((isImage || isVideo) && SCHEMA_RATIO_FIELDS.has(name)) return 'aspect-ratio'
+  if ((isImage || isVideo) && widget === 'aspect-ratio') return 'aspect-ratio'
   // A duration without choices or a complete min/max/step range must never fall back to a raw
   // number input. It stays in the duration slot as a consistent read-only default-value row.
   if (isVideo && (SCHEMA_DURATION_FIELDS.has(name) || widget === 'duration-slider') && numeric) {
@@ -191,7 +191,7 @@ export function canvasSchemaVisualRole(model: UserModelListItem | null | undefin
   if (isImage && widget === 'custom-size') return 'custom-size'
   if (isImage && name === 'size' && !hasChoices) return 'custom-size'
   if ((isImage || isVideo) && SCHEMA_QUALITY_FIELDS.has(name)) return hasChoices ? 'quality' : 'text'
-  if (widget === 'quality-tiles') return hasChoices ? 'quality' : numeric ? 'number' : 'text'
+  if (widget === 'quality-tiles' && SCHEMA_QUALITY_FIELDS.has(name)) return hasChoices ? 'quality' : numeric ? 'number' : 'text'
   if (isImage && SCHEMA_BACKGROUND_FIELDS.has(name) && hasChoices) return 'background'
   if (isImage && widget === 'background-tiles') return hasChoices ? 'background' : 'text'
   if (isImage && SCHEMA_OUTPUT_FORMAT_FIELDS.has(name) && hasChoices) return 'output-format'
@@ -199,6 +199,7 @@ export function canvasSchemaVisualRole(model: UserModelListItem | null | undefin
   if (SCHEMA_WATERMARK_FIELDS.has(name) && field.type === 'boolean') return 'watermark'
   if ((isImage || isVideo) && widget === 'watermark-toggle' && hasChoices) return 'watermark'
   if (numeric && SCHEMA_COMPRESSION_FIELDS.has(name)) return 'compression'
+  if (isImage && (name === 'negative_prompt' || name === 'negativePrompt')) return 'negative-prompt'
   // Primary model-specific option groups (for example generation_mode) stay in the main area
   // before the generic "more parameters" section, using the same choice-tile control everywhere.
   if ((isImage || isVideo) && hasChoices && (name === 'generation_mode' || widget === 'model-options')) return 'model-options'
