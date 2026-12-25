@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 import cn.tolim.righthand.application.core.generation.service.GenerationResourceResolver.ResolvedResource;
 import cn.tolim.righthand.application.core.media.dto.MediaVideoGenerateRequest;
 import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
+import cn.tolim.righthand.communal.integration.oss.config.OssConfigManager;
+import cn.tolim.righthand.communal.integration.oss.properties.OssProperties;
 import cn.tolim.righthand.communal.integration.oss.util.MediaUrlResolver;
 import cn.tolim.righthand.support.exception.ServiceException;
 import java.util.LinkedHashMap;
@@ -19,6 +21,42 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class GenerationVideoReferencesTest {
+    @Test
+    void resolvesRelativeStoragePathsForFramesAndReferenceArrays() {
+        OssProperties properties = new OssProperties();
+        properties.setUploadMode("cos");
+        properties.setResourceAccessDomain("https://cdn.example.test");
+        properties.setLocalDomain("https://cdn.example.test");
+        OssConfigManager ossConfigManager = mock(OssConfigManager.class);
+        when(ossConfigManager.getOssProperties()).thenReturn(properties);
+        MediaUrlResolver resolver = new MediaUrlResolver(ossConfigManager);
+        List<ResolvedResource> resources = List.of(
+                resource(21L, "first", "FIRST_FRAME", "IMAGE", "/profile/aid/first.png", "image/png", null, null),
+                resource(22L, "last", "LAST_FRAME", "IMAGE", "/profile/aid/last.png", "image/png", null, null),
+                resource(23L, "ref", "REFERENCE", "IMAGE", "/profile/aid/ref.png", "image/png", null, null),
+                resource(24L, "clip", "REFERENCE", "VIDEO", "/profile/aid/clip.mp4", "video/mp4", null, null));
+        MediaVideoGenerateRequest request = new MediaVideoGenerateRequest();
+        request.setCapabilityCode("reference_to_video");
+        Map<String, Object> options = new LinkedHashMap<>();
+
+        GenerationVideoReferences.apply(request, resources, options, resolver);
+
+        assertEquals("https://cdn.example.test/profile/aid/first.png", request.getImageUrl());
+        assertEquals("https://cdn.example.test/profile/aid/last.png", options.get("lastFrameImageUrl"));
+        assertEquals(List.of("https://cdn.example.test/profile/aid/ref.png"), options.get("referenceImages"));
+        assertEquals(
+                List.of(Map.of(
+                        "img_id", "https://cdn.example.test/profile/aid/ref.png",
+                        "ref_name", "ref")),
+                options.get("image_references"));
+        assertEquals(List.of("https://cdn.example.test/profile/aid/clip.mp4"), options.get("referenceVideos"));
+        assertEquals(
+                List.of(Map.of(
+                        "video_url", "https://cdn.example.test/profile/aid/clip.mp4",
+                        "ref_name", "clip")),
+                options.get("video_references"));
+    }
+
     @Test
     void buildsNamedVendorReferenceArraysAndKeepsAudioMetadata() {
         MediaUrlResolver resolver = mock(MediaUrlResolver.class);
@@ -123,5 +161,17 @@ class GenerationVideoReferencesTest {
             Long fileSize,
             String metadataJson) {
         return new ResolvedResource(id, mention, "REFERENCE", mediaType, url, fileSize, mimeType, metadataJson, null);
+    }
+
+    private static ResolvedResource resource(
+            Long id,
+            String mention,
+            String role,
+            String mediaType,
+            String url,
+            String mimeType,
+            Long fileSize,
+            String metadataJson) {
+        return new ResolvedResource(id, mention, role, mediaType, url, fileSize, mimeType, metadataJson, null);
     }
 }
