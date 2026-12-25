@@ -70,8 +70,6 @@ const projectGenericImageField = (field: ModelParameter): ModelParameter | null 
   if (IMAGE_RATIO_FIELDS.has(name) || widget === 'aspect-ratio') return field;
   if ((IMAGE_COUNT_FIELDS.has(name) || widget === 'count-tiles') && (numeric || field.choices?.length)) return field;
   if (IMAGE_QUALITY_FIELDS.has(name) || widget === 'custom-size') return field;
-  if (name === 'background' || name === 'output_format' || name === 'output_compression') return field;
-  if ((name === 'watermark' || name === 'aigc_watermark') && field.type === 'boolean') return field;
   if (name === 'negative_prompt' || name === 'negativePrompt') return field;
   return null;
 };
@@ -119,7 +117,10 @@ export default function ModelParameterPreview({ fields, value, onChange, rules =
         ? list.filter((item) => !equalChoice(item, option))
         : [...list, option]);
     };
-    const numericControl = <InputNumber disabled={locked} min={Number.isFinite(minimum) ? minimum : undefined} max={Number.isFinite(maximum) ? maximum : undefined} step={field.step || 1} precision={field.type === 'integer' ? 0 : undefined} value={typeof current === 'number' ? current : undefined} onChange={(next) => { if (next !== null) change(next); }} addonAfter={field.unit} />;
+    const numericControl = <Space.Compact style={{ width: '100%' }}>
+      <InputNumber disabled={locked} min={Number.isFinite(minimum) ? minimum : undefined} max={Number.isFinite(maximum) ? maximum : undefined} step={field.step || 1} precision={field.type === 'integer' ? 0 : undefined} value={typeof current === 'number' ? current : undefined} onChange={(next) => { if (next !== null) change(next); }} style={{ flex: 1, minWidth: 0 }} />
+      {field.unit && <Typography.Text className="ant-input-group-addon">{field.unit}</Typography.Text>}
+    </Space.Compact>;
     const choiceTiles = (options: ConfigValue[]) => <div role="group" aria-label={field.label}><Space wrap size={[8, 8]}>{options.map((option, index) => {
       const active = choiceActive(option);
       return <Button key={index} size="small" disabled={locked} type={active ? 'primary' : 'default'} aria-pressed={active} onClick={() => pickChoice(option)}>{choiceLabel(field, option, index)}</Button>;

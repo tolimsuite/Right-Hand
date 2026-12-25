@@ -7,6 +7,23 @@ const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(or
   : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, ordered(item)])) : value;
 const equal = (left: unknown, right: unknown) => JSON.stringify(ordered(left)) === JSON.stringify(ordered(right));
 
+export const DEFERRED_PREVIEW_PROMPT = '管理端参数预览占位提示词';
+
+export function hasDeferredImagePrompt(modelType: string, fields: Array<Pick<ModelParameter, 'name'>>) {
+  return modelType === 'image' && fields.some((field) => field.name === 'prompt');
+}
+
+export function withInjectedPreviewPrompt(value: Record<string, ConfigValue>, inject: boolean) {
+  return inject ? { ...value, prompt: DEFERRED_PREVIEW_PROMPT } : value;
+}
+
+export function withoutInjectedPreviewPrompt(value: Record<string, ConfigValue>, inject: boolean) {
+  if (!inject) return value;
+  const result = { ...value };
+  delete result.prompt;
+  return result;
+}
+
 export function previewDefaults(fields: ModelParameter[], value: Record<string, ConfigValue>): Record<string, ConfigValue> {
   const result = { ...value };
   for (const field of fields) {
