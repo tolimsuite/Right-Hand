@@ -20,7 +20,7 @@ public interface CanvasPublicationMapper {
     CanvasPublicationState state(@Param("id") Long id);
 
     @Update(
-            "UPDATE right_hand_canvas_publication_state SET version=version+1,published_id=#{publishedId},pending_id=#{pendingId},visible=#{visible},copy_enabled=#{copyEnabled},blocked=#{blocked},scene_version=#{sceneVersion},scene_document_json=#{sceneDocumentJson},atomic_scene_write=COALESCE(#{atomicSceneWrite},0),source_publication_id=#{sourcePublicationId},root_publication_id=#{rootPublicationId} WHERE project_id=#{projectId} AND version=#{version}")
+            "UPDATE right_hand_canvas_publication_state SET version=version+1,published_id=#{publishedId},pending_id=#{pendingId},visible=CASE WHEN #{visible} THEN 1 ELSE 0 END,copy_enabled=CASE WHEN #{copyEnabled} THEN 1 ELSE 0 END,blocked=CASE WHEN #{blocked} THEN 1 ELSE 0 END,scene_version=#{sceneVersion},scene_document_json=#{sceneDocumentJson},atomic_scene_write=CASE WHEN #{atomicSceneWrite} THEN 1 ELSE 0 END,source_publication_id=#{sourcePublicationId},root_publication_id=#{rootPublicationId} WHERE project_id=#{projectId} AND version=#{version}")
     int save(CanvasPublicationState state);
 
     @Insert(
