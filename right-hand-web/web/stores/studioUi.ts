@@ -232,6 +232,9 @@ interface StudioUiState {
   attachNodesToChat: (ids: string[]) => void
   clearChatContext: () => void
   updateNodeData: (id: string, patch: Partial<StudioNodeData>, recordHistory?: boolean) => void
+  updateNodePresentation: (id: string, patch: { hidden?: boolean; draggable?: boolean; rotationDeg?: number }, recordHistory?: boolean) => void
+  rotateNodes: (ids: string[], deltaDeg: number, recordHistory?: boolean) => void
+  showHiddenNodes: (recordHistory?: boolean) => void
   setFrameBreakdownSource: (
     targetNodeId: string,
     source: StudioFrameBreakdownSourceInput,
@@ -1668,6 +1671,58 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
       emotionSession: emotionSourceChanged ? null : state.emotionSession,
       dirtyRevision: state.dirtyRevision + 1
     })
+  },
+
+  updateNodePresentation: (id, patch, recordHistory = true) => {
+    const state = get()
+    const nodes = state.nodes.map((node) => {
+      if (node.id !== id) return node
+      const next = { ...node }
+      if (patch.hidden !== undefined) next.hidden = patch.hidden
+      if (patch.draggable !== undefined) next.draggable = patch.draggable
+      if (patch.rotationDeg !== undefined) next.data = { ...node.data, rotationDeg: patch.rotationDeg }
+      return next
+    })
+    if (recordHistory) {
+      set({
+        ...withRecordedSnapshot(state, { nodes, edges: state.edges, zones: state.zones, groups: state.groups }),
+        selectedNodeIds: state.selectedNodeIds,
+        activeNodeId: state.activeNodeId
+      })
+      return
+    }
+    set({ nodes, dirtyRevision: state.dirtyRevision + 1 })
+  },
+
+  rotateNodes: (ids, deltaDeg, recordHistory = true) => {
+    const state = get()
+    const wanted = new Set(ids)
+    const nodes = state.nodes.map((node) => wanted.has(node.id)
+      ? { ...node, data: { ...node.data, rotationDeg: ((Number(node.data.rotationDeg) || 0) + deltaDeg) % 360 } }
+      : node)
+    if (recordHistory) {
+      set({
+        ...withRecordedSnapshot(state, { nodes, edges: state.edges, zones: state.zones, groups: state.groups }),
+        selectedNodeIds: state.selectedNodeIds,
+        activeNodeId: state.activeNodeId
+      })
+      return
+    }
+    set({ nodes, dirtyRevision: state.dirtyRevision + 1 })
+  },
+
+  showHiddenNodes: (recordHistory = true) => {
+    const state = get()
+    const nodes = state.nodes.map((node) => node.hidden ? { ...node, hidden: false } : node)
+    if (recordHistory) {
+      set({
+        ...withRecordedSnapshot(state, { nodes, edges: state.edges, zones: state.zones, groups: state.groups }),
+        selectedNodeIds: state.selectedNodeIds,
+        activeNodeId: state.activeNodeId
+      })
+      return
+    }
+    set({ nodes, dirtyRevision: state.dirtyRevision + 1 })
   },
 
   setFrameBreakdownSource: (targetNodeId, source, recordHistory = true) => {

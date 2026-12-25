@@ -742,7 +742,11 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
       data-connection-tilt={connectionMotionTarget ? 'true' : undefined}
       data-connection-disabled={connectionDisabledReason ? 'true' : undefined}
       className={`studio-node-shell${animateAspectSize ? ' studio-node-shell--aspect-transition' : ''}${showExternalTitle ? ' studio-node-shell--titled' : ''}${scriptNode ? ' studio-node-shell--script' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' studio-node-shell--image' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${selected ? ' is-selected' : ''}`}
-      style={{ width: dimensions.width, height: dimensions.height } as CSSProperties}
+      style={{
+        width: dimensions.width,
+        height: dimensions.height,
+        transform: Number(cardData.rotationDeg) ? `rotate(${Number(cardData.rotationDeg)}deg)` : undefined
+      } as CSSProperties}
       onPointerMove={updateConnectionHandle}
       onPointerLeave={clearConnectionHandle}
     >

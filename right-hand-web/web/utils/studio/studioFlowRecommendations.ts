@@ -53,7 +53,7 @@ export function createStudioRecommendationEdges(input: {
         animated: false,
         zIndex: 0,
         className: 'studio-edge--recommendation',
-        style: { stroke: '#aebbd0', strokeWidth: 1.15, opacity: 0.34 },
+        style: { stroke: 'var(--studio-edge-flow)', strokeWidth: 2, opacity: 0.6 },
         data: { kind: 'flow', label: '推荐下一步' }
       }
     })

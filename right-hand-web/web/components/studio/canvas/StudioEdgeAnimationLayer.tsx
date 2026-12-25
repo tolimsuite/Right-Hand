@@ -41,7 +41,19 @@ function pathBounds(path: string): Bounds {
 function refreshColors(edge: EdgePaint) {
   const style = getComputedStyle(edge.anchor)
   edge.color = style.color
-  edge.core = style.getPropertyValue('--studio-edge-pulse-core').trim() || '#fff'
+  edge.core = resolveEdgeColor(edge.anchor, '--studio-edge-pulse-core') || '#fff'
+}
+
+function resolveEdgeColor(anchor: SVGPathElement, property: string): string {
+  const host = anchor.ownerSVGElement?.parentElement
+  if (!host) return ''
+  const probe = document.createElement('span')
+  probe.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:0;height:0;visibility:hidden;pointer-events:none'
+  probe.style.color = `var(${property})`
+  host.append(probe)
+  const color = getComputedStyle(probe).color
+  probe.remove()
+  return color
 }
 
 function createEdgeAnimationLayers(store: FlowStore) {

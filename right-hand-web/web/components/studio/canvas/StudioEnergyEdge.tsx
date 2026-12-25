@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ScissorOutlined } from '@ant-design/icons'
+import { Modal } from 'antd'
 import { StudioCanvasTooltip } from './StudioCanvasTooltip'
 import { useStudioEdgeAnimation } from './StudioEdgeAnimationLayer'
 import {
@@ -176,12 +177,8 @@ export function StudioEnergyEdge({
   })
   const studioMode = useStudioUiStore((state) => state.studioMode)
   const edgeKind = data?.kind ?? 'flow'
-  const baseColor = typeof style?.stroke === 'string'
-    ? style.stroke
-    : studioMode === 'free'
-      ? 'var(--studio-edge-base)'
-      : edgeColor(edgeKind)
-  // 底线统一 edge-base；流光层用主题的 edge-pulse，与底线拉开对比
+  const baseColor = typeof style?.stroke === 'string' ? style.stroke : edgeColor(edgeKind)
+  // 底线按 kind 取主题 token；流光层用主题的 edge-pulse，与底线拉开对比
   const flowColor = studioMode === 'free' ? 'var(--studio-edge-pulse, var(--studio-edge-flow))' : baseColor
   // React Flow puts edge.className on the wrapper <g>, not on Edge props — use data.energy.
   const showEnergy = Boolean(data?.energy)
@@ -191,16 +188,39 @@ export function StudioEnergyEdge({
     && !data?.flowManaged
   const { visible, onPointerEnter, onPointerLeave } = useStudioEdgeCutButton(canCut)
   const zoom = useStore(state => visible ? state.transform[2] : 1)
+  const confirmDeleteEdge = (event: React.MouseEvent) => {
+    if (!canCut) return
+    event.preventDefault()
+    event.stopPropagation()
+    Modal.confirm({
+      title: '删除这条连线？',
+      content: '只解除节点关系，不删除节点内容。',
+      okText: '删除',
+      cancelText: '取消',
+      className: 'create-flow-modal',
+      onOk: () => deleteEdges([id])
+    })
+  }
 
   return (
     <>
+      <path
+        className="studio-energy-edge__halo"
+        d={path}
+        fill="none"
+        stroke="var(--studio-edge-halo)"
+        strokeWidth={5}
+        vectorEffect="non-scaling-stroke"
+        pointerEvents="none"
+        aria-hidden="true"
+      />
       <BaseEdge
         id={id}
         path={path}
         markerEnd={markerEnd}
         className="studio-energy-edge__base"
         interactionWidth={0}
-        style={{ ...style, strokeWidth: style?.strokeWidth ?? 1.5, strokeDasharray: 'none', vectorEffect: 'non-scaling-stroke' }}
+        style={{ ...style, strokeWidth: style?.strokeWidth ?? 2, vectorEffect: 'non-scaling-stroke' }}
       />
       {showEnergy ? (
         <StudioSavedEdgeMotion path={path} color={flowColor} targetX={targetX} targetY={targetY} />
@@ -214,6 +234,7 @@ export function StudioEnergyEdge({
         className={canCut ? 'studio-edge-cut-hit nodrag nopan' : 'react-flow__edge-interaction'}
         onPointerEnter={canCut ? onPointerEnter : undefined}
         onPointerLeave={canCut ? onPointerLeave : undefined}
+        onContextMenu={confirmDeleteEdge}
         aria-hidden="true"
       />
       {canCut && visible ? (
@@ -256,10 +277,9 @@ export function StudioEnergyConnectionLine({
   fromPosition,
   toPosition
 }: ConnectionLineComponentProps) {
-  const studioMode = useStudioUiStore((state) => state.studioMode)
   const zoom = useStore(state => state.transform[2])
-  const baseColor = studioMode === 'free' ? 'var(--studio-edge-base)' : edgeColor('flow')
-  const flowColor = studioMode === 'free' ? 'var(--studio-edge-pulse, var(--studio-edge-flow))' : edgeColor('flow')
+  const baseColor = edgeColor('flow')
+  const flowColor = 'var(--studio-edge-pulse, var(--studio-edge-flow))'
   const [path] = getBezierPath({
     sourceX: fromX,
     sourceY: fromY,
@@ -271,11 +291,22 @@ export function StudioEnergyConnectionLine({
   return (
     <g className="studio-energy-connection">
       <path
+        className="studio-energy-edge__halo"
+        d={path}
+        fill="none"
+        stroke="var(--studio-edge-halo)"
+        strokeWidth={5}
+        vectorEffect="non-scaling-stroke"
+        pointerEvents="none"
+        aria-hidden="true"
+      />
+      <path
         className="studio-energy-edge__base"
-        strokeWidth={1.5 / zoom}
+        strokeWidth={2}
         d={path}
         fill="none"
         stroke={baseColor}
+        vectorEffect="non-scaling-stroke"
       />
       <StudioEnergyFlowOverlays path={path} color={flowColor} zoom={zoom} />
     </g>
