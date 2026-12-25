@@ -8,6 +8,7 @@ import cn.tolim.righthand.application.core.enums.CommonEnableStatusEnum;
 import cn.tolim.righthand.application.core.enums.CommonYesNoEnum;
 import cn.tolim.righthand.application.core.enums.CreationModeEnum;
 import cn.tolim.righthand.application.core.enums.CreationStepEnum;
+import cn.tolim.righthand.application.core.enums.DirectorRecordingResolutionEnum;
 import cn.tolim.righthand.application.core.enums.EpisodeStatusEnum;
 import cn.tolim.righthand.application.core.enums.GenModeEnum;
 import cn.tolim.righthand.application.core.enums.GenResultTargetEnum;
@@ -55,6 +56,7 @@ public final class EnumDictRegistry {
         register(GenResultTargetEnum.class, "生成结果目标");
         register(CommonEnableStatusEnum.class, "通用启用状态");
         register(CommonYesNoEnum.class, "通用是否");
+        register(DirectorRecordingResolutionEnum.class, "录制清晰度");
     }
 
     private EnumDictRegistry() {}
