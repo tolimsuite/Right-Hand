@@ -53,7 +53,7 @@ import { filterSmartEditPersistentChanges } from '@/stores/studioSmartEdit'
 import { useStudioGridStoryboardDragStore } from '@/stores/studioGridStoryboardDrag'
 import type { StudioCanvasNode, StudioFlowEdge, StudioFlowNode, StudioGroup, StudioNodeKind } from '@/types/studio'
 import { filterStudioFlowCanvasVisibleNodes } from '@/utils/studio/studioFlowCanvasProjection'
-import { edgeColor } from '@/utils/studio/studioGraph'
+import { edgeColor, edgeDashArray } from '@/utils/studio/studioGraph'
 import { StudioCanvasControls } from './StudioCanvasControls'
 import { StudioCanvasLabels } from './StudioNodeLabels'
 import { StudioCanvasEmptyGuide } from './StudioCanvasEmptyGuide'
@@ -443,7 +443,7 @@ function StudioCanvasInner({
     const focusedIds = highlightRefNodeId
       ? [...new Set([...selectedNodeIds, highlightRefNodeId])]
       : selectedNodeIds
-    return prepareStudioVisibleEdges(edges, visibleNodeIds, focusedIds, studioMode === 'free')
+    return prepareStudioVisibleEdges(edges, visibleNodeIds, focusedIds)
   }, [edges, highlightRefNodeId, selectedNodeIds, studioMode, visibleNodeIds])
   const recommendationEdges = useMemo(() => createStudioRecommendationEdges({
     sourceId: studioMode === 'flow' ? hoveredNodeId : null,
@@ -1483,6 +1483,11 @@ function StudioCanvasInner({
       confirmDelete(selectedNodeIds)
       return
     }
+    if (!command && event.key.toLowerCase() === 'r' && selectedNodeIds.length) {
+      event.preventDefault()
+      useStudioUiStore.getState().rotateNodes(selectedNodeIds, 15, true)
+      return
+    }
     if (!expandZoomLocked && (action === 'zoom-in' || action === 'zoom-out')) {
       event.preventDefault()
       if (action === 'zoom-in') void zoomIn({ duration: 120 })
@@ -1978,7 +1983,7 @@ function StudioCanvasInner({
     try {
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
       await navigator.clipboard.writeText(JSON.stringify({
-        type: 'aid-studio-node',
+        type: 'right-hand-studio-node',
         kind: node.data.kind,
         title: node.data.title,
         prompt: formatStudioPromptForDisplay(node.data.prompt),
@@ -2193,6 +2198,7 @@ function StudioCanvasInner({
           onPaste={() => { closeMenus(); duplicateCanvasNodes(copiedNodeIdsRef.current) }}
           onDelete={() => { closeMenus(); confirmDelete([contextNode.id]) }}
           onCopyToClipboard={() => void copyNodeToSystemClipboard(contextNode)}
+          onClose={closeMenus}
         />
       ) : null}
 
@@ -2367,8 +2373,7 @@ function sameAlignmentGuides(
 export function prepareStudioVisibleEdges(
   edges: StudioFlowEdge[],
   visibleNodeIds: ReadonlySet<string>,
-  selectedNodeIds: string[],
-  useFreeCanvasEdgeTheme = false
+  selectedNodeIds: string[]
 ): StudioFlowEdge[] {
   const focusedIds = new Set(selectedNodeIds)
 
@@ -2376,9 +2381,7 @@ export function prepareStudioVisibleEdges(
     .filter((edge) => visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target))
     .map((edge) => {
       const kind = edge.data?.kind ?? 'flow'
-      const color = useFreeCanvasEdgeTheme
-        ? 'var(--studio-edge-base)'
-        : edgeColor(kind)
+      const color = edgeColor(kind)
       const related = focusedIds.has(edge.source) || focusedIds.has(edge.target)
       const muted = focusedIds.size > 0 && !related
       const energized = Boolean(edge.animated) || related
@@ -2408,9 +2411,9 @@ export function prepareStudioVisibleEdges(
         style: {
           ...edge.style,
           stroke: color,
-          strokeDasharray: 'none',
-          strokeWidth: related ? 2 : 1.35,
-          opacity: muted ? 0.24 : 0.78
+          strokeDasharray: edgeDashArray(kind),
+          strokeWidth: 2,
+          opacity: muted ? 0.6 : 1
         }
       }
     })

@@ -138,6 +138,14 @@
   will-change: transform;
 }
 .studio-energy-edge__stream { pointer-events: none; }
+.studio-energy-edge__halo {
+  stroke: var(--studio-edge-halo, color-mix(in srgb, var(--studio-edge-ink, #f2f6ff) 15%, transparent));
+  stroke-width: 5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
 /* Layered silk, soft halo and trailing motes, all measured in screen pixels.
    No SVG filters, path-length reads or mount/reveal animations on travelling strokes. */
 .studio-energy-edge__thread {
@@ -209,10 +217,10 @@
 .studio-canvas .react-flow__edge.studio-edge--recommendation { pointer-events: none; }
 .studio-canvas .react-flow__edge.studio-edge--recommendation .react-flow__edge-path {
   stroke-dasharray: 4 8;
-  filter: drop-shadow(0 0 5px rgba(174,187,208,.24));
+  filter: drop-shadow(0 0 5px var(--studio-edge-flow-glow));
   animation: studio-recommendation-flow 2.4s linear infinite;
 }
-.studio-canvas .react-flow__edge.studio-edge--recommendation .studio-energy-edge__stream { opacity: .3; }
+.studio-canvas .react-flow__edge.studio-edge--recommendation .studio-energy-edge__stream { opacity: .6; }
 .studio-canvas .react-flow__connection .animated {
   stroke-dasharray: none;
   animation: none;
@@ -225,8 +233,11 @@
   .studio-canvas .studio-edge-animation-plane,
   .studio-canvas .studio-energy-edge__wash,
   .studio-canvas .studio-energy-edge__mote,
-  .studio-canvas .studio-energy-edge__ripple {
+    .studio-canvas .studio-energy-edge__ripple {
     display: none;
+  }
+  .studio-canvas .react-flow__edge.studio-edge--recommendation .react-flow__edge-path {
+    animation: none;
   }
 }
 

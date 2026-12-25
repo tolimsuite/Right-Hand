@@ -822,6 +822,13 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             String targetId = idMap.get(sourceId);
             JSONObject content = JSON.parseObject(source.getContentJson());
             stripRuntimeIdentity(content);
+            if ("NODE".equals(source.getObjectType())) {
+                JSONObject position = content.getJSONObject("position");
+                if (position != null) {
+                    position.put("x", position.getDoubleValue("x") + 40.0);
+                    position.put("y", position.getDoubleValue("y") + 40.0);
+                }
+            }
             remapReferencesRecursive(content, idMap);
             if ("NODE".equals(source.getObjectType()) && "DIRECTOR".equals(content.getString("nodeType"))) {
                 if (sceneDocument == null)

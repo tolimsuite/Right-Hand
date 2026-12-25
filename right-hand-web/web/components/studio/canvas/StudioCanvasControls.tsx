@@ -8,6 +8,7 @@ import {
   AimOutlined,
   AppstoreOutlined,
   CompressOutlined,
+  EyeOutlined,
   LayoutOutlined,
   MinusOutlined,
   NodeIndexOutlined,
@@ -42,6 +43,8 @@ function StudioCanvasControlsComponent({ readOnly = false }: { readOnly?: boolea
   const setMiniMapOpen = useStudioUiStore((state) => state.setMiniMapOpen)
   const tidyCanvas = useStudioUiStore((state) => state.tidyCanvas)
   const nodes = useStudioUiStore((state) => state.nodes)
+  const showHiddenNodes = useStudioUiStore((state) => state.showHiddenNodes)
+  const hiddenNodeCount = useStudioUiStore((state) => state.nodes.filter((node) => node.hidden && node.type === 'studioNode').length)
   const expandZoomLocked = useStudioUiStore((state) => (
     state.imageEditSession?.mode === 'expand' || Boolean(state.touchEditSession)
   ))
@@ -162,6 +165,16 @@ function StudioCanvasControlsComponent({ readOnly = false }: { readOnly?: boolea
                 aria-label={hideEdges ? '显示节点连线' : '隐藏节点连线'}
                 aria-pressed={hideEdges}
                 onClick={() => setHideEdges(!hideEdges)}
+              />
+            </StudioCanvasTooltip>
+            <StudioCanvasTooltip title={hiddenNodeCount ? `显示 ${hiddenNodeCount} 个隐藏节点` : '没有隐藏节点'}>
+              <Button
+                className="studio-canvas-tool"
+                type="text"
+                icon={<EyeOutlined />}
+                aria-label={`显示隐藏节点${hiddenNodeCount ? `（${hiddenNodeCount}）` : ''}`}
+                disabled={!hiddenNodeCount}
+                onClick={() => showHiddenNodes(true)}
               />
             </StudioCanvasTooltip>
             <StudioCanvasTooltip title={gridSnapEnabled ? '关闭网格吸附' : '开启网格吸附'}>
