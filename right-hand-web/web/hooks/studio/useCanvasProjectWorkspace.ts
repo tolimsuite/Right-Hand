@@ -129,7 +129,7 @@ import {
 } from '@/utils/canvas/canvasCollaborationSocket'
 import { apiErrorMessage } from '@/utils/apiError'
 import { canvasUserModelList, canvasUserModelListByFuncCodes } from '@/utils/business/model'
-import { canvasGenerationCapability, canvasOrdinaryVideoModels, canvasVideoCapabilityLabel, resolveCanvasVideoCapability } from '@/utils/studio/canvasGenerationModels'
+import { canvasGenerationCapability, canvasOrdinaryVideoModels, canvasVideoCapabilityLabel, canvasVideoCapabilityRequestCode, resolveCanvasVideoCapability } from '@/utils/studio/canvasGenerationModels'
 import { canvasVideoLinkedRefs, canvasVideoNodeLinks } from '@/utils/studio/canvasVideoLinkedNodes'
 import { isCanvasGenerationResponseUnknown } from '@/utils/studio/canvasGenerationSubmitError'
 import { buildStudioCanvasGenerationQuote } from '@/utils/studio/studioCanvasGenerationQuote'
@@ -1937,6 +1937,8 @@ export function useCanvasProjectWorkspace(
           throw new Error(`当前${kind === 'image' ? '图片' : '视频'}模型不支持${modeName}生成，请选择匹配的模型`)
         }
         capabilityCode = requiredCapability
+        // UI mode names are normalized aliases; send the selected real model capability code.
+        if (ordinaryVideo && selected) capabilityCode = canvasVideoCapabilityRequestCode(selected, requiredCapability)
         if (upscale) {
           if (capabilityCode !== 'image_upscale') throw new Error('所选型号未声明图片高清能力')
           const width = upscale.sourceWidth * upscale.scale
