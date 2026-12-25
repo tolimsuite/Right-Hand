@@ -48,7 +48,7 @@
         LEFT JOIN right_hand_project_member m ON m.project_id=p.id AND m.user_id=#{userId} AND m.status='ACTIVE'
         LEFT JOIN right_hand_canvas_workspace w ON w.project_id=p.id AND w.del_flag='0'
         WHERE p.project_type='canvas' AND p.del_flag='0' AND (p.user_id=#{userId} OR m.id IS NOT NULL)
-        <if test="projectName != null and projectName != ''">AND p.project_name LIKE CONCAT('%',#{projectName},'%')</if>
+        <if test="projectName != null and projectName != ''">AND p.project_name LIKE CONCAT('%',CAST(#{projectName,jdbcType=VARCHAR} AS text),'%')</if>
         ORDER BY
         <choose>
             <when test="sortBy == 'CREATED_AT'">p.create_time</when>
@@ -62,7 +62,7 @@
         SELECT COUNT(DISTINCT p.id) FROM right_hand_comic_project p
         LEFT JOIN right_hand_project_member m ON m.project_id=p.id AND m.user_id=#{userId} AND m.status='ACTIVE'
         WHERE p.project_type='canvas' AND p.del_flag='0' AND (p.user_id=#{userId} OR m.id IS NOT NULL)
-        <if test="projectName != null and projectName != ''">AND p.project_name LIKE CONCAT('%',#{projectName},'%')</if>
+        <if test="projectName != null and projectName != ''">AND p.project_name LIKE CONCAT('%',CAST(#{projectName,jdbcType=VARCHAR} AS text),'%')</if>
     </select>
     <update id="updateCanvasProject">
         UPDATE right_hand_comic_project

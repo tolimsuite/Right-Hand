@@ -33,7 +33,7 @@ public interface CanvasPublicationRuntimeMapper {
     int bundleMetadata(@Param("id") Long id, @Param("workspace") Long workspace, @Param("metadata") String metadata);
 
     @Select(
-            "SELECT p.id FROM right_hand_comic_project p LEFT JOIN right_hand_project_member m ON m.project_id=p.id AND m.user_id=#{userId} WHERE p.id=#{projectId} AND p.project_type='canvas' AND p.del_flag='0' AND (p.user_id=#{userId} OR (m.status='ACTIVE' AND m.role_code='EDITOR')) FOR UPDATE")
+            "SELECT p.id FROM right_hand_comic_project p WHERE p.id=#{projectId} AND p.project_type='canvas' AND p.del_flag='0' AND (p.user_id=#{userId} OR EXISTS (SELECT 1 FROM right_hand_project_member m WHERE m.project_id=p.id AND m.user_id=#{userId} AND m.status='ACTIVE' AND m.role_code='EDITOR')) FOR UPDATE")
     Long lockSceneEditor(@Param("projectId") Long projectId, @Param("userId") Long userId);
 
     @Select(
