@@ -14,7 +14,7 @@
              #{matchedRuleId}, #{matchedErrorCode}, 1, #{sampleHash},
              NOW(), NOW())
         ON CONFLICT (sample_hash) DO UPDATE SET
-            occurrence_count   = occurrence_count + 1,
+            occurrence_count   = right_hand_error_log.occurrence_count + 1,
             last_seen          = NOW(),
             http_status        = EXCLUDED.http_status,
             raw_message        = EXCLUDED.raw_message,
