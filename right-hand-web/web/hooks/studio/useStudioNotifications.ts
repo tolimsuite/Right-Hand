@@ -29,7 +29,7 @@ export function StudioNotificationProvider({ children }: { children: ReactNode }
     document.addEventListener('visibilitychange', visible)
     return () => { clearTimeout(timer); client.stop(); document.removeEventListener('visibilitychange', visible) }
   }, [client, connected, isAdmin, userRoleLoaded])
-  const value = useMemo(() => ({ client, connected }), [client, connected])
+  const value = useMemo(() => ({ client, connected: connected && !isAdmin && userRoleLoaded }), [client, connected, isAdmin, userRoleLoaded])
   return createElement(NotificationContext.Provider, { value }, children, createElement(NotificationHost, { client }))
 }
 

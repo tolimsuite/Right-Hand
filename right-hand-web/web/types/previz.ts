@@ -110,7 +110,7 @@ export interface PrevizScene {
   schemaVersion: 3 | 4;
   units: "meter";
   upAxis: "Y";
-  sdkVersion: "aid-previz-web@1.0.0" | "aid-previz-web@1.1.0";
+  sdkVersion: string;
   nodes: PrevizNode[];
   assets: PrevizAsset[];
   timeline: { fps: 30; frameCount: number; tracks: PrevizTrack[] };

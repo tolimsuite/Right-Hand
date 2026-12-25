@@ -117,7 +117,7 @@ export function StudioUserMenu({
       </div>
 
       <nav className="studio-user-menu__list" aria-label="账户功能">
-        <StudioCanvasTooltip title={!notifications.connected ? '连接画布服务后查看通知' : '查看官方通知与服务公告'}>
+        <StudioCanvasTooltip title={!notifications.connected ? '当前账号不接收通知或画布服务未连接' : '查看官方通知与服务公告'}>
           <button type="button" disabled={!notifications.connected} onClick={() => closeThen(notifications.client.open)}>
             <span className="studio-user-menu__item-icon" aria-hidden><BellOutlined /></span><span className="studio-user-menu__item-copy"><strong>通知</strong><small>官方消息与服务公告</small></span>
             <NotificationBadge count={unreadCount} />

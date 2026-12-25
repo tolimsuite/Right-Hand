@@ -250,7 +250,15 @@ export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
             className={`tree-node${selectedNode === 'material-library' ? ' active' : ''}`}
             onClick={props.onSelectMaterialLibrary}
           >
-            <span className="tree-icon">{expandedNodes['material-library'] ? '▼' : '▶'}</span>
+            <span
+              className="tree-icon"
+              onClick={(e) => {
+                e.stopPropagation()
+                props.onToggleNode('material-library')
+              }}
+            >
+              {expandedNodes['material-library'] ? '▼' : '▶'}
+            </span>
             <span className="tree-label">素材库</span>
           </div>
           {expandedNodes['material-library'] ? (
