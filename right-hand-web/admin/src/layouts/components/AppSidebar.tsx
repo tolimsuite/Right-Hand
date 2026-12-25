@@ -14,7 +14,6 @@ import MenuIcon from './MenuIcon';
 import { organizeNavigation, type NavigationItem } from '@/utils/adminNavigation';
 import { authoringKind, getAuthoringAccess, type AuthoringAccess } from '@/utils/adminWorkspaces';
 import { useAuth } from '@/hooks/useAuth';
-import SidebarVersionPanel from './SidebarVersionPanel';
 import './AppSidebar.less';
 
 interface Props {
@@ -102,7 +101,6 @@ export default function AppSidebar({ collapsed }: Props) {
         {!collapsed && (
           <div className="app-sidebar__brand">
             <span className="app-sidebar__title">{siteName}</span>
-            <SidebarVersionPanel collapsed={collapsed} />
           </div>
         )}
       </div>
