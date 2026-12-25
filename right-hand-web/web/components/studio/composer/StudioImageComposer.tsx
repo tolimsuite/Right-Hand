@@ -79,7 +79,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
     ? (hasSource ? actions.reasonFor('edit') : '请保留参考图后再生成')
     : (node.data.mediaUrl
       ? actions.reasonFor('edit')
-      : actions.reasonFor('storyboard')) || (schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : undefined)
+      : actions.reasonFor('storyboard'))
 
   const togglePicking = () => {
     if (referencePicker?.targetNodeId === node.id) cancelReferencePick()
@@ -97,6 +97,8 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
       promptLeading={composition ? <StudioStoryboardCompositionTag node={node} /> : null}
       allowEmptySubmit={hasComposition}
       submitDisabledReason={submitDisabledReason}
+      schemaBlockedError={schemaErrorMessage}
+      schemaFocusKey={schemaScope}
       resolveBillingRequest={actions.resolveBillingRequest}
       onSubmit={(prompt) => {
         if (canvasRuntime) commitModel()

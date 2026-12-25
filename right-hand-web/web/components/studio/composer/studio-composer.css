@@ -1322,7 +1322,7 @@
   position: absolute;
   top: -6px;
   right: -6px;
-  z-index: 2;
+  z-index: 500;
   width: 24px;
   height: 24px;
   display: grid;

@@ -61,6 +61,8 @@ type Props = Omit<ComponentProps<typeof ComposerSendButton>, 'leadingContent'> &
   estimateLoadingLabel?: string
   estimateError?: string
   disabledReason?: string
+  /** A blocked quote that is only waiting for schema input: let send reveal the missing field. */
+  quoteBlockedActionable?: boolean
   /** 按素材和参数动态计费、目录无固定单价时，避免把零值误显示成免费报价。 */
   pendingQuote?: boolean
   quoteStatus?: CanvasQuoteStatus
@@ -77,6 +79,7 @@ export function StudioCreditSendButton({
   disabledReason = '',
   pendingQuote = false,
   quoteStatus,
+  quoteBlockedActionable = false,
   disabled,
   className = '',
   emptyTooltip = COMPOSER_SEND_EMPTY_TOOLTIP,
@@ -100,7 +103,7 @@ export function StudioCreditSendButton({
   const quoteUnavailable = Boolean(showCredits && quoteStatus && quoteStatus !== 'READY')
   const quoteUnavailableReason = estimateError.trim()
     || (quoteStatus === 'ERROR' ? '当前功能暂不可用' : '')
-  const sendDisabled = Boolean(disabled || insufficient || quoteUnavailable)
+  const sendDisabled = Boolean(disabled || insufficient || (quoteUnavailable && !quoteBlockedActionable))
   const quoteTooltip = quoteUnavailable ? quoteUnavailableReason : showCredits
     ? insufficient
       ? `\u79ef\u5206\u4e0d\u8db3\uff1a\u5f53\u524d${balance}\uff0c\u672c\u6b21\u62a5\u4ef7${credits}`

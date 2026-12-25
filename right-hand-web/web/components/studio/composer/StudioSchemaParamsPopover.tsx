@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ControlOutlined } from '@ant-design/icons'
 import type { UserModelListItem } from '~/types/business-api'
 import { StudioCanvasPopover } from '@/components/studio/canvas/StudioCanvasPopover'
@@ -21,6 +21,7 @@ import {
   schemaFieldDefault,
   videoAspectRatioDisplayLabel,
 } from '~/utils/studio/modelParameterSchema'
+import { subscribeStudioSchemaFocus } from '~/utils/studio/studioSchemaFocus'
 import './studio-schema-params.css'
 
 type GenerationOptions = Record<string, unknown> & { modelParameters?: Record<string, unknown> }
@@ -100,8 +101,8 @@ function schemaChipLabel(model: UserModelListItem, fields: ReturnType<typeof can
   if (!parts.length) {
     // Never surface technical/advanced fields (seed, pixel limits, session...) in the chip summary.
     const primaryRoles: ReturnType<typeof canvasSchemaVisualRole>[] = mode === 'video'
-      ? ['aspect-ratio', 'duration', 'duration-default', 'audio', 'quality', 'custom-size', 'count', 'watermark', 'compression']
-      : ['aspect-ratio', 'quality', 'custom-size', 'count', 'background', 'output-format', 'watermark', 'compression']
+      ? ['aspect-ratio', 'duration', 'duration-default', 'quality', 'audio', 'multi-shot']
+      : ['count', 'aspect-ratio', 'quality', 'custom-size', 'negative-prompt']
     for (const role of primaryRoles) {
       const entry = pick(role)
       const field = entry?.field
@@ -151,6 +152,8 @@ export function StudioSchemaParamsPopover({ model, value, onChange, disabled, me
 }) {
   const [open, setOpen] = useState(false)
   const [validated, setValidated] = useState(false)
+  const [focusRequest, setFocusRequest] = useState<{ nonce: number; fieldKey: string } | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const mode = modeOf(model, mediaKind)
   const schemaScope = `${model.modelCode}\u0000${model.capabilityCode ?? ''}`
   useEffect(() => { setValidated(false) }, [schemaScope])
@@ -160,6 +163,49 @@ export function StudioSchemaParamsPopover({ model, value, onChange, disabled, me
   const fields = canvasModelParameterFields(model, values, ruleContext)
   const visibleFields = fields.filter(field => !field.hidden)
   const errors = canvasModelParameterErrors(model, value.modelParameters, ruleContext)
+  const errorsRef = useRef(errors)
+  errorsRef.current = errors
+  useEffect(() => subscribeStudioSchemaFocus(detail => {
+    if (detail.key !== schemaScope || disabled) return
+    const firstKey = Object.keys(errorsRef.current).find(key => key !== '__unknown__')
+    if (!firstKey) return
+    setValidated(true)
+    setOpen(true)
+    setFocusRequest({ nonce: detail.nonce, fieldKey: firstKey })
+  }), [schemaScope, disabled])
+  useEffect(() => {
+    if (!open || !focusRequest) return
+    let cancelled = false
+    let timer = 0
+    let attempts = 0
+    // The portal can mount (or remount after closing) a frame later than the open state.
+    // Keep retrying for a short bounded window instead of racing the first paint.
+    const focusTarget = () => {
+      if (cancelled) return
+      const panel = panelRef.current
+      const leaf = focusRequest.fieldKey.split('.').pop() || focusRequest.fieldKey
+      const target = panel
+        ? Array.from(panel.querySelectorAll<HTMLElement>('[data-studio-model-param]'))
+          .find(element => element.getAttribute('data-studio-model-param') === leaf)
+        : undefined
+      const control = target?.querySelector<HTMLElement>('button:not([disabled]), [role="slider"], input:not([disabled]), textarea:not([disabled]), select:not([disabled])')
+      if (target && control && control.getClientRects().length > 0) {
+        target.scrollIntoView({ block: 'center', inline: 'nearest' })
+        control.focus({ preventScroll: true })
+        if (document.activeElement === control) return
+      }
+      if (target && target.getClientRects().length > 0) {
+        target.scrollIntoView({ block: 'center', inline: 'nearest' })
+        target.tabIndex = -1
+        target.focus({ preventScroll: true })
+        if (document.activeElement === target) return
+      }
+      attempts += 1
+      if (attempts < 40) timer = window.setTimeout(focusTarget, 50)
+    }
+    timer = window.setTimeout(focusTarget, 50)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [open, focusRequest])
   const declaredNames = new Set(canvasModelParameterFields(model, value.modelParameters).map(field => field.name))
   const staleKeys = Object.keys(value.modelParameters ?? {}).filter(key => !declaredNames.has(key))
   const label = schemaChipLabel(model, visibleFields, values, mode)
@@ -221,7 +267,7 @@ export function StudioSchemaParamsPopover({ model, value, onChange, disabled, me
     onOpenChange={next => { if (!disabled) setOpen(next) }}
     getPopupContainer={getStudioComposerPopupContainer}
     classNames={{ root: 'studio-composer-popover studio-composer-popover--canvas' }}
-    content={<div className="studio-params-panel studio-params-panel--generation studio-schema-params" role="dialog" aria-label={ariaLabel}
+    content={<div ref={panelRef} className="studio-params-panel studio-params-panel--generation studio-schema-params" role="dialog" aria-label={ariaLabel}
       data-studio-schema-model={model.modelCode} data-studio-schema-capability={model.capabilityCode ?? ''}>
       {staleKeys.length ? <p role="alert" className="studio-schema-param__error">当前模型不支持参数：{staleKeys.join('、')}。请恢复模型默认后重新选择。</p> : null}
       <StudioSchemaParamsFields model={model} fields={visibleFields} values={values} errors={errors} disabled={disabled} mediaKind={mode} recommendedDurationSeconds={recommendedDurationSeconds} videoModeLabel={resolvedModeLabel} showValidation={validated} onChange={write} />

@@ -55,6 +55,7 @@ const CANVAS_INPUT_FIELDS = new Set([
   'image', 'images', 'image_list', 'image_url', 'imageUrl', 'referenceImageUrl', 'element_list', 'input', 'inputs',
   'first_frame', 'last_frame', 'first_frame_image', 'last_frame_image', 'first_frame_img', 'last_frame_img',
   'img_id', 'img_ids', 'image_references', 'submitted', 'videos',
+  'audio_url',
 ])
 const MEDIA_WIDGETS = new Set(['image', 'media', 'video', 'audio', 'file'])
 // Protocol payload arrays built by the provider adapter from the user's prompt + canvas references.
@@ -76,13 +77,50 @@ const VIDEO_AUDIO_FIELDS = new Set(['audio', 'generate_audio', 'generate_audio_s
 const VIDEO_QUALITY_FIELDS = new Set(['resolution', 'quality'])
 const SCHEMA_RATIO_FIELDS = new Set(['ratio', 'aspect_ratio', 'aspectRatio'])
 const SCHEMA_DURATION_FIELDS = new Set(['duration', 'durationSeconds'])
-const SCHEMA_AUDIO_FIELDS = new Set(['audio', 'generate_audio', 'generate_audio_switch'])
+const SCHEMA_AUDIO_FIELDS = new Set(['audio', 'audio_type', 'generate_audio', 'generate_audio_switch'])
+const SCHEMA_MULTI_SHOT_FIELDS = new Set(['multi_shot', 'multiShot', 'generate_multi_clip_switch'])
 const SCHEMA_COUNT_FIELDS = new Set(['n', 'expectedImageCount'])
 const SCHEMA_QUALITY_FIELDS = new Set(['size', 'resolution', 'quality', 'area'])
 const SCHEMA_BACKGROUND_FIELDS = new Set(['background'])
 const SCHEMA_OUTPUT_FORMAT_FIELDS = new Set(['output_format'])
 const SCHEMA_WATERMARK_FIELDS = new Set(['watermark', 'aigc_watermark'])
 const SCHEMA_COMPRESSION_FIELDS = new Set(['output_compression'])
+
+const SCHEMA_FIELD_TITLES: Record<string, string> = {
+  size: '尺寸', resolution: '清晰度', quality: '清晰度', area: '清晰度',
+  aspect_ratio: '比例', ratio: '比例', aspectRatio: '比例',
+  n: '张数', expectedImageCount: '张数', duration: '视频时长', durationSeconds: '视频时长',
+  audio: '音频', audio_type: '音频类型', generate_audio: '音频', generate_audio_switch: '音频',
+  background: '背景', output_format: '输出格式', watermark: '水印', aigc_watermark: '水印',
+  negative_prompt: '反向提示词', negativePrompt: '反向提示词', seed: '随机种子',
+  camera_movement: '镜头运动', response_format: '返回格式', output_compression: '输出压缩率',
+  disable_prompt_enhanced: '关闭提示词增强', layer_decomposition: '图层拆分',
+  optimize_prompt_options: '提示词优化选项', prompt_optimizer: '提示词优化',
+  fast_pretreatment: '快速预处理', generate_multi_clip_switch: '多片段生成',
+  motion: '运动强度', shootingTechnique: '拍摄手法', extra: '扩展参数',
+  result_type: '生成类型', series_amount: '组图张数',
+  gender: '音色性别', lyrics: '歌词',
+  settings: '输出设置', options: '高级选项', skill: '长图场景', length: '页面长度',
+  dynamic_range: '动态范围', multi_shot: '多镜头', character_orientation: '人物朝向',
+  watermark_info: '水印',
+  generation_mode: '生成模式', allow_auto_multi: '自动组图',
+  enable_implicit_label: 'AIGC 标识', implicit_label: '自定义 AIGC 标识',
+  moderation: '内容审核', input_moderation: '输入审核', skip_llm: '跳过模型改写',
+  producer_id: '服务提供者编号', produce_id: '业务追踪标识',
+  frame_rate: '生成帧率', logo_add: 'AI 生成标识', logo_param: '标识设置',
+  enable_ir: '提示词优化',
+  subjects: '主体参考',
+}
+
+export function canvasSchemaFieldTitle(field: CanvasSchemaField): string {
+  return SCHEMA_FIELD_TITLES[field.name] || field.label || field.name
+}
+
+/** One required-empty message shape for both inline alerts and submit gating. */
+export function canvasSchemaRequiredFieldMessage(field: CanvasSchemaField): string {
+  const select = Boolean(field.choices?.length) || field.type === 'boolean'
+  return (select ? '请选择' : '请填写') + canvasSchemaFieldTitle(field)
+}
 
 function schemaOf(model?: UserModelListItem | null): ModelParameter[] {
   return Array.isArray(model?.parameterSchema) ? model.parameterSchema : []
@@ -160,7 +198,7 @@ export function canvasVideoSchemaFieldGroup(field: CanvasSchemaField): CanvasVid
 }
 
 /** Visual role driven only by the selected Heart schema field (never by a hardcoded model list). */
-export type CanvasSchemaVisualRole = 'aspect-ratio' | 'duration' | 'duration-default' | 'audio' | 'count' | 'quality' | 'custom-size'
+export type CanvasSchemaVisualRole = 'aspect-ratio' | 'duration' | 'duration-default' | 'audio' | 'multi-shot' | 'count' | 'quality' | 'custom-size'
   | 'background' | 'output-format' | 'watermark' | 'compression' | 'negative-prompt' | 'model-options' | 'choice-tiles' | 'number' | 'text' | 'subjects' | 'json'
 
 export function canvasSchemaFieldAllowsCustomSize(model: UserModelListItem | null | undefined, field: CanvasSchemaField): boolean {
@@ -184,8 +222,9 @@ export function canvasSchemaVisualRole(model: UserModelListItem | null | undefin
   if (isVideo && (SCHEMA_DURATION_FIELDS.has(name) || widget === 'duration-slider') && numeric) {
     return canvasVideoDurationControl(field).kind === 'unsupported' ? 'duration-default' : 'duration'
   }
-  if (SCHEMA_AUDIO_FIELDS.has(name) && field.type === 'boolean') return 'audio'
+  if (SCHEMA_AUDIO_FIELDS.has(name) && (field.type === 'boolean' || hasChoices)) return 'audio'
   if ((isImage || isVideo) && widget === 'audio-toggle' && field.type === 'boolean') return 'audio'
+  if (isVideo && (SCHEMA_MULTI_SHOT_FIELDS.has(name) || widget === 'multi-shot') && (hasChoices || field.type === 'boolean')) return 'multi-shot'
   if ((isImage || isVideo) && SCHEMA_COUNT_FIELDS.has(name) && (numeric || hasChoices)) return 'count'
   if ((isImage || isVideo) && widget === 'count-tiles' && (numeric || hasChoices)) return 'count'
   if (isImage && widget === 'custom-size') return 'custom-size'
@@ -337,6 +376,9 @@ function schemaFieldBase(model: UserModelListItem | null | undefined, parameter:
 }
 
 export function canvasModelParameterFields(model?: UserModelListItem | null, supplied?: Record<string, unknown> | null, context?: CanvasParameterRuleContext): CanvasSchemaField[] {
+  const hasVisibleRequiredDescendant = (fields: CanvasSchemaField[]): boolean => fields.some((field) =>
+    (!field.hidden && !field.forbidden && field.required && field.defaultValue === undefined)
+    || Boolean(field.properties?.length && hasVisibleRequiredDescendant(field.properties)))
   const constraints = model?.parameterRules?.length ? modelParameterConstraints(model, ruleValues(supplied, context)) : undefined
   const project = (parameter: ModelParameter, prefix: string, top: boolean): CanvasSchemaField | null => {
     if (!parameter.name) return null
@@ -363,6 +405,10 @@ export function canvasModelParameterFields(model?: UserModelListItem | null, sup
     const step = constraint?.step ?? parameter.step
     const properties = parameter.properties?.map((child) => project(child, path + '.', false)).filter((child): child is CanvasSchemaField => Boolean(child))
     const baseDefault = schemaFieldBase(model, parameter)?.defaultValue
+    // A hidden container must not hide a required child that has no schema default: keep the
+    // container visible so its required leaf controls can be reached (only those leaves survive
+    // the template's required-field projection).
+    const hideField = widget === 'hidden' && !(properties?.length && hasVisibleRequiredDescendant(properties))
     // A narrowed choice list must never present or send a default that the official rule excludes.
     const defaultValue = constraint?.choices && baseDefault !== undefined && baseDefault !== null
       && !choices.some((option) => sameChoice(option.value, baseDefault))
@@ -386,7 +432,7 @@ export function canvasModelParameterFields(model?: UserModelListItem | null, sup
         ? { numericConstraintsMissing: true } : {}),
       ...(constraint?.forbidden ? { forbidden: true } : {}),
       ...(constraint?.choices ? { constrained: true } : {}),
-      ...(widget === 'hidden' ? { hidden: true } : {}),
+      ...(hideField ? { hidden: true } : {}),
     }
   }
   return schemaOf(model).map((parameter) => project(parameter, '', true)).filter((field): field is CanvasSchemaField => Boolean(field))
@@ -553,7 +599,7 @@ export function canvasModelEffectiveParameterValues(model?: UserModelListItem | 
 function validateSchemaValue(field: CanvasSchemaField, value: unknown, key: string, errors: Record<string, string>, maxOutputCount?: number, model?: UserModelListItem | null) {
   if (field.hidden) return
   if (isEmptySchemaValue(value)) {
-    if (field.required) errors[key] = '请填写此项'
+    if (field.required) errors[key] = canvasSchemaRequiredFieldMessage(field)
     return
   }
   if (field.name === 'footnote' && typeof value === 'string' && Array.from(value).length > 16) {
@@ -616,7 +662,7 @@ function validateSubjectReferences(value: unknown, key: string, errors: Record<s
     const item = raw as Record<string, unknown>
     const unknown = Object.keys(item).find(name => !allowed.has(name))
     if (unknown) { errors[key] = `主体引用包含不支持的字段：${unknown}`; return }
-    if (typeof item.name !== 'string' || !item.name.trim()) { errors[key] = '请填写此项'; return }
+    if (typeof item.name !== 'string' || !item.name.trim()) { errors[key] = '请填写主体名称'; return }
     if (item.images !== undefined && aliasError(item.images)) { errors[key] = '图片引用请填写画布素材名称，不要填写 URL 或路径'; return }
     if (item.videos !== undefined && aliasError(item.videos)) { errors[key] = '视频引用请填写画布素材名称，不要填写 URL 或路径'; return }
     const hasImages = Array.isArray(item.images) && item.images.length > 0

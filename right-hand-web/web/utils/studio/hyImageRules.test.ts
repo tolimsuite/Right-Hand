@@ -55,7 +55,7 @@ describe('Hy image field rules', () => {
   it('skip_llm=true requires an explicitly selected single_ image generation_mode', () => {
     expect(canvasModelParameterErrors(skipModel, {}, undefined)).toEqual({})
     expect(canvasModelParameterErrors(skipModel, { skip_llm: { value: false } })).toEqual({})
-    expect(canvasModelParameterErrors(skipModel, { skip_llm: { value: true } }).generation_mode).toBe('请填写此项')
+    expect(canvasModelParameterErrors(skipModel, { skip_llm: { value: true } }).generation_mode).toBe('请选择生成模式')
     expect(canvasModelParameterErrors(skipModel, { skip_llm: { value: true }, generation_mode: 'multi' }).generation_mode).toBe('请选择当前参数组合允许的选项')
     expect(canvasModelParameterErrors(skipModel, { skip_llm: { value: true }, generation_mode: 'single_realistic' })).toEqual({})
   })

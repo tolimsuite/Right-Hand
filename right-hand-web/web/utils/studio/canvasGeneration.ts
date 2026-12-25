@@ -11,7 +11,7 @@ import type {
 import type { StudioCanvasNode, StudioComposerRef } from '@/types/studio'
 import type { UserModelListItem } from '@/types/business-api'
 import { CanvasGenerationInputError, validateCanvasGenerationReferenceLimits } from './canvasModelInputValidation'
-import { canvasVideoUsesFirstFrame } from './canvasGenerationModels'
+import { canvasVideoUsesFirstFrame, canvasVideoUsesLastFrame } from './canvasGenerationModels'
 import { CANVAS_VIDEO_REFERENCE_LIMIT_REASON } from './canvasVideoLinkedNodes'
 import { studioCanvasImageParameters, studioCanvasImagePrompt, studioCanvasVideoParameters } from './studioCanvasGenerationParameters'
 import {
@@ -54,6 +54,15 @@ export function ensureCanvasGenerationFirstFrame(references: UserGenerationRefer
   else if (references.some(ref => ref.role === 'LAST_FRAME')) throw new CanvasGenerationInputError('已指定尾帧，还需要指定首帧图片')
 }
 
+export function ensureCanvasGenerationLastFrame(references: UserGenerationReference[], candidates: CanvasGenerationReferenceCandidate[]) {
+  if (references.some(ref => ref.role === 'LAST_FRAME')) return
+  const images = references.filter(ref =>
+    candidates.some(candidate => candidate.resourceId === ref.resourceId && candidate.mediaType === 'IMAGE'))
+  if (images.length < 2) return
+  const last = images.find(ref => ref.role !== 'FIRST_FRAME')
+  if (last) last.role = 'LAST_FRAME'
+}
+
 export function prepareCanvasVideoGenerationReferences(
   capabilityCode: string,
   model: UserModelListItem | undefined,
@@ -66,6 +75,7 @@ export function prepareCanvasVideoGenerationReferences(
   if (videoIds.size > 1) throw new CanvasGenerationInputError(CANVAS_VIDEO_REFERENCE_LIMIT_REASON)
   if (!capabilityCode) throw new CanvasGenerationInputError('请添加所选模型需要的素材，或切换视频模型')
   if (canvasVideoUsesFirstFrame(capabilityCode)) ensureCanvasGenerationFirstFrame(references, candidates)
+  if (canvasVideoUsesLastFrame(capabilityCode)) ensureCanvasGenerationLastFrame(references, candidates)
   validateCanvasGenerationReferenceLimits(model, capabilityCode, references, candidates)
 }
 

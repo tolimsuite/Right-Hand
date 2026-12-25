@@ -5,8 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { UserModelListItem } from '@/types/business-api'
 import type { ModelParameter, ModelParameterRule } from '@/types/modelParameters'
-import { canvasModelParameterFields, canvasSchemaVisualRole } from '@/utils/studio/modelParameterSchema'
-import { StudioSchemaVideoFields } from './StudioSchemaVideoField'
+import { canvasModelParameterErrors, canvasModelParameterFields, canvasSchemaVisualRole } from '@/utils/studio/modelParameterSchema'
+import { StudioSchemaVideoField, StudioSchemaVideoFields } from './StudioSchemaVideoField'
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -47,6 +47,7 @@ const imageSchema: ModelParameter[] = [
   { name: 'aspect_ratio', label: 'Aspect ratio', type: 'string', widget: 'aspect-ratio', defaultValue: '1:1', choices: ['1:1', '16:9', '9:16'] },
   { name: 'n', label: 'N', type: 'integer', minimum: 1, maximum: 4, step: 1, defaultValue: 1 },
   { name: 'size', label: 'Size', type: 'string', defaultValue: '2K', choices: ['1K', '1.5K', '2K'], description: 'Size (1K/1.5K/2K) or Width x Height' },
+  { name: 'negative_prompt', label: 'Negative prompt', type: 'string' },
   { name: 'background', label: 'Background', type: 'string', choices: ['transparent', 'opaque', 'auto'] },
   { name: 'output_format', label: 'Output format', type: 'string', choices: ['png', 'jpeg'] },
   { name: 'watermark', label: 'Watermark', type: 'boolean', choices: ['true', 'false'] },
@@ -85,12 +86,18 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 describe('StudioSchemaVideoFields visual form', () => {
-  it('renders named-reference subjects as Chinese structured rows instead of a JSON textarea', () => {
+  it('renders named-reference subjects in the single-field editor and keeps them out of the unified template', () => {
     const subjectModel = videoModel([
       { name: 'prompt', label: '提示词', type: 'string' },
       { name: 'subjects', label: '主体参考', type: 'array', widget: 'image', items: { name: 'item', type: 'string' } },
     ])
-    const host = mountStatic(subjectModel, { subjects: [{ name: 'girl', images: ['girl_image'], videos: ['girl_motion'], voice_id: 'voice-1' }] })
+    const subjectsField = canvasModelParameterFields(subjectModel).find(field => field.name === 'subjects')!
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(createElement(StudioSchemaVideoField, {
+      model: subjectModel, field: subjectsField,
+      value: [{ name: 'girl', images: ['girl_image'], videos: ['girl_motion'], voice_id: 'voice-1' }],
+      onChange: () => undefined,
+    }))
     expect(host.querySelector('[data-schema-role="subjects"]')).not.toBeNull()
     expect(host.querySelectorAll('textarea').length).toBe(0)
     expect(host.querySelector('input[aria-label="主体 1 名称"]')?.getAttribute('value')).toBe('girl')
@@ -98,6 +105,7 @@ describe('StudioSchemaVideoFields visual form', () => {
     expect(host.querySelector('input[aria-label="主体 1 视频引用名称"]')?.getAttribute('value')).toBe('girl_motion')
     expect(host.querySelector('input[aria-label="主体 1 音色 ID"]')?.getAttribute('value')).toBe('voice-1')
     expect(host.textContent).toContain('不要填写 URL')
+    expect(mountStatic(subjectModel).querySelector('[data-schema-role="subjects"]')).toBeNull()
   })
 
   it('renders schema choices as upstream visual controls in the required order without native selects', () => {
@@ -108,16 +116,15 @@ describe('StudioSchemaVideoFields visual form', () => {
     expect(host.textContent).toContain('视频时长')
     expect(host.textContent).toContain('音频')
     expect(host.textContent).toContain('清晰度')
-    expect(host.textContent).toContain('更多参数')
+    expect(host.querySelector('.studio-schema-more-params')).toBeNull()
     expect(host.textContent).not.toContain('360P')
     expect(host.textContent).not.toContain('2K')
     expect(host.textContent).not.toContain('2:1')
     expect(host.querySelector('.studio-params-panel--generation')).toBeNull()
     const order = [...host.querySelectorAll('[data-studio-model-param]')].map((node) => node.getAttribute('data-studio-model-param'))
     expect(order.indexOf('ratio')).toBeLessThan(order.indexOf('duration'))
-    expect(order.indexOf('duration')).toBeLessThan(order.indexOf('generate_audio_switch'))
-    expect(order.indexOf('generate_audio_switch')).toBeLessThan(order.indexOf('resolution'))
-    expect(order.indexOf('resolution')).toBeLessThan(order.indexOf('output_format'))
+    expect(order.indexOf('duration')).toBeLessThan(order.indexOf('resolution'))
+    expect(order.indexOf('resolution')).toBeLessThan(order.indexOf('generate_audio_switch'))
 
     const ratio = host.querySelector('[data-studio-model-param="ratio"]')!
     const ratios = [...ratio.querySelectorAll('button')]
@@ -147,11 +154,8 @@ describe('StudioSchemaVideoFields visual form', () => {
     expect(duration.querySelector('.studio-video-duration')).not.toBeNull()
     expect(duration.textContent).toContain('5 秒')
 
-    const output = host.querySelector('[data-studio-model-param="output_format"]')!
-    expect([...output.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['MP4'])
-    const lastFrame = host.querySelector('[data-studio-model-param="return_last_frame"]')!
-    expect([...lastFrame.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['开启', '关闭'])
-    expect(lastFrame.querySelector('button[aria-pressed="true"]')?.textContent).toBe('开启')
+    expect(host.querySelector('[data-studio-model-param="output_format"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="return_last_frame"]')).toBeNull()
   })
 
   it('only shows automatic duration when schema choices explicitly contain -1', () => {
@@ -175,7 +179,7 @@ describe('StudioSchemaVideoFields visual form', () => {
 
     const withoutDefaults = videoModel(visualSchema.map((field) => ({ ...field, defaultValue: undefined })))
     const defaultsHost = mountStatic(withoutDefaults)
-    for (const name of ['ratio', 'generate_audio_switch', 'resolution', 'return_last_frame']) {
+    for (const name of ['ratio', 'generate_audio_switch', 'resolution']) {
       const section = defaultsHost.querySelector('[data-studio-model-param="' + name + '"]')!
       expect(section.querySelectorAll('button[aria-pressed="true"]')).toHaveLength(0)
     }
@@ -277,8 +281,8 @@ describe('StudioSchemaVideoFields image generation form', () => {
     expect(ratio.textContent).toContain('比例格式 X:Y，例如 16:9；选“自动”由模型决定')
     expect(ratio.querySelectorAll('button')).toHaveLength(0)
 
-    const size = host.querySelector('[data-schema-role="custom-size"] input')!
-    expect(size.getAttribute('placeholder')).toBe('宽x高，例如 1280x720；或输入“自动”')
+    expect(host.querySelector('[data-schema-role="custom-size"] input')).toBeNull()
+    expect(host.querySelector('[data-schema-role="custom-size"] button')?.textContent).toBe('自定义尺寸')
 
     expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
 
@@ -289,7 +293,7 @@ describe('StudioSchemaVideoFields image generation form', () => {
     expect(editHost.querySelector('[data-studio-model-param="aspect_ratio"]')?.textContent).toContain('比例格式 X:Y，例如 16:9；选“自动”由模型决定')
   })
 
-  it('renders ratio tiles, count tiles, quality/custom size, background, format and watermark from the schema', () => {
+  it('renders only the five shared image controls and hides provider-specific groups', () => {
     const model = imageModel()
     const host = mountStatic(model)
     expect(host.querySelectorAll('select')).toHaveLength(0)
@@ -297,10 +301,10 @@ describe('StudioSchemaVideoFields image generation form', () => {
     expect(host.textContent).toContain('张数')
     expect(host.textContent).toContain('清晰度')
     expect(host.textContent).toContain('自定义尺寸')
-    expect(host.textContent).toContain('背景')
-    expect(host.textContent).toContain('输出格式')
-    expect(host.textContent).toContain('水印')
-    expect(host.textContent).not.toContain('更多参数')
+    expect(host.textContent).not.toContain('背景')
+    expect(host.textContent).not.toContain('输出格式')
+    expect(host.textContent).not.toContain('水印')
+    expect(host.querySelector('.studio-schema-more-params')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="layer_decomposition"]')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="response_format"]')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="optimize_prompt_options"]')).toBeNull()
@@ -316,25 +320,21 @@ describe('StudioSchemaVideoFields image generation form', () => {
     const size = host.querySelector('[data-studio-model-param="size"][data-schema-role="quality"]')!
     expect([...size.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['1K', '1.5K', '2K'])
     expect(size.querySelector('button[aria-pressed="true"]')?.getAttribute('data-choice-value')).toBe('2K')
-    const custom = host.querySelector('[data-schema-role="custom-size"] input[aria-label="自定义尺寸（宽x高）"]')!
-    expect(custom).not.toBeNull()
+    expect(host.querySelector('[data-schema-role="custom-size"] input[aria-label="自定义尺寸（宽x高）"]')).toBeNull()
+    expect(host.querySelector('[data-schema-role="custom-size"] button')?.textContent).toBe('自定义尺寸')
 
-    const background = host.querySelector('[data-studio-model-param="background"]')!
-    expect([...background.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['自动', '透明', '不透明'])
-    const format = host.querySelector('[data-studio-model-param="output_format"]')!
-    expect([...format.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['PNG 图片', 'JPEG 图片'])
-    const watermark = host.querySelector('[data-studio-model-param="watermark"]')!
-    expect([...watermark.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['开启', '关闭'])
+    expect(host.querySelector('[data-studio-model-param="background"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="output_format"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="watermark"]')).toBeNull()
 
-    const roleOrder = [...host.querySelectorAll('[data-studio-model-param]')].map((node) => node.getAttribute('data-schema-role'))
-    // Fixed image template: 张数 → 比例 → 清晰度/尺寸 → 参考图/输入 → 背景 → 输出格式 → 水印/压缩
+    const roleOrder = [...host.querySelectorAll('[data-schema-role]')].map((node) => node.getAttribute('data-schema-role'))
+    // Fixed image template: 张数 → 比例 → 清晰度/尺寸 → 参考图/输入 → 反向提示词
     expect(roleOrder.indexOf('count')).toBeLessThan(roleOrder.indexOf('aspect-ratio'))
     expect(roleOrder.indexOf('aspect-ratio')).toBeLessThan(roleOrder.indexOf('quality'))
     expect(roleOrder.indexOf('quality')).toBeLessThan(roleOrder.indexOf('custom-size'))
     expect(roleOrder.indexOf('custom-size')).toBeLessThan(roleOrder.indexOf('reference-input'))
-    expect(roleOrder.indexOf('reference-input')).toBeLessThan(roleOrder.indexOf('background'))
-    expect(roleOrder.indexOf('background')).toBeLessThan(roleOrder.indexOf('output-format'))
-    expect(roleOrder.indexOf('output-format')).toBeLessThan(roleOrder.indexOf('watermark'))
+    expect(roleOrder.indexOf('reference-input')).toBeLessThan(roleOrder.indexOf('negative-prompt'))
+    expect(roleOrder).toEqual(['count', 'aspect-ratio', 'quality', 'custom-size', 'reference-input', 'negative-prompt'])
   })
 
   it('shows the fixed-count hint when the model only supports one image', () => {
@@ -346,13 +346,14 @@ describe('StudioSchemaVideoFields image generation form', () => {
     expect(count.querySelector('input')).toBeNull()
   })
 
-  it('shows the fixed single-image count from the top-level model limit even when the schema has no count field', () => {
+  it('hides the count block for single-image models even when the schema has no count field', () => {
     const schemaWithoutCount = imageSchema.filter(field => field.name !== 'n')
     const seedreamLike = { ...imageModel(schemaWithoutCount), maxOutputCount: 1, defaultOutputCount: 1 }
     const host = mountStatic(seedreamLike, {})
-    expect(host.textContent).toContain('张数')
-    expect(host.textContent).toContain('当前模型仅支持 1 张')
+    expect(host.textContent).not.toContain('张数')
+    expect(host.textContent).not.toContain('当前模型仅支持')
     expect(host.querySelector('[data-studio-model-param="n"]')).toBeNull()
+    expect(host.querySelector('[data-schema-role="count"]')).toBeNull()
     // Multi-image models without a schema count field must not get invented choices.
     const multiWithoutCount = mountStatic({ ...imageModel(schemaWithoutCount), maxOutputCount: 4, defaultOutputCount: 1 }, {})
     expect(multiWithoutCount.textContent).not.toContain('当前模型仅支持')
@@ -368,14 +369,14 @@ describe('StudioSchemaVideoFields image generation form', () => {
 
     const requiredResolution: ModelParameter = { name: 'resolution', label: 'Resolution', type: 'string', required: true, choices: ['768P', '2K'] }
     const requiredModel = videoModel([requiredResolution])
-    const initial = mountStatic(requiredModel, {}, { errors: { resolution: '请填写此项' } })
+    const initial = mountStatic(requiredModel, {}, { errors: { resolution: '请选择清晰度' } })
     expect(initial.textContent).toContain('清晰度 *')
     expect(initial.textContent).toContain('请选择')
     expect(initial.textContent).not.toContain('使用模型默认')
     expect(initial.querySelector('[role="alert"]')).toBeNull()
-    const afterInteraction = mountStatic(requiredModel, {}, { errors: { resolution: '请填写此项' }, showValidation: true })
-    expect(afterInteraction.textContent).toContain('请填写此项')
-    expect(afterInteraction.querySelector('[role="alert"]')?.textContent).toBe('请填写此项')
+    const afterInteraction = mountStatic(requiredModel, {}, { errors: { resolution: '请选择清晰度' }, showValidation: true })
+    expect(afterInteraction.textContent).toContain('请选择清晰度')
+    expect(afterInteraction.querySelector('[role="alert"]')?.textContent).toBe('请选择清晰度')
     const withDefault = mountStatic(videoModel([{ ...requiredResolution, defaultValue: '2K' }]), {})
     expect(withDefault.querySelector('[data-studio-model-param="resolution"] button[aria-pressed="true"]')?.textContent).toBe('2K')
     expect(withDefault.textContent).not.toContain('请选择')
@@ -398,19 +399,18 @@ describe('StudioSchemaVideoFields image generation form', () => {
     document.body.appendChild(host)
     let root!: Root
     await act(async () => { root = createRoot(host); root.render(createElement(Harness)); roots.push(root) })
-    await act(async () => { (host.querySelector('[data-studio-model-param="background"] button[data-choice-value="transparent"]') as HTMLButtonElement).click() })
-    expect(calls.at(-1)).toEqual(['background', 'transparent'])
-    await act(async () => { (host.querySelector('[data-studio-model-param="output_format"] button[data-choice-value="png"]') as HTMLButtonElement).click() })
-    expect(calls.at(-1)).toEqual(['output_format', 'png'])
-    await act(async () => { (host.querySelector('[data-studio-model-param="watermark"] button[data-choice-value="false"]') as HTMLButtonElement).click() })
-    expect(calls.at(-1)).toEqual(['watermark', false])
+    await act(async () => { (host.querySelector('[data-studio-model-param="aspect_ratio"] button[data-choice-value="16:9"]') as HTMLButtonElement).click() })
+    expect(calls.at(-1)).toEqual(['aspect_ratio', '16:9'])
+    await act(async () => { (host.querySelector('[data-studio-model-param="n"] button[data-choice-value="2"]') as HTMLButtonElement).click() })
+    expect(calls.at(-1)).toEqual(['n', 2])
+    await act(async () => { (host.querySelector('[data-schema-role="custom-size"] button') as HTMLButtonElement).click() })
     const input = host.querySelector('[data-schema-role="custom-size"] input') as HTMLInputElement
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
       setter.call(input, '1024x768')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(latest).toMatchObject({ background: 'transparent', output_format: 'png', watermark: false, size: '1024x768' })
+    expect(latest).toMatchObject({ aspect_ratio: '16:9', n: 2, size: '1024x768' })
   })
 
   it('classifies roles only from declared schema fields and hides rule-forbidden optional fields', () => {
@@ -456,12 +456,11 @@ describe('StudioSchemaVideoFields duration consistency', () => {
     document.body.innerHTML = ''
   })
 
-  it('uses a neutral hint instead of developer copy for unbounded optional numeric fields', () => {
+  it('hides unbounded provider numeric fields such as seed from the unified video template', () => {
     const model = videoModel([{ name: 'seed', label: 'Seed', type: 'integer', description: 'Random seed' }])
     const host = mountStatic(model)
-    const section = host.querySelector('[data-studio-model-param="seed"]')!
-    expect(section.querySelector('input')?.getAttribute('placeholder')).toBe('可留空')
-    expect(section.textContent).toContain('Random seed')
+    expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
+    expect(host.textContent).not.toContain('随机种子')
     expect(host.textContent).not.toContain('缺少取值范围')
   })
 })
@@ -519,7 +518,7 @@ describe('StudioSchemaVideoFields nested Kling-style settings', () => {
   })
 })
 describe('StudioSchemaVideoFields fixed media templates', () => {
-  it('orders video slots as generation mode → ratio → duration → audio → quality → watermark/output', () => {
+  it('orders video slots as generation mode → ratio → duration → quality → audio → multi-shot', () => {
     const templateModel = videoModel([
       { name: 'watermark', label: 'Watermark', type: 'boolean', choices: ['true', 'false'], defaultValue: false },
       { name: 'resolution', label: 'Resolution', type: 'string', choices: ['720p', '1080p'], defaultValue: '720p' },
@@ -527,6 +526,7 @@ describe('StudioSchemaVideoFields fixed media templates', () => {
       { name: 'duration', label: 'Duration', type: 'integer', widget: 'duration-slider', minimum: 5, maximum: 10, step: 1, defaultValue: 5 },
       { name: 'ratio', label: 'Ratio', type: 'string', widget: 'aspect-ratio', choices: ['16:9', '9:16'], defaultValue: '16:9' },
       { name: 'output_format', label: 'Output format', type: 'string', choices: ['mp4'], defaultValue: 'mp4' },
+      { name: 'generate_multi_clip_switch', label: '多镜头生成', type: 'boolean', choices: ['true', 'false'], defaultValue: false },
     ])
     const host = renderToStaticMarkup(createElement(StudioSchemaVideoFields, {
       model: templateModel,
@@ -544,10 +544,12 @@ describe('StudioSchemaVideoFields fixed media templates', () => {
     expect(nodes[0].textContent).toContain('文生视频')
     expect(roles.indexOf('generation-mode')).toBeLessThan(roles.indexOf('aspect-ratio'))
     expect(roles.indexOf('aspect-ratio')).toBeLessThan(roles.indexOf('duration'))
-    expect(roles.indexOf('duration')).toBeLessThan(roles.indexOf('audio'))
-    expect(roles.indexOf('audio')).toBeLessThan(roles.indexOf('quality'))
-    expect(roles.indexOf('quality')).toBeLessThan(roles.indexOf('watermark'))
-    expect(nodes.find(node => node.getAttribute('data-schema-role') === 'watermark')?.textContent).toContain('水印')
+    expect(roles.indexOf('duration')).toBeLessThan(roles.indexOf('quality'))
+    expect(roles.indexOf('quality')).toBeLessThan(roles.indexOf('audio'))
+    expect(roles.indexOf('audio')).toBeLessThan(roles.indexOf('multi-shot'))
+    expect(nodes.find(node => node.getAttribute('data-schema-role') === 'multi-shot')?.textContent).toContain('多镜头')
+    expect(host).not.toContain('watermark')
+    expect(host).not.toContain('水印')
   })
 
   it('hides Hy-Image messages and WAND/Kling protocol arrays from the form instead of showing required JSON', () => {
@@ -567,14 +569,14 @@ describe('StudioSchemaVideoFields fixed media templates', () => {
     expect(host.querySelector('textarea[aria-label="Messages"]')).toBeNull()
     expect(host.textContent).not.toContain('请填写 JSON')
     expect(host.querySelector('[data-studio-model-param="size"]')).not.toBeNull()
-    expect(host.querySelector('[data-studio-model-param="output_format"]')?.textContent).toContain('PNG')
+    expect(host.querySelector('[data-studio-model-param="output_format"]')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="__reference_input"]')?.textContent).toContain('参考')
     expect(host.textContent).not.toContain('更多参数')
     expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="use_search_tool"]')).toBeNull()
   })
 
-  it('places bounded output compression in the image watermark/compression slot, not in more params', () => {
+  it('hides bounded output compression and seed from the unified image template', () => {
     const model = imageModel([
       { name: 'aspect_ratio', type: 'string', choices: ['16:9', '1:1'] },
       { name: 'output_format', type: 'string', choices: ['png', 'jpeg', 'webp'] },
@@ -582,15 +584,29 @@ describe('StudioSchemaVideoFields fixed media templates', () => {
       { name: 'seed', type: 'integer' },
     ])
     const host = mountStatic(model)
-    const compression = host.querySelector('[data-studio-model-param="output_compression"]')!
-    expect(compression.getAttribute('data-schema-role')).toBe('compression')
-    expect(compression.querySelector('input')?.getAttribute('type')).toBe('number')
-    expect(compression.querySelector('input')?.getAttribute('min')).toBe('0')
-    expect(compression.querySelector('input')?.getAttribute('max')).toBe('100')
-    expect(compression.querySelector('input')?.getAttribute('step')).toBe('1')
-    expect(compression.closest('.studio-schema-more-params')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="output_compression"]')).toBeNull()
     expect(host.querySelector('.studio-schema-more-params')).toBeNull()
     expect(host.querySelector('[data-studio-model-param="seed"]')).toBeNull()
+  })
+
+  it('renders audio enum and multi-shot roles from declared schema fields', () => {
+    const model = videoModel([
+      { name: 'audio_type', label: '音频类型', type: 'string', choices: ['all', 'speech_only', 'sound_effect_only'], defaultValue: 'all' },
+      { name: 'generate_multi_clip_switch', label: '多镜头生成', type: 'boolean', choices: ['true', 'false'], defaultValue: false },
+    ])
+    const host = mountStatic(model)
+    const audioType = host.querySelector('[data-studio-model-param="audio_type"]')!
+    expect(audioType.getAttribute('data-schema-role')).toBe('audio')
+    expect(audioType.textContent).toContain('音频类型')
+    expect([...audioType.querySelectorAll('button')].map(button => button.textContent)).toEqual(['全部', '仅人声', '仅音效'])
+    const multiShot = host.querySelector('[data-studio-model-param="generate_multi_clip_switch"]')!
+    expect(multiShot.getAttribute('data-schema-role')).toBe('multi-shot')
+    expect([...multiShot.querySelectorAll('button')].map(button => button.textContent)).toEqual(['多镜头', '单镜头'])
+
+    const booleanModel = videoModel([{ name: 'multi_shot', label: '多镜头', type: 'boolean', defaultValue: true }])
+    const booleanHost = mountStatic(booleanModel)
+    const booleanMultiShot = booleanHost.querySelector('[data-studio-model-param="multi_shot"]')!
+    expect([...booleanMultiShot.querySelectorAll('button')].map(button => button.textContent)).toEqual(['多镜头', '单镜头'])
   })
 })
 
@@ -637,7 +653,7 @@ describe('Generic image template presentation', () => {
     expect(host.querySelector('[data-studio-model-param="footnote"]')).toBeNull()
   })
 
-  it('removes image-specific choice groups without changing hidden widget handling', () => {
+  it('removes image-specific choice groups but exposes required children inside a hidden optional container', () => {
     const technical: ModelParameter[] = [
       { name: 'generation_mode', label: 'Generation mode', type: 'string', choices: ['single_realistic', 'single_non_realistic', 'single_local_edit'], widget: 'choice-tiles' },
       { name: 'allow_auto_multi', label: 'Allow auto multi', type: 'boolean', defaultValue: false, choices: ['true', 'false'] },
@@ -646,9 +662,12 @@ describe('Generic image template presentation', () => {
       { name: 'skip_llm', label: 'Skip LLM', type: 'object', widget: 'hidden', properties: [{ name: 'value', type: 'boolean', required: true, defaultValue: false, choices: ['true', 'false'] }] },
     ]
     const host = mountStatic(imageModel(technical), {}, { showValidation: true })
-    for (const name of ['generation_mode', 'allow_auto_multi', 'implicit_label', 'moderation', 'skip_llm']) {
+    for (const name of ['generation_mode', 'allow_auto_multi', 'moderation', 'skip_llm']) {
       expect(host.querySelector(`[data-studio-model-param="${name}"]`)).toBeNull()
     }
+    expect(host.querySelector('[data-studio-model-param="implicit_label"]')?.textContent).toContain('自定义 AIGC 标识')
+    expect(host.querySelector('[data-studio-model-param="producer_id"] input')).not.toBeNull()
+    expect(host.querySelector('[data-studio-model-param="produce_id"] input')).not.toBeNull()
     expect(host.querySelector('.studio-schema-more-params')).toBeNull()
   })
 
@@ -690,5 +709,45 @@ describe('Generic image template presentation', () => {
     expect(textarea.rows).toBe(3)
     expect(textarea.value).toBe('不要文字\n不要水印')
     expect(group.querySelector('button')?.textContent).toBe('拉高输入框')
+  })
+})
+
+describe('required-no-default fields outside the media template', () => {
+  it('restores only the required Kling long-image scene selector', () => {
+    const model = imageModel([
+      { name: 'settings', label: '输出设置', type: 'object', required: true, properties: [
+        { name: 'skill', label: '长图场景', type: 'string', required: true, choices: ['ecommerce', 'webpage'] },
+        { name: 'length', label: '页面长度', type: 'string', choices: ['short', 'medium', 'long'], defaultValue: 'medium' },
+        { name: 'resolution', label: '清晰度', type: 'string', choices: ['1k', '2k'], defaultValue: '1k' },
+      ] },
+    ])
+    const host = mountStatic(model)
+    const skill = host.querySelector('[data-studio-model-param="skill"]')
+    expect(skill).not.toBeNull()
+    expect(skill!.textContent).toContain('长图场景 *')
+    expect([...skill!.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['ecommerce', 'webpage'])
+    expect(host.querySelector('[data-studio-model-param="length"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="resolution"]')).not.toBeNull()
+    expect(canvasModelParameterErrors(model, {})).toEqual({ 'settings.skill': '请选择长图场景' })
+  })
+
+  it('restores only the required Kling motion character orientation selector', () => {
+    const model = videoModel([
+      { name: 'settings', label: '输出设置', type: 'object', required: true, properties: [
+        { name: 'character_orientation', label: '人物朝向', type: 'string', required: true, choices: ['image', 'video'] },
+        { name: 'audio', label: '音频', type: 'string', defaultValue: 'original', choices: ['original', 'off'] },
+        { name: 'resolution', label: '清晰度', type: 'string', defaultValue: '720p', choices: ['720p', '1080p'] },
+        { name: 'unknown_optional', label: '不应恢复', type: 'string' },
+      ] },
+    ])
+    const host = mountStatic(model)
+    const orientation = host.querySelector('[data-studio-model-param="character_orientation"]')
+    expect(orientation).not.toBeNull()
+    expect(orientation!.textContent).toContain('人物朝向 *')
+    expect([...orientation!.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['image', 'video'])
+    expect(host.querySelector('[data-studio-model-param="audio"]')).not.toBeNull()
+    expect(host.querySelector('[data-studio-model-param="resolution"]')).not.toBeNull()
+    expect(host.querySelector('[data-studio-model-param="unknown_optional"]')).toBeNull()
+    expect(canvasModelParameterErrors(model, {})).toEqual({ 'settings.character_orientation': '请选择人物朝向' })
   })
 })

@@ -8,6 +8,7 @@ import { useCanvasBillingQuote } from '@/hooks/studio/useCanvasBillingQuote'
 import { useCanvasGenerationQuote } from '@/hooks/studio/useCanvasGenerationQuote'
 import { useCanvasQuoteReferencePreparation } from '@/hooks/studio/useCanvasQuoteReferencePreparation'
 import { CanvasQuoteReferenceNotReadyError } from '@/utils/studio/studioCanvasGenerationQuote'
+import { requestStudioSchemaFocus } from '@/utils/studio/studioSchemaFocus'
 import { canvasModelPromptPolicy } from '@/utils/studio/canvasModelInputValidation'
 import { canvasComposerInputFeedback } from '@/utils/studio/canvasComposerInputFeedback'
 import type { CanvasQuoteState } from '@/hooks/studio/useCanvasQuote'
@@ -95,6 +96,8 @@ export function StudioComposerFrame({
   allowEmptySubmit = false,
   onSubmit,
   submitDisabledReason,
+  schemaBlockedError,
+  schemaFocusKey,
   resolveBillingRequest,
   resolveCanvasQuoteRequest,
   quoteOverride,
@@ -121,6 +124,9 @@ export function StudioComposerFrame({
   allowEmptySubmit?: boolean
   onSubmit?: (prompt: string) => unknown | Promise<unknown>
   submitDisabledReason?: string | null
+  /** Schema validation blocked submit: clicking send reveals and focuses the first invalid field. */
+  schemaBlockedError?: string | null
+  schemaFocusKey?: string
   resolveBillingRequest?: (prompt: string) => BillingQuoteRequest | null
   resolveCanvasQuoteRequest?: (prompt: string) => UserImageGenerationRequest | null
   quoteOverride?: { quote: BillingQuoteVO | null; loading: boolean; error: string; preparingReferences?: boolean } & Partial<Pick<CanvasQuoteState, 'status' | 'refresh'>>
@@ -285,6 +291,8 @@ export function StudioComposerFrame({
     ? studioCanvasQuoteCredits(activeQuote.quote)
     : billingQuoteCreditsForDisplay(activeQuote.quote)
   const referencePreparationBlocked = Boolean(referencePreparation.busy || referencePreparation.error || quoteOverride?.preparingReferences)
+  const schemaFocusActionable = Boolean(schemaBlockedError && schemaFocusKey && !submitDisabledReason && !promptError
+    && !referencePreparationBlocked && !generationBusy && onSubmit)
   const authoritativeQuote = quotedCredits != null && !referencePreparationBlocked
   const serverQuoteExpected = Boolean(canvasRuntime && creditsVisible)
   const quoteInputReason = serverQuoteExpected && !pricingLoading && activeCanvasQuote.status === 'IDLE'
@@ -584,6 +592,10 @@ export function StudioComposerFrame({
     const raw = latest.trim()
     if ((!raw && !canSendEmpty) || submittingRef.current) return
     if (!onSubmit || submitDisabledReason || referencePreparationBlocked) return
+    if (schemaFocusActionable) {
+      requestStudioSchemaFocus(schemaFocusKey ?? '')
+      return
+    }
     if (serverQuoteExpected && !authoritativeQuote) {
       activeCanvasQuote.refresh?.()
       return
@@ -981,8 +993,9 @@ export function StudioComposerFrame({
                 estimateError={quoteFeedbackError}
                 quoteStatus={quoteFeedbackStatus}
 
-                disabled={Boolean(promptError || submitDisabledReason || !onSubmit || referencePreparationBlocked || (serverQuoteExpected && !authoritativeQuote))}
+                disabled={Boolean(promptError || submitDisabledReason || !onSubmit || referencePreparationBlocked || (serverQuoteExpected && !authoritativeQuote && !schemaFocusActionable))}
                 disabledReason={rejectedMessage || generationBlockReason || submitDisabledReason || (!onSubmit ? '当前节点尚未接入真实提交接口，请使用节点工具完成操作' : '')}
+                quoteBlockedActionable={schemaFocusActionable}
               />
             ) : null}
           />

@@ -1,6 +1,6 @@
 import type { BillingQuoteRequest, UserModelListItem } from '@/types/business-api'
 import type { StudioCanvasNode } from '@/types/studio'
-import { canvasVideoUsesFirstFrame, resolveCanvasVideoCapability } from '@/utils/studio/canvasGenerationModels'
+import { canvasVideoUsesFirstFrame, canvasVideoUsesLastFrame, canvasVideoCapabilityRequestCode, resolveCanvasVideoCapability } from '@/utils/studio/canvasGenerationModels'
 import { subjectEditPrompt } from '@/utils/studio/studioVideoSubject'
 import { studioCanvasImageParameters, studioCanvasImagePrompt, studioCanvasVideoParameters } from './studioCanvasGenerationParameters'
 
@@ -64,6 +64,7 @@ function videoQuote(
   const options = node.data.generationOptions ?? {}
   const settings = studioCanvasVideoParameters(node, resolvedPrompt, model)
   const capabilityCode = videoCapability(node, model)
+  const usesLastFrame = canvasVideoUsesLastFrame(capabilityCode)
   const durationSeconds = videoDurationSeconds(node) ?? settings.durationSeconds
   const { aspectRatio } = settings
   const imageUrls = canvasVideoUsesFirstFrame(capabilityCode) ? [...new Set((node.data.composerRefs ?? [])
@@ -75,9 +76,9 @@ function videoQuote(
   // connected image as the same default first frame used by submission.
   const selectedFirst = options.startFrameUrl?.trim()
   const firstFrame = selectedFirst && imageUrls.includes(selectedFirst) ? selectedFirst : imageUrls[0]
-  const selectedLast = options.endFrameEnabled ? options.endFrameUrl?.trim() : undefined
+  const selectedLast = options.endFrameEnabled || usesLastFrame ? options.endFrameUrl?.trim() : undefined
   const lastFrame = selectedLast && selectedLast !== firstFrame && imageUrls.includes(selectedLast)
-    ? selectedLast : undefined
+    ? selectedLast : usesLastFrame ? imageUrls.find((url) => url !== firstFrame) : undefined
   const referenceImages = imageUrls.filter((url) => url !== firstFrame && url !== lastFrame)
   const quoteOptions = {
     ...settings.parameters,
@@ -88,7 +89,7 @@ function videoQuote(
     quoteType: 'MEDIA_VIDEO',
     payload: {
       modelName: modelCode,
-      capabilityCode,
+      capabilityCode: canvasVideoCapabilityRequestCode(model, capabilityCode),
       ...(settings.audio !== undefined ? { audio: settings.audio } : {}),
       ...(settings.prompt ? { prompt: settings.prompt } : {}),
       ...(firstFrame ? { imageUrl: firstFrame } : {}),

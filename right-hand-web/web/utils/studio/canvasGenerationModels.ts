@@ -19,6 +19,7 @@ const VIDEO_CAPABILITY_LABELS: Record<string, string> = {
 }
 
 type AvailableCapability = NonNullable<UserModelListItem['availableCapabilities']>[number]
+type CanvasVideoCapabilityOption = AvailableCapability & { requestCapabilityCode?: string }
 
 export interface CanvasVideoCapabilityChoice {
   code: string
@@ -26,6 +27,8 @@ export interface CanvasVideoCapabilityChoice {
   maxReferenceImages?: number
   supportsReferenceAudio?: boolean
   referenceAudioRequiresVisualInput?: boolean
+  /** RightHand 按真实模型能力 code 解析报价/提交；`code` 只是 Canvas 归一化后的模式名。 */
+  requestCapabilityCode?: string
 }
 
 export function canvasGenerationCapability(kind: CanvasVisualKind, hasImageReference: boolean): string {
@@ -71,11 +74,16 @@ export function canvasVideoUsesFirstFrame(capability: string): boolean {
   return capability === 'image_to_video' || capability === 'start_end_to_video'
 }
 
+export function canvasVideoUsesLastFrame(capability: string): boolean {
+  return capability === 'start_end_to_video'
+}
+
 export function canvasVideoCapabilityChoices(model?: UserModelListItem | null): CanvasVideoCapabilityChoice[] {
   const seen = new Map<string, CanvasVideoCapabilityChoice>()
   const capability = resolveCapabilityRecord(model)
   const sceneRules = capability.sceneRules as Record<string, Record<string, unknown>> | undefined
-  const add = (code?: string | null, generateMode?: string | null, label?: string | null, presentation?: AvailableCapability['presentation']) => {
+  const add = (code?: string | null, generateMode?: string | null, label?: string | null,
+    presentation?: AvailableCapability['presentation'], requestCapabilityCode?: string | null) => {
     const resolved = canvasVideoCapabilityCode(code, generateMode, label)
     if (!resolved || seen.has(resolved)) return
     const maxImages = presentation?.maxReferenceImages
@@ -87,12 +95,43 @@ export function canvasVideoCapabilityChoices(model?: UserModelListItem | null): 
       label: canvasVideoCapabilityLabel(resolved, label),
       maxReferenceImages,
       supportsReferenceAudio: settings.supportsReferenceAudio === true,
-      referenceAudioRequiresVisualInput: settings.referenceAudioRequiresVisualInput === true
+      referenceAudioRequiresVisualInput: settings.referenceAudioRequiresVisualInput === true,
+      ...(requestCapabilityCode?.trim() ? { requestCapabilityCode: requestCapabilityCode.trim() } : {})
     })
   }
-  for (const option of model?.availableCapabilities ?? []) add(option.code, option.generateMode, option.label, option.presentation)
-  add(model?.capabilityCode, model?.generateMode)
+  for (const option of model?.availableCapabilities ?? []) {
+    const requestCode = (option as CanvasVideoCapabilityOption).requestCapabilityCode || option.code
+    add(option.code, option.generateMode, option.label, option.presentation, requestCode)
+  }
+  add(model?.capabilityCode, model?.generateMode, undefined, undefined,
+    model?.capabilityCode || model?.generateMode)
   return [...seen.values()]
+}
+
+/**
+ * RightHand 的模型能力解析以能力定义 code 为准（找不到时再按 generateMode 匹配）。
+ * Canvas 把 Heart 的 first_last_frame_to_video 等模式归一成界面使用的 start_end_to_video；
+ * 规范化后的名字若恰好是唯一能力声明的 generateMode，后端仍能解析，否则必须带回该选项
+ * 原本的模型能力 code。
+ */
+export function canvasVideoCapabilityRequestCode(
+  model: UserModelListItem | null | undefined,
+  capability: string
+): string {
+  if (!capability) return capability
+  const selected = canvasVideoCapabilityChoices(model).find((choice) => choice.code === capability)
+  const requestCode = selected?.requestCapabilityCode || capability
+  if (requestCode === capability) return capability
+  const options = model?.availableCapabilities ?? []
+  const rawCodes = new Set(options.map((option) =>
+    (option as CanvasVideoCapabilityOption).requestCapabilityCode || option.code))
+  // Only fall back to the top-level code when no option list exists: modelForCapability()
+  // rewrites that field to the Canvas alias, while the options keep the real code.
+  if (!options.length && model?.capabilityCode) rawCodes.add(model.capabilityCode)
+  if (rawCodes.has(capability)) return capability
+  const generateModes = options.map((option) => option.generateMode).filter(Boolean)
+  if (!generateModes.length && model?.generateMode) generateModes.push(model.generateMode)
+  return generateModes.filter((mode) => mode === capability).length === 1 ? capability : requestCode
 }
 
 /**
@@ -105,7 +144,13 @@ export function canvasOrdinaryVideoModels(models: UserModelListItem[]): UserMode
     const bucket = capabilities.get(model.modelCode) ?? new Map<string, AvailableCapability>()
     for (const capability of model.availableCapabilities ?? []) {
       const code = canvasVideoCapabilityCode(capability.code, capability.generateMode, capability.label)
-      if (code && !bucket.has(code)) bucket.set(code, { ...capability, code })
+      if (code && !bucket.has(code)) {
+        bucket.set(code, {
+          ...capability,
+          code,
+          requestCapabilityCode: (capability as CanvasVideoCapabilityOption).requestCapabilityCode || capability.code
+        } as CanvasVideoCapabilityOption)
+      }
     }
     const own = canvasVideoCapabilityCode(model.capabilityCode, model.generateMode)
     if (own && !bucket.has(own)) {
@@ -114,8 +159,9 @@ export function canvasOrdinaryVideoModels(models: UserModelListItem[]): UserMode
         generateMode: model.generateMode || own,
         parameterSchema: model.parameterSchema,
         parameterRules: model.parameterRules,
-        billing: model.billing
-      })
+        billing: model.billing,
+        requestCapabilityCode: model.capabilityCode || model.generateMode || own
+      } as CanvasVideoCapabilityOption)
     }
     capabilities.set(model.modelCode, bucket)
     if (!grouped.has(model.modelCode)) grouped.set(model.modelCode, model)

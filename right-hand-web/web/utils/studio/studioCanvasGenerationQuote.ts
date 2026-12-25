@@ -10,7 +10,7 @@ import {
   canvasGenerationReferenceRole, prepareCanvasVideoGenerationReferences, validateCanvasGenerationReferenceLimits,
   type CanvasGenerationMediaType, type CanvasGenerationReferenceCandidate
 } from './canvasGeneration'
-import { canvasGenerationCapability, resolveCanvasVideoCapability } from './canvasGenerationModels'
+import { canvasGenerationCapability, canvasVideoCapabilityRequestCode, resolveCanvasVideoCapability } from './canvasGenerationModels'
 import { canvasVideoLinkedRefs, canvasVideoNodeLinks } from './canvasVideoLinkedNodes'
 import { planStudioStoryboardCompositionSubmit } from './studioStoryboardCompositionSubmit'
 import { canvasModelParameterErrors } from './modelParameterSchema'
@@ -130,10 +130,14 @@ export function buildStudioCanvasGenerationQuote(input: {
   const parameterError = Object.values(canvasModelParameterErrors(
     effectiveModel, node.data.generationOptions?.modelParameters, studioParameterRuleContext(node.data)))[0]
   if (parameterError) throw new CanvasQuoteParametersNotReadyError(parameterError)
+  // Canvas mode names are UI aliases; the server resolves only real model capability codes.
+  const requestCapabilityCode = kind === 'video' && capabilityCode
+    ? canvasVideoCapabilityRequestCode(model, capabilityCode)
+    : capabilityCode
   return buildCanvasGenerationRequest({
     kind, node, model: effectiveModel,
     projectId: snapshot.projectId, workspaceId: snapshot.workspaceId,
-    clientRequestId: 'canvas_quote_preview', capabilityCode,
+    clientRequestId: 'canvas_quote_preview', capabilityCode: requestCapabilityCode,
     // 选型占位只进入只读报价，发送按钮仍沿用真实输入必填规则。
     prompt: prompt.trim() || canvasModelPromptPolicy(model, capabilityCode).optional ? prompt : kind === 'image' ? '图片报价' : kind === 'video' ? '生成' : prompt,
     references: prepared.references, nodeReferences: textNodes?.nodeReferences,
