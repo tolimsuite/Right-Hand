@@ -15,6 +15,7 @@ import { buildBillingRuleJson, makeEmptySku, parseBillingRuleJson } from './help
 import { inferMeterType } from './constants';
 import type { Model, SkuEditData } from './types';
 import { summarizeCapabilityBilling, summarizeRouteBilling } from './billingSummary';
+import { hasDeferredImagePrompt, withInjectedPreviewPrompt, withoutInjectedPreviewPrompt } from './modelParameterPreviewRules';
 
 const loadProtocols = (type: string) => sharedReadRequest('/aid/aidmodel/protocol-options', { modelType: type })
   .then((response) => response.data || []);
@@ -110,9 +111,13 @@ export default function ModelCapabilitiesEditor({ value, modelType, upstreamMode
     previewFlight.current = true; setPreviewBusy(true); setPreviewResult(''); setPreviewErrors({});
     const definitionSnapshot = JSON.stringify(definition);
     try {
-      const result = await request({ url: '/aid/aidmodel/parameter-preview', method: 'post', data: { definition, parameters: preview } });
+      const deferredPrompt = hasDeferredImagePrompt(modelType, definition.parameters || []);
+      const injectPreviewPrompt = deferredPrompt && preview.prompt == null;
+      const parameters = withInjectedPreviewPrompt(preview, injectPreviewPrompt);
+      const result = await request({ url: '/aid/aidmodel/parameter-preview', method: 'post', data: { definition, parameters } });
       if (JSON.stringify(valueRef.current[index]) !== definitionSnapshot) return;
-      setPreview(result.data || {}); setPreviewResult('参数校验通过');
+      const nextPreview = withoutInjectedPreviewPrompt(result.data || {}, injectPreviewPrompt);
+      setPreview(nextPreview); setPreviewResult('参数校验通过');
     } catch (error: any) {
       if (JSON.stringify(valueRef.current[index]) !== definitionSnapshot) return;
       const text = error?.message || '参数校验未通过，请检查条件和取值';
