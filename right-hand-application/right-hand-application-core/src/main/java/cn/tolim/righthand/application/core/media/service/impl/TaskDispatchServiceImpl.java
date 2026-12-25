@@ -5,12 +5,14 @@ import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import cn.tolim.righthand.application.core.billing.util.ResolutionUtil;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.heart.HeartTaskStateService;
 import cn.tolim.righthand.application.core.media.constants.KlingConstants;
 import cn.tolim.righthand.application.core.media.constants.MinimaxH3Constants;
 import cn.tolim.righthand.application.core.media.constants.ViduConstants;
 import cn.tolim.righthand.application.core.media.enums.DispatchMode;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.media.enums.MediaType;
+import cn.tolim.righthand.application.core.media.event.MediaTaskProgressEvent;
 import cn.tolim.righthand.application.core.media.model.ScheduleStrategy;
 import cn.tolim.righthand.application.core.media.model.TaskRecheckResult;
 import cn.tolim.righthand.application.core.media.provider.ImageProviderClient;
@@ -27,6 +29,7 @@ import cn.tolim.righthand.application.core.media.service.TaskDispatchService;
 import cn.tolim.righthand.application.core.media.util.MediaTaskPayloadSanitizer;
 import cn.tolim.righthand.application.core.media.util.TaskLivenessDecider;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes;
 import cn.tolim.righthand.application.core.platform.mapper.RightHandMediaTaskMapper;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.support.i18n.Messages;
@@ -65,6 +68,12 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private cn.tolim.righthand.application.core.media.service.MediaTaskQueryTracker queryTracker;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private HeartTaskStateService heartTaskStateService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @org.springframework.beans.factory.annotation.Autowired
     private cn.tolim.righthand.application.core.media.service.MediaExecutionPermitService executionPermits;
@@ -140,6 +149,29 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
             task.setNextPollTime(new Date(firstPollMs));
             task.setStatus(MediaTaskStatus.WAIT_POLL.name());
         }
+    }
+
+    @Override
+    public void initHeartAsyncSchedule(RightHandMediaTask task) {
+        ScheduleStrategy strategy = new ScheduleStrategy();
+        strategy.setDispatchMode(DispatchMode.HEART_ASYNC.name());
+        strategy.setSupportsCallback(Boolean.FALSE);
+        strategy.setFirstPollDelaySeconds(1);
+        strategy.setBaseIntervalSeconds(2);
+        strategy.setMaxIntervalSeconds(5);
+        strategy.setBackoffFactor(1.0);
+        strategy.setMaxRetryCount(1800);
+        strategy.setMaxConsecutiveQueryFailures(6);
+        strategy.setMaxLifeSeconds(3600);
+        strategy.setProgressTimeoutSeconds(900);
+        task.setDispatchMode(DispatchMode.HEART_ASYNC.name());
+        task.setScheduleSnapshotJson(JSONUtil.toJsonStr(strategy));
+        Date now = new Date();
+        task.setUpstreamAcceptTime(now);
+        task.setLastProgressTime(now);
+        task.setNextPollTime(now);
+        task.setRetryCount(0);
+        task.setStatus(MediaTaskStatus.PENDING.name());
     }
 
     private void applyLivenessDefaults(ScheduleStrategy strategy, RightHandMediaTask task) {
@@ -280,7 +312,12 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
     @Override
     public int dispatchDueTasks(int batchSize) {
         LambdaQueryWrapper<RightHandMediaTask> wrapper = new LambdaQueryWrapper<>();
-        wrapper.in(RightHandMediaTask::getStatus, MediaTaskStatus.WAIT_POLL.name(), MediaTaskStatus.PROCESSING.name());
+        wrapper.in(
+                RightHandMediaTask::getStatus,
+                MediaTaskStatus.WAIT_POLL.name(),
+                MediaTaskStatus.PROCESSING.name(),
+                MediaTaskStatus.PENDING.name(),
+                MediaTaskStatus.RUNNING.name());
         wrapper.le(RightHandMediaTask::getNextPollTime, new Date());
         wrapper.isNotNull(RightHandMediaTask::getProviderTaskId);
         wrapper.ne(RightHandMediaTask::getProviderTaskId, "");
@@ -320,7 +357,7 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
             task = rightHandMediaTaskMapper.selectById(taskId);
         }
         if (task == null
-                || !List.of("WAIT_POLL", "PROCESSING").contains(task.getStatus())
+                || !List.of("WAIT_POLL", "PROCESSING", "PENDING", "RUNNING").contains(task.getStatus())
                 || task.getNextPollTime() == null
                 || task.getNextPollTime().after(now)
                 || StrUtil.isBlank(task.getProviderTaskId())) return false;
@@ -443,7 +480,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                 RightHandMediaTask::getStatus,
                 MediaTaskStatus.WAIT_POLL.name(),
                 MediaTaskStatus.WAIT_CALLBACK.name(),
-                MediaTaskStatus.PROCESSING.name());
+                MediaTaskStatus.PROCESSING.name(),
+                MediaTaskStatus.PENDING.name(),
+                MediaTaskStatus.RUNNING.name());
         wrapper.isNotNull(RightHandMediaTask::getProviderTaskId);
         wrapper.ne(RightHandMediaTask::getProviderTaskId, "");
         Date now = new Date();
@@ -495,7 +534,11 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         }
         String upstreamStatus = upstream.getStatus();
         if (MediaTaskStatus.PROCESSING.name().equals(upstreamStatus)) {
-            markUpstreamProgress(task);
+            if ("running".equalsIgnoreCase(upstream.getProviderStatus())) {
+                markHeartUpstreamRunning(task);
+            } else {
+                markUpstreamProgress(task);
+            }
             log.info(Messages.get(
                     "log.application_core.media.service.impl.task_dispatch_service_impl.8",
                     task.getId(),
@@ -539,7 +582,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                 RightHandMediaTask::getStatus,
                 MediaTaskStatus.WAIT_POLL.name(),
                 MediaTaskStatus.WAIT_CALLBACK.name(),
-                MediaTaskStatus.PROCESSING.name());
+                MediaTaskStatus.PROCESSING.name(),
+                MediaTaskStatus.PENDING.name(),
+                MediaTaskStatus.RUNNING.name());
         wrapper.set(RightHandMediaTask::getLastProgressTime, now);
         wrapper.set(RightHandMediaTask::getErrorMessage, null);
         wrapper.set(
@@ -556,6 +601,32 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                     "log.application_core.media.service.impl.task_dispatch_service_impl.10",
                     task.getId(),
                     ex.getMessage()));
+        }
+    }
+
+    /** Persists real upstream RUNNING for a Heart-accepted task and notifies canvas viewers once per transition. */
+    public void markHeartUpstreamRunning(RightHandMediaTask task) {
+        if (Objects.isNull(task) || Objects.isNull(task.getId())) return;
+        Date now = new Date();
+        LambdaUpdateWrapper<RightHandMediaTask> running = new LambdaUpdateWrapper<>();
+        running.eq(RightHandMediaTask::getId, task.getId());
+        running.in(
+                RightHandMediaTask::getStatus,
+                MediaTaskStatus.PENDING.name(),
+                MediaTaskStatus.WAIT_POLL.name(),
+                MediaTaskStatus.PROCESSING.name());
+        running.set(RightHandMediaTask::getStatus, MediaTaskStatus.RUNNING.name());
+        running.set(RightHandMediaTask::getLastProgressTime, now);
+        running.set(RightHandMediaTask::getErrorMessage, null);
+        running.set(
+                RightHandMediaTask::getUpdateBy,
+                Objects.nonNull(task.getUserId()) ? String.valueOf(task.getUserId()) : "");
+        running.set(RightHandMediaTask::getUpdateTime, now);
+        int changed = rightHandMediaTaskMapper.update(null, running);
+        if (changed > 0) {
+            eventPublisher.publishEvent(new MediaTaskProgressEvent(this, task.getId(), MediaTaskStatus.RUNNING.name()));
+        } else {
+            markUpstreamProgress(task);
         }
     }
 
@@ -614,7 +685,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                 RightHandMediaTask::getStatus,
                 MediaTaskStatus.WAIT_POLL.name(),
                 MediaTaskStatus.WAIT_CALLBACK.name(),
-                MediaTaskStatus.PROCESSING.name());
+                MediaTaskStatus.PROCESSING.name(),
+                MediaTaskStatus.PENDING.name(),
+                MediaTaskStatus.RUNNING.name());
         wrapper.set(RightHandMediaTask::getErrorMessage, safeReason);
         wrapper.set(
                 RightHandMediaTask::getUpdateBy,
@@ -712,7 +785,12 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
 
         LambdaUpdateWrapper<RightHandMediaTask> casWrapper = new LambdaUpdateWrapper<>();
         casWrapper.eq(RightHandMediaTask::getId, task.getId());
-        casWrapper.in(RightHandMediaTask::getStatus, "WAIT_POLL", "PROCESSING");
+        casWrapper.in(
+                RightHandMediaTask::getStatus,
+                MediaTaskStatus.WAIT_POLL.name(),
+                MediaTaskStatus.PROCESSING.name(),
+                MediaTaskStatus.PENDING.name(),
+                MediaTaskStatus.RUNNING.name());
         casWrapper.eq(RightHandMediaTask::getProviderTaskId, task.getProviderTaskId());
         casWrapper.eq(RightHandMediaTask::getNextPollTime, task.getNextPollTime());
         casWrapper.set(RightHandMediaTask::getNextPollTime, nextPollTime);
@@ -753,7 +831,11 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         }
 
         if (MediaTaskStatus.PROCESSING.name().equals(taskResult.getStatus())) {
-            markUpstreamProgress(task);
+            if ("running".equalsIgnoreCase(taskResult.getProviderStatus())) {
+                markHeartUpstreamRunning(task);
+            } else {
+                markUpstreamProgress(task);
+            }
             if (Objects.equals(
                     task.getMediaType(),
                     cn.tolim.righthand.application.core.compose.ComposeConstants.MEDIA_TYPE_COMPOSE)) {
@@ -838,6 +920,10 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                         task.getId(),
                         task.getModelName()));
                 return null;
+            }
+
+            if (ModelInvocationModes.isHeart(modelConfig.getInvocationMode())) {
+                return heartTaskStateService.query(task);
             }
 
             if (Objects.equals(task.getMediaType(), MediaType.IMAGE.name())) {
@@ -972,7 +1058,11 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
                         .querySuccessful(true)
                         .build();
             }
-            markUpstreamProgress(task);
+            if ("running".equalsIgnoreCase(result.getProviderStatus())) {
+                markHeartUpstreamRunning(task);
+            } else {
+                markUpstreamProgress(task);
+            }
             return TaskRecheckResult.builder()
                     .taskId(taskId)
                     .outcome("UPSTREAM_PROCESSING")
@@ -1046,7 +1136,9 @@ public class TaskDispatchServiceImpl implements TaskDispatchService {
         if (Objects.equals(task.getProviderTaskId(), providerTaskId)
                 && (MediaTaskStatus.WAIT_POLL.name().equals(task.getStatus())
                         || MediaTaskStatus.WAIT_CALLBACK.name().equals(task.getStatus())
-                        || MediaTaskStatus.PROCESSING.name().equals(task.getStatus()))) return true;
+                        || MediaTaskStatus.PROCESSING.name().equals(task.getStatus())
+                        || MediaTaskStatus.PENDING.name().equals(task.getStatus())
+                        || MediaTaskStatus.RUNNING.name().equals(task.getStatus()))) return true;
 
         task.setProviderTaskId(providerTaskId);
         if (Objects.equals(

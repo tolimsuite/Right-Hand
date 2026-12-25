@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
+import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
+import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.support.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -12,6 +15,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -114,6 +118,29 @@ class HeartGatewayHttpClientTest {
                         respond(exchange, 503, "{\"error\":{\"code\":\"provider_unavailable\",\"message\":\"down\"}}"));
         ServiceException failure = assertThrows(ServiceException.class, () -> client().fetchRouteCatalog());
         assertEquals(502, failure.getCode());
+    }
+
+    @Test
+    void preservesProviderTimeoutAndJobFailureAsDistinctTaskErrors() throws IOException {
+        AtomicReference<String> errorCode = new AtomicReference<>();
+        server.createContext(
+                "/api/v1/generation/tasks",
+                exchange -> respond(
+                        exchange, 502, "{\"error\":{\"code\":\"" + errorCode.get() + "\",\"message\":\"upstream\"}}"));
+        errorCode.set("provider_timeout");
+        ServiceException timeout = assertThrows(
+                ServiceException.class, () -> client().createGenerationTask(Map.of("value", "test"), null));
+        TaskErrorResult timeoutError = TaskErrorSnapshot.read(timeout.getTaskErrorJson());
+        assertEquals(502, timeout.getCode());
+        assertEquals(TaskErrorCode.UPSTREAM_TIMEOUT.name(), timeoutError.getErrorCode());
+        assertEquals(TaskErrorCode.UPSTREAM_TIMEOUT.getUserMessage(), timeoutError.getUserMessage());
+
+        errorCode.set("provider_job_failed");
+        ServiceException failed = assertThrows(
+                ServiceException.class, () -> client().createGenerationTask(Map.of("value", "test"), null));
+        TaskErrorResult failedError = TaskErrorSnapshot.read(failed.getTaskErrorJson());
+        assertEquals(TaskErrorCode.UPSTREAM_SERVER_ERROR.name(), failedError.getErrorCode());
+        assertTrue(!TaskErrorCode.UPSTREAM_TIMEOUT.getUserMessage().equals(failedError.getUserMessage()));
     }
 
     private HeartGatewayHttpClient client() {

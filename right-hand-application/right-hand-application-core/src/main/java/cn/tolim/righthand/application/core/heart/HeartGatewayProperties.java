@@ -34,6 +34,15 @@ public class HeartGatewayProperties {
     @Min(100)
     private int generationTimeoutMillis = 1900000;
 
+    /**
+     * Canvas image, video and audio tasks use Heart's durable asynchronous queue so RightHand can
+     * expose RUNNING while the provider is still working. Disable to fall back to synchronous HTTP.
+     */
+    private boolean asyncProgressEnabled = true;
+
+    @Min(100)
+    private int asyncTaskPollTimeoutMillis = 15000;
+
     public String relayBaseUrl(String routeKey) {
         String base = baseUrl == null ? "" : baseUrl.trim();
         while (base.endsWith("/")) base = base.substring(0, base.length() - 1);

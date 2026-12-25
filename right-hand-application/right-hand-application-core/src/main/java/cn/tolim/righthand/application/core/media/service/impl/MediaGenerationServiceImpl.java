@@ -3140,11 +3140,17 @@ public class MediaGenerationServiceImpl
                     "media submit accepted, taskId={}, providerTaskId={}",
                     task.getId(),
                     submitResult.getProviderTaskId());
-            AiModelConfigVo modelConfigForDispatch = resolveTaskModelConfig(task);
-            if (modelConfigForDispatch != null) {
-                taskDispatchService.initDispatchSchedule(task, modelConfigForDispatch);
+            if (Integer.valueOf(202).equals(submitResult.getSubmissionHttpStatus())) {
+                // Heart's durable queue accepted the generation. Keep the existing providerTaskId
+                // as the Heart task id; the shared mediaTask.dispatch scheduler polls its state.
+                taskDispatchService.initHeartAsyncSchedule(task);
             } else {
-                task.setStatus(MediaTaskStatus.PROCESSING.name());
+                AiModelConfigVo modelConfigForDispatch = resolveTaskModelConfig(task);
+                if (modelConfigForDispatch != null) {
+                    taskDispatchService.initDispatchSchedule(task, modelConfigForDispatch);
+                } else {
+                    task.setStatus(MediaTaskStatus.PROCESSING.name());
+                }
             }
             return true;
         }
@@ -6037,8 +6043,15 @@ public class MediaGenerationServiceImpl
             var reason = MediaType.TEXT.name().equals(current.getMediaType())
                     ? cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason.SYNCHRONOUS_INTERRUPTED
                     : cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason.SUBMISSION_FAILED;
+            TaskErrorResult taskError = cause == null
+                    ? null
+                    : ErrorNormalizer.normalize(null, current.getProtocol(), current.getModelName(), cause);
+            if (taskError == null || TaskErrorPresentation.isGeneric(taskError)) {
+                taskError =
+                        TaskErrorResult.of(TaskErrorCode.TASK_INTERRUPTED, cause == null ? null : cause.getMessage());
+            }
             taskCompletionService.completeExecutionFailure(
-                    current.getId(), current.getExecutionPermitToken(), null, reason, "生成请求失败，本次任务已结束并退还积分");
+                    current.getId(), current.getExecutionPermitToken(), null, reason, "生成请求失败，本次任务已结束并退还积分", taskError);
             syncTerminalFieldsIfNeeded(task, false);
             return;
         }
@@ -6552,6 +6565,7 @@ public class MediaGenerationServiceImpl
                 .queuePosition(queuePosition)
                 .eta(eta)
                 .providerTaskId(task.getProviderTaskId())
+                .dispatchMode(task.getDispatchMode())
                 .originUrl(protectedResultPending ? null : task.getOriginUrl())
                 .ossUrl(task.getOssUrl())
                 .textContent(task.getResultText())

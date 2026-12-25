@@ -1,5 +1,7 @@
 package cn.tolim.righthand.application.core.media.service;
 
+import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
+import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
@@ -16,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class MediaTaskQueryTracker {
-    private static final List<String> ACTIVE = List.of("PENDING", "WAIT_POLL", "WAIT_CALLBACK", "PROCESSING");
+    private static final List<String> ACTIVE =
+            List.of("PENDING", "WAIT_POLL", "WAIT_CALLBACK", "PROCESSING", "RUNNING");
     private final RightHandMediaTaskMapper tasks;
     private final TaskCompletionService completion;
     private final org.springframework.context.ApplicationEventPublisher events;
@@ -53,11 +56,13 @@ public class MediaTaskQueryTracker {
             return false;
         }
         if (count < failureLimit) return false;
+        String message = "上游连续" + count + "次查询失败，本次任务已结束并退还积分";
         return completion.completeExecutionFailure(
                 current.getId(),
                 current.getExecutionPermitToken(),
                 current.getProviderTaskId(),
                 MediaTaskFailureReason.UPSTREAM_QUERY_UNAVAILABLE,
-                "上游连续" + count + "次查询失败，本次任务已结束并退还积分");
+                message,
+                TaskErrorResult.of(TaskErrorCode.TASK_INTERRUPTED, message));
     }
 }

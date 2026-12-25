@@ -42,6 +42,12 @@ public class MediaTaskResponse {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String queueWaitReason;
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String dispatchMode;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean canCancel;
+
     private String providerTaskId;
 
     @MediaUrl

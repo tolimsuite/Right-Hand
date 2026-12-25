@@ -4,6 +4,7 @@ public enum MediaTaskStatus {
     PENDING,
     QUEUED,
     PROCESSING,
+    RUNNING,
     WAIT_CALLBACK,
     WAIT_POLL,
     SUCCEEDED,

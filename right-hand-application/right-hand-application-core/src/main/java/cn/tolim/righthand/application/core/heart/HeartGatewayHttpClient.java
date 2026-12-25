@@ -1,6 +1,9 @@
 package cn.tolim.righthand.application.core.heart;
 
 import cn.hutool.core.util.StrUtil;
+import cn.tolim.righthand.application.core.common.error.TaskErrorCode;
+import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
+import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.support.exception.ServiceException;
 import cn.tolim.righthand.support.i18n.Messages;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -10,6 +13,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +28,32 @@ public class HeartGatewayHttpClient {
     private final HeartGatewayProperties properties;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
+
+    public record AcceptedGenerationTask(
+            String heartTaskId, String pollUrl, String status, String executionMode, JsonNode body) {}
+
+    public record CancelGenerationTaskResult(
+            int httpStatus,
+            String errorCode,
+            String status,
+            String previousStatus,
+            boolean canceled,
+            boolean idempotentReplay,
+            JsonNode body) {
+        public boolean accepted() {
+            return httpStatus == 200 && canceled;
+        }
+
+        public boolean notCancelable() {
+            return httpStatus == 409 && "task_not_cancelable".equals(errorCode);
+        }
+
+        public boolean cancelUnsupported() {
+            return httpStatus == 409 && "task_cancel_unsupported".equals(errorCode);
+        }
+    }
+
+    private record HeartResponse(int statusCode, JsonNode body) {}
 
     public HeartGatewayHttpClient(HeartGatewayProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
@@ -195,38 +225,22 @@ public class HeartGatewayHttpClient {
 
     private JsonNode send(HttpRequest request, String operation) {
         try {
-            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            byte[] body = response.body();
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.info(Messages.get(
-                        "log.application_core.heart.heart_gateway_http_client.1",
-                        operation,
-                        response.statusCode(),
-                        errorCode(body)));
-                throw new ServiceException(
-                        Messages.get("error.application_core.heart.heart_gateway_http_client.3"), 502);
-            }
-            if (body == null || body.length > MAX_RESPONSE_BYTES) {
-                throw new ServiceException(
-                        Messages.get("error.application_core.heart.heart_gateway_http_client.4"), 502);
-            }
-            JsonNode root = objectMapper.readTree(body);
-            if (root == null || !root.isObject()) {
-                throw new ServiceException(
-                        Messages.get("error.application_core.heart.heart_gateway_http_client.1"), 502);
-            }
+            JsonNode root = exchange(request, operation).body();
             if (root.has("error")) {
-                log.info(Messages.get(
-                        "log.application_core.heart.heart_gateway_http_client.2",
-                        operation,
-                        root.path("error").path("code").asText("")));
-                throw new ServiceException(
-                        Messages.get("error.application_core.heart.heart_gateway_http_client.3"), 502);
+                String code = root.path("error").path("code").asText("");
+                log.info(Messages.get("log.application_core.heart.heart_gateway_http_client.2", operation, code));
+                throw gatewayFailure(code);
             }
             return root;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
+        } catch (HttpTimeoutException timeout) {
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
+                    operation,
+                    timeout.getClass().getSimpleName()));
+            throw taskFailure(TaskErrorCode.UPSTREAM_TIMEOUT, "heart_request_timeout");
         } catch (IOException | IllegalArgumentException failure) {
             log.warn(Messages.get(
                     "log.application_core.heart.heart_gateway_http_client.3",
@@ -234,6 +248,47 @@ public class HeartGatewayHttpClient {
                     failure.getClass().getSimpleName()));
             throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.6"), 502);
         }
+    }
+
+    private HeartResponse exchange(HttpRequest request, String operation) throws IOException, InterruptedException {
+        HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        byte[] body = response.body();
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            String code = errorCode(body);
+            log.info(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.1", operation, response.statusCode(), code));
+            throw gatewayFailure(code);
+        }
+        if (body == null || body.length > MAX_RESPONSE_BYTES) {
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.4"), 502);
+        }
+        JsonNode root = objectMapper.readTree(body);
+        if (root == null || !root.isObject()) {
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.1"), 502);
+        }
+        return new HeartResponse(response.statusCode(), root);
+    }
+
+    private static ServiceException gatewayFailure(String code) {
+        TaskErrorCode taskErrorCode = switch (StrUtil.blankToDefault(code, "").toLowerCase(java.util.Locale.ROOT)) {
+            case "provider_timeout" -> TaskErrorCode.UPSTREAM_TIMEOUT;
+            case "provider_job_failed", "provider_http_error", "provider_unavailable" ->
+                TaskErrorCode.UPSTREAM_SERVER_ERROR;
+            case "provider_auth_error" -> TaskErrorCode.UPSTREAM_AUTH_INVALID;
+            case "provider_rate_limited" -> TaskErrorCode.UPSTREAM_RATE_LIMITED;
+            default -> null;
+        };
+        ServiceException failure =
+                new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.3"), 502);
+        if (taskErrorCode != null) {
+            failure.setTaskErrorJson(TaskErrorSnapshot.write(TaskErrorResult.of(taskErrorCode, code)));
+        }
+        return failure;
+    }
+
+    private static ServiceException taskFailure(TaskErrorCode code, String rawMessage) {
+        return new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.3"), 502)
+                .setTaskErrorJson(TaskErrorSnapshot.write(TaskErrorResult.of(code, rawMessage)));
     }
 
     /** HTTP outcome of a test-only Heart generation call, including the error body for diagnostics. */
@@ -296,6 +351,163 @@ public class HeartGatewayHttpClient {
         } catch (IOException failure) {
             throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.7"), 500);
         }
+    }
+
+    /**
+     * Submits a Heart generation task with {@code async_mode=true}. Only HTTP 202 with a queued
+     * task identity is an acceptance; a 202 is never treated as a finished generation result.
+     */
+    public AcceptedGenerationTask acceptGenerationTask(Object payload, String idempotencyKey) {
+        URI uri = endpoint("/api/v1/generation/tasks");
+        try {
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest.Builder builder = requestBuilder(uri)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json");
+            if (StrUtil.isNotBlank(idempotencyKey)) {
+                builder.header("Idempotency-Key", idempotencyKey.trim());
+            }
+            HttpRequest request =
+                    builder.POST(HttpRequest.BodyPublishers.ofString(json)).build();
+            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            byte[] responseBody = response.body();
+            String responseCode = errorCode(responseBody);
+            if (response.statusCode() == 409 && "async_generation_unavailable".equals(responseCode)) {
+                // Heart is still on the synchronous task engine: caller falls back to the legacy sync path.
+                return null;
+            }
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.info(Messages.get(
+                        "log.application_core.heart.heart_gateway_http_client.1",
+                        "Heart 异步生成受理",
+                        response.statusCode(),
+                        responseCode));
+                throw gatewayFailure(responseCode);
+            }
+            if (response.statusCode() != 202 || responseBody == null || responseBody.length > MAX_RESPONSE_BYTES) {
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.8"), 502);
+            }
+            JsonNode root = objectMapper.readTree(responseBody);
+            if (root == null || !root.isObject() || root.has("error")) {
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.8"), 502);
+            }
+            String heartTaskId = root.path("task_id").asText("");
+            String pollUrl = root.path("poll_url").asText("");
+            String status = root.path("status").asText("");
+            if (StrUtil.isBlank(heartTaskId) || !"queued".equalsIgnoreCase(status) || StrUtil.isBlank(pollUrl)) {
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.8"), 502);
+            }
+            return new AcceptedGenerationTask(
+                    heartTaskId, pollUrl, status, root.path("execution_mode").asText(""), root);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
+        } catch (HttpTimeoutException timeout) {
+            throw taskTimeout(timeout, "Heart 异步生成受理");
+        } catch (IOException | IllegalArgumentException failure) {
+            throw connectionFailure(failure, "Heart 异步生成受理");
+        }
+    }
+
+    public JsonNode getGenerationTask(String heartTaskId) {
+        URI uri = endpoint("/api/v1/tasks/" + validatedHeartTaskId(heartTaskId));
+        HttpRequest request = requestBuilder(uri)
+                .timeout(Duration.ofMillis(Math.max(100, properties.getAsyncTaskPollTimeoutMillis())))
+                .GET()
+                .build();
+        try {
+            return exchange(request, "Heart 任务状态查询").body();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
+        } catch (HttpTimeoutException timeout) {
+            throw taskTimeout(timeout, "Heart 任务状态查询");
+        } catch (IOException | IllegalArgumentException failure) {
+            throw connectionFailure(failure, "Heart 任务状态查询");
+        }
+    }
+
+    private static String validatedHeartTaskId(String heartTaskId) {
+        if (heartTaskId != null && heartTaskId.matches("[A-Za-z0-9_-]{1,100}")) return heartTaskId;
+        throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.9"), 502);
+    }
+
+    public CancelGenerationTaskResult cancelGenerationTask(String heartTaskId) {
+        URI uri = endpoint("/api/v1/tasks/" + validatedHeartTaskId(heartTaskId) + "/cancel");
+        HttpRequest request = requestBuilder(uri)
+                .timeout(Duration.ofMillis(Math.max(100, properties.getRequestTimeoutMillis())))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        try {
+            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            int httpStatus = response.statusCode();
+            byte[] responseBody = response.body();
+            String code = errorCode(responseBody);
+            if (httpStatus == 409 && ("task_not_cancelable".equals(code) || "task_cancel_unsupported".equals(code))) {
+                return new CancelGenerationTaskResult(httpStatus, code, null, null, false, false, null);
+            }
+            if (httpStatus < 200 || httpStatus >= 300) {
+                log.info(Messages.get(
+                        "log.application_core.heart.heart_gateway_http_client.1", "Heart 任务取消", httpStatus, code));
+                throw new ServiceException(
+                        Messages.get(
+                                "error.application_core.heart.heart_gateway_http_client.11",
+                                httpStatus,
+                                StrUtil.blankToDefault(code, "unknown")),
+                        502);
+            }
+            if (responseBody == null || responseBody.length > MAX_RESPONSE_BYTES) {
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.4"), 502);
+            }
+            JsonNode root = objectMapper.readTree(responseBody);
+            if (root == null || !root.isObject() || root.has("error")) {
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.10"), 502);
+            }
+            return new CancelGenerationTaskResult(
+                    httpStatus,
+                    null,
+                    root.path("status").asText(""),
+                    root.path("previous_status").asText(null),
+                    root.path("canceled").asBoolean(false),
+                    root.path("idempotent_replay").asBoolean(false),
+                    root);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
+        } catch (HttpTimeoutException timeout) {
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
+                    "Heart 任务取消",
+                    timeout.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.12"), 502);
+        } catch (IOException | IllegalArgumentException failure) {
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
+                    "Heart 任务取消",
+                    failure.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.12"), 502);
+        }
+    }
+
+    private ServiceException taskTimeout(HttpTimeoutException timeout, String operation) {
+        log.warn(Messages.get(
+                "log.application_core.heart.heart_gateway_http_client.3",
+                operation,
+                timeout.getClass().getSimpleName()));
+        return taskFailure(TaskErrorCode.UPSTREAM_TIMEOUT, "heart_request_timeout");
+    }
+
+    private ServiceException connectionFailure(Exception failure, String operation) {
+        log.warn(Messages.get(
+                "log.application_core.heart.heart_gateway_http_client.3",
+                operation,
+                failure.getClass().getSimpleName()));
+        return new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.6"), 502);
     }
 
     private String errorCode(byte[] body) {

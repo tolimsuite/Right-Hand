@@ -32,6 +32,8 @@ import cn.tolim.righthand.application.core.media.dto.ReferenceAudioInput;
 import cn.tolim.righthand.application.core.media.eta.MediaEtaService;
 import cn.tolim.righthand.application.core.media.event.MediaTaskCompletedEvent;
 import cn.tolim.righthand.application.core.media.event.MediaTaskOssPersistedEvent;
+import cn.tolim.righthand.application.core.media.event.MediaTaskProgressEvent;
+import cn.tolim.righthand.application.core.media.service.CanvasMediaTaskCancelPolicy;
 import cn.tolim.righthand.application.core.media.service.IMediaGenerationService;
 import cn.tolim.righthand.application.core.media.service.MediaBillingQuotePreparer;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
@@ -631,7 +633,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         collaborationService.bindTaskLock(
                 bound.getWorkspaceId(), bound.getObjectId(), userId, bound.getOperationId(), bound.getTaskId());
         settleTask(response.getTaskId());
-        return withCanvasIdentity(response, bound);
+        return withCanvasIdentity(response, bound, userId);
     }
 
     private MediaTaskResponse recoverSubmittedTask(TaskBinding intent, String callId, Long userId) {
@@ -771,7 +773,7 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
         collaborationService.bindTaskLock(
                 bound.getWorkspaceId(), bound.getObjectId(), userId, bound.getOperationId(), bound.getTaskId());
         settleTask(task.getId());
-        return withCanvasIdentity(response, bound);
+        return withCanvasIdentity(response, bound, userId);
     }
 
     @Override
@@ -874,16 +876,11 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             item.put("executionPhase", executionPhase(task, protectionPending));
             item.put("queueWaitReason", mediaConcurrencyLimiter.getCapacityWaitReason(task));
             item.put("inputObjectVersion", binding.getInputObjectVersion());
+            item.put("dispatchMode", task == null ? null : task.getDispatchMode());
             item.put(
                     "canCancel",
-                    !protectionPending
-                            && task != null
-                            && "QUEUED".equals(task.getStatus())
-                            && (task.getProviderTaskId() == null
-                                    || task.getProviderTaskId().isBlank())
-                            && task.getUpstreamAcceptTime() == null
-                            && ("IMAGE".equals(task.getMediaType()) || "VIDEO".equals(task.getMediaType()))
-                            && Objects.equals(binding.getActorUserId(), userId));
+                    CanvasMediaTaskCancelPolicy.canUserCancel(
+                            task, binding.getActorUserId(), userId, protectionPending));
             item.put("createTime", binding.getCreateTime());
             item.put("updateTime", binding.getUpdateTime());
             latestByObject.put(binding.getObjectId(), item);
@@ -1260,6 +1257,32 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             log.warn(
                     Messages.get(
                             "log.application_core.canvas.service.impl.canvas_generation_service_impl.3",
+                            event.getTaskId()),
+                    ex);
+        }
+    }
+
+    /** Pushes a real upstream RUNNING transition to canvas viewers over the existing collaboration socket. */
+    @EventListener
+    public void onMediaTaskProgress(MediaTaskProgressEvent event) {
+        TaskBinding binding = canvasMapper.selectTaskBinding(event.getTaskId());
+        if (binding == null) return;
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("type", "TASK_PROGRESS");
+            payload.put("workspaceId", JsonSafeId.value(binding.getWorkspaceId()));
+            payload.put("taskId", JsonSafeId.value(binding.getTaskId()));
+            payload.put("objectId", binding.getObjectId());
+            payload.put("inputObjectVersion", JsonSafeId.value(binding.getInputObjectVersion()));
+            payload.put("operationId", binding.getOperationId());
+            payload.put("actorUserId", JsonSafeId.value(binding.getActorUserId()));
+            payload.put("mediaType", binding.getMediaType());
+            payload.put("status", event.getStatus());
+            collaborationService.publishWorkspaceEvent(binding.getWorkspaceId(), JSON.toJSONString(payload));
+        } catch (RuntimeException ex) {
+            log.warn(
+                    Messages.get(
+                            "log.application_core.canvas.service.impl.canvas_generation_service_impl.6",
                             event.getTaskId()),
                     ex);
         }
@@ -1838,22 +1861,31 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
             response.setBillingMode(null);
             response.setRefundStatus(null);
         }
-        return withCanvasIdentity(response, binding);
+        return withCanvasIdentity(response, binding, viewerUserId);
     }
 
     private static String executionPhase(RightHandMediaTask task, boolean saving) {
         if (saving) return "SAVING_MEDIA";
         if (task == null || TERMINAL.contains(task.getStatus())) return null;
         if ("QUEUED".equals(task.getStatus())) return "WAITING_FOR_CAPACITY";
+        if ("RUNNING".equals(task.getStatus())) return null;
+        if ("PENDING".equals(task.getStatus()) && "HEART_ASYNC".equals(task.getDispatchMode())) return null;
         if (task.getUpstreamAcceptTime() != null || !isBlank(task.getProviderTaskId())) return "UPSTREAM_PROCESSING";
         return "SUBMITTING";
     }
 
-    private static MediaTaskResponse withCanvasIdentity(MediaTaskResponse response, TaskBinding binding) {
+    private MediaTaskResponse withCanvasIdentity(MediaTaskResponse response, TaskBinding binding, Long viewerUserId) {
         response.setWorkspaceId(String.valueOf(binding.getWorkspaceId()));
         response.setObjectId(binding.getObjectId());
         response.setInputObjectVersion(binding.getInputObjectVersion());
         response.setOperationId(binding.getOperationId());
+        RightHandMediaTask stored =
+                response.getTaskId() == null ? null : mediaTaskMapper.selectById(response.getTaskId());
+        boolean protectionPending = stored != null
+                && (isMediaResultPending(stored) || CanvasImageEditTaskGuard.isProtectionPending(stored));
+        response.setCanCancel(CanvasMediaTaskCancelPolicy.canUserCancel(
+                stored, binding.getActorUserId(), viewerUserId, protectionPending));
+        if (stored != null) response.setDispatchMode(stored.getDispatchMode());
         return response;
     }
 
@@ -2213,6 +2245,8 @@ public class CanvasGenerationServiceImpl implements CanvasGenerationService, Gen
                     RightHandMediaTask::getRequestJson,
                     RightHandMediaTask::getCreateTime,
                     RightHandMediaTask::getUpstreamAcceptTime,
+                    RightHandMediaTask::getDispatchMode,
+                    RightHandMediaTask::getBizTaskType,
                     RightHandMediaTask::getProviderTaskId);
         }
         query.in(RightHandMediaTask::getId, taskIds);
