@@ -50,5 +50,7 @@ export function canvasTaskState(task: CanvasTaskProjection): { status: StudioTas
   }
   if (task.executionPhase === 'UPSTREAM_PROCESSING') return { status: 'running', nodeStatus: 'generating', stage: '上游处理中' + suffix }
   if (task.executionPhase === 'SUBMITTING') return { status: 'running', nodeStatus: 'generating', stage: '正在提交上游' + suffix }
+  // Heart accepted the task but its durable queue has not started it yet.
+  if (status === 'PENDING') return { status: 'queued', nodeStatus: 'queued', stage: '等待调度' + suffix }
   return { status: status === 'SUBMITTING' ? 'waiting' : 'running', nodeStatus: 'generating', stage: (status === 'SUBMITTING' ? '提交中' : '生成中') + suffix }
 }

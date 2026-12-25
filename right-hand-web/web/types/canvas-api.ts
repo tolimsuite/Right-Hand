@@ -243,6 +243,7 @@ export interface CanvasTaskProjection {
   objectId?: CanvasId
   mediaType?: CanvasMediaType | string
   status: string
+  dispatchMode?: string | null
   operationId?: string
   actorUserId?: CanvasId
   inputObjectVersion?: number

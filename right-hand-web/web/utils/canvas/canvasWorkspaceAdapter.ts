@@ -360,6 +360,7 @@ function hydrateTasks(tasks: CanvasTaskProjection[], nodes: StudioCanvasNode[]):
     ...(task.taskId != null ? { canvasTaskId: String(task.taskId) } : {}),
     ...(task.operationId ? { canvasOperationId: task.operationId } : {}),
     canCancel: task.canCancel,
+    dispatchMode: task.dispatchMode,
     errorMessage: task.errorMessage || undefined,
     createdAt: task.createTime || task.updateTime || new Date(0).toISOString(),
     updatedAt: task.updateTime || task.createTime || new Date(0).toISOString()

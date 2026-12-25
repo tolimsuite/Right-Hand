@@ -729,6 +729,8 @@ export function useCanvasProjectWorkspace(
           canvasProgress: canvasTaskProgress(task),
           canvasVideoFinishEta: canvasVideoFinishEta(task),
           canvasAwaitingVerification: canvasTaskAwaitingVerification(task),
+          ...(typeof task.canCancel === 'boolean' ? { canCancel: task.canCancel } : {}),
+          ...(task.dispatchMode !== undefined ? { dispatchMode: task.dispatchMode } : {}),
           errorMessage: state.status === 'failed' ? canvasGenerationTaskMessage(task) : undefined
         })
         if (!isCanvasTaskTerminal(task.status)) {
@@ -1027,9 +1029,13 @@ export function useCanvasProjectWorkspace(
             return
           }
           if (type === 'WORKSPACE_COMMITTED' || type === 'WORKSPACE_IMPORTED' || type === 'TASK_ACCEPTED'
-            || type === 'TASK_TERMINAL' || type === 'TEXT_AUTO_APPLIED'
+            || type === 'TASK_TERMINAL' || type === 'TASK_PROGRESS' || type === 'TEXT_AUTO_APPLIED'
             || type === 'RESULT_SELECTED' || type === 'RESULT_AUTO_SELECTED') {
             const operationId = String(payload.operationId || '')
+            if (type === 'TASK_PROGRESS') {
+              taskTrackerRef.current?.acceptEvent(payload)
+              return
+            }
             const terminalProjection = type === 'TASK_TERMINAL' || type === 'TEXT_AUTO_APPLIED'
               || type === 'RESULT_AUTO_SELECTED'
             if (type === 'TASK_TERMINAL') {
@@ -2172,6 +2178,7 @@ export function useCanvasProjectWorkspace(
               targetNodeIds: [nodeId],
               canvasOperationId: clientRequestId,
               canCancel: false,
+              dispatchMode: active.dispatchMode,
               title: taskTitle,
               stage: '正在恢复任务',
               progress: 0,
@@ -2198,6 +2205,9 @@ export function useCanvasProjectWorkspace(
           canvasCurrentTaskId: taskId,
           errorMessage: undefined
         })
+        const submittedStatus = String(response.task.status || '').toUpperCase()
+        const submittedCanCancel = response.task.canCancel === true
+          || (response.task.canCancel == null && kind !== 'text' && submittedStatus === 'QUEUED')
         useStudioUiStore.getState().upsertTask({
           id: taskId,
           nodeId,
@@ -2207,12 +2217,13 @@ export function useCanvasProjectWorkspace(
           inputNodeIds,
           canvasTaskId: taskId,
           canvasOperationId: clientRequestId,
-          canCancel: kind !== 'text' && String(response.task.status || '').toUpperCase() === 'QUEUED',
+          canCancel: submittedCanCancel,
+          dispatchMode: response.task.dispatchMode,
           resultKind: kind === 'text' ? undefined : kind,
           title: taskTitle,
-          stage: String(response.task.status || '').toUpperCase() === 'QUEUED' ? '排队中' : '生成中',
+          stage: submittedStatus === 'QUEUED' ? '排队中' : '生成中',
           progress: 0,
-          status: String(response.task.status || '').toUpperCase() === 'QUEUED' ? 'queued' : 'running',
+          status: submittedStatus === 'QUEUED' ? 'queued' : 'running',
           createdAt: now,
           updatedAt: now
         })
