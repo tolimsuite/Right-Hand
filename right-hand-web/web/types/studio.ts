@@ -479,6 +479,8 @@ export interface StudioNodeData extends Record<string, unknown> {
   /** 自由画布可调整尺寸节点（文本/分镜组）由用户拖拽后的展示尺寸。 */
   displayWidth?: number
   displayHeight?: number
+  /** 自由画布节点旋转角度；仅影响节点卡片视觉，不改变连线锚点。 */
+  rotationDeg?: number
   /** 文本卡背景，与 labelColor 的分组标记职责分离。 */
   textBackground?: StudioTextBackgroundId
   imagePurpose?: StudioImagePurpose
