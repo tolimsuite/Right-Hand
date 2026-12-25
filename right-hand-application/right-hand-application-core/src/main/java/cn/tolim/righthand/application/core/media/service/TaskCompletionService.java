@@ -1,5 +1,6 @@
 package cn.tolim.righthand.application.core.media.service;
 
+import cn.tolim.righthand.application.core.common.error.TaskErrorResult;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationRequest;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationResult;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
@@ -18,7 +19,8 @@ public interface TaskCompletionService {
             String executionToken,
             String providerTaskId,
             cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason reason,
-            String message);
+            String message,
+            TaskErrorResult taskError);
 
     boolean completeManualFailure(Long taskId, java.util.Date expectedUpdateTime, Long operatorId, String reason);
 

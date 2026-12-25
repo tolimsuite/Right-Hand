@@ -5,5 +5,7 @@ public enum DispatchMode {
 
     CALLBACK_FIRST,
 
-    POLL_ONLY
+    POLL_ONLY,
+
+    HEART_ASYNC
 }

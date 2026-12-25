@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.model.definition;
 import cn.tolim.righthand.application.core.compose.ComposeConstants;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.application.core.platform.domain.model.ModelInvocationModes;
 import cn.tolim.righthand.application.core.service.IAiModelConfigService;
 import cn.tolim.righthand.application.core.tokendance.credential.TokenDanceCredentialStore;
 import cn.tolim.righthand.application.core.tokendance.credential.TokenDanceTaskRouteSnapshot;
@@ -67,6 +68,9 @@ public class ModelTaskConfigurationResolver {
                 && task.getProtocol() != null
                 && Objects.equals(task.getProtocol(), current.getProtocol());
         AiModelConfigVo restored = ModelTaskRouteSnapshot.restore(task.getProviderRouteSnapshotJson(), current);
+        if (ModelInvocationModes.isHeart(restored.getInvocationMode())) {
+            return restored;
+        }
         if (sameProtocol && currentQueryPath != null && !currentQueryPath.isBlank()) {
             restored.setTaskQuerySuffix(ProviderEndpointUtils.normalizeTaskQueryTemplate(currentQueryPath));
         }

@@ -14,6 +14,8 @@ public interface TaskDispatchService {
 
     void initDispatchSchedule(RightHandMediaTask task, AiModelConfigVo modelConfig);
 
+    void initHeartAsyncSchedule(RightHandMediaTask task);
+
     void initComposeDispatchSchedule(RightHandMediaTask task);
 
     int dispatchDueTasks(int batchSize);

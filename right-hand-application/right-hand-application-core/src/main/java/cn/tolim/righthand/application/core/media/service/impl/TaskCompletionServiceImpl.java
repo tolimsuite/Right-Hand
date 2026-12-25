@@ -9,11 +9,13 @@ import cn.tolim.righthand.application.core.common.error.TaskErrorSnapshot;
 import cn.tolim.righthand.application.core.compose.ComposeConstants;
 import cn.tolim.righthand.application.core.compose.service.ComposeCompletionService;
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
+import cn.tolim.righthand.application.core.heart.HeartTaskCancellationService;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationAdmissionDecision;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationAdmissionGate;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationPurpose;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationRequest;
 import cn.tolim.righthand.application.core.media.admission.MediaTaskCancellationResult;
+import cn.tolim.righthand.application.core.media.enums.DispatchMode;
 import cn.tolim.righthand.application.core.media.enums.MediaBillingStatus;
 import cn.tolim.righthand.application.core.media.enums.MediaTaskStatus;
 import cn.tolim.righthand.application.core.media.enums.MediaType;
@@ -23,6 +25,7 @@ import cn.tolim.righthand.application.core.media.event.MediaTaskCompletedEvent;
 import cn.tolim.righthand.application.core.media.event.MediaTaskOssPersistedEvent;
 import cn.tolim.righthand.application.core.media.provider.ProviderTaskResult;
 import cn.tolim.righthand.application.core.media.provider.TextFailureBillingPolicy;
+import cn.tolim.righthand.application.core.media.service.CanvasMediaTaskCancelPolicy;
 import cn.tolim.righthand.application.core.media.service.MediaConcurrencyLimiter;
 import cn.tolim.righthand.application.core.media.service.MediaTaskArchiveService;
 import cn.tolim.righthand.application.core.media.service.TaskCompletionService;
@@ -84,6 +87,9 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private MediaTaskCancellationAdmissionGate mediaTaskCancellationAdmissionGate;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private HeartTaskCancellationService heartTaskCancellationService;
 
     @org.springframework.beans.factory.annotation.Autowired
     private cn.tolim.righthand.application.core.platform.mapper.MediaExecutionPermitMapper executionPermitMapper;
@@ -188,7 +194,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             String executionToken,
             String providerTaskId,
             cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason reason,
-            String message) {
+            String message,
+            cn.tolim.righthand.application.core.common.error.TaskErrorResult taskError) {
         Objects.requireNonNull(reason, "Failure reason required");
         boolean accepted = StrUtil.isNotBlank(providerTaskId);
         if (accepted
@@ -201,15 +208,18 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                 accepted
                         ? Messages.get("error.application_core.media.service.impl.task_completion_service_impl.19")
                         : Messages.get("error.application_core.media.service.impl.task_completion_service_impl.20"));
+        cn.tolim.righthand.application.core.common.error.TaskErrorResult effectiveError = taskError == null
+                ? cn.tolim.righthand.application.core.common.error.TaskErrorResult.of(
+                        cn.tolim.righthand.application.core.common.error.TaskErrorCode.TASK_INTERRUPTED, safeMessage)
+                : taskError;
+        if (StrUtil.isBlank(effectiveError.getRawMessage())) effectiveError.setRawMessage(safeMessage);
         return completeTaskInternal(
                 taskId,
                 ProviderTaskResult.builder()
                         .status(MediaTaskStatus.FAILED.name())
                         .providerStatus(reason.name())
-                        .errorMessage(safeMessage)
-                        .taskError(TaskErrorResult.of(
-                                cn.tolim.righthand.application.core.common.error.TaskErrorCode.TASK_INTERRUPTED,
-                                safeMessage))
+                        .errorMessage(effectiveError.getUserMessage())
+                        .taskError(effectiveError)
                         .querySuccessful(false)
                         .terminalConfirmed(false)
                         .build(),
@@ -269,7 +279,11 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                         ? cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason.SUBMISSION_FAILED
                         : cn.tolim.righthand.application.core.media.model.MediaTaskFailureReason
                                 .SYNCHRONOUS_INTERRUPTED,
-                cn.tolim.righthand.application.core.media.reconciliation.SynchronousExecutionFailureEvidence.MESSAGE);
+                cn.tolim.righthand.application.core.media.reconciliation.SynchronousExecutionFailureEvidence.MESSAGE,
+                cn.tolim.righthand.application.core.common.error.TaskErrorResult.of(
+                        cn.tolim.righthand.application.core.common.error.TaskErrorCode.TASK_INTERRUPTED,
+                        cn.tolim.righthand.application.core.media.reconciliation.SynchronousExecutionFailureEvidence
+                                .MESSAGE));
     }
 
     private boolean completeTaskInternal(
@@ -342,6 +356,7 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
         boolean canTransition = MediaTaskStatus.WAIT_POLL.name().equals(currentStatus)
                 || MediaTaskStatus.WAIT_CALLBACK.name().equals(currentStatus)
                 || MediaTaskStatus.PROCESSING.name().equals(currentStatus)
+                || MediaTaskStatus.RUNNING.name().equals(currentStatus)
                 || directLocalCompose
                 || submissionFailure
                 || pendingAcceptedTerminal
@@ -371,12 +386,13 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
         } else if (MediaTaskStatus.FAILED.name().equals(taskResult.getStatus())) {
             targetStatus = MediaTaskStatus.FAILED.name();
         } else if (MediaTaskStatus.CANCELLED.name().equals(taskResult.getStatus())
-                && MediaType.TEXT.name().equals(task.getMediaType())
-                && cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol.NAME.equals(
-                        task.getProtocol())
                 && StrUtil.isNotBlank(task.getProviderTaskId())
                 && Boolean.TRUE.equals(taskResult.getQuerySuccessful())
-                && Boolean.TRUE.equals(taskResult.getTerminalConfirmed())) {
+                && Boolean.TRUE.equals(taskResult.getTerminalConfirmed())
+                && (MediaType.TEXT.name().equals(task.getMediaType())
+                                && cn.tolim.righthand.application.core.media.provider.OpenAiResponsesProtocol.NAME
+                                        .equals(task.getProtocol())
+                        || DispatchMode.HEART_ASYNC.name().equals(task.getDispatchMode()))) {
             targetStatus = MediaTaskStatus.CANCELLED.name();
         } else {
             return false;
@@ -428,7 +444,8 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
                     RightHandMediaTask::getStatus,
                     MediaTaskStatus.WAIT_POLL.name(),
                     MediaTaskStatus.WAIT_CALLBACK.name(),
-                    MediaTaskStatus.PROCESSING.name());
+                    MediaTaskStatus.PROCESSING.name(),
+                    MediaTaskStatus.RUNNING.name());
         }
         if (submissionFailure) {
             casWrapper.and(noAcceptance -> noAcceptance
@@ -1117,8 +1134,10 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             throw new ServiceException(
                     Messages.get("error.application_core.media.service.impl.task_completion_service_impl.15"));
         }
+        boolean heartAsync = DispatchMode.HEART_ASYNC.name().equals(task.getDispatchMode());
         if (!MediaType.IMAGE.name().equals(task.getMediaType())
-                && !MediaType.VIDEO.name().equals(task.getMediaType())) {
+                && !MediaType.VIDEO.name().equals(task.getMediaType())
+                && !(heartAsync && MediaType.AUDIO.name().equals(task.getMediaType()))) {
             throw new ServiceException(
                     Messages.get("error.application_core.media.service.impl.task_completion_service_impl.16"));
         }
@@ -1126,7 +1145,13 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
             throw new ServiceException(
                     Messages.get("error.application_core.media.service.impl.task_completion_service_impl.17"));
         }
-        return cancelUnsubmittedUserTask(task, userId);
+        if (MediaTaskStatus.CANCELLED.name().equals(task.getStatus())) return "ALREADY_CANCELLED";
+        if (MediaTaskStatus.QUEUED.name().equals(task.getStatus())) return cancelUnsubmittedUserTask(task, userId);
+        if (CanvasMediaTaskCancelPolicy.isHeartAsyncCancelable(task)) return cancelHeartAcceptedUserTask(task);
+        return MediaTaskStatus.SUCCEEDED.name().equals(task.getStatus())
+                        || MediaTaskStatus.FAILED.name().equals(task.getStatus())
+                ? "FINISHED"
+                : "IN_PROGRESS";
     }
 
     @Override
@@ -1204,6 +1229,39 @@ public class TaskCompletionServiceImpl implements TaskCompletionService {
         }
         registerAfterCommitReleaseForUnsubmitted(task, false);
         return "CANCELLED";
+    }
+
+    private String cancelHeartAcceptedUserTask(RightHandMediaTask task) {
+        HeartTaskCancellationService.CancelResult result = heartTaskCancellationService.cancel(task);
+        if (result.providerResult() != null) {
+            completeTask(task.getId(), result.providerResult());
+        }
+        RightHandMediaTask current = rightHandMediaTaskMapper.selectById(task.getId());
+        if (current != null && MediaTaskStatus.CANCELLED.name().equals(current.getStatus())) {
+            return result.outcome() == HeartTaskCancellationService.Outcome.CANCELED
+                    ? "CANCELLED"
+                    : "ALREADY_CANCELLED";
+        }
+        if (current != null
+                && (MediaTaskStatus.SUCCEEDED.name().equals(current.getStatus())
+                        || MediaTaskStatus.FAILED.name().equals(current.getStatus()))) return "FINISHED";
+        if (result.providerResult() != null) {
+            completeTask(task.getId(), result.providerResult());
+            current = rightHandMediaTaskMapper.selectById(task.getId());
+            if (current != null && MediaTaskStatus.CANCELLED.name().equals(current.getStatus())) {
+                return result.outcome() == HeartTaskCancellationService.Outcome.CANCELED
+                        ? "CANCELLED"
+                        : "ALREADY_CANCELLED";
+            }
+            if (current != null
+                    && (MediaTaskStatus.SUCCEEDED.name().equals(current.getStatus())
+                            || MediaTaskStatus.FAILED.name().equals(current.getStatus()))) return "FINISHED";
+        }
+        log.warn(Messages.get(
+                "log.application_core.media.service.impl.task_completion_service_impl.17",
+                task.getId(),
+                task.getStatus()));
+        return "IN_PROGRESS";
     }
 
     @Override

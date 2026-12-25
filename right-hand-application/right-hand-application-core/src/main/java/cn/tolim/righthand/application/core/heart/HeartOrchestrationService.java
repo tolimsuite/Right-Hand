@@ -43,8 +43,32 @@ public class HeartOrchestrationService {
             throw new ServiceException(Messages.get("error.application_core.heart.heart_orchestration_service.2"), 400);
         }
         Map<String, Object> payload = buildPayload(task, modelConfig);
+        if (usesHeartAsyncProgress(task)) {
+            payload.put("async_mode", true);
+            HeartGatewayHttpClient.AcceptedGenerationTask accepted =
+                    httpClient.acceptGenerationTask(payload, "right-hand-" + task.getId());
+            if (accepted == null) {
+                // Heart did not enable its durable engine. Preserve the previous synchronous behavior.
+                payload.remove("async_mode");
+            } else {
+                // HTTP 202 is an acceptance, never a finished generation result. The durable poller
+                // owns progress and terminal write-back from here.
+                return ProviderSubmitResult.builder()
+                        .providerTaskId(accepted.heartTaskId())
+                        .rawResponse(accepted.body().toString())
+                        .submissionHttpStatus(202)
+                        .build();
+            }
+        }
         JsonNode response = httpClient.createGenerationTask(payload, "right-hand-" + task.getId());
         return mapResponse(task, response);
+    }
+
+    private boolean usesHeartAsyncProgress(RightHandMediaTask task) {
+        if (!properties.isAsyncProgressEnabled()) return false;
+        if (!"canvas_node".equals(task.getBizTaskType())) return false;
+        String mediaType = StrUtil.blankToDefault(task.getMediaType(), "").toUpperCase();
+        return List.of("IMAGE", "VIDEO", "AUDIO").contains(mediaType);
     }
 
     private Map<String, Object> buildPayload(RightHandMediaTask task, AiModelConfigVo config) {
