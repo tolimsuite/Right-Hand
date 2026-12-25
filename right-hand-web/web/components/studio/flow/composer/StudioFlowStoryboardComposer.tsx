@@ -10,6 +10,7 @@ import { StudioModelPicker } from '@/components/studio/composer/StudioModelPicke
 import { StudioParamsPopover } from '@/components/studio/composer/StudioParamsPopover'
 import { StudioSchemaParamsPopover } from '@/components/studio/composer/StudioSchemaParamsPopover'
 import { canvasModelDeclaresParameters, canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
+import { studioSchemaFocusKey } from '@/utils/studio/studioSchemaFocus'
 import { skipsStoryboardImageGeneration } from '@/utils/creationModeUiRules'
 import { userStoryboardUpdate } from '@/utils/businessApi'
 import { isStudioFlowStoryboardStillNode } from '@/utils/studio/studioFlowStoryboardMedia'
@@ -91,6 +92,7 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
   const schemaErrorMessage = schemaDriven && selectedModel
     ? Object.values(canvasModelParameterErrors(selectedModel, node.data.generationOptions?.modelParameters))[0]
     : undefined
+  const schemaFocusKey = selectedModel ? studioSchemaFocusKey(selectedModel) : ''
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
@@ -101,7 +103,9 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
       <StudioComposerFrame
         node={node}
         placeholder="确认分镜图提示词后发送，即可生成当前镜头画面"
-        submitDisabledReason={actions.submitDisabledReason || (schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : null)}
+        submitDisabledReason={actions.submitDisabledReason}
+        schemaBlockedError={schemaErrorMessage}
+        schemaFocusKey={schemaFocusKey}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.regenerate}
         bottomLeft={(

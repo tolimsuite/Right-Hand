@@ -28,7 +28,7 @@ describe('canvas model parameter schema', () => {
     expect(fields.map((field) => field.name)).toEqual(['settings'])
     expect(fields.find((field) => field.name === 'settings')).toMatchObject({ kind: 'json', type: 'object', required: true })
     expect(canvasModelDeclaresReferenceInput(m)).toBe(true)
-    expect(canvasModelParameterErrors(m, {})).toMatchObject({ settings: '请填写此项' })
+    expect(canvasModelParameterErrors(m, {})).toMatchObject({ settings: '请填写输出设置' })
     expect(canvasModelParameterErrors(m, { settings: 'text' })).toMatchObject({ settings: '请输入 JSON 对象' })
     const effective = canvasModelEffectiveParameterValues(m, { content: [{ type: 'text', text: 'hi' }], messages: [{ role: 'user' }], settings: { duration: 5 }, images: ['ignored'] })
     expect(effective.settings).toEqual({ duration: 5 })
@@ -81,7 +81,7 @@ describe('canvas model parameter schema', () => {
     expect(series.some((field) => field.name === 'extra')).toBe(false)
     expect(series.find((field) => field.name === 'format')?.choices?.map((choice) => choice.value)).toEqual(['png'])
     expect(series.find((field) => field.name === 'duration')?.maximum).toBe(9)
-    expect(canvasModelParameterErrors(m, { mode: 'series' })).toMatchObject({ detail: '请填写此项' })
+    expect(canvasModelParameterErrors(m, { mode: 'series' })).toMatchObject({ detail: '请填写detail' })
     expect(canvasModelParameterErrors(m, { mode: 'series', detail: 'x', format: 'jpg' })).toMatchObject({ format: '请选择当前参数组合允许的选项' })
     expect(canvasModelParameterErrors(m, { mode: 'series', detail: 'x', duration: 12 })).toMatchObject({ duration: '不能大于 9' })
     expect(canvasModelParameterErrors(m, { mode: 'series', detail: 'x', extra: 'old' })).toMatchObject({ extra: expect.stringContaining('不支持此项') })
@@ -100,7 +100,7 @@ describe('canvas model parameter schema', () => {
       { name: 'flag', type: 'boolean' },
       { name: 'kind', type: 'string', choices: ['a', 'b'] },
     ])
-    expect(canvasModelParameterErrors(m, {})).toEqual({ voice: '请填写此项' })
+    expect(canvasModelParameterErrors(m, {})).toEqual({ voice: '请填写voice' })
     expect(canvasModelParameterErrors(m, { voice: 'x', n: 1.5 })).toMatchObject({ n: '请输入整数' })
     expect(canvasModelParameterErrors(m, { voice: 'x', n: 0 })).toMatchObject({ n: '不能小于 1' })
     expect(canvasModelParameterErrors(m, { voice: 'x', n: 4 })).toMatchObject({ n: '不能大于 3' })
@@ -364,7 +364,7 @@ describe('nested required object semantics', () => {
     expect(canvasModelParameterErrors(nestedModel, {})).toEqual({})
     expect(canvasModelEffectiveParameterValues(nestedModel, {})).toEqual({ moderation: { value: true } })
     expect(canvasModelParameterErrors(nestedModel, { implicit_label: { producer_id: 'p' } })).toMatchObject({
-      'implicit_label.produce_id': '请填写此项',
+      'implicit_label.produce_id': '请填写业务追踪标识',
     })
     expect(canvasModelParameterErrors(nestedModel, { implicit_label: { producer_id: 'p', produce_id: 'q' } })).toEqual({})
   })
@@ -411,9 +411,36 @@ describe('structured named-reference subjects', () => {
     const valid = [{ name: 'girl', images: ['girl_image'], videos: ['girl_motion'], voice_id: 'voice-1' }]
     expect(canvasModelEffectiveParameterValues(subjectModel, { subjects: valid }).subjects).toEqual(valid)
     expect(canvasModelParameterErrors(subjectModel, { subjects: valid })).toEqual({})
-    expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: '', images: ['girl_image'] }] })).toMatchObject({ subjects: '请填写此项' })
+    expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: '', images: ['girl_image'] }] })).toMatchObject({ subjects: '请填写主体名称' })
     expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: 'girl', images: ['https://example.test/raw.png'] }] })).toMatchObject({ subjects: expect.stringContaining('不要填写 URL') })
     expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: 'girl', images: ['girl_image'], caption: 'unknown' }] })).toMatchObject({ subjects: expect.stringContaining('不支持的字段') })
     expect(canvasModelParameterErrors(subjectModel, { subjects: [{ name: 'girl' }] })).toMatchObject({ subjects: expect.stringContaining('请为主体添加') })
+  })
+})
+
+describe('required field messages and canvas-fed reference audio', () => {
+  it('names the missing required field with the same title the form shows', () => {
+    expect(canvasModelParameterErrors(model([
+      { name: 'resolution', label: '分辨率', type: 'string', required: true, choices: ['768P', '2K'] },
+    ]), {})).toEqual({ resolution: '请选择清晰度' })
+    expect(canvasModelParameterErrors(model([
+      { name: 'duration', label: '时长', type: 'number', required: true, minimum: 4, maximum: 15, step: 1 },
+    ]), {})).toEqual({ duration: '请填写视频时长' })
+    expect(canvasModelParameterErrors(model([
+      { name: 'settings', label: '输出设置', type: 'object', required: true, properties: [
+        { name: 'skill', label: '长图场景', type: 'string', required: true, choices: ['ecommerce', 'webpage'] },
+        { name: 'resolution', label: '清晰度', type: 'string', defaultValue: '1k', choices: ['1k', '2k'] },
+      ] },
+    ]), {})).toEqual({ 'settings.skill': '请选择长图场景' })
+  })
+
+  it('treats required audio_url as canvas reference audio, not a visible schema parameter', () => {
+    const m = model([
+      { name: 'prompt', label: '提示词', type: 'string', required: true },
+      { name: 'audio_url', label: '音频地址', type: 'string', required: true, widget: 'hidden' },
+    ], [], { modelType: 'video', capabilityCode: 'image_to_video' })
+    expect(canvasModelParameterFields(m)).toEqual([])
+    expect(canvasModelParameterErrors(m, {})).toEqual({})
+    expect(canvasModelDeclaresReferenceInput(m)).toBe(true)
   })
 })

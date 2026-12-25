@@ -9,6 +9,7 @@ import { StudioModelPicker } from '@/components/studio/composer/StudioModelPicke
 import { StudioParamsPopover } from '@/components/studio/composer/StudioParamsPopover'
 import { StudioSchemaParamsPopover } from '@/components/studio/composer/StudioSchemaParamsPopover'
 import { canvasModelDeclaresParameters, canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
+import { studioSchemaFocusKey } from '@/utils/studio/studioSchemaFocus'
 import { resolveStudioComposerGenSceneCode } from '@/utils/studio/studioComposerDefaultModel'
 import { useStudioStoryboardRecommendedDuration } from '@/hooks/studio/useStudioStoryboardRecommendedDuration'
 import { StudioFlowComposerHeader } from './StudioFlowComposerShared'
@@ -24,6 +25,7 @@ export function StudioFlowStoryboardVideoComposer({ node }: { node: StudioCanvas
   const schemaErrorMessage = schemaDriven && selectedModel
     ? Object.values(canvasModelParameterErrors(selectedModel, node.data.generationOptions?.modelParameters))[0]
     : undefined
+  const schemaFocusKey = selectedModel ? studioSchemaFocusKey(selectedModel) : ''
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
@@ -31,7 +33,9 @@ export function StudioFlowStoryboardVideoComposer({ node }: { node: StudioCanvas
       <StudioComposerFrame
         node={node}
         placeholder="描述镜头运动、节奏与画面变化，Enter 生成视频"
-        submitDisabledReason={actions.submitDisabledReason || (schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : null)}
+        submitDisabledReason={actions.submitDisabledReason}
+        schemaBlockedError={schemaErrorMessage}
+        schemaFocusKey={schemaFocusKey}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.generate}
         bottomLeft={(

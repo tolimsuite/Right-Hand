@@ -40,7 +40,7 @@ import { StudioPromptAssistant } from './StudioPromptAssistant'
 import { StudioVideoClipTimeline } from './StudioVideoClipTimeline'
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 import { useStudioCanvasModelsByFunc, useStudioModels } from '@/hooks/studio/useStudioCatalog'
-import { canvasOrdinaryVideoModels, canvasVideoCapabilityChoices, canvasVideoCapabilityLabel, resolveCanvasVideoCapability } from '@/utils/studio/canvasGenerationModels'
+import { canvasOrdinaryVideoModels, canvasVideoCapabilityChoices, canvasVideoCapabilityLabel, canvasVideoUsesLastFrame, resolveCanvasVideoCapability } from '@/utils/studio/canvasGenerationModels'
 import { canvasVideoCapabilityAvailability, canvasVideoNodeLinkKey, canvasVideoNodeLinksFromKey } from '@/utils/studio/canvasVideoLinkedNodes'
 import { modelForCapability, modelSupportsCapability } from '@/utils/modelCapability'
 import { parseReferenceVideoCapability } from '@/utils/referenceVideoCapability'
@@ -269,7 +269,9 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
           ? '未找到源视频节点'
           : specialPurpose === 'reshoot' && !selectedClipRange
             ? '请先在时间轴中截取需要重拍的片段'
-          : schemaErrorMessage ? `请完善模型参数：${schemaErrorMessage}` : null}
+          : null}
+        schemaBlockedError={schemaErrorMessage}
+        schemaFocusKey={schemaScope}
         topLeft={
           <>
             <StudioComposerChip
@@ -405,7 +407,7 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
           </>
         }
       />
-      {options.endFrameEnabled ? (
+      {options.endFrameEnabled || canvasVideoUsesLastFrame(videoCapability) ? (
         <div className="studio-composer-frame-slots">
           <button type="button" style={options.startFrameUrl ? { backgroundImage: `url(${options.startFrameUrl})` } : undefined} onClick={() => updateNodeData(node.id, { generationOptions: { ...options, startFrameUrl: node.data.composerRefs?.find((ref) => ref.mediaKind === 'image')?.previewUrl } })}>首帧</button>
           <button type="button" style={options.endFrameUrl ? { backgroundImage: `url(${options.endFrameUrl})` } : undefined} onClick={() => updateNodeData(node.id, { generationOptions: { ...options, endFrameUrl: [...(node.data.composerRefs ?? [])].reverse().find((ref) => ref.mediaKind === 'image')?.previewUrl } })}>尾帧</button>

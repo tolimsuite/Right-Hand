@@ -58,7 +58,7 @@ describe('N6 canvas quote readiness', () => {
     let thrown: unknown
     try { quote(rtcModel(), node) } catch (error) { thrown = error }
     expect(thrown).toBeInstanceOf(CanvasQuoteParametersNotReadyError)
-    expect((thrown as Error).message).toBe('请填写此项')
+    expect((thrown as Error).message).toBe('请填写视频时长')
   })
 
   it('blocks while either required duration or resolution is still missing', () => {

@@ -11,6 +11,11 @@ import { resolveStudioComposerGenSceneCode } from '@/utils/studio/studioComposer
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 import { useStudioCanvasModelsByFunc, useStudioModels } from '@/hooks/studio/useStudioCatalog'
 import { StudioTextTools } from './StudioTextTools'
+import { StudioSchemaParamsPopover } from './StudioSchemaParamsPopover'
+import { modelForCapability } from '@/utils/modelCapability'
+import { canvasModelDeclaresParameters, canvasModelParameterErrors } from '@/utils/studio/modelParameterSchema'
+import { studioSchemaFocusKey } from '@/utils/studio/studioSchemaFocus'
+import { studioParameterRuleContext } from '@/utils/studio/studioParameterRuleContext'
 import { StudioComposerChip } from './StudioComposerChip'
 import { StudioCanvasDropdownPopover } from '../canvas/StudioCanvasDropdownMenu'
 import { StudioCanvasTooltip } from '../canvas/StudioCanvasTooltip'
@@ -38,6 +43,17 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
   const { node, commit: commitModel } = useCanvasComposerModel(original, textModels.data, { enabled: Boolean(canvasRuntime && original.data.kind === 'text'), loading: textModels.loading, preferredModelCode: textModels.defaultModelCode })
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const canGenerateText = original.data.kind === 'text' && Boolean(canvasRuntime)
+  const selectedTextModel = textModels.data.find(model => model.modelCode === node.data.model)
+  const schemaModel = selectedTextModel
+    ? modelForCapability(selectedTextModel, selectedTextModel.capabilityCode || selectedTextModel.generateMode || 'text_generation')
+    : null
+  const schemaDriven = Boolean(schemaModel && canvasModelDeclaresParameters(schemaModel))
+  const schemaScope = schemaModel ? studioSchemaFocusKey(schemaModel) : ''
+  const options = node.data.generationOptions ?? {}
+  const schemaErrors = schemaDriven && schemaModel
+    ? canvasModelParameterErrors(schemaModel, options.modelParameters, studioParameterRuleContext(node.data))
+    : {}
+  const schemaErrorMessage = Object.values(schemaErrors)[0]
   const studioMode = useStudioUiStore((state) => state.studioMode)
   const showLayoutRatio = studioMode === 'free' && original.data.kind === 'text' && !describingImage
     && isStudioEmptyAspectNode(original.data)
@@ -78,6 +94,8 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
             : canGenerateText && !textModels.data.some(model => model.modelCode === node.data.model)
               ? '请先选择当前业务可用的文本模型'
             : null}
+        schemaBlockedError={schemaErrorMessage}
+        schemaFocusKey={schemaScope}
       bottomLeft={
         <>
           <StudioModelPicker
@@ -116,6 +134,15 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
               </span>
             </StudioCanvasTooltip>
           )}
+          {schemaDriven && schemaModel ? (
+            <StudioSchemaParamsPopover
+              model={schemaModel}
+              mediaKind="text"
+              value={options}
+              disabled={canvasRuntime ? (!canvasRuntime.canMutate || Boolean(canvasRuntime.isNodeBusy(node.id))) : false}
+              onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
+            />
+          ) : null}
         </>
       }
     />
