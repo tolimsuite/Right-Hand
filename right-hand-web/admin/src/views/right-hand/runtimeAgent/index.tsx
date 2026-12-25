@@ -528,7 +528,7 @@ export default function RuntimeAgentPage() {
   if (!canList) return <Alert type="warning" showIcon message="没有 Agent 查询权限" />;
   return <div>
     <PageHeader title="Agent 管理" desc="管理可复用 Agent 的草稿、已发布版本及运行记录。" />
-    <Card bordered={false}>
+    <Card variant="borderless">
       <Space wrap style={{ marginBottom: 16 }}>
         {canEdit && <Button type="primary" icon={<PlusOutlined />}
           onClick={openCreate}>新建 Agent</Button>}
@@ -546,7 +546,7 @@ export default function RuntimeAgentPage() {
           onChange: (nextPage, nextSize) => { setPage(nextPage); setSize(nextSize); } }} />
     </Card>
 
-    <Modal open={createOpen} title="新建 Agent · 基本信息" width={620} destroyOnClose
+    <Modal open={createOpen} title="新建 Agent · 基本信息" width={620} destroyOnHidden
       onCancel={() => setCreateOpen(false)} onOk={create} okText="创建并配置" confirmLoading={creating}>
       <Form form={createForm} layout="vertical">
         <Form.Item label="创建方式"><Radio.Group value={createMode} optionType="button" buttonStyle="solid"

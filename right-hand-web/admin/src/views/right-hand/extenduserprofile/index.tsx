@@ -361,7 +361,7 @@ export default function UserManagePage() {
   return (
     <div className="user-manage">
       {/* 搜索区 */}
-      <Card bordered={false} className="page-card user-manage__search">
+      <Card variant="borderless" className="page-card user-manage__search">
         <Form form={searchForm} layout="inline" onFinish={handleSearch}>
           <Form.Item name="nickName" label="昵称">
             <Input allowClear placeholder="用户昵称" style={{ width: 160 }} />
@@ -389,7 +389,7 @@ export default function UserManagePage() {
       </Card>
 
       {/* 列表 */}
-      <Card bordered={false} className="page-card user-manage__table">
+      <Card variant="borderless" className="page-card user-manage__table">
         <div className="crud-page__toolbar">
           <div className="crud-page__stats">
             <span>共 {total} 条</span>
@@ -559,7 +559,7 @@ export default function UserManagePage() {
         onCancel={() => setAdjustOpen(false)}
         onOk={submitAdjust}
         confirmLoading={adjustSaving}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         {adjustTarget && (
@@ -595,7 +595,7 @@ export default function UserManagePage() {
         onCancel={() => setRemarkOpen(false)}
         onOk={submitRemark}
         confirmLoading={remarkSaving}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         <Form form={remarkForm} layout="vertical" style={{ marginTop: 8 }}>

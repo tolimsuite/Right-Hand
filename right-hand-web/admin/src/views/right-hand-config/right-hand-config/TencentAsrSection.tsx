@@ -6,7 +6,6 @@ import {
   Descriptions,
   Form,
   Input,
-  InputNumber,
   Modal,
   Select,
   Space,
@@ -19,6 +18,7 @@ import {
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CopyOutlined, ExperimentOutlined, InboxOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
 import PageCard from '@/components/PageCard';
+import InputNumberAddon from '@/components/InputNumberAddon';
 import SectionTitle from '@/components/SectionTitle';
 import {
   getTencentAsrConfig,
@@ -256,7 +256,7 @@ export default function TencentAsrSection() {
             rules={[{ required: true, message: '请填写单行字幕最大字数' }]}
             extra="该值是上限，不是固定字数。设置为 10 时每行最多 10 字，遇到标点或句尾可能少于 10 字；允许 6～40，最终展示会移除逗号、句号等标点。"
           >
-            <InputNumber min={6} max={40} precision={0} style={{ width: 180 }} addonAfter="字" />
+            <InputNumberAddon min={6} max={40} precision={0} style={{ width: 180 }} addonAfter="字" />
           </Form.Item>
           <Form.Item
             label="说话人分离"
@@ -279,7 +279,7 @@ export default function TencentAsrSection() {
 
           <SectionTitle title="失败处理" style={{ justifyContent: 'center' }} />
           <Form.Item label="单镜等待上限" name="timeoutSeconds" rules={[{ required: true, message: '请填写等待上限' }]}>
-            <InputNumber min={30} max={600} precision={0} style={{ width: 180 }} addonAfter="秒" />
+            <InputNumberAddon min={30} max={600} precision={0} style={{ width: 180 }} addonAfter="秒" />
           </Form.Item>
           <Form.Item
             label="最多尝试次数"
@@ -287,7 +287,7 @@ export default function TencentAsrSection() {
             rules={[{ required: true, message: '请填写尝试次数' }]}
             extra="包含首次识别；全部尝试失败后，整次视频导出失败。"
           >
-            <InputNumber min={1} max={3} precision={0} style={{ width: 180 }} addonAfter="次" />
+            <InputNumberAddon min={1} max={3} precision={0} style={{ width: 180 }} addonAfter="次" />
           </Form.Item>
         </Form>
       </PageCard>

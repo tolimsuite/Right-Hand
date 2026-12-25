@@ -534,7 +534,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
           onChange: (page, size) => { setPageNum(page); setPageSize(size); } }} />
     </Card></>}
 
-    <Modal open={createOpen} title="新建 Skill · 基本信息" width={620} destroyOnClose style={{ top: 24 }}
+    <Modal open={createOpen} title="新建 Skill · 基本信息" width={620} destroyOnHidden style={{ top: 24 }}
       styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto' } }}
       okText="创建并配置" confirmLoading={creating} onOk={saveNewSkill}
       okButtonProps={{ disabled: templateChecking || (createMode === 'template'
@@ -586,7 +586,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
     </Modal>
 
     <Drawer width="min(720px, 100vw)" title={editing ? `${editing.name} · 稳定身份` : 'Skill 稳定身份'}
-      open={identityOpen} onClose={closeIdentity} destroyOnClose maskClosable={!identityBusy} keyboard={!identityBusy}
+      open={identityOpen} onClose={closeIdentity} destroyOnHidden maskClosable={!identityBusy} keyboard={!identityBusy}
       extra={editing?.delFlag === '0' && canEdit ? <Button type="primary"
         loading={identitySaving || identitySyncing} disabled={identityBusy} onClick={saveIdentity}>保存身份</Button> : null}>
       <Alert type="info" showIcon message="身份配置与可执行版本相互独立"

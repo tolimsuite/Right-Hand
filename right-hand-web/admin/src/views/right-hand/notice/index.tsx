@@ -54,7 +54,7 @@ function NoticeMediaCell({ image, video, isVideo, large }: { image?: string; vid
         >
           <PlayCircleOutlined style={{ color: '#fff', fontSize: large ? 40 : 18, textShadow: '0 1px 4px rgba(0,0,0,.6)' }} />
         </div>
-        <Modal open={open} onCancel={() => setOpen(false)} footer={null} width={720} destroyOnClose title="视频预览" centered>
+        <Modal open={open} onCancel={() => setOpen(false)} footer={null} width={720} destroyOnHidden title="视频预览" centered>
           <video src={video} controls autoPlay style={{ width: '100%', maxHeight: '70vh', borderRadius: 8, background: '#000' }} />
         </Modal>
       </>

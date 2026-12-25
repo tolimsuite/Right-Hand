@@ -708,7 +708,7 @@ export default function DiscoveryPage() {
     return (
       <div className="discovery-page">
         <PageHeader title="发现内容" desc="管理用户投稿与管理员新增的发现页内容" />
-        <Card bordered={false}>
+        <Card variant="borderless">
           <Empty description="您没有发现内容列表权限" />
         </Card>
       </div>
@@ -729,7 +729,7 @@ export default function DiscoveryPage() {
         }
       />
 
-      <Card bordered={false} className="discovery-search-card">
+      <Card variant="borderless" className="discovery-search-card">
         <Form
           form={searchForm}
           layout="inline"
@@ -770,7 +770,7 @@ export default function DiscoveryPage() {
         </Form>
       </Card>
 
-      <Card bordered={false} className="discovery-table-card">
+      <Card variant="borderless" className="discovery-table-card">
         <div className="discovery-table-card__head">
           <div>
             <strong>内容列表</strong>
@@ -820,7 +820,7 @@ export default function DiscoveryPage() {
         title={detail?.name || '发现内容详情'}
         open={detailOpen}
         width="min(780px, 100vw)"
-        destroyOnClose
+        destroyOnHidden
         onClose={closeDetail}
         footer={
           detail ? <div className="discovery-drawer-footer">{actionButtons(detail, false, true)}</div> : undefined
@@ -954,7 +954,7 @@ export default function DiscoveryPage() {
         cancelButtonProps={{ disabled: saving }}
         maskClosable={!hasUploadInProgress && !saving}
         keyboard={!hasUploadInProgress && !saving}
-        destroyOnClose
+        destroyOnHidden
         afterClose={() => {
           editorForm.resetFields();
           setEditingRecord(null);
@@ -1131,7 +1131,7 @@ export default function DiscoveryPage() {
         maskClosable={!reviewSubmitting}
         keyboard={!reviewSubmitting}
         centered
-        destroyOnClose
+        destroyOnHidden
       >
         <Alert
           type={reviewMeta.danger ? 'warning' : 'info'}

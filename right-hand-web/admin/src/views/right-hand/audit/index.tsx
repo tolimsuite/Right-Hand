@@ -209,7 +209,7 @@ export default function ComicAudit() {
 
   /** ===== 通用渲染：搜索栏 ===== */
   const renderSearch = (form: any, state: any, fields: SearchField[]) => (
-    <Card className="page-card" bordered={false}>
+    <Card className="page-card" variant="borderless">
       <Form form={form} layout="inline" onFinish={(v) => state.applySearch(v)} style={{ rowGap: 8 }}>
         {fields.map((f) => (
           <Form.Item name={f.name} key={f.name}>
@@ -247,7 +247,7 @@ export default function ComicAudit() {
 
   /** ===== 通用渲染：表格（含分页） ===== */
   const renderTable = (state: any, columns: ColumnsType<any>) => (
-    <Card className="page-card" bordered={false}>
+    <Card className="page-card" variant="borderless">
       <Table
         rowKey="id"
         size="middle"

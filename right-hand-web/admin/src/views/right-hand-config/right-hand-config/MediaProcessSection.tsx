@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Col, Form, Input, InputNumber, Row, Select, Space, Spin, Switch, message } from 'antd';
+import { Alert, Button, Col, Form, Input, Row, Select, Space, Spin, Switch, message } from 'antd';
 import { ReloadOutlined, SaveOutlined } from '@ant-design/icons';
 import PageCard from '@/components/PageCard';
+import InputNumberAddon from '@/components/InputNumberAddon';
 import SectionTitle from '@/components/SectionTitle';
 import { getMediaProcessConfig, getStorageConfig, saveMediaProcessConfig } from '@/api/right-hand-config/right-hand-config';
 import { getTencentMediaCos } from '@/api/right-hand-config/tencentMedia';
@@ -61,7 +62,7 @@ function PriceFields({ prefix }: { prefix: 'tencent' | 'aliyun' }) {
             <Space>
               <span className="media-process-section__tier-label">{label}</span>
               <Form.Item name={`${prefix}Price${suffix}`} noStyle rules={[{ required: true, message: `请填写${label}单价` }]}>
-                <InputNumber min={0} step={0.001} style={{ width: 160 }} addonAfter="元/分钟" />
+                <InputNumberAddon min={0} step={0.001} style={{ width: 160 }} addonAfter="元/分钟" />
               </Form.Item>
             </Space>
           </Col>
@@ -184,7 +185,7 @@ export default function MediaProcessSection() {
             <Form.Item label="SecretId" name="tencentSecretId" rules={[{ required: enabled, message: '请填写SecretId' }]}><Input autoComplete="off" style={{ maxWidth: 460 }} /></Form.Item>
             <Form.Item label="SecretKey" name="tencentSecretKey" rules={[{ required: enabled, message: '请填写SecretKey' }]} extra="**** 表示已保存；私有 COS 使用原生桶输入输出，请先在腾讯云控制台授权 MPS 访问 COS"><Input.Password autoComplete="new-password" visibilityToggle={false} style={{ maxWidth: 460 }} /></Form.Item>
             <Form.Item label="MPS 地域" name="tencentRegion" rules={[{ required: true }]} extra="必须与 COS 地域一致，保存时自动校验"><Select options={TENCENT_REGIONS} showSearch style={{ maxWidth: 320 }} /></Form.Item>
-            <Form.Item label="最大并发任务数" name="tencentMaxConcurrency" rules={[{ required: true }]} extra="达到上限后保留在队列等待"><InputNumber min={1} max={1000} /></Form.Item>
+            <Form.Item label="最大并发任务数" name="tencentMaxConcurrency" rules={[{ required: true }]} extra="达到上限后保留在队列等待"><InputNumberAddon min={1} max={1000} /></Form.Item>
             <Form.Item label="任务回调地址" name="tencentCallbackUrl" extra="可留空依赖轮询；推荐填写 /api/media/callback/mps 的完整 HTTPS 地址"><Input placeholder="https://example.com/api/media/callback/mps" /></Form.Item>
             <PriceFields prefix="tencent" />
           </>}
@@ -194,7 +195,7 @@ export default function MediaProcessSection() {
             <Form.Item label="AccessKey ID" name="aliyunAccessKeyId" rules={[{ required: enabled, message: '请填写AccessKey' }]}><Input autoComplete="off" style={{ maxWidth: 460 }} /></Form.Item>
             <Form.Item label="AccessKey Secret" name="aliyunAccessKeySecret" rules={[{ required: enabled, message: '请填写密钥' }]} extra="私有 OSS 由 AliyunICEDefaultRole 读取输入并写入输出；Timeline 素材须位于当前同地域 OSS，外部/CDN 地址不能直接提交"><Input.Password autoComplete="new-password" visibilityToggle={false} style={{ maxWidth: 460 }} /></Form.Item>
             <Form.Item label="IMS 地域" name="aliyunRegion" rules={[{ required: true }]} extra="必须与 OSS Endpoint 地域一致，保存时自动校验"><Select options={ALIYUN_REGIONS} showSearch style={{ maxWidth: 320 }} /></Form.Item>
-            <Form.Item label="最大并发任务数" name="aliyunMaxConcurrency" rules={[{ required: true }]} extra="达到上限后继续排队，不判失败"><InputNumber min={1} max={1000} /></Form.Item>
+            <Form.Item label="最大并发任务数" name="aliyunMaxConcurrency" rules={[{ required: true }]} extra="达到上限后继续排队，不判失败"><InputNumberAddon min={1} max={1000} /></Form.Item>
             <Form.Item label="任务回调地址" name="aliyunCallbackUrl" extra="可留空依赖轮询；填写 /api/media/callback/ims 的完整 HTTPS 地址可更快收口"><Input placeholder="https://example.com/api/media/callback/ims" /></Form.Item>
             <PriceFields prefix="aliyun" />
           </>}
@@ -205,15 +206,15 @@ export default function MediaProcessSection() {
             <Form.Item label="FFprobe 路径" name="ffprobePath" rules={[{ required: enabled, message: '请填写FFprobe路径' }]} extra="用于验证输出并读取实际时长"><Input style={{ maxWidth: 560 }} /></Form.Item>
             <Form.Item label="临时工作目录" name="ffmpegTempDir" extra="留空使用 Java 临时目录；运行账户需要读写权限"><Input style={{ maxWidth: 560 }} /></Form.Item>
             <Form.Item label="字幕字体文件" name="ffmpegFontFile" extra="可选；需要稳定显示中文时填写字体文件绝对路径"><Input style={{ maxWidth: 560 }} /></Form.Item>
-            <Form.Item label="任务超时" name="ffmpegTimeoutSeconds" rules={[{ required: true }]}><InputNumber min={60} max={21600} addonAfter="秒" /></Form.Item>
-            <Form.Item label="最大并发任务数" name="ffmpegMaxConcurrency" rules={[{ required: true }]} extra="建议按 CPU、内存和磁盘吞吐设置"><InputNumber min={1} max={1000} /></Form.Item>
-            <Form.Item label="编码线程数" name="ffmpegThreads" rules={[{ required: true }]} extra="0 表示 FFmpeg 自动选择"><InputNumber min={0} max={256} /></Form.Item>
-            <Form.Item label="平台计算费" name="localUnitPrice" rules={[{ required: true }]} extra="默认 0；只在需要收取本机算力费时设置"><InputNumber min={0} step={0.001} addonAfter="元/分钟" /></Form.Item>
+            <Form.Item label="任务超时" name="ffmpegTimeoutSeconds" rules={[{ required: true }]}><InputNumberAddon min={60} max={21600} addonAfter="秒" /></Form.Item>
+            <Form.Item label="最大并发任务数" name="ffmpegMaxConcurrency" rules={[{ required: true }]} extra="建议按 CPU、内存和磁盘吞吐设置"><InputNumberAddon min={1} max={1000} /></Form.Item>
+            <Form.Item label="编码线程数" name="ffmpegThreads" rules={[{ required: true }]} extra="0 表示 FFmpeg 自动选择"><InputNumberAddon min={0} max={256} /></Form.Item>
+            <Form.Item label="平台计算费" name="localUnitPrice" rules={[{ required: true }]} extra="默认 0；只在需要收取本机算力费时设置"><InputNumberAddon min={0} step={0.001} addonAfter="元/分钟" /></Form.Item>
           </>}
 
           <SectionTitle title="结算参数" style={{ justifyContent: 'center' }} />
-          <Form.Item label="积分兑换比例" name="creditRate" rules={[{ required: true }]} extra="1 元媒体处理成本折算的积分数"><InputNumber min={1} max={100000} addonBefore="1 元 =" addonAfter="积分" /></Form.Item>
-          <Form.Item label="利润倍率" name="profitMultiplier" rules={[{ required: true }]} extra="1.0 为成本价，1.1 表示加价 10%"><InputNumber min={0} max={100} step={0.1} /></Form.Item>
+          <Form.Item label="积分兑换比例" name="creditRate" rules={[{ required: true }]} extra="1 元媒体处理成本折算的积分数"><InputNumberAddon min={1} max={100000} addonBefore="1 元 =" addonAfter="积分" /></Form.Item>
+          <Form.Item label="利润倍率" name="profitMultiplier" rules={[{ required: true }]} extra="1.0 为成本价，1.1 表示加价 10%"><InputNumberAddon min={0} max={100} step={0.1} /></Form.Item>
         </Form>
       </PageCard>
     </Spin>

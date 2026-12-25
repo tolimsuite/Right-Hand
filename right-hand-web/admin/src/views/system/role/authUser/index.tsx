@@ -64,7 +64,7 @@ export default function RoleAuthUserPage() {
 
   return (
     <div className="crud-page">
-      <Card className="page-card" bordered={false} title={
+      <Card className="page-card" variant="borderless" title={
         <Space><Button type="link" icon={<ArrowLeftOutlined />} onClick={() => navigate('/system/role')}>返回</Button>已授权用户</Space>
       }>
         <Form form={form} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8, marginBottom: 12 }}>
@@ -150,7 +150,7 @@ function SelectUserModal({ roleId, open, onCancel, onOk }: { roleId: any; open: 
   };
 
   return (
-    <Modal open={open} title="选择用户" onCancel={onCancel} onOk={handleOk} confirmLoading={saving} width={860} destroyOnClose>
+    <Modal open={open} title="选择用户" onCancel={onCancel} onOk={handleOk} confirmLoading={saving} width={860} destroyOnHidden>
       <Form form={form} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8, marginBottom: 12 }}>
         <Form.Item name="userName" label="用户名称"><Input allowClear style={{ width: 160 }} /></Form.Item>
         <Form.Item name="phonenumber" label="手机号"><Input allowClear style={{ width: 160 }} /></Form.Item>

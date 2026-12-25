@@ -231,7 +231,7 @@ export default function ErrorLogPage() {
         title={<><ThunderboltOutlined />未识别错误样本</>}
         desc="默认仅展示未命中规则的厂商错误样本，按出现次数排序，可直接基于样本创建识别规则"
       />
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={searchForm} layout="inline" onFinish={handleSearch}>
           <Row gutter={[8, 8]} style={{ width: '100%' }}>
             <Col>
@@ -268,7 +268,7 @@ export default function ErrorLogPage() {
         </Form>
       </Card>
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Table
           rowKey="id"
           size="middle"

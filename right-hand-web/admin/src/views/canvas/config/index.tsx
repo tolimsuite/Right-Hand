@@ -78,7 +78,7 @@ export default function CanvasConfigPage() {
 
       <Spin spinning={loading}>
         <Form form={form} layout="vertical" requiredMark="optional" disabled={!canEdit}>
-          <Card bordered={false} className="page-card" title="功能与容量">
+          <Card variant="borderless" className="page-card" title="功能与容量">
             <div className="canvas-form-grid">
               <Form.Item
                 name="collaborationEnabled"
@@ -120,7 +120,7 @@ export default function CanvasConfigPage() {
             </div>
           </Card>
 
-          <Card bordered={false} className="page-card" title="增量提交与消息">
+          <Card variant="borderless" className="page-card" title="增量提交与消息">
             <div className="canvas-form-grid">
               <Form.Item name="operationBatchMax" label="单批操作数上限" rules={[{ ...positiveRule, max: 100, message: '请输入 1 到 100 的整数' }]}>
                 <InputNumber min={1} max={100} precision={0} style={{ width: '100%' }} />
@@ -143,7 +143,7 @@ export default function CanvasConfigPage() {
             </div>
           </Card>
 
-          <Card bordered={false} className="page-card" title="编辑租约与邀请">
+          <Card variant="borderless" className="page-card" title="编辑租约与邀请">
             <div className="canvas-form-grid">
               <Form.Item name="lockLeaseSeconds" label="编辑租约时长（秒）" rules={[{ required: true, type: 'number', min: 10, message: '请输入不小于 10 的整数' }]}>
                 <InputNumber min={10} precision={0} style={{ width: '100%' }} />

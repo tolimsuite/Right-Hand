@@ -78,7 +78,7 @@ export default function DefaultAvatarSection() {
   return (
     <div className="config-section">
       <Card
-        bordered={false}
+        variant="borderless"
         className="page-card"
         title={<Space><PictureOutlined className="config-section__icon" />默认头像</Space>}
         extra={

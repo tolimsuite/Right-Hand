@@ -1189,7 +1189,7 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
     </Card>
 
     <Modal title="新建 Runtime Agent" open={createOpen} confirmLoading={creating} onOk={() => void create()}
-      onCancel={() => setCreateOpen(false)} destroyOnClose>
+      onCancel={() => setCreateOpen(false)} destroyOnHidden>
       <Form form={createForm} layout="vertical" initialValues={{ visibility: 'PRIVATE' }}>
         <Form.Item name="agentCode" label="Agent 编码" rules={[{ required: true }, { pattern: /^[a-z][a-z0-9._-]{1,63}$/ }]}><Input /></Form.Item>
         <Form.Item name="name" label="名称" rules={[{ required: true }]}><Input maxLength={100} /></Form.Item>
@@ -1199,7 +1199,7 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
     </Modal>
 
     <Drawer title={selected ? `${selected.name} · 版本治理` : 'Agent版本治理'} width="min(1080px, 100vw)"
-      open={Boolean(selected)} onClose={requestCloseAgent} destroyOnClose loading={draftLoading}
+      open={Boolean(selected)} onClose={requestCloseAgent} destroyOnHidden loading={draftLoading}
       maskClosable={!editorBusy} keyboard={!editorBusy}>
       {selected && <Tabs activeKey={drawerTab} onChange={setDrawerTab} items={[
         { key: 'draft', label: '配置草稿', children: <Space direction="vertical" size={16} className="assistant-admin__drawer-body">
@@ -1373,7 +1373,7 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
     </Drawer>
 
     <Modal title="冻结发布 Agent 版本" open={publishOpen} confirmLoading={publishing} onOk={() => void publish()}
-      onCancel={() => { if (!publishing) setPublishOpen(false); }} destroyOnClose
+      onCancel={() => { if (!publishing) setPublishOpen(false); }} destroyOnHidden
       okButtonProps={{ disabled: publishing }} cancelButtonProps={{ disabled: publishing }} maskClosable={!publishing}>
       <Alert type="info" showIcon message="发布生成不可变快照，不代表运行时已接通，也不会自动启用 Agent。" />
       <Form form={publishForm} layout="vertical" style={{ marginTop: 16 }}>
@@ -1386,7 +1386,7 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
     </Modal>
 
     <Drawer title={`版本详情 · ${versionDetail?.versionCode || ''}`} width="min(920px, 100vw)" open={Boolean(versionDetail)}
-      onClose={closeVersionDetail} destroyOnClose>
+      onClose={closeVersionDetail} destroyOnHidden>
       {versionDetail && <Space direction="vertical" size={16} className="assistant-admin__drawer-body">
         <Alert type="info" showIcon message="Agent 文件包读取已记录内容脱敏的后台审计。" />
         <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>

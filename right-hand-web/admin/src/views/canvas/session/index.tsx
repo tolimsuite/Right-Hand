@@ -189,7 +189,7 @@ export default function CanvasSessionPage() {
         showIcon
         message="生成任务占用由权威任务终态管理，后台不提供强制解除任务锁操作。"
       />
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Form
           form={searchForm}
           layout="inline"
@@ -205,7 +205,7 @@ export default function CanvasSessionPage() {
           </Form.Item>
         </Form>
       </Card>
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Tabs
           activeKey={activeTab}
           onChange={(key) => {
@@ -234,7 +234,7 @@ export default function CanvasSessionPage() {
         okButtonProps={{ danger: true }}
         confirmLoading={submitting}
         maskClosable={false}
-        destroyOnClose
+        destroyOnHidden
         onCancel={() => setTerminateTarget(null)}
         onOk={submitTerminate}
       >

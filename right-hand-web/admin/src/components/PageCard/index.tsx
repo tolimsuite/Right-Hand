@@ -26,9 +26,9 @@ export default function PageCard({
     <Card
       title={title}
       extra={extra}
-      bordered={bordered}
+      variant={bordered ? 'outlined' : 'borderless'}
       className={`page-card ${className}`}
-      bodyStyle={bodyStyle}
+      styles={{ body: bodyStyle }}
     >
       {children}
     </Card>

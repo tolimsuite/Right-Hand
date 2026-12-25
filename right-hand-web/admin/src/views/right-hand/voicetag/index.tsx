@@ -87,7 +87,7 @@ export default function VoiceTagPage() {
 
   return (
     <div className="crud-page">
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Tabs
           activeKey={activeType}
           onChange={(k) => { setActiveType(k); setQuery({ ...query, pageNum: 1 }); searchForm.resetFields(); }}
@@ -101,7 +101,7 @@ export default function VoiceTagPage() {
           <Form.Item><Space><Button type="primary" icon={<SearchOutlined />} htmlType="submit">搜索</Button><Button onClick={() => { searchForm.resetFields(); setQuery({ pageNum: 1, pageSize: 10 }); }}>重置</Button></Space></Form.Item>
         </Form>
       </Card>
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
           <Auth permission="aid:voice-tag:add"><Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button></Auth>
           <Auth permission="aid:voice-tag:remove"><Button danger disabled={!selectedKeys.length} icon={<DeleteOutlined />} onClick={() => handleDelete(selectedKeys.join(','))}>批量删除</Button></Auth>
@@ -111,7 +111,7 @@ export default function VoiceTagPage() {
           pagination={{ current: query.pageNum, pageSize: query.pageSize, total, showSizeChanger: true, showTotal: (t) => `共 ${t} 条`, onChange: (p, s) => setQuery({ ...query, pageNum: p, pageSize: s }) }}
         />
       </Card>
-      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={560} destroyOnClose>
+      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={560} destroyOnHidden>
         <Form form={editForm} layout="vertical" style={{ marginTop: 8 }}>
           <Form.Item name="id" hidden><Input /></Form.Item>
           <Form.Item name="tagCode" label="编码" rules={[{ required: true }]}><Input placeholder="如 young_female" /></Form.Item>

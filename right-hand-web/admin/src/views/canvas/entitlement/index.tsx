@@ -318,7 +318,7 @@ export default function CanvasEntitlementPage() {
   ];
 
   const defaultPanel = (
-    <Card bordered={false} className="page-card">
+    <Card variant="borderless" className="page-card">
       <div className="canvas-toolbar">
         <div className="canvas-toolbar__hint">默认权益适用于未命中特殊授权的用户，具体项目操作仍需通过项目角色校验。</div>
         <Space>
@@ -349,7 +349,7 @@ export default function CanvasEntitlementPage() {
 
   const overridePanel = (
     <>
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Form
           form={searchForm}
           layout="inline"
@@ -375,7 +375,7 @@ export default function CanvasEntitlementPage() {
           </Form.Item>
         </Form>
       </Card>
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <div className="canvas-toolbar">
           <div className="canvas-toolbar__hint">特殊授权支持追加、覆盖和禁止；撤销后保留完整审计记录。</div>
           <Space>
@@ -430,7 +430,7 @@ export default function CanvasEntitlementPage() {
         width={680}
         confirmLoading={overrideSubmitting}
         maskClosable={false}
-        destroyOnClose
+        destroyOnHidden
         onCancel={() => setOverrideOpen(false)}
         onOk={submitOverride}
       >
@@ -509,7 +509,7 @@ export default function CanvasEntitlementPage() {
         okButtonProps={{ danger: true }}
         confirmLoading={overrideSubmitting}
         maskClosable={false}
-        destroyOnClose
+        destroyOnHidden
         onCancel={() => setRevokeTarget(null)}
         onOk={submitRevoke}
       >

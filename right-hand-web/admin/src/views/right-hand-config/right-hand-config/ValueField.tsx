@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Input, InputNumber, Select, Switch } from 'antd';
+import { Input, Select, Switch } from 'antd';
+import InputNumberAddon from '@/components/InputNumberAddon';
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
 
 import AgentModelField from './AgentModelField';
@@ -67,7 +68,7 @@ export default function ValueField({ name, value, onChange, models, category, sa
   if (category === 'account_security' && name === 'cancel_re_registration_days') {
     return (
       <div style={{ width: '100%' }}>
-        <InputNumber
+        <InputNumberAddon
           value={value === '' || value === null || value === undefined ? undefined : Number(value)}
           onChange={(days) => onChange(days == null ? '' : String(days))}
           min={1}
@@ -243,7 +244,7 @@ export default function ValueField({ name, value, onChange, models, category, sa
   if (category === 'oss' && name === 'modelSignedUrlExpireHours') {
     return (
       <div style={{ width: '100%' }}>
-        <InputNumber
+        <InputNumberAddon
           value={value ? Number(value) : 72}
           min={1}
           max={168}
@@ -263,7 +264,7 @@ export default function ValueField({ name, value, onChange, models, category, sa
   if (category === 'media' && name === 'ai_billing_global_multiplier') {
     return (
       <div style={{ width: '100%' }}>
-        <InputNumber
+        <InputNumberAddon
           value={value === '' || value === null || value === undefined ? undefined : Number(value)}
           onChange={(v) => onChange(v == null ? '' : String(v))}
           min={0.01}
@@ -367,7 +368,7 @@ export default function ValueField({ name, value, onChange, models, category, sa
   // 5. 数字
   if (isNumericField(category, name)) {
     return (
-      <InputNumber
+      <InputNumberAddon
         value={value === '' || value === null || value === undefined ? undefined : Number(value)}
         onChange={(v) => onChange(v == null ? '' : String(v))}
         placeholder="请输入数值"

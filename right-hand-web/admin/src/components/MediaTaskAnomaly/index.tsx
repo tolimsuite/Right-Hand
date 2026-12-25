@@ -69,7 +69,7 @@ export function MediaTaskAnomalyDashboardCard() {
 
   return (
     <Spin spinning={loading && !summary}>
-      <Card className={`media-task-anomaly-card${count > 0 ? ' is-pending' : ''}`} bordered={false}>
+      <Card className={`media-task-anomaly-card${count > 0 ? ' is-pending' : ''}`} variant="borderless">
         <div className="media-task-anomaly-card__head">
           <Space size={9}>
             <span className="media-task-anomaly-card__icon">

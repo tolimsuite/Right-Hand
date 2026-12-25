@@ -169,7 +169,7 @@ export default function TokenHubImportModal({ open, provider, onCancel, onImport
       okButtonProps={{ icon: <ImportOutlined />, disabled: !selectedRoute || loading || Boolean(failed) }}
       cancelButtonProps={{ disabled: importing }}
       maskClosable={false}
-      destroyOnClose
+      destroyOnHidden
     >
       <Alert
         type="info"

@@ -270,7 +270,7 @@ export default function MenuManagePage() {
   return (
     <div className="crud-page">
       <PageHeader title="菜单管理" desc="维护系统菜单、路由与按钮权限标识" />
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={queryForm} layout="inline" onFinish={fetch}>
           <Form.Item name="menuName" label="菜单名称">
             <Input placeholder="请输入菜单名称" allowClear style={{ width: 200 }} />
@@ -305,7 +305,7 @@ export default function MenuManagePage() {
         </Form>
       </Card>
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
             <Radio.Group value={rawTree} onChange={event => { setRawTree(event.target.value); setExpandAll(false); setExpandedKeys([]); }}>
@@ -350,7 +350,7 @@ export default function MenuManagePage() {
         onOk={handleSubmit}
         confirmLoading={submitting}
         width={760}
-        destroyOnClose
+        forceRender
         maskClosable={false}
       >
         <Form form={editForm} layout="vertical" style={{ marginTop: 12 }}>

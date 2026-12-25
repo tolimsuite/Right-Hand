@@ -783,7 +783,7 @@ export default function AgentPage() {
         }
       `}</style>
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         {/* 顶部标题区 */}
         <PageHeader
           title={<><ThunderboltOutlined />智能体管理</>}
@@ -846,7 +846,7 @@ export default function AgentPage() {
         </Row>
 
         {/* 搜索条件 */}
-        <Card size="small" bordered={false} style={{ marginBottom: 14, background: '#f8fafc', borderRadius: 10 }}>
+        <Card size="small" variant="borderless" style={{ marginBottom: 14, background: '#f8fafc', borderRadius: 10 }}>
           <Form form={searchForm} layout="inline" onFinish={handleSearch} style={{ rowGap: 10 }}>
             <Form.Item name="agentCode" label="编码" style={{ marginBottom: 0 }}>
               <Input allowClear placeholder="智能体编码" style={{ width: 200 }} />
@@ -912,7 +912,7 @@ export default function AgentPage() {
         onCancel={() => setViewOpen(false)}
         footer={<Button onClick={() => setViewOpen(false)}>关闭</Button>}
         width={960}
-        destroyOnClose
+        destroyOnHidden
       >
         {viewLoading ? (
           <div style={{ textAlign: 'center', padding: 60, color: '#94a3b8' }}>加载中...</div>
@@ -1023,7 +1023,7 @@ export default function AgentPage() {
         onOk={handleSave}
         confirmLoading={saving}
         width={960}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         <Spin spinning={editLoading}>

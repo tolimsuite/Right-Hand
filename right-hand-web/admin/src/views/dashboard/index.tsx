@@ -193,7 +193,7 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: 0.04 * i }}
               >
-                <Card className="dashboard__stat" bordered={false} style={{ ['--stat-accent' as any]: s.accent }}>
+                <Card className="dashboard__stat" variant="borderless" style={{ ['--stat-accent' as any]: s.accent }}>
                   <div className="dashboard__stat-row">
                     <div className="dashboard__stat-info">
                       <div className="dashboard__stat-title">{s.title}</div>
@@ -215,7 +215,7 @@ export default function Dashboard() {
           <Col span={24}>
             <Card
               className="dashboard__card"
-              bordered={false}
+              variant="borderless"
               title={<Space size={8}><FundOutlined style={{ color: '#2563eb' }} /><span>内容创作漏斗</span></Space>}
             >
               <Row gutter={[24, 18]}>

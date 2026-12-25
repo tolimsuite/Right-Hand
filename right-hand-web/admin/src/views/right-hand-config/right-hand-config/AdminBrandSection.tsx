@@ -92,7 +92,7 @@ export default function AdminBrandSection() {
   return (
     <div className="config-section">
       <Card
-        bordered={false}
+        variant="borderless"
         className="page-card"
         title={
           <Space>

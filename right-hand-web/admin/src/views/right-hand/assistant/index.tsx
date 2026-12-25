@@ -138,7 +138,7 @@ function RunPanel({ active }: { active: boolean }) {
           showTotal: (count) => `共 ${count} 条`, onChange: (page, size) => { setPageNum(page); setPageSize(size); } }} />
     </Card>
     <Drawer title={`运行详情 · ${textId(detail?.run.id)}`} width="min(920px, 100vw)" open={Boolean(detail)}
-      onClose={() => setDetail(undefined)} destroyOnClose loading={detailLoading}>
+      onClose={() => setDetail(undefined)} destroyOnHidden loading={detailLoading}>
       {detail && <Space direction="vertical" size={16} className="assistant-admin__drawer-body">
         <Alert type="info" showIcon message="详情读取已写入敏感查询审计；事件 payload、请求正文和模型结果均不返回。" />
         <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
@@ -292,7 +292,7 @@ function BudgetPanel({ active }: { active: boolean }) {
         pagination={{ current: pageNum, pageSize, total, showSizeChanger: true, showTotal: (count) => `共 ${count} 条`, onChange: (page, size) => { setPageNum(page); setPageSize(size); } }} />
     </Card>
     <Drawer title={`预算详情 · ${textId(detail?.authorization.id)}`} width="min(960px, 100vw)" open={Boolean(detail)}
-      onClose={() => setDetail(undefined)} destroyOnClose loading={detailLoading}>
+      onClose={() => setDetail(undefined)} destroyOnHidden loading={detailLoading}>
       {detail && <Space direction="vertical" size={16} className="assistant-admin__drawer-body">
         <Alert type="info" showIcon message="详情读取已写入敏感查询审计；策略正文、请求正文与账本私密信息不返回。" />
         <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
@@ -384,7 +384,7 @@ function InputPanel({ active }: { active: boolean }) {
         pagination={{ current: pageNum, pageSize, total, showSizeChanger: true, showTotal: (count) => `共 ${count} 条`, onChange: (page, size) => { setPageNum(page); setPageSize(size); } }} />
     </Card>
     <Drawer title={`输入详情 · ${textId(detail?.request.id)}`} width="min(900px, 100vw)" open={Boolean(detail)}
-      onClose={() => setDetail(undefined)} destroyOnClose loading={detailLoading}>
+      onClose={() => setDetail(undefined)} destroyOnHidden loading={detailLoading}>
       {detail && <Space direction="vertical" size={16} className="assistant-admin__drawer-body">
         <Alert type="info" showIcon message="详情读取已写入敏感查询审计；原始问题选项、已选答案和自由文本不返回。" />
         <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
@@ -430,7 +430,7 @@ export default function AssistantGovernancePage() {
   return <div className="app-container assistant-admin">
     <PageHeader title="助手运行治理"
       desc="配置和发布主 Agent，查看运行审计、工具目录、预算与输入记录；操作入口遵循当前账号权限。" />
-    <Tabs activeKey={activeKey} onChange={setActiveKey} destroyInactiveTabPane items={[
+    <Tabs activeKey={activeKey} onChange={setActiveKey} destroyOnHidden items={[
       { key: 'agents', label: 'Agent 版本', children: <AgentVersionPanel active={activeKey === 'agents'} /> },
       { key: 'runs', label: '运行审计', children: <RunPanel active={activeKey === 'runs'} /> },
       { key: 'tools', label: 'Tool 目录', children: <ToolPanel active={activeKey === 'tools'} /> },

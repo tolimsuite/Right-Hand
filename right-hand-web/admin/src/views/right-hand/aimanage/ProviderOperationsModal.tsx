@@ -244,7 +244,7 @@ export default function ProviderOperationsModal({ open, provider, capabilities, 
   });
 
   return (
-    <Modal open={open} title={`${provider?.providerName || ''} · 上游运营`} onCancel={onClose} footer={null} width={1100} destroyOnClose
+    <Modal open={open} title={`${provider?.providerName || ''} · 上游运营`} onCancel={onClose} footer={null} width={1100} destroyOnHidden
       styles={{ body: { maxHeight: '74vh', overflowY: 'auto' } }}>
       <Descriptions size="small" column={2} style={{ marginBottom: 8 }} items={[
         { key: 'code', label: '服务商编码', children: provider?.providerCode || '-' },

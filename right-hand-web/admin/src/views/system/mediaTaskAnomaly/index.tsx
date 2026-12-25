@@ -525,7 +525,7 @@ export default function MediaTaskAnomalyPage() {
 
       <MediaTaskAnomalyPageSummary />
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form<SearchValues> name="media-task-anomaly-search"
           form={searchForm}
           layout="inline"
@@ -565,7 +565,7 @@ export default function MediaTaskAnomalyPage() {
         </Form>
       </Card>
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Table<MediaTaskAnomalyRow>
           rowKey="id"
           size="middle"

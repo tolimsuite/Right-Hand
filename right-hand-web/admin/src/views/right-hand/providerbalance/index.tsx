@@ -143,13 +143,13 @@ export default function ProviderBalancePage() {
       )}
 
       <Row gutter={[14, 14]} className="balance-stats">
-        <Col xs={12} lg={6}><Card bordered={false}><Statistic title="监控供应商" value={overview?.monitoredCount ?? "—"} suffix={overview ? "/ " + overview.providerCount : undefined} prefix={<WalletOutlined />} /></Card></Col>
-        <Col xs={12} lg={6}><Card bordered={false}><Statistic title="余额风险" value={overview ? overview.warningCount + overview.criticalCount : "—"} prefix={<ExclamationCircleOutlined />} valueStyle={{ color: (overview?.criticalCount || 0) > 0 ? '#f53f3f' : '#ff7d00' }} /></Card></Col>
-        <Col xs={12} lg={6}><Card bordered={false}><Statistic title="未恢复事件" value={overview?.openIncidentCount ?? "—"} prefix={<BellOutlined />} /></Card></Col>
-        <Col xs={12} lg={6}><Card bordered={false}><Statistic title="有效提醒人" value={overview?.recipientCount ?? "—"} prefix={<SafetyCertificateOutlined />} /></Card></Col>
+        <Col xs={12} lg={6}><Card variant="borderless"><Statistic title="监控供应商" value={overview?.monitoredCount ?? "—"} suffix={overview ? "/ " + overview.providerCount : undefined} prefix={<WalletOutlined />} /></Card></Col>
+        <Col xs={12} lg={6}><Card variant="borderless"><Statistic title="余额风险" value={overview ? overview.warningCount + overview.criticalCount : "—"} prefix={<ExclamationCircleOutlined />} valueStyle={{ color: (overview?.criticalCount || 0) > 0 ? '#f53f3f' : '#ff7d00' }} /></Card></Col>
+        <Col xs={12} lg={6}><Card variant="borderless"><Statistic title="未恢复事件" value={overview?.openIncidentCount ?? "—"} prefix={<BellOutlined />} /></Card></Col>
+        <Col xs={12} lg={6}><Card variant="borderless"><Statistic title="有效提醒人" value={overview?.recipientCount ?? "—"} prefix={<SafetyCertificateOutlined />} /></Card></Col>
       </Row>
 
-      <Card bordered={false} className="balance-main-card">
+      <Card variant="borderless" className="balance-main-card">
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}

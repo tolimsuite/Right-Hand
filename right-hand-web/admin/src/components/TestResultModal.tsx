@@ -35,7 +35,7 @@ export default function TestResultModal({ open, result, storageTest = false, onC
       onCancel={onClose}
       onOk={onClose}
       footer={null}
-      destroyOnClose
+      destroyOnHidden
       width={560}
     >
       {result && (

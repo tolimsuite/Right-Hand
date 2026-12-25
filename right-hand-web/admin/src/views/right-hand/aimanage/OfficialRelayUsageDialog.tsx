@@ -48,7 +48,7 @@ export default function OfficialRelayUsageDialog({ open, endpoint, keyHint, onCl
 }) {
   return (
     <Modal title="Relay 额度与用量" open={open} onCancel={onClose} footer={null}
-      width={720} className="relay-usage-dialog" destroyOnClose
+      width={720} className="relay-usage-dialog" destroyOnHidden
       styles={{ body: { maxHeight: 'calc(100dvh - 132px)', overflowY: 'auto' } }}>
       {open && <UsageContent key={endpoint} endpoint={endpoint} keyHint={keyHint} />}
     </Modal>

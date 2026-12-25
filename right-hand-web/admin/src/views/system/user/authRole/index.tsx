@@ -36,7 +36,7 @@ export default function AuthRolePage() {
   };
 
   return (
-    <Card className="page-card" bordered={false} title={
+    <Card className="page-card" variant="borderless" title={
       <Space><Button type="link" icon={<ArrowLeftOutlined />} onClick={() => navigate(-1)}>返回</Button>分配角色</Space>
     }>
       <Descriptions column={2} size="small" style={{ marginBottom: 16 }}>

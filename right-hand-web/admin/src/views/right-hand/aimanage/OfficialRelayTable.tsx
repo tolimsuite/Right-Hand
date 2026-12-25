@@ -312,7 +312,7 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onLoca
         <Table size="middle" columns={columns} rowKey={rowKey} dataSource={rows} loading={loading}
           pagination={{ pageSize: 20, hideOnSinglePage: true }} />
       </Space>
-      <Modal title="管理Relay Key" open={keyOpen && visible} confirmLoading={busy === 'key'} destroyOnClose
+      <Modal title="管理Relay Key" open={keyOpen && visible} confirmLoading={busy === 'key'} destroyOnHidden
         okText="验证并保存" okButtonProps={{ disabled: !keyInput.trim() }}
         onCancel={() => { setKeyInput(''); setKeyOpen(false); }}
         onOk={() => void run('key', async () => {
