@@ -714,6 +714,8 @@ export interface StudioTask {
   canvasOperationId?: string
   /** 服务端按当前查看者计算的取消权限。 */
   canCancel?: boolean
+  /** HEART_ASYNC 等取消方式；前端据此显示服务端取消提示。 */
+  dispatchMode?: string | null
   remoteTaskType?: 'storyboard_prompt' | 'director_space_gen'
   /** 页面刷新后恢复任务结果时使用；旧任务缺省按目标节点媒体类型推断。 */
   resultKind?: 'image' | 'video' | 'audio' | 'video_audio' | 'layer_split' | 'touch_edit' | 'director_space'

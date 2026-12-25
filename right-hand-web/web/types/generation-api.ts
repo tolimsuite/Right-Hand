@@ -102,6 +102,8 @@ export interface UserGenerationTask {
   protocol?: string | null
   modelName?: string | null
   status: UserGenerationStatus | string
+  dispatchMode?: string | null
+  canCancel?: boolean
   queuePosition?: number | null
   eta?: Record<string, unknown> | null
   providerTaskId?: string | null

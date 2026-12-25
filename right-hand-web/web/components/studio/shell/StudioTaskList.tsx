@@ -9,6 +9,7 @@ import type { StudioTask, StudioTaskStatus } from '@/types/studio'
 import { requestCancelUserTaskById } from '@/utils/userTaskCancelFlow'
 import { userTaskCancel, userTaskCancelBatch } from '@/utils/businessApi'
 import { formatTaskEtaText } from '@/utils/taskSseProgressText'
+import { canvasTaskCanCancel, canvasTaskHeartAsyncCancelNotice } from '@/utils/canvas/canvasTaskCancel'
 import { recoverStudioRemoteTask } from '@/utils/studio/studioRemoteTaskRecovery'
 
 const TASK_STATUS_LABEL: Record<StudioTaskStatus, string> = {
@@ -27,7 +28,7 @@ export function StudioTaskList({ limit = 8 }: { limit?: number }) {
   const [cancellingTaskId, setCancellingTaskId] = useState('')
   const [stoppingQueued, setStoppingQueued] = useState(false)
   const queuedCanvasTasks = allTasks.filter((task) => task.canvasOperationId && task.canvasTaskId
-    && task.status === 'queued' && task.canCancel)
+    && task.status === 'queued' && task.canCancel && task.dispatchMode !== 'HEART_ASYNC')
 
   const activeVideoTasks = allTasks.filter((task) => task.canvasOperationId && task.title === '视频生成'
     && (task.status === 'queued' || task.status === 'running' || task.status === 'waiting'))
@@ -41,13 +42,16 @@ export function StudioTaskList({ limit = 8 }: { limit?: number }) {
 
   const cancelRemoteTask = async (task: StudioTask, remoteTaskId: number | string) => {
     if (cancellingTaskId) return
+    const notice = task.canvasTaskId ? canvasTaskHeartAsyncCancelNotice(task) : null
     setCancellingTaskId(task.id)
     useStudioUiStore.getState().patchTask(task.id, { stage: '正在请求后端取消' })
     try {
       if (task.canvasTaskId) {
         await userTaskCancel({ taskId: String(remoteTaskId), taskSource: 'MEDIA' })
-        useStudioUiStore.getState().patchTask(task.id, { canCancel: false, stage: '排队任务已取消，正在同步节点状态' })
-        message.success('排队任务已取消')
+        useStudioUiStore.getState().patchTask(task.id, notice
+          ? { canCancel: false, status: 'cancelled', stage: '已取消：停止采纳结果' }
+          : { canCancel: false, stage: '排队任务已取消，正在同步节点状态' })
+        message.success(notice ? '已取消：停止采纳结果，上游可能继续执行' : '排队任务已取消')
       } else {
         await requestCancelUserTaskById(remoteTaskId)
         useStudioUiStore.getState().patchTask(task.id, { stage: '已停止后续任务，请查看最终状态' })
@@ -61,9 +65,12 @@ export function StudioTaskList({ limit = 8 }: { limit?: number }) {
     } catch (error: unknown) {
       const errorMessage = (error as Error)?.message || '后端取消失败'
       if (task.canvasTaskId) {
-        useStudioUiStore.getState().patchTask(task.id, errorMessage.includes('正在执行')
-          ? { canCancel: false, stage: '任务已开始执行，继续等待结果' }
-          : { stage: '取消结果待确认，请以服务端任务状态为准' })
+        const terminal = errorMessage.includes('任务已结束') || errorMessage.includes('无需取消')
+        useStudioUiStore.getState().patchTask(task.id, terminal
+          ? { canCancel: false, stage: errorMessage }
+          : errorMessage.includes('正在执行')
+            ? { canCancel: false, stage: '任务已开始执行，继续等待结果' }
+            : { stage: `取消失败：${errorMessage}` })
       } else {
         useStudioUiStore.getState().patchTask(task.id, { stage: '取消失败', errorMessage })
       }
@@ -120,7 +127,9 @@ export function StudioTaskList({ limit = 8 }: { limit?: number }) {
         const remoteTaskId = task.canvasTaskId ?? task.remoteTaskId ?? studioRemoteTaskId(task.id)
         const remote = Boolean(task.canvasOperationId || remoteTaskId)
         const canCancelRemote = task.canvasOperationId
-          ? Boolean(task.canvasTaskId && task.status === 'queued' && task.canCancel) : true
+          ? canvasTaskCanCancel(task) : true
+        const cancelNotice = task.canvasOperationId && canvasTaskCanCancel(task)
+          ? canvasTaskHeartAsyncCancelNotice(task) : null
         const statusLabel = task.canvasOperationId && task.status === 'waiting'
           ? '状态确认中' : TASK_STATUS_LABEL[task.status]
         return (
@@ -146,12 +155,14 @@ export function StudioTaskList({ limit = 8 }: { limit?: number }) {
             ) : null}
             {(task.status === 'running' || task.status === 'queued' || task.status === 'waiting') && (!remote || canCancelRemote) ? (
               <Button size="small" icon={<StopOutlined />} loading={cancellingTaskId === task.id} onClick={() => remoteTaskId ? void cancelRemoteTask(task, remoteTaskId) : void cancelTask(task.id)}>
-                {remote ? '取消真实任务' : '停止本地演示'}
+                {remote ? (task.canvasOperationId ? '取消' : '取消真实任务') : '停止本地演示'}
               </Button>
             ) : null}
+            {cancelNotice ? <span>{cancelNotice}</span> : null}
             {remote && !remoteTaskId && (task.status === 'queued' || task.status === 'running' || task.status === 'waiting')
               ? <span>真实任务正在登记</span> : null}
-            {task.canvasOperationId && task.status === 'running' ? <span>已开始执行，暂不可取消</span> : null}
+            {task.canvasOperationId && task.status === 'running' && !task.canCancel
+              && task.dispatchMode !== 'HEART_ASYNC' ? <span>已开始执行，暂不可取消</span> : null}
             {task.status === 'failed' && !remote ? <span>本地演示不提供“真实重试”入口</span> : null}
             {task.status === 'succeeded' ? <span><CheckOutlined /> {task.canvasOperationId ? '真实任务已完成' : remote ? '真实结果已写入画布' : '本地演示结果已写入画布'}</span> : null}
             {task.status === 'cancelled' ? <span><CloseOutlined /> {remote ? '真实任务已取消' : '本地演示已停止'}</span> : null}

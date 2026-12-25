@@ -99,7 +99,7 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
       }
       entry.unavailable = false
       const status = String(task.status || '').toUpperCase()
-      const state = JSON.stringify([status, task.progress, task.eta?.displayProgress, task.eta?.waitReasonCode, task.eta, task.executionPhase, task.queueWaitReason, task.queuePosition, task.errorMessage])
+      const state = JSON.stringify([status, task.progress, task.eta?.displayProgress, task.eta?.waitReasonCode, task.eta, task.executionPhase, task.queueWaitReason, task.queuePosition, task.errorMessage, task.canCancel, task.dispatchMode])
       if (isCanvasTaskTerminal(status)) {
         if (!entry.terminalTask) entry.terminalAttempts = 0
         entry.terminalTask = task
@@ -203,7 +203,7 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
               new TaskIdentityMismatchError('任务与工作区、节点或输入版本不匹配'))
           } else if (task) {
             const state = JSON.stringify([task.status, task.progress, task.eta?.displayProgress, task.eta?.waitReasonCode,
-              task.queuePosition, task.errorMessage])
+              task.queuePosition, task.errorMessage, task.canCancel, task.dispatchMode])
             if (state !== entry.lastState) {
               entry.lastState = state
               entry.unavailable = false
