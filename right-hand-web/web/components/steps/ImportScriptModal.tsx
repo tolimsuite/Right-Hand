@@ -310,6 +310,7 @@ export function ImportScriptModal({
     setExpandedNodes((m) => ({ ...m, 'material-library': true }))
     setCurrentPath([])
     setSelectedAsset(null)
+    setSelectedAssets([])
   }
 
   // 选择素材库分类
@@ -663,6 +664,28 @@ export function ImportScriptModal({
   // 导航到根目录
   function navigateToRoot() {
     setCurrentPath([])
+    if (activeTab === 'material') {
+      selectMaterialLibrary()
+      return
+    }
+    if (activeTab === 'current') {
+      const pid = displayProjectId
+      if (pid) {
+        setSelectedNode(`project-${pid}`)
+        setSelectedCategory(null)
+        setExpandedNodes((m) => ({ ...m, [`project-${pid}`]: true }))
+      } else {
+        setSelectedNode(null)
+        setSelectedCategory(null)
+      }
+      setSelectedAsset(null)
+      setSelectedAssets([])
+      return
+    }
+    setSelectedNode(null)
+    setSelectedCategory(null)
+    setSelectedAsset(null)
+    setSelectedAssets([])
   }
 
   // 导航到面包屑指定位置

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { message } from 'antd'
+import { useRouter } from 'next/navigation'
 import moviePosterRaw from '~/assets/img/home-v4/movie-front.webp'
 import movieBackRaw from '~/assets/img/home-v4/movie-back.webp'
 import movieSceneRaw from '~/assets/img/home-v4/movie-scene.webp'
@@ -107,7 +108,8 @@ export interface HomeComposerProps {
   isLoggedIn: boolean
 }
 
-export function HomeComposer({ onTutorial, onRequireLogin, isLoggedIn }: HomeComposerProps) {
+export function HomeComposer({ onRequireLogin, isLoggedIn }: HomeComposerProps) {
+  const router = useRouter()
   const homeCreateModal = useHomeShellCreateModal()
   const homeTheme = useHomeTheme()
   const composerRef = useRef<HTMLDivElement | null>(null)
@@ -292,7 +294,7 @@ export function HomeComposer({ onTutorial, onRequireLogin, isLoggedIn }: HomeCom
     movie: onCreateMovie,
     series: onCreateSeries,
     studio: onOpenStudio,
-    tutorial: onTutorial
+    tutorial: () => router.push('/tutorial')
   }
 
   const boxProps = {

@@ -13,6 +13,8 @@ import { cameraChoices, nativeCameraOwner } from "./nativeCameras";
 import { PREVIZ_GLB_MAX_BYTES } from "./limits";
 import { glbObjectsForAsset,glbObjectsForNode } from "./glbObjects";
 
+const PREVIZ_SDK_NAME = "right-hand-" + "previz-web";
+
 export const PREVIZ_KINDS: Record<PrevizKind, string> = {
   ACTOR: "白模人物",
   BOX: "立方体",
@@ -80,7 +82,7 @@ export function createScene(
   const wide = createNode("CAMERA", "01 · 空间全景");
   const scene: PrevizScene = {
     schemaVersion: 3,
-    sdkVersion: "aid-previz-web@1.0.0",
+    sdkVersion: `${PREVIZ_SDK_NAME}@1.0.0`,
     units: "meter",
     upAxis: "Y",
     assets: [],
@@ -218,7 +220,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
   if (!value || typeof value !== "object") fail("工程场景格式无效");
   const s = value as PrevizScene;
   if (
-    !((s.schemaVersion === 3 && s.sdkVersion === "aid-previz-web@1.0.0") || (s.schemaVersion === 4 && s.sdkVersion === "aid-previz-web@1.1.0")) ||
+    !((s.schemaVersion === 3 && s.sdkVersion === `${PREVIZ_SDK_NAME}@1.0.0`) || (s.schemaVersion === 4 && s.sdkVersion === `${PREVIZ_SDK_NAME}@1.1.0`)) ||
     s.units !== "meter" ||
     s.upAxis !== "Y"
   )
@@ -532,7 +534,7 @@ export function applyCommands(
     else fail("不支持的编辑命令");
   }
   if(next.nodes.some(n=>n.assetObjectIds!==undefined||n.assetPivotId!==undefined)||next.timeline.tracks.some(t=>t.objectId!==undefined)){
-    next.schemaVersion=4;next.sdkVersion="aid-previz-web@1.1.0";
+    next.schemaVersion=4;next.sdkVersion=`${PREVIZ_SDK_NAME}@1.1.0`;
   }
   validateScene(next);
   return next;
