@@ -107,7 +107,7 @@ export default function ConfigPage({ embedded = false }: { embedded?: boolean })
 
   return (
     <div className="crud-page">
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         {!embedded && (
           <PageHeader
             title={<><SettingOutlined />系统参数配置</>}
@@ -125,7 +125,7 @@ export default function ConfigPage({ embedded = false }: { embedded?: boolean })
       </Card>
 
       {/* 搜索区 */}
-      <Card className="page-card" bordered={false} style={{ marginTop: 14 }}>
+      <Card className="page-card" variant="borderless" style={{ marginTop: 14 }}>
         <Form form={queryForm} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
           <Form.Item name="configName" label="参数名称">
             <Input allowClear style={{ width: 200 }} placeholder="请输入参数名称" prefix={<FileTextOutlined style={{ color: '#94a3b8' }} />} />
@@ -149,7 +149,7 @@ export default function ConfigPage({ embedded = false }: { embedded?: boolean })
       </Card>
 
       {/* 表格区 */}
-      <Card className="page-card" bordered={false} style={{ marginTop: 14 }}>
+      <Card className="page-card" variant="borderless" style={{ marginTop: 14 }}>
         <div style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -268,7 +268,7 @@ export default function ConfigPage({ embedded = false }: { embedded?: boolean })
         onOk={handleSave}
         confirmLoading={saving}
         width={600}
-        destroyOnClose
+        destroyOnHidden
         maskClosable={false}
       >
         <Form form={editForm} layout="vertical" style={{ marginTop: 8 }}>

@@ -109,7 +109,7 @@ export default function RuleDialog({ open, editing, errorCodes, providers, model
       width={820}
       onCancel={onCancel}
       onOk={handleOk}
-      destroyOnClose
+      destroyOnHidden
       okButtonProps={{ disabled: editing?.isBuiltin === 1 }}
       className="rule-dialog"
     >

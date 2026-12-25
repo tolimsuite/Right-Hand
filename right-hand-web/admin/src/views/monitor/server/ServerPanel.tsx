@@ -90,9 +90,9 @@ export default function ServerPanel() {
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             style={cardStyle}
-            bodyStyle={{ padding: 20 }}
+            styles={{ body: { padding: 20 } }}
             title={
               <span>
                 <span style={{ ...headerIconStyle, background: 'linear-gradient(135deg, #2563eb 0%, #6366f1 100%)' }}>
@@ -114,9 +114,9 @@ export default function ServerPanel() {
 
         <Col xs={24} md={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             style={cardStyle}
-            bodyStyle={{ padding: 20 }}
+            styles={{ body: { padding: 20 } }}
             title={
               <span>
                 <span style={{ ...headerIconStyle, background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)' }}>
@@ -140,9 +140,9 @@ export default function ServerPanel() {
 
         <Col xs={24} md={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             style={cardStyle}
-            bodyStyle={{ padding: 20 }}
+            styles={{ body: { padding: 20 } }}
             title={
               <span>
                 <span style={{ ...headerIconStyle, background: 'linear-gradient(135deg, #f59e0b 0%, #f97316 100%)' }}>
@@ -164,9 +164,9 @@ export default function ServerPanel() {
 
         <Col xs={24} md={12}>
           <Card
-            bordered={false}
+            variant="borderless"
             style={cardStyle}
-            bodyStyle={{ padding: 20 }}
+            styles={{ body: { padding: 20 } }}
             title={
               <span>
                 <span style={{ ...headerIconStyle, background: 'linear-gradient(135deg, #64748b 0%, #475569 100%)' }}>
@@ -190,9 +190,9 @@ export default function ServerPanel() {
         </Col>
 
         <Col span={24}>
-          <Card bordered={false} style={{ ...cardStyle, height: 'auto' }} bodyStyle={{ padding: 20 }} title="磁盘状态">
+          <Card variant="borderless" style={{ ...cardStyle, height: 'auto' }} styles={{ body: { padding: 20 } }} title="磁盘状态">
             <Table
-              rowKey={(r: any, i: any) => `${r.dirName}-${i}`}
+              rowKey="dirName"
               size="small"
               columns={fileColumns}
               dataSource={sysFiles}

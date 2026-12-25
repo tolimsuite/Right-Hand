@@ -166,7 +166,7 @@ export default function UserManagePage({ embedded = false }: { embedded?: boolea
       )}
       <Row gutter={16}>
       <Col flex="auto" style={{ minWidth: 0 }}>
-        <Card className="page-card" bordered={false}>
+        <Card className="page-card" variant="borderless">
           <Form form={queryForm} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
             <Form.Item name="userName" label="用户名称"><Input allowClear style={{ width: 200 }} placeholder="请输入用户名称" /></Form.Item>
             <Form.Item name="phonenumber" label="手机号"><Input allowClear style={{ width: 200 }} placeholder="请输入手机号" /></Form.Item>
@@ -178,7 +178,7 @@ export default function UserManagePage({ embedded = false }: { embedded?: boolea
             </Space></Form.Item>
           </Form>
         </Card>
-        <Card className="page-card" bordered={false} style={{ marginTop: 16 }}>
+        <Card className="page-card" variant="borderless" style={{ marginTop: 16 }}>
           <div className="crud-page__toolbar">
             <Space>
               <Auth permission="system:user:add"><Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增</Button></Auth>
@@ -199,7 +199,7 @@ export default function UserManagePage({ embedded = false }: { embedded?: boolea
       </Col>
 
       {/* 新增/编辑弹窗 */}
-      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={700} destroyOnClose maskClosable={false}>
+      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={700} forceRender maskClosable={false}>
         <Form form={editForm} layout="vertical" style={{ marginTop: 8 }}>
           <Row gutter={16}>
             <Col span={12}><Form.Item name="nickName" label="用户昵称" rules={[{ required: true }, { max: 30 }]}><Input /></Form.Item></Col>

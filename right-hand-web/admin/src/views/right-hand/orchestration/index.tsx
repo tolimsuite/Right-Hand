@@ -86,7 +86,7 @@ export default function AiOrchestrationPage() {
         description="模型池决定可用模型范围，智能体定义业务角色与提示词，策略矩阵决定具体场景下优先使用哪个智能体和模型。"
         style={{ marginBottom: 16 }}
       />
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Tabs
           activeKey={activeKey}
           onChange={setActiveKey}

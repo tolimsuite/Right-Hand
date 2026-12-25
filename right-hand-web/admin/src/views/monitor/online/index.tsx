@@ -183,7 +183,7 @@ export default function OnlinePage() {
         </Col>
       </Row>
 
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Form form={form} layout="inline" onFinish={(v) => setFilters(v)}>
           <Form.Item name="userName" label="用户名"><Input allowClear placeholder="用户名" style={{ width: 160 }} /></Form.Item>
           <Form.Item name="ipaddr" label="登录IP"><Input allowClear placeholder="登录IP" style={{ width: 160 }} /></Form.Item>
@@ -196,7 +196,7 @@ export default function OnlinePage() {
         </Form>
       </Card>
 
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Spin spinning={loading}>
           {rows.length ? (
             <Table

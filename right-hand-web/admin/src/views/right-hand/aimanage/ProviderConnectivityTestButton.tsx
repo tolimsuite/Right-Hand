@@ -57,7 +57,7 @@ export default function ProviderConnectivityTestButton({ providerId, providerNam
       </Button>
     </Tooltip>
     <Modal open={open} title={`上游模型验证${providerName ? ' · ' + providerName : ''}`} footer={null}
-      width={760} destroyOnClose onCancel={() => { if (!loading) setOpen(false); }} maskClosable={!loading}>
+      width={760} destroyOnHidden onCancel={() => { if (!loading) setOpen(false); }} maskClosable={!loading}>
       {loading && <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '24px 0' }}>
         <Spin /> 正在向上游验证已启用模型，请稍候…</div>}
       {!loading && error && <Alert type="error" showIcon message="验证未完成" description={error} />}

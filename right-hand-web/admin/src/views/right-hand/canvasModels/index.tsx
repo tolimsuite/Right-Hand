@@ -396,7 +396,7 @@ export default function CanvasModelsPage() {
         onCancel={() => {
           if (!saving) setEditing(null);
         }}
-        destroyOnClose
+        destroyOnHidden
         onOk={() =>
           void perform('aid:canvasModel:edit', async (guard) => {
             const values = await editForm.validateFields();
@@ -446,7 +446,7 @@ export default function CanvasModelsPage() {
             setPrepared(null);
           }
         }}
-        destroyOnClose
+        destroyOnHidden
         onOk={() =>
           void perform('aid:canvasModel:add', async (guard) => {
             const values = await uploadForm.validateFields();
@@ -511,7 +511,7 @@ export default function CanvasModelsPage() {
         width={760}
         footer={null}
         onCancel={closePreview}
-        destroyOnClose
+        destroyOnHidden
       >
         {preview?.error ? (
           <Alert type="error" showIcon message={preview.error} />

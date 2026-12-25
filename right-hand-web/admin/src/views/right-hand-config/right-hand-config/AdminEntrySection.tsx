@@ -119,7 +119,7 @@ export default function AdminEntrySection() {
   return (
     <div className="config-section">
       <Card
-        bordered={false}
+        variant="borderless"
         className="page-card"
         title={<Space><SafetyCertificateOutlined className="config-section__icon" />后台登录入口安全</Space>}
         extra={
@@ -168,14 +168,16 @@ export default function AdminEntrySection() {
             label="单IP每分钟尝试"
             extra="登录与访问码校验共用此阈值；填 0 表示不限流。默认 10。"
           >
-            <InputNumber
-              value={rateLimit}
-              onChange={(v) => setRateLimit(Number(v ?? 0))}
-              min={0}
-              max={1000}
-              style={{ width: 160 }}
-              addonAfter="次/分钟"
-            />
+            <Space.Compact>
+              <InputNumber
+                value={rateLimit}
+                onChange={(v) => setRateLimit(Number(v ?? 0))}
+                min={0}
+                max={1000}
+                style={{ width: 160 }}
+              />
+              <span className="ant-input-group-addon">次/分钟</span>
+            </Space.Compact>
           </Form.Item>
 
           <Form.Item label="登录地址" style={{ marginBottom: 0 }}>

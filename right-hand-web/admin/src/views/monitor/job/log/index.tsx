@@ -200,7 +200,7 @@ export default function JobLogPage() {
 
   return (
     <div className="crud-page">
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={queryForm} layout="inline" onFinish={handleSearch}>
           <Form.Item name="jobName" label="任务名称">
             <Input placeholder="请输入任务名称" allowClear style={{ width: 180 }} />
@@ -243,7 +243,7 @@ export default function JobLogPage() {
         </Form>
       </Card>
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
             <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/monitor/job')}>

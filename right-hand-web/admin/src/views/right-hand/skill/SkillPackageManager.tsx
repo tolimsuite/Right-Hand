@@ -684,7 +684,7 @@ export default function SkillPackageManager({
   ];
 
   return <>
-    <Drawer width="min(1180px, 100vw)" open={open} onClose={close} destroyOnClose={false}
+    <Drawer width="min(1180px, 100vw)" open={open} onClose={close} destroyOnHidden={false}
       title={skill ? `${skill.name} · 版本包` : 'Skill 版本包'}
       extra={<Button icon={<ReloadOutlined />} disabled={packageBusy} loading={loading}
         onClick={refresh}>刷新</Button>}>
@@ -918,7 +918,7 @@ export default function SkillPackageManager({
 
     <Modal title="发布不可变版本" open={publishOpen} onCancel={() => setPublishOpen(false)}
       onOk={publishDraft} confirmLoading={publishing} okButtonProps={{ disabled: packageBusy }}
-      cancelButtonProps={{ disabled: packageBusy }} okText="发布（暂不切换）" destroyOnClose>
+      cancelButtonProps={{ disabled: packageBusy }} okText="发布（暂不切换）" destroyOnHidden>
       <Alert type="warning" showIcon style={{ marginBottom: 16 }} message="发布后内容不可修改"
         description="发布只创建版本，不会自动改变当前执行版本。" />
       <Form form={publishForm} layout="vertical">

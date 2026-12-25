@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
-import { Alert, Button, Dropdown, Empty, Input, InputNumber, Select, Space, Table, Tooltip } from 'antd';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Dropdown, Empty, Input, Select, Space, Table, Tooltip } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import InputNumberAddon from '@/components/InputNumberAddon';
 
 /**
  * oss.uploadTypeLimits 分类型上传限制编辑器（表单 → JSON，运营无需手写 JSON）。
@@ -21,10 +22,13 @@ interface Props {
 }
 
 interface LimitRow {
+  id: string;
   name: string;
   extensions: string[];
   maxSizeMb?: number;
 }
+
+type LimitRowValue = Omit<LimitRow, 'id'>;
 
 /** 常见类型预设（快速添加，避免手敲扩展名） */
 const PRESETS: Array<{ key: string; name: string; extensions: string[]; maxSizeMb: number }> = [
@@ -40,7 +44,7 @@ function normExt(s: string): string {
 }
 
 /** 解析 JSON 字符串为行数组（兼容 extensions 为数组或逗号串；解析失败返回空数组） */
-function parseRows(value: string): LimitRow[] {
+function parseRows(value: string): LimitRowValue[] {
   if (!value || !value.trim()) return [];
   try {
     const arr = JSON.parse(value);
@@ -76,7 +80,16 @@ function serialize(rows: LimitRow[]): string {
 }
 
 export default function UploadTypeLimitsField({ value, onChange }: Props) {
-  const rows = useMemo(() => parseRows(value), [value]);
+  const nextRowId = useRef(0);
+  const makeRowId = () => `upload-limit-${nextRowId.current++}`;
+  const [rows, setRows] = useState<LimitRow[]>(() => parseRows(value).map((row) => ({ ...row, id: makeRowId() })));
+  const lastValue = useRef(value);
+
+  useEffect(() => {
+    if (value === lastValue.current) return;
+    lastValue.current = value;
+    setRows((current) => parseRows(value).map((row, index) => ({ ...row, id: current[index]?.id ?? makeRowId() })));
+  }, [value]);
 
   // 重名集合（trim 后非空且出现 >1 次）
   const dupNames = useMemo(() => {
@@ -109,9 +122,14 @@ export default function UploadTypeLimitsField({ value, onChange }: Props) {
     return list;
   }, [rows, dupNames, dupExts]);
 
-  const commit = (next: LimitRow[]) => onChange(serialize(next));
+  const commit = (next: LimitRow[]) => {
+    const serialized = serialize(next);
+    lastValue.current = serialized;
+    setRows(next);
+    onChange(serialized);
+  };
 
-  const update = (idx: number, patch: Partial<LimitRow>) => {
+  const update = (idx: number, patch: Partial<LimitRowValue>) => {
     commit(rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
@@ -123,6 +141,7 @@ export default function UploadTypeLimitsField({ value, onChange }: Props) {
     commit([
       ...rows,
       {
+        id: makeRowId(),
         name: preset?.name || '',
         extensions: preset ? [...preset.extensions] : [],
         maxSizeMb: preset?.maxSizeMb
@@ -179,7 +198,7 @@ export default function UploadTypeLimitsField({ value, onChange }: Props) {
       dataIndex: 'maxSizeMb',
       width: 190,
       render: (_: any, _row: LimitRow, idx: number) => (
-        <InputNumber
+        <InputNumberAddon
           min={1}
           max={10240}
           step={1}
@@ -274,7 +293,7 @@ export default function UploadTypeLimitsField({ value, onChange }: Props) {
       )}
 
       <Table<LimitRow>
-        rowKey={(_, idx) => String(idx)}
+        rowKey="id"
         columns={columns as any}
         dataSource={rows}
         pagination={false}

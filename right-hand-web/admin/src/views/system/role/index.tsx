@@ -177,7 +177,7 @@ export default function RoleManagePage({ embedded = false }: { embedded?: boolea
       {!embedded && (
         <PageHeader title="角色管理" desc="维护角色及其菜单权限范围" />
       )}
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={queryForm} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
           <Form.Item name="roleName" label="角色名称"><Input allowClear style={{ width: 200 }} /></Form.Item>
           <Form.Item name="roleKey" label="权限字符"><Input allowClear style={{ width: 200 }} /></Form.Item>
@@ -189,7 +189,7 @@ export default function RoleManagePage({ embedded = false }: { embedded?: boolea
           </Space></Form.Item>
         </Form>
       </Card>
-      <Card className="page-card" bordered={false} style={{ marginTop: 16 }}>
+      <Card className="page-card" variant="borderless" style={{ marginTop: 16 }}>
         <div className="crud-page__toolbar">
           <Space>
             <Auth permission="system:role:add"><Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增</Button></Auth>
@@ -208,7 +208,7 @@ export default function RoleManagePage({ embedded = false }: { embedded?: boolea
       </Card>
 
       {/* 新增/修改弹窗 */}
-      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={560} destroyOnClose maskClosable={false}>
+      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={560} forceRender maskClosable={false}>
         <Form form={editForm} layout="vertical" style={{ marginTop: 8 }}>
           <Form.Item name="roleName" label="角色名称" rules={[{ required: true, max: 30 }]}><Input /></Form.Item>
           <Form.Item name="roleKey" label={<span>权限字符 <Tooltip title="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasRole('admin')`)"><QuestionCircleOutlined style={{ color: '#94a3b8' }} /></Tooltip></span>} rules={[{ required: true, max: 100 }]}><Input /></Form.Item>

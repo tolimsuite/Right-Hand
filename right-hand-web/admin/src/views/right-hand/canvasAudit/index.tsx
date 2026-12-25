@@ -444,7 +444,7 @@ export default function CanvasAudit() {
         onClose={close}
         maskClosable={!writing}
         closable={!writing}
-        destroyOnClose
+        destroyOnHidden
         extra={
           <Button
             disabled={writing || detailLoading}
@@ -587,7 +587,7 @@ export default function CanvasAudit() {
         }}
         onOk={() => void submit()}
         okButtonProps={{ danger: action !== 'APPROVE', disabled: action !== 'APPROVE' && !reason.trim() }}
-        destroyOnClose
+        destroyOnHidden
       >
         <p>
           发布编号 {String(detail?.publicationId || '')} · 处理版本 {String(detail?.stateVersion || '')}

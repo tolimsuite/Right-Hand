@@ -238,7 +238,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
     {billingOverview.issueCount > 0 && <Tag color="error">待补价格</Tag>}
   </Space>;
   return <>
-  <Modal open={open} title={title} width={1280} style={{ top: 24 }} destroyOnClose maskClosable={false}
+  <Modal open={open} title={title} width={1280} style={{ top: 24 }} destroyOnHidden maskClosable={false}
     confirmLoading={saving} onOk={save} onCancel={() => { if (!savingRef.current) onCancel(); }}>
     <Form form={form} layout="vertical" onValuesChange={(changed) => setModel((current) => ({ ...current, ...changed }))}>
       {validationErrors.length > 0 && <div ref={errorSummary} tabIndex={-1} role="alert" style={{ marginBottom: 16 }}><Alert type="error" showIcon message="请修正以下配置后保存" description={<ul>{validationErrors.map((error) => <li key={error}>{error}</li>)}</ul>} /></div>}
@@ -307,7 +307,7 @@ export default function ModelDialog({ open, title, provider, data, onCancel, onO
     title="从上游识别模型"
     width={720}
     footer={null}
-    destroyOnClose
+    destroyOnHidden
     maskClosable={!discoveryLoading}
     onCancel={() => { if (!discoveryLoading) setDiscoveryOpen(false); }}
   >

@@ -66,7 +66,7 @@ export default function CanvasAuditPage() {
   return (
     <div className="canvas-admin-page">
       <PageHeader title="自由画布操作审计" desc="查询协作配置、权益和会话管理等后台操作记录" />
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <Form
           form={form}
           layout="inline"
@@ -83,7 +83,7 @@ export default function CanvasAuditPage() {
           </Form.Item>
         </Form>
       </Card>
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <div className="canvas-toolbar">
           <div className="canvas-toolbar__hint">审计记录只读展示，长内容可点击查看完整详情。</div>
           <Button icon={<ReloadOutlined />} onClick={() => load(true)} loading={loading}>刷新</Button>
@@ -108,7 +108,7 @@ export default function CanvasAuditPage() {
         open={detail !== null}
         footer={<Button type="primary" onClick={() => setDetail(null)}>关闭</Button>}
         onCancel={() => setDetail(null)}
-        destroyOnClose
+        destroyOnHidden
       >
         <pre className="readonly-preview">{detail}</pre>
       </Modal>

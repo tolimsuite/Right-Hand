@@ -233,7 +233,7 @@ export default function FuncconfigPage() {
   return (
     <div className="crud-page">
       <BusinessEntrypointDrawer scene={entryScene} onClose={()=>setEntryScene(null)}/>
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={searchForm} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
           <Form.Item name="funcName" label="功能名称"><Input allowClear style={{ width: 160 }} placeholder="请输入" /></Form.Item>
           <Form.Item name="funcCode" label="功能编码"><Input allowClear style={{ width: 180 }} placeholder="请输入" /></Form.Item>
@@ -249,7 +249,7 @@ export default function FuncconfigPage() {
         </Form>
       </Card>
 
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
             <Auth permission="aid:funcconfig:add"><Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增</Button></Auth>
@@ -264,7 +264,7 @@ export default function FuncconfigPage() {
         />
       </Card>
 
-      <Modal open={dlgOpen} title={<Space><AppstoreOutlined style={{ color: '#2563eb' }} /><span>{dlgTitle}</span></Space>} onCancel={() => { if (!savingRef.current) setDlgOpen(false); }} onOk={handleSave} confirmLoading={saving} width={1180} styles={{ body: { maxHeight: '70vh', overflowY: 'auto', paddingRight: 8 } }} destroyOnClose maskClosable={false}>
+      <Modal open={dlgOpen} title={<Space><AppstoreOutlined style={{ color: '#2563eb' }} /><span>{dlgTitle}</span></Space>} onCancel={() => { if (!savingRef.current) setDlgOpen(false); }} onOk={handleSave} confirmLoading={saving} width={1180} styles={{ body: { maxHeight: '70vh', overflowY: 'auto', paddingRight: 8 } }} destroyOnHidden maskClosable={false}>
         <Form form={form} layout="vertical" style={{ marginTop: 8 }}>
           <Row gutter={16}>
             <Col span={12}><Form.Item name="funcName" label="功能名称" rules={[{ required: true, message: '功能名称不能为空' }]}><Input placeholder="如：图片编辑、图片高清" /></Form.Item></Col>

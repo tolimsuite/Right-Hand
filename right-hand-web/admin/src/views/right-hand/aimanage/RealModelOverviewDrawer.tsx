@@ -116,7 +116,7 @@ export default function RealModelOverviewDrawer({ open, onClose, onStatusChanged
       width={960}
       open={open}
       onClose={onClose}
-      destroyOnClose
+      destroyOnHidden
     >
       <Space direction="vertical" size={12} style={{ width: '100%' }}>
         <Input

@@ -45,7 +45,7 @@ export default function RetirementModal({
       confirmLoading={submitting}
       onCancel={onCancel}
       onOk={() => onConfirm()}
-      destroyOnClose
+      destroyOnHidden
     >
       {loading || !impact ? <Skeleton active paragraph={{ rows: 6 }} /> : (
         <Space direction="vertical" size={16} style={{ width: '100%' }}>

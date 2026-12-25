@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { InputNumber, Tooltip } from 'antd';
+import { Tooltip } from 'antd';
+import InputNumberAddon from '@/components/InputNumberAddon';
 import {
   BulbOutlined,
   InfoCircleOutlined,
@@ -229,7 +230,7 @@ export default function ShotDensityField({ value, onChange }: Props) {
                 <QuestionCircleOutlined style={{ color: '#c0c4cc', fontSize: 12, cursor: 'help' }} />
               </Tooltip>
             </div>
-            <InputNumber
+            <InputNumberAddon
               value={cfg[p.field] ?? undefined}
               status={invalid[p.field] ? 'error' : ''}
               min={0}
@@ -279,7 +280,7 @@ export default function ShotDensityField({ value, onChange }: Props) {
           }}
         >
           <span>效果预览：假设某场次剧本片段为</span>
-          <InputNumber
+          <InputNumberAddon
             value={previewChars}
             min={1}
             step={500}

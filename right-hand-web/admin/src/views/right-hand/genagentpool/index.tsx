@@ -441,7 +441,7 @@ export default function GenAgentMatrix() {
         onChange={setActiveStep}
         items={STEPS.map((s) => ({ key: s.value, label: s.label }))}
       />
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
             {canEdit && (
@@ -472,7 +472,7 @@ export default function GenAgentMatrix() {
         confirmLoading={saving}
         okText="保存"
         cancelText="取消"
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" style={{ marginTop: 8 }}>
           {isFixed ? (

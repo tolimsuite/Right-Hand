@@ -64,7 +64,7 @@ export default function NoticePage() {
   return (
     <div className="crud-page">
       <PageHeader title="系统公告" desc="发布系统公告与通知，支持富文本排版" />
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={queryForm} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
           <Form.Item name="noticeTitle" label="公告标题"><Input allowClear style={{ width: 200 }} /></Form.Item>
           <Form.Item name="createBy" label="操作人员"><Input allowClear style={{ width: 160 }} /></Form.Item>
@@ -75,7 +75,7 @@ export default function NoticePage() {
           </Space></Form.Item>
         </Form>
       </Card>
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
             <Auth permission="system:notice:add"><Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增</Button></Auth>
@@ -106,7 +106,7 @@ export default function NoticePage() {
         />
       </Card>
 
-      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={820} destroyOnClose maskClosable={false}>
+      <Modal open={dlg.open} title={dlg.title} onCancel={() => setDlg({ open: false, title: '' })} onOk={handleSave} confirmLoading={saving} width={820} destroyOnHidden maskClosable={false}>
         <Form form={editForm} layout="vertical" style={{ marginTop: 8 }}>
           <Row gutter={16}>
             <Col span={12}><Form.Item name="noticeTitle" label="公告标题" rules={[{ required: true, max: 50 }]}><Input /></Form.Item></Col>

@@ -65,7 +65,7 @@ export default function OperlogPage() {
 
   return (
     <div className="crud-page">
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form form={form} layout="inline" onFinish={(v) => setQuery({ ...query, ...v, pageNum: 1 })} style={{ rowGap: 8 }}>
           <Form.Item name="operIp" label="操作地址"><Input allowClear style={{ width: 200 }} /></Form.Item>
           <Form.Item name="title" label="系统模块"><Input allowClear style={{ width: 200 }} /></Form.Item>
@@ -79,7 +79,7 @@ export default function OperlogPage() {
           </Space></Form.Item>
         </Form>
       </Card>
-      <Card className="page-card" bordered={false} style={{ marginTop: 16 }}>
+      <Card className="page-card" variant="borderless" style={{ marginTop: 16 }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
           <Auth permission="monitor:operlog:remove"><Button danger disabled={!selectedKeys.length} icon={<DeleteOutlined />} onClick={() => handleDelete()}>批量删除</Button></Auth>
           <Auth permission="monitor:operlog:remove"><Button danger icon={<ClearOutlined />} onClick={handleClean}>清空</Button></Auth>

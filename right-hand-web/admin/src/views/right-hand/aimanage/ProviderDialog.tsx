@@ -208,7 +208,7 @@ export default function ProviderDialog({ open, title, data, onCancel, onOk }: Pr
   const tabBodyStyle: React.CSSProperties = { maxHeight: '56vh', overflowY: 'auto', paddingRight: 8, paddingTop: 4 };
 
   return (
-    <Modal open={open} title={title} onCancel={onCancel} onOk={handleOk} confirmLoading={loading} width={920} destroyOnClose maskClosable={false}>
+    <Modal open={open} title={title} onCancel={onCancel} onOk={handleOk} confirmLoading={loading} width={920} destroyOnHidden maskClosable={false}>
       {/* 头部：服务商名（大字号）+ 官方文档链接 */}
       {(providerName || officialDocUrl) && (
         <div

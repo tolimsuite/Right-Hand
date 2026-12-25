@@ -332,7 +332,7 @@ export default function ErrorRulePage() {
       </Row>
 
       {/* 搜索区 */}
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Form
           form={searchForm}
           layout="inline"
@@ -357,7 +357,7 @@ export default function ErrorRulePage() {
               }))}
             />
           </Form.Item>
-          <Form.Item name="modelCode" label="模型" shouldUpdate>
+          <Form.Item label="模型" shouldUpdate>
             {({ getFieldValue }: any) => {
               const pc = getFieldValue('providerCode')
               const filtered = pc ? models.filter((m) => m.providerCode === pc) : models
@@ -411,7 +411,7 @@ export default function ErrorRulePage() {
       </Card>
 
       {/* 主表格 */}
-      <Card className="page-card" bordered={false}>
+      <Card className="page-card" variant="borderless">
         <Table
           rowKey="id"
           loading={loading}

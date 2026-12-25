@@ -193,11 +193,11 @@ export default function SeoManagementPage() {
       )}
 
       <Row gutter={[14, 14]} className="seo-stats">
-        <Col xs={12} xl={4}><Card bordered={false}><Statistic title="页面总数" value={overview?.totalPages || 0} prefix={<FileTextOutlined />} /></Card></Col>
-        <Col xs={12} xl={5}><Card bordered={false}><Statistic title="允许索引" value={overview?.indexablePages || 0} prefix={<GlobalOutlined />} /></Card></Col>
-        <Col xs={12} xl={5}><Card bordered={false}><Statistic title="待提交" value={overview?.pendingPages || 0} prefix={<ClockCircleOutlined />} valueStyle={{ color: '#1677ff' }} /></Card></Col>
-        <Col xs={12} xl={5}><Card bordered={false}><Statistic title="接口已接收" value={overview?.acceptedPages || 0} prefix={<CheckCircleOutlined />} valueStyle={{ color: '#389e0d' }} /></Card></Col>
-        <Col xs={24} xl={5}><Card bordered={false}><Statistic title="待处理异常" value={overview?.retryPages || 0} prefix={<ExclamationCircleOutlined />} valueStyle={{ color: overview?.retryPages ? '#d46b08' : undefined }} /></Card></Col>
+        <Col xs={12} xl={4}><Card variant="borderless"><Statistic title="页面总数" value={overview?.totalPages || 0} prefix={<FileTextOutlined />} /></Card></Col>
+        <Col xs={12} xl={5}><Card variant="borderless"><Statistic title="允许索引" value={overview?.indexablePages || 0} prefix={<GlobalOutlined />} /></Card></Col>
+        <Col xs={12} xl={5}><Card variant="borderless"><Statistic title="待提交" value={overview?.pendingPages || 0} prefix={<ClockCircleOutlined />} valueStyle={{ color: '#1677ff' }} /></Card></Col>
+        <Col xs={12} xl={5}><Card variant="borderless"><Statistic title="接口已接收" value={overview?.acceptedPages || 0} prefix={<CheckCircleOutlined />} valueStyle={{ color: '#389e0d' }} /></Card></Col>
+        <Col xs={24} xl={5}><Card variant="borderless"><Statistic title="待处理异常" value={overview?.retryPages || 0} prefix={<ExclamationCircleOutlined />} valueStyle={{ color: overview?.retryPages ? '#d46b08' : undefined }} /></Card></Col>
       </Row>
 
       <div className="seo-run-status">
@@ -210,7 +210,7 @@ export default function SeoManagementPage() {
         </Space>
       </div>
 
-      <Card bordered={false} className="seo-main-card">
+      <Card variant="borderless" className="seo-main-card">
         <Tabs items={[
           {
             key: 'inventory', label: <span><FileSearchOutlined />页面清单</span>,

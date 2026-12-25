@@ -317,7 +317,7 @@ export default function ErrorHandlingPage() {
           <Text type="secondary">每条错误单独提交；可选资料仅随该次报告发送。报告状态和官方处理进度会在列表中更新。</Text>
         </Card>}
 
-    <Drawer title="错误详情" width="min(840px, 96vw)" open={detailOpen} onClose={() => setDetailOpen(false)} destroyOnClose>
+    <Drawer title="错误详情" width="min(840px, 96vw)" open={detailOpen} onClose={() => setDetailOpen(false)} destroyOnHidden>
       {detailRow && <Descriptions size="small" column={1} bordered items={[
         { key: 'time', label: '请求时间', children: localTime(detailRow.requestTime) },
         { key: 'id', label: '请求编码', children: <Text copyable>{detailRow.requestId}</Text> },
@@ -330,7 +330,7 @@ export default function ErrorHandlingPage() {
     </Drawer>
 
     <Modal className="diagnostics-page__send" title={sendRow?.reportId ? '重新提交原报告' : '提交错误报告'} width="min(720px, 96vw)"
-      open={!!sendRow && approved && enabled} closable={false} maskClosable={false} keyboard={false} onCancel={() => {}} destroyOnClose
+      open={!!sendRow && approved && enabled} closable={false} maskClosable={false} keyboard={false} onCancel={() => {}} destroyOnHidden
       styles={{ body: { maxHeight: 'calc(100vh - 230px)', overflowY: 'auto' } }}
       footer={<Space wrap><Button disabled={!!busy} onClick={closeSend}>取消</Button><Button type="primary" icon={<SendOutlined />} loading={busy === 'send'} disabled={!sendRow || !canSend || !!busy} onClick={() => void submit()}>{sendRow?.reportId ? '确认重新提交' : '确认提交'}</Button></Space>}>
       <Descriptions size="small" column={1} items={[{ key: 'requestId', label: '本次请求', children: <Text copyable>{sendRow?.requestId || '—'}</Text> }]} />

@@ -1046,7 +1046,7 @@ export default function AidconfigPage() {
         onOk={submitSmsTest}
         confirmLoading={testing}
         okText="发送"
-        destroyOnClose
+        destroyOnHidden
       >
         <div className="help-text" style={{ marginBottom: 12 }}>
           将使用当前已同步的短信渠道向目标手机号发送测试验证码；短信宝返回“已受理”不等于运营商已送达。
@@ -1076,7 +1076,7 @@ export default function AidconfigPage() {
         onOk={submitUserLimit}
         confirmLoading={userLimitSaving}
         okText="保存"
-        destroyOnClose
+        destroyOnHidden
       >
         <div className="help-text" style={{ marginBottom: 12 }}>
           为指定用户单独设置并发上限（VIP 等场景），写入配置项 <code>taskq_concurrent_limit_user_{'{userId}'}</code>

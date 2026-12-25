@@ -20,7 +20,7 @@ export default function ServerAndCachePage() {
       <Tabs
         activeKey={active}
         onChange={setActive}
-        destroyInactiveTabPane
+        destroyOnHidden
         items={[
           {
             key: 'server',

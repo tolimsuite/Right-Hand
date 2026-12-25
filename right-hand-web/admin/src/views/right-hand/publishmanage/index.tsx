@@ -451,7 +451,7 @@ export default function PublishManage() {
       label: '发布管理',
       children: (
         <div className="publish-tab-body">
-          <Card className="page-card" bordered={false}>
+          <Card className="page-card" variant="borderless">
             <Form form={publishForm} layout="inline" onFinish={(v) => publish.applySearch(v)} style={{ rowGap: 8 }}>
               <Form.Item name="publishState">
                 <Select placeholder="发布状态" allowClear style={{ width: 160 }} options={PUBLISH_STATE_OPTIONS} />
@@ -473,7 +473,7 @@ export default function PublishManage() {
               </Form.Item>
             </Form>
           </Card>
-          <Card className="page-card" bordered={false}>
+          <Card className="page-card" variant="borderless">
             {renderTable(publish, publishColumns)}
           </Card>
         </div>
@@ -484,7 +484,7 @@ export default function PublishManage() {
       label: '发布白名单',
       children: (
         <div className="publish-tab-body">
-          <Card className="page-card" bordered={false}>
+          <Card className="page-card" variant="borderless">
             <Form form={whitelistForm} layout="inline" onFinish={(v) => whitelist.applySearch(v)}>
               <Form.Item name="keyword">
                 <Input placeholder="昵称/邮箱/手机号" allowClear style={{ width: 200 }} />
@@ -497,7 +497,7 @@ export default function PublishManage() {
               </Form.Item>
             </Form>
           </Card>
-          <Card className="page-card" bordered={false}>
+          <Card className="page-card" variant="borderless">
             <div className="crud-page__toolbar">
               <Space>
                 {canWhitelist && (
@@ -525,7 +525,7 @@ export default function PublishManage() {
       label: '用户发布权限',
       children: (
         <div className="publish-tab-body">
-          <Card className="page-card" bordered={false}>
+          <Card className="page-card" variant="borderless">
             <Space>
               <Input
                 placeholder="昵称/邮箱/手机号"
@@ -538,7 +538,7 @@ export default function PublishManage() {
               <Button type="primary" icon={<SearchOutlined />} loading={permLoading} onClick={searchPermUsers}>搜索</Button>
             </Space>
           </Card>
-          <Card className="page-card" bordered={false}>
+          <Card className="page-card" variant="borderless">
             {permSearched && permUsers.length === 0 ? (
               <Empty description="未找到匹配用户" />
             ) : (
@@ -575,7 +575,7 @@ export default function PublishManage() {
         onOk={submitAdd}
         okText="确认添加"
         cancelText="取消"
-        destroyOnClose
+        destroyOnHidden
       >
         <Form layout="vertical" style={{ marginTop: 8 }}>
           <Form.Item label="选择用户" required extra="支持昵称 / 邮箱 / 手机号搜索，已在白名单的用户不可重复添加">

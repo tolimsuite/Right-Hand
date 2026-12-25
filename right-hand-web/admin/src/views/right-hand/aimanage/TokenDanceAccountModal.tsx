@@ -446,7 +446,7 @@ export default function TokenDanceAccountModal({ open, provider, onClose }: Prop
 
   return (
     <Modal open={open} title={`${provider?.providerName || 'TokenDance'} · 账户管理`} footer={null}
-      onCancel={onClose} width={900} destroyOnClose maskClosable={false}>
+      onCancel={onClose} width={900} destroyOnHidden maskClosable={false}>
       <Tabs activeKey={tab} onChange={setTab} items={[
         { key: 'credential', label: 'API Key 授权', children: credentialTab },
         { key: 'balance', label: '官方余额', children: balanceTab },

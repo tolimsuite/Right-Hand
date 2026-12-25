@@ -118,7 +118,12 @@ function StyleCategorySelect({ form, options, value, onChange }: {
   const selectedType = Form.useWatch('assetType', form);
   useEffect(() => {
     const missing = selectedType === 'style' && (!value || value.length === 0);
-    form.setFields([{ name: 'categoryCodes', errors: missing ? ['风格分类不能为空'] : [] }]);
+    const currentErrors = form.getFieldError('categoryCodes');
+    if (missing && !currentErrors.includes('风格分类不能为空')) {
+      form.setFields([{ name: 'categoryCodes', errors: ['风格分类不能为空'] }]);
+    } else if (!missing && currentErrors.length > 0) {
+      form.setFields([{ name: 'categoryCodes', errors: [] }]);
+    }
   }, [form, selectedType, value]);
   return (
     <Select

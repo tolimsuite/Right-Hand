@@ -107,7 +107,7 @@ export default function NewApiAccountModal({ open, provider, onClose, onChanged 
     }
   };
 
-  return <Modal open={open} title={`${provider?.providerName || 'New API'} · 账户与模型`} width={1000} footer={null} onCancel={onClose} destroyOnClose>
+  return <Modal open={open} title={`${provider?.providerName || 'New API'} · 账户与模型`} width={1000} footer={null} onCancel={onClose} destroyOnHidden>
     {!enabled ? <Alert type="info" showIcon message="系统访问令牌已关闭" description="可使用地址和模型 API Key 手动添加模型；如需读取账户分组与目录，请在供应商配置中开启账户授权。" /> : <>
       {account && <Descriptions size="small" column={3} items={[
         { key: 'user', label: '上游账户', children: account.username },

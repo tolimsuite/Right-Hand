@@ -329,7 +329,7 @@ function RecipientPicker({
       title={mode === 'SINGLE' ? '选择一个收件人' : '批量选择收件人'}
       width={860}
       maskClosable={false}
-      destroyOnClose
+      destroyOnHidden
       okText={`确认选择（${draftIds.length}）`}
       okButtonProps={{ disabled: mode === 'SINGLE' ? draftIds.length !== 1 : draftIds.length === 0 }}
       onCancel={onCancel}
@@ -399,7 +399,7 @@ function NotificationPreview({ state, onCancel, onRetry }: {
   const detail = state.detail;
   const statusMeta = detail ? STATUS_META[detail.status] : null;
   return (
-    <Modal open={state.open} title="通知预览" footer={null} width={760} destroyOnClose onCancel={onCancel}>
+    <Modal open={state.open} title="通知预览" footer={null} width={760} destroyOnHidden onCancel={onCancel}>
       <Spin spinning={state.loading} tip="正在读取通知详情…">
         {state.error ? (
           <Alert
@@ -1119,7 +1119,7 @@ export default function NotificationPage() {
         )}
       />
 
-      <Card bordered={false} className="page-card notification-search-card">
+      <Card variant="borderless" className="page-card notification-search-card">
         <Form
           form={queryForm}
           layout="inline"
@@ -1149,7 +1149,7 @@ export default function NotificationPage() {
         </Form>
       </Card>
 
-      <Card bordered={false} className="page-card">
+      <Card variant="borderless" className="page-card">
         <div className="notification-toolbar">
           <Text type="secondary">列表顺序由服务端按最新发布优先返回；草稿与定时项同时按最近更新时间排序。</Text>
           <Text type="secondary">共 {total} 条</Text>
@@ -1210,7 +1210,7 @@ export default function NotificationPage() {
         title={editorTargetId ? '编辑通知草稿' : '新建通知草稿'}
         width={960}
         maskClosable={false}
-        destroyOnClose
+        destroyOnHidden
         closable={!editorBusy && !editorHasFrozenOperation}
         onCancel={requestCloseEditor}
         footer={[

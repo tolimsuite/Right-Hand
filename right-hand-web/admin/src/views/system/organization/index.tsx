@@ -16,7 +16,7 @@ export default function OrganizationPage() {
       <Tabs
         activeKey={active}
         onChange={setActive}
-        destroyInactiveTabPane={false}
+        destroyOnHidden={false}
         items={[
           { key: 'user', label: <span><UserOutlined /> 用户管理</span>, children: active === 'user' ? <UserPage embedded /> : null },
           { key: 'role', label: <span><TeamOutlined /> 角色管理</span>, children: active === 'role' ? <RolePage embedded /> : null }

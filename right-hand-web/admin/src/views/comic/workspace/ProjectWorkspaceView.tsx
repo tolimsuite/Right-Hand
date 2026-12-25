@@ -68,7 +68,7 @@ export default function ProjectWorkspaceView({ project, onBack }: Props) {
   return (
     <div className="project-workspace">
       {/* 项目头部 */}
-      <Card bordered={false} className="page-card project-workspace__header-card">
+      <Card variant="borderless" className="page-card project-workspace__header-card">
         <PageHeader
           style={{ marginBottom: 0 }}
           title={
@@ -88,7 +88,7 @@ export default function ProjectWorkspaceView({ project, onBack }: Props) {
 
       {/* 左导航 + 右内容 */}
       <div className="project-workspace__body">
-        <Card bordered={false} className="page-card project-workspace__nav">
+        <Card variant="borderless" className="page-card project-workspace__nav">
           <Menu
             mode="inline"
             selectedKeys={[active]}
@@ -117,7 +117,7 @@ function Overview({ project }: { project: any }) {
     ['是否公开', project?.isPublic === 'Y' ? '是' : '否']
   ];
   return (
-    <Card bordered={false} className="page-card" title="项目概览">
+    <Card variant="borderless" className="page-card" title="项目概览">
       <Descriptions
         bordered
         column={2}

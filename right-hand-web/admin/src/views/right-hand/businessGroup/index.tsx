@@ -262,7 +262,7 @@ export default function BusinessGroupPage() {
   if (!canRead) return <Alert type="warning" showIcon message="没有业务分组查询权限" />;
   return <div>
     <PageHeader title="业务分组" desc="按层级组织 Skill 与 Agent；一个能力可以加入多个分组。" />
-    <Card bordered={false}>
+    <Card variant="borderless">
       <Space wrap style={{ marginBottom: 16 }}>
         <Input allowClear prefix={<SearchOutlined />} placeholder="搜索名称或编码" value={keyword}
           onChange={(event) => setKeyword(event.target.value)} style={{ width: 260 }} />
@@ -275,7 +275,7 @@ export default function BusinessGroupPage() {
     </Card>
 
     <Modal open={formOpen} title={editing ? '编辑业务分组' : '新建业务分组'} width={680}
-      onCancel={() => setFormOpen(false)} onOk={save} confirmLoading={saving} okText="保存" destroyOnClose>
+      onCancel={() => setFormOpen(false)} onOk={save} confirmLoading={saving} okText="保存" destroyOnHidden>
       <Form form={form} layout="vertical">
         <Form.Item name="groupCode" label="稳定编码" rules={[{ required: true, message: '请输入编码' },
           { pattern: /^[a-z][a-z0-9._-]{1,63}$/, message: '以小写字母开头，2–64 位' }]}>

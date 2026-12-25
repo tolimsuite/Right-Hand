@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  App,
   Button,
   Card,
   Descriptions,
@@ -12,8 +13,7 @@ import {
   Space,
   Table,
   Tag,
-  Tooltip,
-  message
+  Tooltip
 } from 'antd';
 import {
   PlusOutlined,
@@ -83,6 +83,7 @@ function resolvePerms(config: CrudConfig) {
 }
 
 export default function CrudPage<T extends Record<string, any>>({ config }: Props<T>) {
+  const { message } = App.useApp();
   const {
     title,
     rowKey = 'id',
@@ -438,7 +439,7 @@ export default function CrudPage<T extends Record<string, any>>({ config }: Prop
   return (
     <div className="crud-page">
       {searchFields.length > 0 && (
-        <Card className="crud-page__search page-card" bordered={false}>
+        <Card className="crud-page__search page-card" variant="borderless">
           <SearchBar
             fields={searchFields}
             loading={loading}
@@ -448,7 +449,7 @@ export default function CrudPage<T extends Record<string, any>>({ config }: Prop
         </Card>
       )}
 
-      <Card className="crud-page__table page-card" bordered={false}>
+      <Card className="crud-page__table page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
             {canAdd && (
@@ -510,7 +511,7 @@ export default function CrudPage<T extends Record<string, any>>({ config }: Prop
         onOk={handleSubmit}
         confirmLoading={submitting}
         width={modalWidth}
-        destroyOnClose
+        forceRender
         maskClosable={false}
       >
         <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
@@ -528,7 +529,7 @@ export default function CrudPage<T extends Record<string, any>>({ config }: Prop
         width={720}
         open={viewState.open}
         onClose={() => setViewState({ open: false })}
-        destroyOnClose
+        destroyOnHidden
       >
         {viewState.row && (
           <Descriptions bordered column={1} size="small">

@@ -2530,7 +2530,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
         onCancel={() => setCreateKind(undefined)}
         onOk={() => void createAsset()}
         confirmLoading={creating}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={createForm} layout="vertical">
           <Form.Item
@@ -2585,7 +2585,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
         cancelButtonProps={{ disabled: identityBusy }}
         maskClosable={!identityBusy}
         keyboard={!identityBusy}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={identityForm} layout="vertical" disabled={!canEditCurrent || identityBusy}>
           <Form.Item name="name" label="名称" rules={[{ required: true }]}>
@@ -2693,7 +2693,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
       onCancel={() => { referenceDialogSequence.current += 1; setReferenceOpen(false); setReferenceEditingPath(undefined); }}
       onOk={() => void saveReference()}
         okButtonProps={{ disabled: !referenceEditable }}
-        destroyOnClose
+        destroyOnHidden
       >
         <Alert type="info" showIcon message="逻辑路径由服务端校验并写入对象存储；浏览器不会接触服务器文件路径。" />
         <Form form={referenceForm} layout="vertical" style={{ marginTop: 16 }} disabled={!referenceEditable}>
@@ -2732,7 +2732,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
         onOk={() => void moderateSkill()}
         okButtonProps={{ danger: true, disabled: !assetContextReady }}
         okText="确认转为私有"
-        destroyOnClose
+        destroyOnHidden
       >
         <Alert type="warning" showIcon message="用户内容会保留，操作原因和管理员信息会进入审计。" />
         <Form form={moderationForm} layout="vertical" style={{ marginTop: 16 }}>
@@ -2756,7 +2756,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
         onOk={() => void publish()}
         confirmLoading={publishing}
         okButtonProps={{ disabled: !assetContextReady }}
-        destroyOnClose
+        destroyOnHidden
       >
         <Alert type="warning" showIcon message="发布不会自动切换当前版本或启用身份。" />
         <Form form={publishForm} layout="vertical" style={{ marginTop: 16 }}>
@@ -2784,7 +2784,7 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
           disabled: saving || advancedLoading || !assetContextReady
             || !advancedCatalogReady || advancedHasMissingBindings
         }}
-        destroyOnClose
+        destroyOnHidden
       >
         {advancedLoading && <Alert type="info" showIcon message="正在读取当前 Agent 的权威配置目录" />}
         {advancedError && (

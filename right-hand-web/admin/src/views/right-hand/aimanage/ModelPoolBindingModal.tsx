@@ -248,7 +248,7 @@ export default function ModelPoolBindingModal({ open, mode, models, snapshot, su
       confirmLoading={submitting}
       okButtonProps={{ disabled: selectedPoolIds.length === 0 || validationErrors.length > 0 }}
       maskClosable={false}
-      destroyOnClose
+      destroyOnHidden
       onCancel={onCancel}
       onOk={submit}
     >

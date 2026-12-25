@@ -768,7 +768,7 @@ export default function SkuEditor({
       )}
 
       {/* 添加匹配条件弹窗 */}
-      <Modal title="添加匹配条件" open={matchDlgOpen} onCancel={() => setMatchDlgOpen(false)} onOk={confirmAddMatch} width={460} destroyOnClose>
+      <Modal title="添加匹配条件" open={matchDlgOpen} onCancel={() => setMatchDlgOpen(false)} onOk={confirmAddMatch} width={460} destroyOnHidden>
         <Form layout="vertical">
           <Form.Item label="条件类型" required help="数值区间请分别添加下限和上限；同一 SKU 内的全部条件同时满足才会命中。">
             <Select
