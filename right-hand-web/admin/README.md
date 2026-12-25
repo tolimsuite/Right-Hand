@@ -135,7 +135,7 @@ src/
 ├── api/           业务 API（按模块分目录，TypeScript 类型化）
 ├── components/    通用组件（CrudPage / DictTag / ImageUpload ...）
 ├── hooks/         useAuth / useDict / useTheme
-├── layouts/       整体布局（侧边栏含系统版本状态入口）
+├── layouts/       整体布局（侧边栏与页签导航）
 ├── router/        常量路由 + 后端动态路由
 ├── store/         Zustand 全局状态
 ├── utils/         request 封装 / 鉴权 / 校验

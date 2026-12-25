@@ -15,7 +15,6 @@
     "test:provider-callback": "node --experimental-strip-types scripts/provider-callback.test.ts",
     "test:provider-operations": "node --experimental-strip-types scripts/provider-operations.test.ts",
     "test:endpoint-path": "node --experimental-strip-types scripts/endpoint-path.test.ts",
-    "test:version-display": "node --experimental-strip-types scripts/version-display.test.ts",
     "lint": "eslint src --ext .ts,.tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,less,css}\"",
     "preview": "vite preview"
