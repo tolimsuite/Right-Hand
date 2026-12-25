@@ -37,7 +37,7 @@ public final class GenerationVideoReferences {
                     throw new ServiceException(
                             Messages.get("error.application_core.generation.service.generation_video_references.2"));
                 }
-                mediaRequest.setImageUrl(resource.url());
+                mediaRequest.setImageUrl(mediaUrlResolver.toFullUrl(resource.url()));
                 if ("portrait_combination".equals(mediaRequest.getCapabilityCode())) {
                     mediaRequest.setBackgroundImageResourceId(resource.resourceId());
                 }
@@ -46,13 +46,13 @@ public final class GenerationVideoReferences {
                     throw new ServiceException(
                             Messages.get("error.application_core.generation.service.generation_video_references.3"));
                 }
-                options.put("lastFrameImageUrl", resource.url());
+                options.put("lastFrameImageUrl", mediaUrlResolver.toFullUrl(resource.url()));
             }
         }
-        List<String> referenceImages = urls(resources, "IMAGE", "REFERENCE");
-        List<String> referenceVideos = urls(resources, "VIDEO", "REFERENCE");
-        List<Map<String, Object>> imageReferences = namedUrls(resources, "IMAGE", "img_id", null);
-        List<Map<String, Object>> videoReferences = namedUrls(resources, "VIDEO", "video_url", null);
+        List<String> referenceImages = urls(resources, "IMAGE", "REFERENCE", mediaUrlResolver);
+        List<String> referenceVideos = urls(resources, "VIDEO", "REFERENCE", mediaUrlResolver);
+        List<Map<String, Object>> imageReferences = namedUrls(resources, "IMAGE", "img_id", null, mediaUrlResolver);
+        List<Map<String, Object>> videoReferences = namedUrls(resources, "VIDEO", "video_url", null, mediaUrlResolver);
         List<Long> referenceVideoResourceIds = resources.stream()
                 .filter(resource -> "VIDEO".equals(resource.mediaType()) && "REFERENCE".equals(resource.role()))
                 .map(ResolvedResource::resourceId)
@@ -131,22 +131,28 @@ public final class GenerationVideoReferences {
         }
     }
 
-    private static List<String> urls(List<ResolvedResource> resources, String mediaType, String role) {
+    private static List<String> urls(
+            List<ResolvedResource> resources, String mediaType, String role, MediaUrlResolver mediaUrlResolver) {
         List<String> result = new ArrayList<>();
         for (ResolvedResource resource : resources) {
-            if (mediaType.equals(resource.mediaType()) && role.equals(resource.role())) result.add(resource.url());
+            if (mediaType.equals(resource.mediaType()) && role.equals(resource.role()))
+                result.add(mediaUrlResolver.toFullUrl(resource.url()));
         }
         return result;
     }
 
     private static List<Map<String, Object>> namedUrls(
-            List<ResolvedResource> resources, String mediaType, String urlKey, String role) {
+            List<ResolvedResource> resources,
+            String mediaType,
+            String urlKey,
+            String role,
+            MediaUrlResolver mediaUrlResolver) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (ResolvedResource resource : resources) {
             if (!mediaType.equals(resource.mediaType())) continue;
             if (role != null && !role.equals(resource.role())) continue;
             if (role == null && !"REFERENCE".equals(resource.role())) continue;
-            result.add(namedReference(urlKey, resource.url(), resource.mention()));
+            result.add(namedReference(urlKey, mediaUrlResolver.toFullUrl(resource.url()), resource.mention()));
         }
         return result;
     }
