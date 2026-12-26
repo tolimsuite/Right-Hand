@@ -63,6 +63,38 @@ public class HeartModelRouteService {
         return List.copyOf(definitionsCatalog().getModels());
     }
 
+    public HeartRouteCatalog currentCatalog() {
+        HeartRouteCatalog catalog = httpClient.fetchRouteCatalog();
+        cachedCatalog = new CachedCatalog(catalog, System.nanoTime() + CATALOG_CACHE_NANOS);
+        return catalog;
+    }
+
+    public HeartRegistryRevisionDelta registryRevisionDelta(int sinceRevision) {
+        return httpClient.fetchRegistryRevisionDelta(sinceRevision);
+    }
+
+    public HeartRouteView requireActiveRoute(String routeKey) {
+        String key = normalize(routeKey);
+        if (key.isEmpty()) {
+            throw new cn.tolim.righthand.support.exception.ServiceException(
+                    Messages.get("error.application_core.heart.heart_model_route_service.4"), 409);
+        }
+        HeartRouteCatalog catalog = currentCatalog();
+        for (HeartRouteView view : catalog.getModels()) {
+            if (!normalize(view.getRouteKey()).equals(key)) continue;
+            if (!"active".equalsIgnoreCase(StringUtils.trimToEmpty(view.getStatus()))) {
+                throw new cn.tolim.righthand.support.exception.ServiceException(
+                        Messages.get("error.application_core.heart.heart_model_route_service.3", view.getRouteKey()),
+                        409);
+            }
+            return view;
+        }
+        throw new cn.tolim.righthand.support.exception.ServiceException(
+                Messages.get(
+                        "error.application_core.heart.heart_model_route_service.2", StringUtils.trimToEmpty(routeKey)),
+                409);
+    }
+
     public Map<String, List<ModelCapabilityDefinition>> definitionsByRouteKey(Collection<String> routeKeys) {
         List<String> keys = routeKeys == null
                 ? List.of()

@@ -35,6 +35,7 @@ public class HeartOrchestrationService {
 
     private final HeartGatewayProperties properties;
     private final HeartGatewayHttpClient httpClient;
+    private final HeartModelRouteService heartModelRoutes;
 
     public ProviderSubmitResult submit(RightHandMediaTask task, AiModelConfigVo modelConfig) {
         if (task == null || modelConfig == null)
@@ -42,6 +43,7 @@ public class HeartOrchestrationService {
         if (!ModelInvocationModes.isHeart(modelConfig.getInvocationMode())) {
             throw new ServiceException(Messages.get("error.application_core.heart.heart_orchestration_service.2"), 400);
         }
+        heartModelRoutes.requireActiveRoute(modelConfig.getHeartRouteKey());
         Map<String, Object> payload = buildPayload(task, modelConfig);
         if (usesHeartAsyncProgress(task)) {
             payload.put("async_mode", true);

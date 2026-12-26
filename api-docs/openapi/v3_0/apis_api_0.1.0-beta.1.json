@@ -7932,7 +7932,7 @@
     "/apis/right-hand.tolim.cn/v1/comicasset/official/import" : {
       "post" : {
         "tags" : [ "Admin official asset management" ],
-        "summary" : "Imports the official AID comic asset presets",
+        "summary" : "Imports the official RightHand comic asset presets",
         "description" : "Idempotently imports 306 official asset rows and 51 built-in style category relations from the bundled upstream seed; user private assets are never touched",
         "operationId" : "rightHandComicAssetController_importOfficialAssets",
         "responses" : {
@@ -23209,6 +23209,88 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/model/heart-registry-sync" : {
+      "get" : {
+        "tags" : [ "RightHandAiModelController" ],
+        "summary" : "Compare the Heart registry version with the last recorded sync baseline",
+        "description" : "Read-only version comparison and added/changed/removed diff against the last recorded Heart registry baseline; does not modify RightHand models.",
+        "operationId" : "rightHandAiModelController_heartRegistrySync",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/model/heart-registry-sync/confirm" : {
+      "post" : {
+        "tags" : [ "RightHandAiModelController" ],
+        "summary" : "Record the current Heart registry version as the sync baseline",
+        "description" : "Stores the Heart registry version and per-route digests in right_hand_config; never changes RightHand model business fields.",
+        "operationId" : "rightHandAiModelController_confirmHeartRegistrySync",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
           }
         }
       }
@@ -85494,6 +85576,10 @@
           "durationMs" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "fileSize" : {
+            "type" : "integer",
+            "format" : "int64"
           },
           "format" : {
             "type" : "string"
