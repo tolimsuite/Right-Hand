@@ -1,4 +1,5 @@
 import { resolveClientApiUrl } from '~/utils/api'
+import { clearRightHandLoggedOut } from '~/utils/loggedOutState'
 
 const RETURN_TO_KEY = 'right-hand:sso-return-to'
 /** While navigating to the BrainID logout page, never let the route guard start a fresh login. */
@@ -14,6 +15,7 @@ function sanitizeReturnTo(value: string | null | undefined): string | null {
 export function startBrainIdLogin(returnTo?: string) {
   if (typeof window === 'undefined') return
   if (brainIdLogoutRedirectPending) return
+  clearRightHandLoggedOut()
   const fallback = `${window.location.pathname}${window.location.search}${window.location.hash}`
   const target = sanitizeReturnTo(returnTo) || sanitizeReturnTo(fallback) || '/'
   try {

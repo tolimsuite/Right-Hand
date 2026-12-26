@@ -38,6 +38,22 @@ class HeartAsyncProgressTest {
     @BeforeEach
     void setUp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        String registryBody = "{\"version\":\"v1-test\",\"models\":[{\"route_key\":\""
+                + videoConfig().getHeartRouteKey()
+                + "\",\"status\":\"active\"}]}";
+        server.createContext("/api/v1/models/registry", exchange -> {
+            // Emulate a v2 Heart gateway: conditional/incremental reads are rejected with 501,
+            // so the v3 RightHand client must transparently fall back to the full catalog.
+            String query = exchange.getRequestURI().getRawQuery();
+            if (query != null && query.startsWith("since=")) {
+                respond(
+                        exchange,
+                        501,
+                        "{\"error\":{\"code\":\"since_not_supported\",\"message\":\"incremental registry sync via since is not implemented\"}}");
+                return;
+            }
+            respond(exchange, 200, registryBody);
+        });
         server.start();
     }
 
@@ -98,7 +114,7 @@ class HeartAsyncProgressTest {
                         "{\"task_id\":\"heart_sync_1\",\"status\":\"succeeded\",\"result\":{\"content\":\"https://cdn.example.test/v.mp4\",\"artifact_uri\":\"https://cdn.example.test/v.mp4\"}}");
             }
         });
-        HeartOrchestrationService service = new HeartOrchestrationService(properties(), client());
+        HeartOrchestrationService service = service();
 
         RightHandMediaTask canvasMedia = canvasTask();
         ProviderSubmitResult accepted = service.submit(canvasMedia, videoConfig());
@@ -139,7 +155,7 @@ class HeartAsyncProgressTest {
                         "{\"task_id\":\"heart_sync_1\",\"status\":\"succeeded\",\"result\":{\"content\":\"https://cdn.example.test/v.mp4\",\"artifact_uri\":\"https://cdn.example.test/v.mp4\"}}");
             }
         });
-        HeartOrchestrationService service = new HeartOrchestrationService(properties(), client());
+        HeartOrchestrationService service = service();
 
         ProviderSubmitResult fallback = service.submit(canvasTask(), videoConfig());
 
@@ -214,6 +230,12 @@ class HeartAsyncProgressTest {
 
     private HeartGatewayHttpClient client() {
         return new HeartGatewayHttpClient(properties(), mapper);
+    }
+
+    private HeartOrchestrationService service() {
+        HeartGatewayHttpClient httpClient = client();
+        return new HeartOrchestrationService(
+                properties(), httpClient, new HeartModelRouteService(httpClient, mapper, null));
     }
 
     private HeartGatewayProperties properties() {
