@@ -1,11 +1,14 @@
 package cn.tolim.righthand.application.core.heart;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cn.tolim.righthand.application.core.domain.vo.AiModelConfigVo;
 import cn.tolim.righthand.application.core.media.provider.ProviderSubmitResult;
 import cn.tolim.righthand.application.core.platform.domain.media.RightHandMediaTask;
+import cn.tolim.righthand.support.exception.ServiceException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -36,6 +39,13 @@ class HeartOrchestrationServiceTest {
                     }
                     """);
         });
+        server.createContext("/api/v1/models/registry", exchange -> respond(exchange, 200, """
+                {"version":"v1-test","models":[
+                  {"route_key":"tencent:hy4-flash","status":"active"},
+                  {"route_key":"tencent:kling-video-v4.5-preview","status":"active"},
+                  {"route_key":"tencent:hy4-disabled","status":"disabled"}
+                ]}
+                """));
         server.start();
     }
 
@@ -110,7 +120,47 @@ class HeartOrchestrationServiceTest {
         properties.setEnabled(true);
         properties.setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort());
         properties.setServiceToken("test-token");
-        return new HeartOrchestrationService(properties, new HeartGatewayHttpClient(properties, new ObjectMapper()));
+        HeartGatewayHttpClient client = new HeartGatewayHttpClient(properties, new ObjectMapper());
+        HeartModelRouteService routes = new HeartModelRouteService(client, new ObjectMapper(), null);
+        return new HeartOrchestrationService(properties, client, routes);
+    }
+
+    @Test
+    void rejectsSubmissionWhenHeartRouteHasBeenRemoved() {
+        HeartOrchestrationService service = service();
+        AiModelConfigVo config = modelConfig();
+        config.setHeartRouteKey("tencent:removed-route");
+        RightHandMediaTask task = new RightHandMediaTask();
+        task.setId(44L);
+        task.setUserId(7L);
+        task.setMediaType("TEXT");
+        task.setPrompt("hello");
+        task.setRequestJson("{\"prompt\":\"hello\"}");
+
+        ServiceException error = assertThrows(ServiceException.class, () -> service.submit(task, config));
+
+        assertEquals(409, error.getCode());
+        assertTrue(error.getMessage().contains("tencent:removed-route"));
+        assertNull(body.get());
+    }
+
+    @Test
+    void rejectsSubmissionWhenHeartRouteIsNotActive() {
+        HeartOrchestrationService service = service();
+        AiModelConfigVo config = modelConfig();
+        config.setHeartRouteKey("tencent:hy4-disabled");
+        RightHandMediaTask task = new RightHandMediaTask();
+        task.setId(45L);
+        task.setUserId(7L);
+        task.setMediaType("TEXT");
+        task.setPrompt("hello");
+        task.setRequestJson("{\"prompt\":\"hello\"}");
+
+        ServiceException error = assertThrows(ServiceException.class, () -> service.submit(task, config));
+
+        assertEquals(409, error.getCode());
+        assertTrue(error.getMessage().contains("tencent:hy4-disabled"));
+        assertNull(body.get());
     }
 
     private static AiModelConfigVo modelConfig() {

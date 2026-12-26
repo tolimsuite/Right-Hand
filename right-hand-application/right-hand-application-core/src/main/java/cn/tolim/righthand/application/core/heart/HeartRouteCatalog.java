@@ -8,6 +8,12 @@ import lombok.Data;
 public class HeartRouteCatalog {
     private String version;
 
+    private String registryVersion;
+
+    private Integer registryRevision;
+
+    private String updatedAt;
+
     private String source;
 
     private boolean degraded;

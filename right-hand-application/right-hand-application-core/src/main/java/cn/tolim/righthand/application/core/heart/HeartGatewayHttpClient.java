@@ -10,13 +10,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -28,6 +33,10 @@ public class HeartGatewayHttpClient {
     private final HeartGatewayProperties properties;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
+    private final Object catalogLock = new Object();
+
+    /** In-process mirror of the latest effective Heart catalog; rebuildable, never persisted. */
+    private volatile HeartRouteCatalog cachedCatalog;
 
     public record AcceptedGenerationTask(
             String heartTaskId, String pollUrl, String status, String executionMode, JsonNode body) {}
@@ -66,10 +75,200 @@ public class HeartGatewayHttpClient {
     }
 
     public HeartRouteCatalog fetchRouteCatalog() {
+        synchronized (catalogLock) {
+            HeartRouteCatalog cached = cachedCatalog;
+            if (cached == null || StrUtil.isBlank(cached.getRegistryVersion())) {
+                HeartRouteCatalog full = fetchFullRouteCatalog();
+                cachedCatalog = full;
+                return copyRouteCatalog(full);
+            }
+            CatalogDelta delta = fetchRouteCatalogDelta(cached.getRegistryVersion());
+            if (delta == null) {
+                HeartRouteCatalog full = fetchFullRouteCatalog();
+                cachedCatalog = full;
+                return copyRouteCatalog(full);
+            }
+            HeartRouteCatalog merged = mergeRouteCatalog(cached, delta);
+            cachedCatalog = merged;
+            return copyRouteCatalog(merged);
+        }
+    }
+
+    private HeartRouteCatalog fetchFullRouteCatalog() {
         URI uri = endpoint("/api/v1/models/registry");
         HttpRequest request = requestBuilder(uri).GET().build();
         return parseRouteCatalog(send(request, "Heart 网关模型路由"));
     }
+
+    public HeartRegistryRevisionDelta fetchRegistryRevisionDelta(int sinceRevision) {
+        URI uri = endpoint("/api/v1/models/registry?since=" + sinceRevision);
+        HttpRequest request = requestBuilder(uri).GET().build();
+        RawHeartResponse response = exchangeRaw(request, "Heart 网关模型路由 revision 增量");
+        int status = response.statusCode();
+        JsonNode root = response.body();
+        String code = root.path("error").path("code").asText("");
+        if (status == 410 || status == 422 || status == 501) return null;
+        if (status < 200 || status >= 300) {
+            log.info(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.1",
+                    "Heart 网关模型路由 revision 增量",
+                    status,
+                    code));
+            throw gatewayFailure(code);
+        }
+        JsonNode changeNodes = root.path("changes");
+        int currentRevision = root.path("registry_revision").asInt(-1);
+        if (!root.isObject() || currentRevision < 0 || !changeNodes.isArray()) {
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.1"), 502);
+        }
+        List<HeartRegistryRevisionDelta.Change> changes = new ArrayList<>();
+        for (JsonNode item : changeNodes) {
+            if (item == null || !item.isObject()) continue;
+            changes.add(new HeartRegistryRevisionDelta.Change(
+                    item.path("revision").asInt(0),
+                    item.path("route_key").asText(""),
+                    item.path("change_type").asText("")));
+        }
+        return new HeartRegistryRevisionDelta(currentRevision, changes);
+    }
+
+    /**
+     * Incremental registry read. Returns {@code null} when Heart asks for a full resync
+     * (410 since_unknown, or 501 since_not_supported from an older Heart build).
+     */
+    private CatalogDelta fetchRouteCatalogDelta(String since) {
+        URI uri = endpoint("/api/v1/models/registry?since=" + encodeQueryValue(since));
+        HttpRequest request = requestBuilder(uri).GET().build();
+        RawHeartResponse response = exchangeRaw(request, "Heart 网关模型路由增量");
+        int status = response.statusCode();
+        JsonNode root = response.body();
+        String code = root.path("error").path("code").asText("");
+        if (status == 410 && "since_unknown".equals(code)) return null;
+        if (status == 501 && "since_not_supported".equals(code)) return null;
+        if (status < 200 || status >= 300) {
+            log.info(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.1", "Heart 网关模型路由增量", status, code));
+            throw gatewayFailure(code);
+        }
+        JsonNode changes = root.path("changes");
+        JsonNode upsertNodes = changes.path("upsert");
+        JsonNode removedNodes = changes.path("removed");
+        String version = root.path("version").asText("");
+        if (!root.isObject() || StrUtil.isBlank(version) || !upsertNodes.isArray() || !removedNodes.isArray()) {
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.1"), 502);
+        }
+        List<HeartRouteView> upserts = new ArrayList<>();
+        for (JsonNode item : upsertNodes) {
+            if (item == null || !item.isObject()) continue;
+            upserts.add(parseRouteView(item));
+        }
+        List<String> removed = new ArrayList<>();
+        for (JsonNode item : removedNodes) {
+            if (item != null && item.isTextual() && StrUtil.isNotBlank(item.asText())) {
+                removed.add(item.asText());
+            }
+        }
+        return new CatalogDelta(root, upserts, removed);
+    }
+
+    private RawHeartResponse exchangeRaw(HttpRequest request, String operation) {
+        try {
+            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            byte[] body = response.body();
+            if (body == null || body.length > MAX_RESPONSE_BYTES) {
+                throw new ServiceException(
+                        Messages.get("error.application_core.heart.heart_gateway_http_client.4"), 502);
+            }
+            JsonNode root = objectMapper.createObjectNode();
+            if (body.length > 0) {
+                try {
+                    JsonNode parsed = objectMapper.readTree(body);
+                    if (parsed != null && !parsed.isMissingNode() && !parsed.isNull()) root = parsed;
+                } catch (IOException ignored) {
+                    // Non-JSON error bodies keep the empty object so the HTTP status decides the outcome.
+                }
+            }
+            return new RawHeartResponse(response.statusCode(), root);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.5"), 502);
+        } catch (HttpTimeoutException timeout) {
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
+                    operation,
+                    timeout.getClass().getSimpleName()));
+            throw taskFailure(TaskErrorCode.UPSTREAM_TIMEOUT, "heart_request_timeout");
+        } catch (IOException | IllegalArgumentException failure) {
+            log.warn(Messages.get(
+                    "log.application_core.heart.heart_gateway_http_client.3",
+                    operation,
+                    failure.getClass().getSimpleName()));
+            throw new ServiceException(Messages.get("error.application_core.heart.heart_gateway_http_client.6"), 502);
+        }
+    }
+
+    private static String encodeQueryValue(String value) {
+        return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8)
+                .replace("+", "%20");
+    }
+
+    private HeartRouteCatalog mergeRouteCatalog(HeartRouteCatalog cached, CatalogDelta delta) {
+        JsonNode root = delta.root();
+        String version = root.path("version").asText("");
+        Map<String, HeartRouteView> byKey = new LinkedHashMap<>();
+        for (HeartRouteView view : cached.getModels()) {
+            String key = normalizeRouteKey(view.getRouteKey());
+            if (!key.isEmpty()) byKey.put(key, view);
+        }
+        for (HeartRouteView view : delta.upserts()) {
+            String key = normalizeRouteKey(view.getRouteKey());
+            if (!key.isEmpty()) byKey.put(key, view);
+        }
+        for (String removed : delta.removed()) {
+            byKey.remove(normalizeRouteKey(removed));
+        }
+        HeartRouteCatalog merged = new HeartRouteCatalog();
+        merged.setVersion(version);
+        merged.setRegistryVersion(root.path("registry_version").asText(version));
+        Integer mergedRevision = root.has("registry_revision")
+                ? Integer.valueOf(root.path("registry_revision").asInt())
+                : cached.getRegistryRevision();
+        merged.setRegistryRevision(mergedRevision);
+        merged.setUpdatedAt(root.path("updated_at").asText(null));
+        merged.setSource(root.path("source").asText(""));
+        merged.setDegraded(root.path("degraded").asBoolean(false));
+        merged.setDegradationReason(root.path("degradation_reason").asText(null));
+        merged.setRoutingEnabled(root.path("routing_enabled").asBoolean(false));
+        merged.setStrategy(root.path("strategy").asText(""));
+        List<HeartRouteView> models = new ArrayList<>(byKey.values());
+        merged.setModels(models);
+        merged.setCount(models.size());
+        return merged;
+    }
+
+    private static String normalizeRouteKey(String routeKey) {
+        return routeKey == null ? "" : routeKey.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static HeartRouteCatalog copyRouteCatalog(HeartRouteCatalog source) {
+        HeartRouteCatalog copy = new HeartRouteCatalog();
+        copy.setVersion(source.getVersion());
+        copy.setRegistryVersion(source.getRegistryVersion());
+        copy.setRegistryRevision(source.getRegistryRevision());
+        copy.setUpdatedAt(source.getUpdatedAt());
+        copy.setSource(source.getSource());
+        copy.setDegraded(source.isDegraded());
+        copy.setDegradationReason(source.getDegradationReason());
+        copy.setRoutingEnabled(source.isRoutingEnabled());
+        copy.setStrategy(source.getStrategy());
+        copy.setModels(new ArrayList<>(source.getModels()));
+        copy.setCount(source.getModels().size());
+        return copy;
+    }
+
+    private record RawHeartResponse(int statusCode, JsonNode body) {}
+
+    private record CatalogDelta(JsonNode root, List<HeartRouteView> upserts, List<String> removed) {}
 
     private HeartRouteCatalog parseRouteCatalog(JsonNode root) {
         JsonNode modelsNode = root.path("models");
@@ -78,6 +277,12 @@ public class HeartGatewayHttpClient {
         }
         HeartRouteCatalog catalog = new HeartRouteCatalog();
         catalog.setVersion(root.path("version").asText(""));
+        catalog.setRegistryVersion(root.path("registry_version").asText(catalog.getVersion()));
+        catalog.setRegistryRevision(
+                root.has("registry_revision")
+                        ? Integer.valueOf(root.path("registry_revision").asInt())
+                        : null);
+        catalog.setUpdatedAt(root.path("updated_at").asText(null));
         catalog.setSource(root.path("source").asText(""));
         catalog.setDegraded(root.path("degraded").asBoolean(false));
         catalog.setDegradationReason(root.path("degradation_reason").asText(null));
@@ -86,36 +291,40 @@ public class HeartGatewayHttpClient {
         List<HeartRouteView> models = new ArrayList<>();
         for (JsonNode item : modelsNode) {
             if (item == null || !item.isObject()) continue;
-            HeartRouteView view = new HeartRouteView();
-            view.setRouteKey(item.path("route_key").asText(null));
-            view.setProvider(item.path("provider").asText(""));
-            view.setVendor(item.path("vendor").asText(null));
-            view.setHarnessProduct(item.path("harness_product").asText(null));
-            view.setModelName(item.path("model_name").asText(""));
-            view.setDisplayName(item.path("display_name").asText(null));
-            view.setSourceUrls(item.get("sourceUrls"));
-            view.setStatus(item.path("status").asText(""));
-            view.setPriority(
-                    item.has("priority") && item.get("priority").isNumber()
-                            ? item.get("priority").asInt()
-                            : null);
-            view.setRegion(item.path("region").asText(null));
-            view.setVersion(item.path("version").asText(null));
-            view.setCapabilities(item.get("capabilities"));
-            view.setCapabilityDefinitions(item.get("capability_definitions"));
-            view.setPrice(item.get("price"));
-            view.setRateLimit(item.get("rate_limit"));
-            view.setModality(item.path("modality").asText(null));
-            view.setTask(item.path("task").asText(null));
-            view.setAvailability(item.path("availability").asText(null));
-            applyCapabilityLimits(view, item.get("capabilities"));
-            JsonNode upstream = item.get("upstream");
-            view.setRelayReady(item.path("relay_ready").asBoolean(false) || upstream != null && upstream.isObject());
-            models.add(view);
+            models.add(parseRouteView(item));
         }
         catalog.setModels(models);
         catalog.setCount(models.size());
         return catalog;
+    }
+
+    private HeartRouteView parseRouteView(JsonNode item) {
+        HeartRouteView view = new HeartRouteView();
+        view.setRouteKey(item.path("route_key").asText(null));
+        view.setProvider(item.path("provider").asText(""));
+        view.setVendor(item.path("vendor").asText(null));
+        view.setHarnessProduct(item.path("harness_product").asText(null));
+        view.setModelName(item.path("model_name").asText(""));
+        view.setDisplayName(item.path("display_name").asText(null));
+        view.setSourceUrls(item.get("sourceUrls"));
+        view.setStatus(item.path("status").asText(""));
+        view.setPriority(
+                item.has("priority") && item.get("priority").isNumber()
+                        ? item.get("priority").asInt()
+                        : null);
+        view.setRegion(item.path("region").asText(null));
+        view.setVersion(item.path("version").asText(null));
+        view.setCapabilities(item.get("capabilities"));
+        view.setCapabilityDefinitions(item.get("capability_definitions"));
+        view.setPrice(item.get("price"));
+        view.setRateLimit(item.get("rate_limit"));
+        view.setModality(item.path("modality").asText(null));
+        view.setTask(item.path("task").asText(null));
+        view.setAvailability(item.path("availability").asText(null));
+        applyCapabilityLimits(view, item.get("capabilities"));
+        JsonNode upstream = item.get("upstream");
+        view.setRelayReady(item.path("relay_ready").asBoolean(false) || upstream != null && upstream.isObject());
+        return view;
     }
 
     private static void applyCapabilityLimits(HeartRouteView view, JsonNode capabilities) {

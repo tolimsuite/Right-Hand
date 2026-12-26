@@ -105,6 +105,29 @@ public class RightHandAiModelController extends BaseController {
     }
 
     @Autowired
+    private cn.tolim.righthand.application.core.heart.HeartRegistrySyncService heartRegistrySyncService;
+
+    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:list')")
+    @GetMapping("/heart-registry-sync")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Compare the Heart registry version with the last recorded sync baseline",
+            description =
+                    "Read-only version comparison and added/changed/removed diff against the last recorded Heart registry baseline; does not modify RightHand models.")
+    public AjaxResult heartRegistrySync() {
+        return success(heartRegistrySyncService.status());
+    }
+
+    @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit')")
+    @PostMapping("/heart-registry-sync/confirm")
+    @io.swagger.v3.oas.annotations.Operation(
+            summary = "Record the current Heart registry version as the sync baseline",
+            description =
+                    "Stores the Heart registry version and per-route digests in right_hand_config; never changes RightHand model business fields.")
+    public AjaxResult confirmHeartRegistrySync() {
+        return success(heartRegistrySyncService.confirm());
+    }
+
+    @Autowired
     private cn.tolim.righthand.application.core.model.service.ModelSkuCoverageService skuCoverageService;
 
     @PreAuthorize("@ss.hasPermi('right-hand:right-hand-model:edit')")
