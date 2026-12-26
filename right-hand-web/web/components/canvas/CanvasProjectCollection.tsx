@@ -2,13 +2,13 @@
 
 /* eslint-disable @next/next/no-img-element -- 画布封面来自业务 CDN，需保留原图加载行为。 */
 
-import { ArrowRightOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, CopyOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons'
 import { Button, Dropdown, Input, Modal, Pagination, Select, message } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { canvasPublicationStateLabel } from '@/utils/canvas/canvasPublicationState'
 import type { CanvasProjectSummary } from '@/types/canvas-api'
-import { canvasProjectImport, canvasProjectList, canvasProjectUpdate } from '@/utils/business/canvas'
+import { canvasProjectCreate, canvasProjectImport, canvasProjectList, canvasProjectUpdate, canvasWorkspaceLoad } from '@/utils/business/canvas'
 import { uploadImageToOssWithToast } from '@/utils/ossUpload'
 import { apiErrorMessage } from '@/utils/apiError'
 import { canvasOperationId } from '@/utils/canvas/canvasId'
@@ -22,6 +22,7 @@ import { emptyImageIconUrl } from '@/utils/emptyImageIcon'
 import { useCreateDefaultCanvasProject } from '@/hooks/useCreateDefaultCanvasProject'
 import { openCanvasProjectPage, reserveCanvasProjectPage } from '@/utils/canvas/canvasProjectNavigation'
 import { deleteCanvasProjectAfterCancellingQueuedTasks } from '@/utils/canvas/canvasProjectDeletion'
+import { buildCanvasProjectDuplicateImport } from '@/utils/canvas/canvasProjectDuplicate'
 import './canvas-project-collection.css'
 
 const PAGE_SIZE = 24
@@ -59,6 +60,7 @@ function CanvasProjectActions({
   busy,
   onCover,
   onRename,
+  onCopy,
   onDelete
 }: {
   project: CanvasProjectSummary
@@ -66,6 +68,7 @@ function CanvasProjectActions({
   busy: boolean
   onCover: () => void
   onRename: () => void
+  onCopy: () => void
   onDelete: () => void
 }) {
   if (project.roleCode !== 'OWNER') return null
@@ -80,12 +83,14 @@ function CanvasProjectActions({
           items: [
             { key: 'cover', icon: <PictureOutlined />, label: '修改封面' },
             { key: 'rename', icon: <EditOutlined />, label: '重命名' },
+            { key: 'copy', icon: <CopyOutlined />, label: '复制' },
             { key: 'delete', icon: <DeleteOutlined />, label: '删除', danger: true }
           ],
           onClick: ({ key, domEvent }) => {
             domEvent.stopPropagation()
             if (key === 'cover') onCover()
             else if (key === 'rename') onRename()
+            else if (key === 'copy') onCopy()
             else if (key === 'delete') onDelete()
           }
         }}
@@ -301,6 +306,41 @@ function CanvasProjectCollectionContent({
     }
   }
 
+  async function duplicateProject(project: CanvasProjectSummary) {
+    if (busyProjectId) return
+    const projectId = projectIdOf(project)
+    setBusyProjectId(projectId)
+    try {
+      const workspace = await canvasWorkspaceLoad(projectId)
+      if (workspace.mode !== 'SNAPSHOT') throw new Error('画布内容未完整加载，请稍后重试')
+      const request = buildCanvasProjectDuplicateImport({
+        sourceName: project.projectName,
+        coverUrl: project.coverUrl,
+        objects: workspace.objects,
+        operationId: canvasOperationId('copy')
+      })
+      if (request.objects.length === 0) {
+        await canvasProjectCreate({
+          projectName: request.projectName,
+          projectDesc: request.projectDesc,
+          coverUrl: request.coverUrl,
+          operationId: request.operationId
+        })
+      } else {
+        await canvasProjectImport(request)
+      }
+      message.success(request.omittedMediaCount > 0
+        ? `已创建副本《${request.projectName}》；原画布中的媒体素材与历史任务未随副本迁移`
+        : `已创建副本《${request.projectName}》`)
+      setPageNum(1)
+      await load(query, 1)
+    } catch (error: unknown) {
+      message.error(apiErrorMessage(error, '复制画布失败，请稍后重试'))
+    } finally {
+      setBusyProjectId(null)
+    }
+  }
+
   async function updateCover(file: File | undefined) {
     const project = coverTargetRef.current
     coverTargetRef.current = null
@@ -342,6 +382,7 @@ function CanvasProjectCollectionContent({
           coverInputRef.current?.click()
         }}
         onRename={() => beginRename(project)}
+        onCopy={() => void duplicateProject(project)}
         onDelete={() => remove(project)}
       />
     )
