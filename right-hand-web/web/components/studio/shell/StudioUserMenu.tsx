@@ -31,6 +31,8 @@ import { NotificationBadge } from '@/components/common/NotificationBadge'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
 import { authLogout } from '~/utils/business/auth'
 import { startBrainIdLogout } from '~/utils/brainIdAuth'
+import { performFullLogout } from '~/utils/logoutFlow'
+import { markRightHandLoggedOut } from '~/utils/loggedOutState'
 
 function userDisplayName(user: ReturnType<typeof useUserStore.getState>['user']) {
   return user?.nickName?.trim() || user?.username?.trim() || user?.email?.trim() || (user?.id ? `用户 ${user.id}` : '右手 AI 用户')
@@ -80,14 +82,13 @@ export function StudioUserMenu({
       cancelText: '取消',
       centered: true,
       onOk: async () => {
-        try {
-          await authLogout()
-        } catch {
-          /* 服务端令牌失效时仍清理本地登录态并返回登录。 */
-        }
-        useUserStore.getState().logout()
-        if (startBrainIdLogout()) return
-        router.push('/')
+        await performFullLogout({
+          authLogout,
+          markLoggedOut: markRightHandLoggedOut,
+          clearLocalSession: () => useUserStore.getState().logout(),
+          startBrainIdLogout,
+          goLoggedOut: () => router.push('/login?loggedOut=1')
+        })
       }
     })
   }

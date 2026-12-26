@@ -20,6 +20,10 @@ import { useOnboardingModalPause } from '~/composables/useOnboardingModalPause'
 import { openLoginModal } from '@/stores/loginModal'
 import { useUserStore } from '~/stores/user'
 import { assetUrl } from '~/utils/assetUrl'
+import { authLogout } from '~/utils/business/auth'
+import { startBrainIdLogout } from '~/utils/brainIdAuth'
+import { performFullLogout } from '~/utils/logoutFlow'
+import { markRightHandLoggedOut } from '~/utils/loggedOutState'
 import homeNorIconMod from '~/assets/img/icon/home-nor.svg'
 import homeSelIconMod from '~/assets/img/icon/home-sel.svg'
 import myWorkNorIconMod from '~/assets/img/icon/myWork-nor.svg'
@@ -196,10 +200,15 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
       okText: '确定',
       cancelText: '取消',
       centered: true,
-      onOk: () => {
-        useUserStore.getState().logout()
+      onOk: async () => {
         closeUserMenu()
-        router.push('/')
+        await performFullLogout({
+          authLogout,
+          markLoggedOut: markRightHandLoggedOut,
+          clearLocalSession: () => useUserStore.getState().logout(),
+          startBrainIdLogout,
+          goLoggedOut: () => router.push('/login?loggedOut=1')
+        })
       }
     })
   }
