@@ -42,12 +42,14 @@ interface Props {
   selectedModelIds: number[];
   onSelectionChange: (ids: number[]) => void;
   onOpenPoolBinding: (mode: 'bind' | 'unbind') => void;
+  /** Heart registry 当前已不存在的 heartRouteKey（用于标记 Heart 已下架） */
+  removedHeartRouteKeys?: Set<string>;
 }
 
 export default function ModelTable({ provider, list, loading, failed, onRetry, page, total, pageSize, onPageChange,
   query, onQueryChange, onKeywordChange, onAdd, onEdit, onDelete, onToggleStatus, onOpenOverview, onImportTokenHub,
   poolListing, poolFailed, onOpenPoolOptions, onRetryPool, poolBindingLoading, selectedModelIds,
-  onSelectionChange, onOpenPoolBinding }: Props) {
+  onSelectionChange, onOpenPoolBinding, removedHeartRouteKeys }: Props) {
   const { handleTestModel, testingId, dialogs } = useModelGenerationTest();
   const [togglingId, setTogglingId] = React.useState<number | null>(null);
   const [scrollContainer, setScrollContainer] = React.useState<HTMLDivElement | null>(null);
@@ -56,6 +58,9 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
   const canEditPools = hasPermi('aid:funcconfig:edit');
   const poolActionDisabledReason = loading ? '模型列表加载中，请稍候' : undefined;
   const poolMap = React.useMemo(() => new Map(poolListing?.pools.map(pool => [String(pool.id), pool]) ?? []), [poolListing]);
+  const isHeartRouteRemoved = (row: Model) => Boolean(
+    row.heartRouteKey && removedHeartRouteKeys?.has(String(row.heartRouteKey).trim().toLowerCase())
+  );
 
   const handleToggleStatus = async (row: Model, enabled: boolean) => {
     if (toggling.current || row.id == null) return;
@@ -84,6 +89,11 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
           <Tooltip title={name}><span>{name || '未命名模型'}</span></Tooltip>
           {row.remark ? <Tooltip title={row.remark}><span className="model-table__model-desc">{row.remark}</span></Tooltip> : null}
           {row.relayed && <span className="model-table__relay-badge">通过 Relay 调用</span>}
+          {isHeartRouteRemoved(row) && (
+            <Tooltip title={`Heart 已下架该路由（${row.heartRouteKey}）；提交将被禁止，历史配置保留`}>
+              <Tag color="red" style={{ marginTop: 4 }}>Heart 已下架</Tag>
+            </Tooltip>
+          )}
         </div>
       </div>
     },

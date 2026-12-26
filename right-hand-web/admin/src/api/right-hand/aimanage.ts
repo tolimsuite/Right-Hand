@@ -238,6 +238,73 @@ export function listHeartRoutes() {
   return request<HeartRouteCatalog>({ url: '/aid/aidmodel/heart-routes', method: 'get', errorFeedback: 'caller' })
 }
 
+export interface HeartRegistrySyncCounts {
+  added: number
+  changed: number
+  removed: number
+  unbound: number
+  removedBindings: number
+}
+
+export interface HeartRegistryRouteRef {
+  routeKey: string
+  displayName?: string | null
+  harnessProduct?: string | null
+  status?: string | null
+}
+
+export interface HeartRegistryChangedRoute {
+  routeKey: string
+  modelIds: number[]
+  modelNames: string[]
+  currentDigest: string
+}
+
+export interface HeartRegistryRemovedBinding {
+  modelId: number
+  modelCode: string
+  modelName: string
+  heartRouteKey: string
+}
+
+export interface HeartRegistrySyncDiffs {
+  added: HeartRegistryRouteRef[]
+  changed: HeartRegistryChangedRoute[]
+  removed: HeartRegistryRouteRef[]
+}
+
+export interface HeartRegistrySyncStatus {
+  heartVersion: string
+  heartUpdatedAt?: string | null
+  heartSource?: string | null
+  heartDegraded?: boolean
+  lastSyncedVersion?: string | null
+  lastSyncedAt?: string | null
+  status: 'SYNCED' | 'DIFF' | 'NEVER_SYNCED'
+  versionMatches: boolean
+  heartRevision?: number | null
+  lastSyncedRevision?: number | null
+  revisionMatches?: boolean
+  heartRouteCount: number
+  boundRouteCount: number
+  boundModelCount: number
+  baselineRouteCount: number
+  counts: HeartRegistrySyncCounts
+  diffs: HeartRegistrySyncDiffs
+  removedBindings: HeartRegistryRemovedBinding[]
+  computedAt?: string
+}
+
+/** 只读：Heart registry 版本对比与最近一次同步基线的新增/变更/缺失。 */
+export function getHeartRegistrySync() {
+  return request<HeartRegistrySyncStatus>({ url: '/aid/aidmodel/heart-registry-sync', method: 'get', errorFeedback: 'caller' })
+}
+
+/** 仅记录 Heart registry 版本与路由摘要基线，不修改任何 RightHand 模型或业务字段。 */
+export function confirmHeartRegistrySync() {
+  return request<HeartRegistrySyncStatus>({ url: '/aid/aidmodel/heart-registry-sync/confirm', method: 'post' })
+}
+
 export interface ProviderUpstreamModelCandidate {
   id: string;
   ownedBy?: string;

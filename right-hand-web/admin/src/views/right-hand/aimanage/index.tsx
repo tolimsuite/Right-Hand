@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Empty, Modal, Spin, message } from 'antd';
 import { confirmModelPoolRemoval } from '../funcconfig/confirmModelPoolRemoval';
 import {
@@ -14,6 +14,7 @@ import {
   type OrchestrationImpact
 } from '@/api/right-hand/orchestration';
 import ProviderPanel from './ProviderPanel';
+import HeartRegistrySyncPanel from './HeartRegistrySyncPanel';
 import OfficialRelayTable, { type RelayRow } from './OfficialRelayTable';
 import { compareProviders, isOfficialRelay } from './providerCategory';
 import { isTokenDanceProvider } from './recommendedProvider';
@@ -43,7 +44,10 @@ export default function AimanagePage() {
   const [relayRevision, setRelayRevision] = useState(0);
   const [providerRevision, setProviderRevision] = useState(0);
   const [modelRevision, setModelRevision] = useState(0);
+  const [removedHeartRouteKeys, setRemovedHeartRouteKeys] = useState<string[]>([]);
   const [modelPage, setModelPage] = useState(1);
+  const handleRemovedHeartRouteKeysChange = useCallback((keys: string[]) => setRemovedHeartRouteKeys(keys), []);
+  const removedHeartRouteKeySet = useMemo(() => new Set(removedHeartRouteKeys), [removedHeartRouteKeys]);
   const [modelQuery, setModelQuery] = useState<ManagementModelQuery>(EMPTY_QUERY);
   const [keyword, setKeyword] = useState('');
   const [loadPoolOptions, setLoadPoolOptions] = useState(false);
@@ -371,6 +375,7 @@ export default function AimanagePage() {
       <Suspense fallback={null}>
         {tokenDanceAction === 'account' && <TokenDanceAccountModal open provider={tokenDanceProvider} onClose={() => setTokenDanceAction(null)} />}
       </Suspense>
+      <HeartRegistrySyncPanel onRemovedHeartRouteKeysChange={handleRemovedHeartRouteKeysChange} />
       <div className="aimanage">
       <ProviderPanel
         list={providerList}
@@ -403,6 +408,7 @@ export default function AimanagePage() {
       {!providerLoading && !providerRequest.failed && !activeProvider && <div className="aimanage-content"><Empty description="暂无可见的供应商" /></div>}
       {activeProvider && !showingRelay && <Suspense fallback={<Spin />}><ModelTable
         provider={activeProvider}
+        removedHeartRouteKeys={removedHeartRouteKeySet}
         list={modelList}
         loading={modelRequest.loading}
         failed={modelRequest.failed}
