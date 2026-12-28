@@ -11,8 +11,6 @@ public class DeploymentConfigSaveDto {
     private String adminPort;
     private String backendPort;
     private String dataRoot;
-    private String mysqlRootPassword;
-    private String mysqlPort;
     private String dbHost;
     private String dbPort;
     private String dbName;
@@ -42,8 +40,6 @@ public class DeploymentConfigSaveDto {
     private String httpsAdminDomain;
     private String httpsCertPath;
     private String httpsKeyPath;
-    private String mysqlBufferPool;
-    private String mysqlMaxConnections;
     private String redisMaxmemory;
     private String redisMaxmemoryPolicy;
     private String webNodeOptions;

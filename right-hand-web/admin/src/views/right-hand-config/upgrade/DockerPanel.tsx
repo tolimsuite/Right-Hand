@@ -42,7 +42,7 @@ const TASK_ACTION_TEXT: Record<string, string> = {
 };
 
 const COMPOSE_PROFILE_TEXT: Record<string, string> = {
-  mysql: '内置 MySQL',
+  mysql: '旧版内置数据库（兼容保留）',
   redis: '内置 Redis',
   mq: '内置 RocketMQ',
   https: 'HTTPS 入口'
