@@ -229,6 +229,7 @@ function StudioCanvasInner({
     || Boolean(layerSplitSession)
     || layerComposeActive
   const historyPast = useStudioUiStore((state) => state.historyPast)
+  const historyFuture = useStudioUiStore((state) => state.historyFuture)
   const saveStatus = useStudioUiStore((state) => state.saveStatus)
   const addNode = useStudioUiStore((state) => state.addNode)
   const addConnection = useStudioUiStore((state) => state.addUserConnection)
@@ -1400,6 +1401,14 @@ function StudioCanvasInner({
     }
   }, [canvasRuntime, undo])
 
+  const redoCanvas = useCallback(() => {
+    if (canvasRuntime) {
+      void canvasRuntime.redoLast().catch((error: unknown) => message.error(apiErrorMessage(error, '重做失败')))
+    } else {
+      redo()
+    }
+  }, [canvasRuntime, redo])
+
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (isEditableTarget(event.target)) return
     const action = resolveStudioCanvasShortcut(event)
@@ -1452,11 +1461,8 @@ function StudioCanvasInner({
         ui.patchLayerSplitSession(next)
         return
       }
-      if (canvasRuntime) {
-        if (wantRedo) message.info('共享画布暂不支持重做已提交操作')
-        else undoCanvas()
-      } else if (wantRedo) redo()
-      else undo()
+      if (wantRedo) redoCanvas()
+      else undoCanvas()
       return
     }
     if (command && event.key === 'Backspace') {
@@ -1497,7 +1503,7 @@ function StudioCanvasInner({
     if (action === 'edge-flow' || action === 'edge-reference' || action === 'edge-sequence') {
       setEdgeKind(action === 'edge-flow' ? 'flow' : action === 'edge-reference' ? 'reference' : 'sequence')
     }
-  }, [cancelReferencePick, canvasRuntime, clearSelection, closeMenus, confirmDelete, duplicateCanvasNodes, expandZoomLocked, nodes, readOnly, redo, referencePicker, selectedNodeIds, setEdgeKind, undo, undoCanvas, zoomIn, zoomOut])
+  }, [cancelReferencePick, canvasRuntime, clearSelection, closeMenus, confirmDelete, duplicateCanvasNodes, expandZoomLocked, nodes, readOnly, redoCanvas, referencePicker, selectedNodeIds, setEdgeKind, undo, undoCanvas, zoomIn, zoomOut])
 
   const contextNode = contextMenu ? nodes.find((node) => node.id === contextMenu.nodeId) : undefined
   const handleNodesChange = useCallback((changes: NodeChange<StudioFlowNode>[]) => {
@@ -2162,6 +2168,7 @@ function StudioCanvasInner({
           client={floatingMenu.client}
           canPaste={canPaste}
           canUndo={canvasRuntime ? canvasRuntime.undoAvailable : historyPast.length > 0}
+          canRedo={canvasRuntime ? canvasRuntime.redoAvailable : historyFuture.length > 0}
           saving={saveStatus === 'saving'}
           sourceKind={nodes.find((node) => node.id === floatingMenu.sourceId)?.data.kind}
           connectionRole={floatingMenu.connectionRole}
@@ -2171,6 +2178,7 @@ function StudioCanvasInner({
           onAdd={createMenuNode}
           onPaste={() => duplicateCanvasNodes(copiedNodeIdsRef.current)}
           onUndo={undoCanvas}
+          onRedo={redoCanvas}
           onUpload={handleUploadRequest}
           onSave={() => void handleSave()}
           onClose={() => setFloatingMenu(null)}

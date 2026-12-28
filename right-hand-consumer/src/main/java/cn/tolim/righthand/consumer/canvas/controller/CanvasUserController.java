@@ -156,6 +156,11 @@ public class CanvasUserController extends BaseController {
         return success(projectService.undo(request, SecurityUtils.getUserId()));
     }
 
+    @PostMapping("/workspace/redo")
+    public AjaxResult redo(@Valid @RequestBody CanvasRequests.RedoOperation request) {
+        return success(projectService.redo(request, SecurityUtils.getUserId()));
+    }
+
     @PostMapping("/workspace/changes")
     public AjaxResult changes(@Valid @RequestBody CanvasRequests.Changes request) {
         return success(projectService.changes(request, SecurityUtils.getUserId()));

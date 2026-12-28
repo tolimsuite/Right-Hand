@@ -11,7 +11,7 @@ export function isStudioPaneAddableKind(kind: StudioNodeKind): boolean {
   return STUDIO_PANE_ADD_MENU.some((item) => item.kind === kind)
 }
 
-export type StudioPaneMenuItemId = 'add' | 'paste' | 'undo' | 'upload' | 'save'
+export type StudioPaneMenuItemId = 'add' | 'paste' | 'undo' | 'redo' | 'upload' | 'save'
 
 export interface StudioPaneMenuItem {
   id: StudioPaneMenuItemId
@@ -23,6 +23,7 @@ export interface StudioPaneMenuItem {
 export function studioPaneMenuItems(input: {
   canPaste: boolean
   canUndo: boolean
+  canRedo: boolean
   saving: boolean
   platform: 'mac' | 'win'
 }): StudioPaneMenuItem[] {
@@ -30,6 +31,7 @@ export function studioPaneMenuItems(input: {
     { id: 'add', label: '添加', disabled: false },
     { id: 'paste', label: '粘贴', shortcut: studioShortcutLabel('paste', input.platform), disabled: !input.canPaste },
     { id: 'undo', label: '撤销', shortcut: studioShortcutLabel('undo', input.platform), disabled: !input.canUndo },
+    { id: 'redo', label: '重做', shortcut: studioShortcutLabel('redo', input.platform), disabled: !input.canRedo },
     { id: 'upload', label: '上传', disabled: false },
     { id: 'save', label: input.saving ? '保存中' : '保存', disabled: input.saving }
   ]

@@ -5,6 +5,7 @@ import {
   AppstoreAddOutlined,
   CloudUploadOutlined,
   RightOutlined,
+  RedoOutlined,
   RollbackOutlined,
   SaveOutlined,
   SnippetsOutlined
@@ -20,6 +21,7 @@ export interface StudioPaneContextMenuProps {
   client: { x: number; y: number }
   canPaste: boolean
   canUndo: boolean
+  canRedo: boolean
   saving: boolean
   sourceKind?: StudioNodeKind
   connectionRole?: 'source' | 'target'
@@ -29,6 +31,7 @@ export interface StudioPaneContextMenuProps {
   onAdd: (kind: StudioNodeKind) => void
   onPaste: () => void
   onUndo: () => void
+  onRedo: () => void
   onUpload: () => void
   onSave: () => void
   onClose: () => void
@@ -38,6 +41,7 @@ const MENU_ICON: Record<StudioPaneMenuItemId, React.ReactNode> = {
   add: <AppstoreAddOutlined />,
   paste: <SnippetsOutlined />,
   undo: <RollbackOutlined />,
+  redo: <RedoOutlined />,
   upload: <CloudUploadOutlined />,
   save: <SaveOutlined />
 }
@@ -47,6 +51,7 @@ export function StudioPaneContextMenu({
   client,
   canPaste,
   canUndo,
+  canRedo,
   saving,
   sourceKind,
   connectionRole = 'source',
@@ -56,6 +61,7 @@ export function StudioPaneContextMenu({
   onAdd,
   onPaste,
   onUndo,
+  onRedo,
   onUpload,
   onSave,
   onClose
@@ -81,6 +87,7 @@ export function StudioPaneContextMenu({
     }
     if (id === 'paste') onPaste()
     if (id === 'undo') onUndo()
+    if (id === 'redo') onRedo()
     if (id === 'upload') onUpload()
     if (id === 'save') onSave()
     onClose()
@@ -95,7 +102,7 @@ export function StudioPaneContextMenu({
     >
       {mode === 'full' ? (
         <div className="studio-pane-context-menu__root">
-          {studioPaneMenuItems({ canPaste, canUndo, saving, platform })
+          {studioPaneMenuItems({ canPaste, canUndo, canRedo, saving, platform })
             .filter((item) => {
               if (studioMode === 'flow' && (item.id === 'add' || item.id === 'upload')) return false
               return true

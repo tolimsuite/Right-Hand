@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.canvas.service.impl;
 import static cn.tolim.righthand.support.constant.RightHandConstants.API_PATH;
 
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.CanvasObject;
+import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.HistoryEntry;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.JoinApplication;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.NodeDraft;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.Operation;
@@ -120,6 +121,8 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
     private static final int MAX_OBJECT_BYTES = 128 * 1024;
     private static final int MAX_JSON_DEPTH = 20;
     private static final int MAX_JSON_ENTRIES = 4000;
+    private static final String HISTORY_UNDO = "UNDO";
+    private static final String HISTORY_REDO = "REDO";
 
     private final CanvasMapper canvasMapper;
     private final CanvasPublicationMapper publicationMapper;
@@ -439,6 +442,7 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                     Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.19"));
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("workspace", workspaceView(workspace));
+        result.putAll(withHistoryState(new LinkedHashMap<>(), workspace.getId(), userId));
         CanvasPublicationState publicationState = publicationMapper.state(request.getProjectId());
         result.put("atomicSceneCommit", true);
         result.put("sceneVersion", publicationState == null ? 0L : publicationState.getSceneVersion());
@@ -910,7 +914,7 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
         Operation target = canvasMapper.selectOperation(allowed.getId(), request.getTargetOperationId());
         if (target == null || !Objects.equals(target.getActorUserId(), userId)) {
             throw new ServiceException(
-                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.31"));
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.118"), 400);
         }
         Long targetSceneVersion = JSON.parseObject(target.getPayloadJson()).getLong("sceneVersion");
         CanvasPublicationState sceneState = targetSceneVersion == null
@@ -922,32 +926,153 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                     Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
         String requestHash = sha256(request.getTargetOperationId());
         Operation existing = canvasMapper.selectOperation(workspace.getId(), request.getOperationId());
-        if (existing != null) return duplicateOperation(existing, requestHash, "UNDO", userId);
+        if (existing != null) {
+            return withHistoryState(
+                    duplicateOperation(existing, requestHash, "UNDO", userId), workspace.getId(), userId);
+        }
+        HistoryEntry top = canvasMapper.selectHistoryTop(workspace.getId(), userId, HISTORY_UNDO);
+        if (top == null) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.116"), 409);
+        }
+        if (!Objects.equals(top.getOperationId(), request.getTargetOperationId())) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.121"), 409);
+        }
         List<OperationObject> records = canvasMapper.selectOperationObjects(target.getId());
         if (records.isEmpty() && sceneState == null)
             throw new ServiceException(
                     Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.32"));
+        Map<String, String> lockTokens = historyLockTokens(request.getLocks());
+        CanvasRequests.Mutate mutationRequest = historyMutationRequest(
+                workspace, request.getOperationId(), request.getSessionId(), records, lockTokens);
+        CanvasRequests.SceneWrite sceneWrite = sceneRollbackWrite(workspace, targetSceneVersion, sceneState);
+        if (sceneWrite != null) mutationRequest.setSceneWrite(sceneWrite);
+        Map<String, Object> result = mutateInternal(
+                mutationRequest,
+                userId,
+                workspace,
+                "UNDO",
+                requestHash,
+                null,
+                Map.of("targetOperationId", request.getTargetOperationId()));
+        Operation performed = canvasMapper.selectOperation(workspace.getId(), request.getOperationId());
+        if (performed == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.123"));
+        canvasMapper.deleteHistoryEntry(top.getId());
+        insertHistory(workspace, performed, userId, HISTORY_REDO);
+        return withHistoryState(result, workspace.getId(), userId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
+    public Map<String, Object> redo(CanvasRequests.RedoOperation request, Long userId) {
+        Workspace allowed = accessService.requireWorkspace(request.getWorkspaceId(), userId, "OWNER", "EDITOR");
+        Operation target = canvasMapper.selectOperation(allowed.getId(), request.getTargetOperationId());
+        if (target == null
+                || !Objects.equals(target.getActorUserId(), userId)
+                || !"UNDO".equals(target.getOperationType())) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.118"), 400);
+        }
+        Long targetSceneVersion = JSON.parseObject(target.getPayloadJson()).getLong("sceneVersion");
+        CanvasPublicationState sceneState = targetSceneVersion == null
+                ? null
+                : publicationService.lockWorkspaceSceneWrite(allowed.getProjectId(), userId);
+        Workspace workspace = canvasMapper.selectWorkspaceForUpdate(request.getWorkspaceId());
+        if (workspace == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_generation_service_impl.20"));
+        String requestHash = sha256(request.getTargetOperationId());
+        Operation existing = canvasMapper.selectOperation(workspace.getId(), request.getOperationId());
+        if (existing != null) {
+            return withHistoryState(
+                    duplicateOperation(existing, requestHash, "REDO", userId), workspace.getId(), userId);
+        }
+        if (!Objects.equals(workspace.getRevision(), request.getExpectedRevision())
+                || !Objects.equals(workspace.getEventSeq(), request.getExpectedEventSeq())) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.119"), 409);
+        }
+        HistoryEntry top = canvasMapper.selectHistoryTop(workspace.getId(), userId, HISTORY_REDO);
+        if (top == null) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.120"), 409);
+        }
+        if (!Objects.equals(top.getOperationId(), request.getTargetOperationId())) {
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.117"), 409);
+        }
+        List<OperationObject> records = canvasMapper.selectOperationObjects(target.getId());
+        if (records.isEmpty() && sceneState == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.32"));
+        Map<String, String> lockTokens = historyLockTokens(request.getLocks());
+        CanvasRequests.Mutate mutationRequest = historyMutationRequest(
+                workspace, request.getOperationId(), request.getSessionId(), records, lockTokens);
+        CanvasRequests.SceneWrite sceneWrite = sceneRollbackWrite(workspace, targetSceneVersion, sceneState);
+        if (sceneWrite != null) mutationRequest.setSceneWrite(sceneWrite);
+        Map<String, Object> result = mutateInternal(
+                mutationRequest,
+                userId,
+                workspace,
+                "REDO",
+                requestHash,
+                null,
+                Map.of("targetOperationId", request.getTargetOperationId()));
+        Operation performed = canvasMapper.selectOperation(workspace.getId(), request.getOperationId());
+        if (performed == null)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.123"));
+        canvasMapper.deleteHistoryEntry(top.getId());
+        insertHistory(workspace, performed, userId, HISTORY_UNDO);
+        return withHistoryState(result, workspace.getId(), userId);
+    }
+
+    private Map<String, String> historyLockTokens(List<CanvasRequests.LockItem> locks) {
         Map<String, String> lockTokens = new LinkedHashMap<>();
-        for (CanvasRequests.LockItem lock : request.getLocks()) {
+        for (CanvasRequests.LockItem lock : locks) {
             if (lockTokens.putIfAbsent(lock.getObjectId(), lock.getLockToken()) != null) {
                 throw new ServiceException(
                         Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.33"));
             }
         }
+        return lockTokens;
+    }
+
+    private CanvasRequests.Mutate historyMutationRequest(
+            Workspace workspace,
+            String operationId,
+            String sessionId,
+            List<OperationObject> records,
+            Map<String, String> lockTokens) {
+        if (lockTokens.size() != records.size())
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.36"));
         List<CanvasRequests.Mutation> reverse = new ArrayList<>();
         for (OperationObject record : records) {
             CanvasObject current = canvasMapper.selectCanvasObjectForUpdate(workspace.getId(), record.getObjectId());
             boolean currentDeleted = current != null && current.getDeleted() != null && current.getDeleted() == 1;
-            if (current == null
-                    || !Objects.equals(current.getObjectVersion(), record.getAfterVersion())
-                    || currentDeleted != Objects.equals(record.getAfterDeleted(), 1)) {
+            boolean expectedDeleted = Objects.equals(record.getAfterDeleted(), 1);
+            String afterContent = record.getAfterContentJson();
+            boolean stateMatches = expectedDeleted
+                    ? current == null || currentDeleted
+                    : current != null
+                            && current.getDeleted() != null
+                            && current.getDeleted() == 0
+                            && (afterContent == null
+                                    ? Objects.equals(current.getObjectVersion(), record.getAfterVersion())
+                                    : Objects.equals(current.getContentHash(), sha256(afterContent)));
+            if (!stateMatches) {
                 throw new ServiceException(
-                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.34"));
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.119"),
+                        409);
             }
             String lockToken = lockTokens.get(record.getObjectId());
             if (blank(lockToken))
                 throw new ServiceException(
-                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.35"));
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.35"), 409);
             CanvasRequests.Mutation mutation = new CanvasRequests.Mutation();
             mutation.setObjectId(record.getObjectId());
             mutation.setObjectType(record.getObjectType());
@@ -961,40 +1086,76 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             }
             reverse.add(mutation);
         }
-        if (lockTokens.size() != records.size())
-            throw new ServiceException(
-                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.36"));
         CanvasRequests.Mutate mutationRequest = new CanvasRequests.Mutate();
         mutationRequest.setWorkspaceId(workspace.getId());
-        mutationRequest.setOperationId(request.getOperationId());
-        mutationRequest.setSessionId(request.getSessionId());
+        mutationRequest.setOperationId(operationId);
+        mutationRequest.setSessionId(sessionId);
         mutationRequest.setMutations(reverse);
-        if (sceneState != null) {
-            if (!Objects.equals(sceneState.getSceneVersion(), targetSceneVersion)) {
+        return mutationRequest;
+    }
+
+    private CanvasRequests.SceneWrite sceneRollbackWrite(
+            Workspace workspace, Long targetSceneVersion, CanvasPublicationState sceneState) {
+        if (sceneState == null) return null;
+        if (targetSceneVersion == null) return null;
+        long currentVersion = sceneState.getSceneVersion();
+        if (!Objects.equals(currentVersion, targetSceneVersion)) {
+            // An older scene target is only safe when we can still prove the current
+            // document is the target operation's after-state and its before snapshot
+            // has not been pruned from the bounded scene history.
+            String after = publicationMapper.sceneBefore(workspace.getProjectId(), targetSceneVersion + 1);
+            if (blank(after)
+                    || blank(sceneState.getSceneDocumentJson())
+                    || !Objects.equals(sha256(after), sha256(sceneState.getSceneDocumentJson()))) {
                 throw new ServiceException(
-                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.37"));
+                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.122"),
+                        409);
             }
-            String before = publicationMapper.sceneBefore(workspace.getProjectId(), targetSceneVersion);
-            if (blank(before))
-                throw new ServiceException(
-                        Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.38"));
-            CanvasRequests.SceneWrite sceneWrite = new CanvasRequests.SceneWrite();
-            sceneWrite.setExpectedVersion(targetSceneVersion);
-            JSONObject restored = JSON.parseObject(before);
-            if (JSON.parseObject(sceneState.getSceneDocumentJson()).getIntValue("schemaVersion") == 2) {
-                restored.put("schemaVersion", 2);
-            }
-            sceneWrite.setDocument(restored);
-            mutationRequest.setSceneWrite(sceneWrite);
         }
-        return mutateInternal(
-                mutationRequest,
-                userId,
-                workspace,
-                "UNDO",
-                requestHash,
-                null,
-                Map.of("targetOperationId", request.getTargetOperationId()));
+        String before = publicationMapper.sceneBefore(workspace.getProjectId(), targetSceneVersion);
+        if (blank(before))
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.38"), 409);
+        CanvasRequests.SceneWrite sceneWrite = new CanvasRequests.SceneWrite();
+        sceneWrite.setExpectedVersion(currentVersion);
+        JSONObject restored = JSON.parseObject(before);
+        if (JSON.parseObject(sceneState.getSceneDocumentJson()).getIntValue("schemaVersion") == 2) {
+            restored.put("schemaVersion", 2);
+        }
+        sceneWrite.setDocument(restored);
+        return sceneWrite;
+    }
+
+    private void insertHistory(Workspace workspace, Operation operation, Long userId, String stackType) {
+        HistoryEntry entry = new HistoryEntry();
+        entry.setProjectId(workspace.getProjectId());
+        entry.setWorkspaceId(workspace.getId());
+        entry.setUserId(userId);
+        entry.setStackType(stackType);
+        entry.setOperationRowId(operation.getId());
+        entry.setOperationId(operation.getOperationId());
+        if (canvasMapper.insertHistoryEntry(entry) != 1)
+            throw new ServiceException(
+                    Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.123"));
+    }
+
+    private Map<String, Object> withHistoryState(Map<String, Object> result, Long workspaceId, Long userId) {
+        HistoryEntry undo = canvasMapper.selectHistoryTop(workspaceId, userId, HISTORY_UNDO);
+        HistoryEntry redo = canvasMapper.selectHistoryTop(workspaceId, userId, HISTORY_REDO);
+        result.put("undoAvailable", undo != null);
+        result.put("redoAvailable", redo != null);
+        result.put("undoTargetOperationId", undo == null ? null : undo.getOperationId());
+        result.put("redoTargetOperationId", redo == null ? null : redo.getOperationId());
+        result.put("undoTargetObjectIds", undo == null ? List.of() : historyObjectIds(undo));
+        result.put("redoTargetObjectIds", redo == null ? List.of() : historyObjectIds(redo));
+        return result;
+    }
+
+    private List<String> historyObjectIds(HistoryEntry entry) {
+        return canvasMapper.selectOperationObjects(entry.getOperationRowId()).stream()
+                .map(OperationObject::getObjectId)
+                .distinct()
+                .toList();
     }
 
     private Map<String, Object> mutateInternal(
@@ -1015,10 +1176,12 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 String legacyHash =
                         CanvasAssistantOperationCanonicalizer.legacyMutationRequestHash(request.getMutations());
                 if (Objects.equals(legacyHash, existing.getPayloadHash())) {
-                    return duplicateOperation(existing, legacyHash, operationType, userId);
+                    return withHistoryState(
+                            duplicateOperation(existing, legacyHash, operationType, userId), workspace.getId(), userId);
                 }
             }
-            return duplicateOperation(existing, requestHash, operationType, userId);
+            return withHistoryState(
+                    duplicateOperation(existing, requestHash, operationType, userId), workspace.getId(), userId);
         }
         String requestJson = CanvasAssistantOperationCanonicalizer.explicitNullJson(request.getMutations());
         Map<String, Object> config = accessService.config();
@@ -1149,6 +1312,7 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
             record.setBeforeDeleted(current == null ? 1 : current.getDeleted());
             record.setAfterDeleted(persisted.getDeleted());
             record.setBeforeContentJson(current == null ? null : current.getContentJson());
+            record.setAfterContentJson(contentJson);
             operationObjects.add(record);
         }
         Long ownerId =
@@ -1202,6 +1366,15 @@ public class CanvasProjectServiceImpl implements CanvasProjectService {
                 && canvasMapper.insertOperationObjects(operationObjects) != operationObjects.size()) {
             throw new ServiceException(
                     Messages.get("error.application_core.canvas.service.impl.canvas_project_service_impl.53"));
+        }
+        boolean historyMutation = !"UNDO".equals(operationType) && !"REDO".equals(operationType);
+        if (historyMutation) {
+            // Any new write invalidates every redo branch for this workspace.
+            canvasMapper.clearWorkspaceHistoryStack(workspace.getId(), HISTORY_REDO);
+            if (!operationObjects.isEmpty() || request.getSceneWrite() != null) {
+                insertHistory(workspace, operation, userId, HISTORY_UNDO);
+            }
+            withHistoryState(result, workspace.getId(), userId);
         }
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("type", "WORKSPACE_COMMITTED");

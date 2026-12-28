@@ -60,6 +60,7 @@ import {
   canvasWorkspaceDraftList,
   canvasWorkspaceDraftSave,
   canvasWorkspaceMutate,
+  canvasWorkspaceRedo,
   canvasWorkspaceUndo,
   canvasWorkspaceViewLoad,
   canvasWorkspaceViewSave
@@ -71,6 +72,7 @@ import {
 import { userTaskCancel } from '@/utils/business/task'
 import { startCanvasTextGenerationStream } from '@/utils/canvas/canvasTextGenerationStream'
 import { canvasOperationId } from '@/utils/canvas/canvasId'
+import { canvasHistoryStateFrom } from '@/utils/studio/canvasHistoryState'
 import { canvasRuntimeInvoke } from '@/utils/business/canvasRuntime'
 import type { CanvasRuntimeInvokeRequest, CanvasRuntimeRun } from '@/types/canvas-runtime-api'
 import type { CanvasTaskHistory } from '@/types/canvas-api'
@@ -225,6 +227,7 @@ export interface CanvasProjectWorkspaceRuntime {
   retainCanvasCollaboration: () => () => void
   entitlements: CanvasEntitlements | null
   undoAvailable: boolean
+  redoAvailable: boolean
   isNodeBusy: (nodeId: string) => boolean
   reserveGenerationNode: (nodeId: string) => void
   releaseGenerationNode: (nodeId: string) => void
@@ -235,6 +238,7 @@ export interface CanvasProjectWorkspaceRuntime {
   refreshProject: () => Promise<CanvasProjectDetail | null>
   copyNodes: (nodeIds: string[]) => Promise<void>
   undoLast: () => Promise<void>
+  redoLast: () => Promise<void>
   loadDrafts: () => Promise<CanvasDraft[]>
   saveNodeDraft: (nodeId: string, existingDraftVersion: number) => Promise<CanvasDraft>
   deleteNodeDraft: (nodeId: string, draftVersion: number) => Promise<void>
@@ -319,6 +323,7 @@ export function useCanvasProjectWorkspace(
   const [entitlements, setEntitlements] = useState<CanvasEntitlements | null>(null)
   const entitlementsRef = useRef<CanvasEntitlements | null>(null)
   const [undoAvailable, setUndoAvailable] = useState(false)
+  const [redoAvailable, setRedoAvailable] = useState(false)
   const [unboundTaskCount, setUnboundTaskCount] = useState(0)
   const projectRef = useRef<CanvasProjectDetail | null>(null)
   const baselineRef = useRef<Baseline>(new Map())
@@ -334,6 +339,7 @@ export function useCanvasProjectWorkspace(
   const savedPersonalViewRef = useRef<CanvasPersonalView | null>(null)
   const personalViewLoadedRef = useRef(false)
   const eventSeqRef = useRef(0)
+  const workspaceRevisionRef = useRef(0)
   const websocketRef = useRef<WebSocket | null>(null)
   const heartbeatRef = useRef<number | null>(null)
   const reconnectRef = useRef<number | null>(null)
@@ -347,13 +353,17 @@ export function useCanvasProjectWorkspace(
   const referenceRegistrationsRef = useRef(new Map<string, Promise<CanvasResource>>())
   const uploadRegistryRef = useRef(createCanvasUploadRegistry<CanvasResource>())
   const textImportFlightsRef = useRef(new Map<string, Promise<void>>())
-  const undoStackRef = useRef<Array<{ operationId: string; objectIds: string[] }>>([])
+  const undoTargetOperationIdRef = useRef<string | null>(null)
+  const redoTargetOperationIdRef = useRef<string | null>(null)
+  const undoTargetObjectIdsRef = useRef<string[]>([])
+  const redoTargetObjectIdsRef = useRef<string[]>([])
   const saveRequestKeysRef = useRef(new Map<string, string>())
   const copyRequestKeysRef = useRef(new Map<string, string>())
   const undoRequestKeysRef = useRef(new Map<string, string>())
+  const redoRequestKeysRef = useRef(new Map<string, string>())
   const structuralPromiseRef = useRef<Promise<void> | null>(null)
-  const structuralUndoBaselineRef = useRef<string | undefined>(undefined)
   const pendingUndoRef = useRef<Promise<void> | null>(null)
+  const pendingRedoRef = useRef<Promise<void> | null>(null)
   const transferRequestKeysRef = useRef(new Map<string, string>())
   const transferPromisesRef = useRef(new Map<string, Promise<void>>())
   const pendingAuthoritativeReloadRef = useRef(false)
@@ -516,6 +526,27 @@ export function useCanvasProjectWorkspace(
     }
   }, [projectId])
 
+  const applyHistoryState = useCallback((payload: {
+    undoAvailable?: boolean
+    redoAvailable?: boolean
+    undoTargetOperationId?: import('@/types/canvas-api').CanvasId | null
+    redoTargetOperationId?: import('@/types/canvas-api').CanvasId | null
+    undoTargetObjectIds?: import('@/types/canvas-api').CanvasId[]
+    redoTargetObjectIds?: import('@/types/canvas-api').CanvasId[]
+    revision?: number | string
+  }) => {
+    const state = canvasHistoryStateFrom(payload)
+    undoTargetOperationIdRef.current = state.undoTargetOperationId
+    redoTargetOperationIdRef.current = state.redoTargetOperationId
+    undoTargetObjectIdsRef.current = state.undoTargetObjectIds
+    redoTargetObjectIdsRef.current = state.redoTargetObjectIds
+    setUndoAvailable(state.undoAvailable)
+    setRedoAvailable(state.redoAvailable)
+    if (payload.revision != null) {
+      workspaceRevisionRef.current = Math.max(workspaceRevisionRef.current, Number(payload.revision) || 0)
+    }
+  }, [])
+
   const loadAuthoritativeSnapshot = useCallback(async (requestedWorkspaceId: string, request: CanvasSnapshotRequest) => {
     const resourceAccess = resourceAccessRef.current
     const snapshotIdentity = canvasQuoteIdentity()
@@ -634,6 +665,8 @@ export function useCanvasProjectWorkspace(
     resourcesRef.current = new Map(workspace.resources.map((item) => [String(item.resourceId), item]))
     workspaceIdRef.current = String(detail.workspace.workspaceId)
     eventSeqRef.current = Number(workspace.workspace.eventSeq) || 0
+    workspaceRevisionRef.current = Number(workspace.workspace.revision) || 0
+    applyHistoryState(workspace)
     if (hydratedWorkspace) {
       pendingAuthoritativeReloadRef.current = waitingForTerminalResults
       const existingNodeIds = new Set(hydratedWorkspace.nodes.map((node) => node.id))
@@ -677,7 +710,7 @@ export function useCanvasProjectWorkspace(
         void taskTrackerRef.current?.follow(taskId, nodeId, task)
       }
     }
-  }, [hydrate, scopeKey])
+  }, [applyHistoryState, hydrate, scopeKey])
 
   const applyAuthoritativeSnapshot = useCallback((
     detail: CanvasProjectDetail,
@@ -882,11 +915,16 @@ export function useCanvasProjectWorkspace(
     stalledTerminalTaskIdsRef.current.clear()
     stoppedTaskQueriesRef.current.clear()
     unreconciledTerminalTaskIdsRef.current.clear()
-    undoStackRef.current = []
+    undoTargetOperationIdRef.current = null
+    redoTargetOperationIdRef.current = null
+    undoTargetObjectIdsRef.current = []
+    redoTargetObjectIdsRef.current = []
     saveRequestKeysRef.current.clear()
     copyRequestKeysRef.current.clear()
     undoRequestKeysRef.current.clear()
+    redoRequestKeysRef.current.clear()
     setUndoAvailable(false)
+    setRedoAvailable(false)
     let reconnectAttempt = 0
     let connecting = false
     let hadConnected = false
@@ -1277,6 +1315,8 @@ export function useCanvasProjectWorkspace(
           if (sceneWrite && result.sceneVersion == null) throw new Error('提交回执缺少场景版本，请重新读取核对')
           saveRequestKeysRef.current.delete(fingerprint)
           eventSeqRef.current = Math.max(eventSeqRef.current, Number(result.eventSeq) || 0)
+          workspaceRevisionRef.current = Math.max(workspaceRevisionRef.current, Number(result.revision) || 0)
+          applyHistoryState(result)
           for (const object of result.objects || []) {
             const id = String(object.objectId)
             if (object.deleted || !object.content) baselineRef.current.delete(id)
@@ -1291,10 +1331,6 @@ export function useCanvasProjectWorkspace(
             baseSnapshot.sceneDocument = write.document
             baseSnapshot.sceneVersion = result.sceneVersion
             await clearCanvasDirectorCheckpoints(write.checkpoints)
-          }
-          if (batch.length || sceneWrite) {
-            undoStackRef.current.push({ operationId: String(result.adoptionOperationId ?? operationId), objectIds })
-            setUndoAvailable(true)
           }
           settleAdoption()
         } finally {
@@ -1340,7 +1376,7 @@ export function useCanvasProjectWorkspace(
       if (currentSceneScope()) markSaveError(text)
       throw error
     }
-  }, [applyAuthoritativeSnapshot, enabled, markSaveError, markSaved, markSaving, scopeKey, taskOwnedNodeIds, waitForSession])
+  }, [applyAuthoritativeSnapshot, applyHistoryState, enabled, markSaveError, markSaved, markSaving, scopeKey, taskOwnedNodeIds, waitForSession])
 
   const saveNow = useCallback((adoption?: CanvasSceneAdoption) => {
     const pending = pendingSceneAdoptionRef.current
@@ -1355,7 +1391,6 @@ export function useCanvasProjectWorkspace(
     if (structuralPromiseRef.current) {
       return Promise.reject(new Error('另一项画布结构操作正在进行，请稍后重试'))
     }
-    structuralUndoBaselineRef.current = undoStackRef.current.at(-1)?.operationId
     const promise = (async () => {
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
@@ -1438,7 +1473,6 @@ export function useCanvasProjectWorkspace(
 
   const copyNodes = useCallback((nodeIds: string[]): Promise<void> => {
     if (structuralPromiseRef.current) return structuralPromiseRef.current
-    structuralUndoBaselineRef.current = undoStackRef.current.at(-1)?.operationId
     const promise = (async () => {
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
@@ -1473,8 +1507,9 @@ export function useCanvasProjectWorkspace(
       ownOperationIdsRef.current.add(operationId)
       const copiedIds = Object.values(result.idMap || {}).map(String)
       if (copiedIds.length) {
-        undoStackRef.current.push({ operationId, objectIds: copiedIds })
-        setUndoAvailable(true)
+        eventSeqRef.current = Math.max(eventSeqRef.current, Number(result.eventSeq) || 0)
+        workspaceRevisionRef.current = Math.max(workspaceRevisionRef.current, Number(result.revision) || 0)
+        applyHistoryState(result)
       }
       try {
         await applyAuthoritativeSnapshot(detail, true)
@@ -1488,12 +1523,11 @@ export function useCanvasProjectWorkspace(
     structuralPromiseRef.current = promise
     void promise.finally(() => { if (structuralPromiseRef.current === promise) structuralPromiseRef.current = null }).catch(() => undefined)
     return promise
-  }, [applyAuthoritativeSnapshot, saveNow])
+  }, [applyAuthoritativeSnapshot, applyHistoryState, saveNow])
 
-  const undoLast = useCallback((id?: string): Promise<void> => {
+  const undoLast = useCallback((): Promise<void> => {
     if (pendingUndoRef.current) return pendingUndoRef.current
     const preceding = structuralPromiseRef.current
-    const previousTop = structuralUndoBaselineRef.current
     const requestedWorkspace = workspaceIdRef.current
     const promise = Promise.resolve(preceding).then(async () => {
       if (stoppedRef.current || workspaceIdRef.current !== requestedWorkspace || useStudioUiStore.getState().scopeKey !== scopeKey) {
@@ -1502,27 +1536,26 @@ export function useCanvasProjectWorkspace(
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
       const sessionId = sessionIdRef.current
-      const target = undoStackRef.current.at(-1)
+      const targetOperationId = undoTargetOperationIdRef.current
       if (!detail || !workspaceId || !sessionId || detail.roleCode === 'VIEWER') throw new Error('当前画布暂时不能撤销')
-      if (!target || (id && target.operationId !== id) || (preceding && target.operationId === previousTop)) {
-        throw new Error('没有可撤销的已保存操作')
-      }
+      if (!targetOperationId) throw new Error('没有可撤销的已保存操作')
       if (useStudioUiStore.getState().dirtyRevision > 0) throw new Error('请先处理未保存的本地修改')
-      const lease = target.objectIds.length ? await editLeasesRef.current.acquire(workspaceId, sessionId, target.objectIds) : undefined
+      const objectIds = undoTargetObjectIdsRef.current
+      const lease = objectIds.length ? await editLeasesRef.current.acquire(workspaceId, sessionId, objectIds) : undefined
       const locks = lease?.locks ?? []
-      const operationId = undoRequestKeysRef.current.get(target.operationId) || canvasOperationId('undo')
-      undoRequestKeysRef.current.set(target.operationId, operationId)
+      const operationId = undoRequestKeysRef.current.get(targetOperationId) || canvasOperationId('undo')
+      undoRequestKeysRef.current.set(targetOperationId, operationId)
       try {
-        await canvasWorkspaceUndo({
+        const result = await canvasWorkspaceUndo({
           workspaceId,
           operationId,
-          targetOperationId: target.operationId,
+          targetOperationId,
           sessionId,
           locks
         })
-        undoRequestKeysRef.current.delete(target.operationId)
-        undoStackRef.current.pop()
-        setUndoAvailable(undoStackRef.current.length > 0)
+        undoRequestKeysRef.current.delete(targetOperationId)
+        eventSeqRef.current = Math.max(eventSeqRef.current, Number(result.eventSeq) || 0)
+        applyHistoryState(result)
         try {
           await applyAuthoritativeSnapshot(detail, true)
         } catch {
@@ -1540,7 +1573,59 @@ export function useCanvasProjectWorkspace(
       if (structuralPromiseRef.current === promise) structuralPromiseRef.current = null
     }).catch(() => undefined)
     return promise
-  }, [applyAuthoritativeSnapshot, scopeKey])
+  }, [applyAuthoritativeSnapshot, applyHistoryState, scopeKey])
+
+  const redoLast = useCallback((): Promise<void> => {
+    if (pendingRedoRef.current) return pendingRedoRef.current
+    const preceding = structuralPromiseRef.current
+    const requestedWorkspace = workspaceIdRef.current
+    const promise = Promise.resolve(preceding).then(async () => {
+      if (stoppedRef.current || workspaceIdRef.current !== requestedWorkspace || useStudioUiStore.getState().scopeKey !== scopeKey) {
+        throw new Error('画布已切换，请重新重做')
+      }
+      const detail = projectRef.current
+      const workspaceId = workspaceIdRef.current
+      const sessionId = sessionIdRef.current
+      const targetOperationId = redoTargetOperationIdRef.current
+      if (!detail || !workspaceId || !sessionId || detail.roleCode === 'VIEWER') throw new Error('当前画布暂时不能重做')
+      if (!targetOperationId) throw new Error('没有可重做的已撤销操作')
+      if (useStudioUiStore.getState().dirtyRevision > 0) throw new Error('请先处理未保存的本地修改')
+      const objectIds = redoTargetObjectIdsRef.current
+      const lease = objectIds.length ? await editLeasesRef.current.acquire(workspaceId, sessionId, objectIds) : undefined
+      const locks = lease?.locks ?? []
+      const operationId = redoRequestKeysRef.current.get(targetOperationId) || canvasOperationId('redo')
+      redoRequestKeysRef.current.set(targetOperationId, operationId)
+      try {
+        const result = await canvasWorkspaceRedo({
+          workspaceId,
+          operationId,
+          targetOperationId,
+          sessionId,
+          locks,
+          expectedRevision: workspaceRevisionRef.current,
+          expectedEventSeq: eventSeqRef.current
+        })
+        redoRequestKeysRef.current.delete(targetOperationId)
+        eventSeqRef.current = Math.max(eventSeqRef.current, Number(result.eventSeq) || 0)
+        applyHistoryState(result)
+        try {
+          await applyAuthoritativeSnapshot(detail, true)
+        } catch {
+          pendingAuthoritativeReloadRef.current = true
+          antdMessage.warning('重做已提交，画布刷新暂时失败，请稍后刷新')
+        }
+      } finally {
+        await lease?.release().catch(() => undefined)
+      }
+    })
+    pendingRedoRef.current = promise
+    structuralPromiseRef.current = promise
+    void promise.finally(() => {
+      if (pendingRedoRef.current === promise) pendingRedoRef.current = null
+      if (structuralPromiseRef.current === promise) structuralPromiseRef.current = null
+    }).catch(() => undefined)
+    return promise
+  }, [applyAuthoritativeSnapshot, applyHistoryState, scopeKey])
 
   const loadDrafts = useCallback(async (): Promise<CanvasDraft[]> => {
     if (!workspaceIdRef.current) return []
@@ -2921,6 +3006,7 @@ export function useCanvasProjectWorkspace(
     retainCanvasCollaboration,
     entitlements,
     undoAvailable,
+    redoAvailable,
     isNodeBusy,
     reserveGenerationNode,
     releaseGenerationNode,
@@ -2931,6 +3017,7 @@ export function useCanvasProjectWorkspace(
     refreshProject,
     copyNodes,
     undoLast,
+    redoLast,
     loadDrafts,
     saveNodeDraft,
     deleteNodeDraft,
@@ -2955,5 +3042,5 @@ export function useCanvasProjectWorkspace(
     invokeMember,
     observeRun,
     adoptRun
-  }), [nodeEditLockOwner, acquireNodeEditLease, acquireNodeMutationLease, adoptRun, applyNodeDraft, applyNodeTextResult, canUseFeature, collaboration, collaborationError, collaborationRecoverable, collaborationStatus, connected, copyNodes, deleteNodeDraft, deleteNodes, enabled, entitlements, resetGenerationRetry, generateNode, generateNodeResult, getNodeVersion, importNodeText, invokeMember, isNodeBusy, loadDrafts, loadNodeHistory, mergeImageLayers, nodeResources, observeRun, resourceById, prepareGenerationQuote, prepareLayerSplitSource, project, projectId, refreshCollaboration, refreshProject, refreshWorkspace, releaseGenerationNode, reserveGenerationNode, resolveResourceReference, retainCanvasCollaboration, retryCollaboration, saveNodeDraft, saveNow, selectNodeResult, splitImage, splitImageRegion, transferResource, undoAvailable, undoLast, uploadResource])
+  }), [nodeEditLockOwner, acquireNodeEditLease, acquireNodeMutationLease, adoptRun, applyNodeDraft, applyNodeTextResult, canUseFeature, collaboration, collaborationError, collaborationRecoverable, collaborationStatus, connected, copyNodes, deleteNodeDraft, deleteNodes, enabled, entitlements, resetGenerationRetry, generateNode, generateNodeResult, getNodeVersion, importNodeText, invokeMember, isNodeBusy, loadDrafts, loadNodeHistory, mergeImageLayers, nodeResources, observeRun, resourceById, prepareGenerationQuote, prepareLayerSplitSource, project, projectId, redoAvailable, redoLast, refreshCollaboration, refreshProject, refreshWorkspace, releaseGenerationNode, reserveGenerationNode, resolveResourceReference, retainCanvasCollaboration, retryCollaboration, saveNodeDraft, saveNow, selectNodeResult, splitImage, splitImageRegion, transferResource, undoAvailable, undoLast, uploadResource])
 }

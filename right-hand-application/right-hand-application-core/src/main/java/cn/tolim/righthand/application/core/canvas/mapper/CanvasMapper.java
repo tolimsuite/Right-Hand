@@ -3,6 +3,7 @@ package cn.tolim.righthand.application.core.canvas.mapper;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.CanvasObject;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.CanvasResource;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.EntitlementOverride;
+import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.HistoryEntry;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.JoinApplication;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.NodeDraft;
 import cn.tolim.righthand.application.core.canvas.domain.CanvasEntities.NodeResultSelection;
@@ -146,6 +147,24 @@ public interface CanvasMapper {
     int insertOperationObjects(@Param("items") List<OperationObject> items);
 
     List<OperationObject> selectOperationObjects(@Param("operationRowId") Long operationRowId);
+
+    int insertHistoryEntry(HistoryEntry entry);
+
+    HistoryEntry selectHistoryTop(
+            @Param("workspaceId") Long workspaceId, @Param("userId") Long userId, @Param("stackType") String stackType);
+
+    List<HistoryEntry> selectHistoryEntries(
+            @Param("workspaceId") Long workspaceId,
+            @Param("userId") Long userId,
+            @Param("stackType") String stackType,
+            @Param("limit") int limit);
+
+    int deleteHistoryEntry(@Param("id") Long id);
+
+    int clearHistoryStack(
+            @Param("workspaceId") Long workspaceId, @Param("userId") Long userId, @Param("stackType") String stackType);
+
+    int clearWorkspaceHistoryStack(@Param("workspaceId") Long workspaceId, @Param("stackType") String stackType);
 
     ProjectSetting selectProjectSetting(@Param("projectId") Long projectId, @Param("settingKey") String settingKey);
 

@@ -674,6 +674,17 @@ export function CanvasProjectPanel({
     })
   }
 
+  async function redoCanvas() {
+    await runMutation('node:redo', async () => {
+      try {
+        await runtime.redoLast()
+        panelMessage.success('上一次撤销操作已重做')
+      } catch (error) {
+        panelMessage.error(apiErrorMessage(error, '重做失败，可能有其他成员更新了对象'))
+      }
+    })
+  }
+
   const tabs: Array<{ key: PanelTab; label: string; icon: React.ReactNode; ownerOnly?: boolean }> = [
     { key: 'members', label: '成员管理', icon: <TeamOutlined /> },
     { key: 'node', label: '节点工具', icon: <AppstoreOutlined /> },
@@ -803,6 +814,7 @@ export function CanvasProjectPanel({
               <div className="canvas-node-actions">
                 <Button disabled={!runtime.canMutate || !activeNodeId || Boolean(pendingMutation)} loading={pendingMutation === 'node:copy'} onClick={() => void copySelection()}>复制选中节点</Button>
                 <Button disabled={!runtime.canMutate || !runtime.undoAvailable || Boolean(pendingMutation)} loading={pendingMutation === 'node:undo'} onClick={() => void undoCanvas()}>撤销上次已保存操作</Button>
+                <Button disabled={!runtime.canMutate || !runtime.redoAvailable || Boolean(pendingMutation)} loading={pendingMutation === 'node:redo'} onClick={() => void redoCanvas()}>重做上次撤销操作</Button>
               </div>
               <div className="canvas-project-panel__section-head"><h3>个人草稿</h3><Button size="small" type="text" icon={<ReloadOutlined />} loading={draftLoading} onClick={() => void loadDrafts()}>刷新</Button></div>
               {runtime.role !== 'VIEWER' && activeNodeId ? <Button className="canvas-draft-save" loading={draftLoading} onClick={() => void saveCurrentDraft()}>保存当前节点为个人草稿</Button> : null}

@@ -86,6 +86,23 @@ public final class CanvasEntities {
         private Integer beforeDeleted;
         private Integer afterDeleted;
         private String beforeContentJson;
+        private String afterContentJson;
+        private Date createTime;
+    }
+
+    @Data
+    @TableName("right_hand_canvas_history_stack")
+    public static class HistoryEntry implements Serializable {
+        @TableId(type = IdType.AUTO)
+        private Long id;
+
+        private Long projectId;
+        private Long workspaceId;
+        private Long userId;
+        private String stackType;
+        private Long operationRowId;
+        private String operationId;
+        private Long sequence;
         private Date createTime;
     }
 
