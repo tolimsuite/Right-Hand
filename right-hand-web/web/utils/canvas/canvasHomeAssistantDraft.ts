@@ -1,9 +1,11 @@
 import type { AssistantMode, AssistantModelSelection } from '@/types/assistant-api'
 import type { CanvasAssistantAttachment } from './canvasAssistantAttachment'
 import { assistantCommandId } from '@/utils/assistant/assistantRequestCoordinator'
+import { openRightHandIndexedDb } from '@/utils/rightHandIndexedDbMigration'
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
 
-const KEY = 'aid:home-canvas-assistant-draft:v1'
-const LAUNCH_KEY = 'aid:home-canvas-assistant-launch:v1'
+const KEY = 'right-hand:home-canvas-assistant-draft:v1'
+const LAUNCH_KEY = 'right-hand:home-canvas-assistant-launch:v1'
 const MAX_AGE = 30 * 60 * 1000
 
 export interface CanvasHomeAssistantChoices {
@@ -62,28 +64,27 @@ export function writeCanvasHomeAssistantDraft(storage: Storage, projectId: strin
 
 export function readCanvasHomeAssistantDraft(projectId: string, consume = false): string {
   try {
-    const raw = sessionStorage.getItem(KEY)
+    const raw = readMigratedStorage(sessionStorage, KEY)
     if (!raw) return ''
     const draft = JSON.parse(raw)
     if (typeof draft.createdAt !== 'number' || Date.now() - draft.createdAt > MAX_AGE || draft.createdAt > Date.now()
       || !draft.accountId || draft.accountId !== accountId()) {
-      sessionStorage.removeItem(KEY)
+      removeMigratedStorage(sessionStorage, KEY)
       return ''
     }
     if (draft.projectId !== projectId || typeof draft.prompt !== 'string' || !draft.prompt.trim() || draft.prompt.length > 100_000) return ''
-    if (consume) sessionStorage.removeItem(KEY)
+    if (consume) removeMigratedStorage(sessionStorage, KEY)
     return draft.prompt
   } catch { return '' }
 }
 
 async function openLaunchFiles() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('aid-canvas-home-assistant', 1)
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('attachments', { keyPath: 'id' }).createIndex('createdAt', 'createdAt')
-    }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+  return openRightHandIndexedDb({
+    name: 'right-hand-canvas-home-assistant',
+    legacyName: 'aid-canvas-home-assistant',
+    version: 1,
+    stores: ['attachments'],
+    upgrade: db => { db.createObjectStore('attachments', { keyPath: 'id' }).createIndex('createdAt', 'createdAt') }
   })
 }
 
@@ -125,12 +126,12 @@ export function writeCanvasHomeAssistantLaunch(storage: Storage, launch: CanvasH
 
 export function readCanvasHomeAssistantLaunch(projectId: string): CanvasHomeAssistantLaunch | null {
   try {
-    const raw = sessionStorage.getItem(LAUNCH_KEY)
+    const raw = readMigratedStorage(sessionStorage, LAUNCH_KEY)
     if (!raw) return null
     const launch: CanvasHomeAssistantLaunch = JSON.parse(raw)
     if (!launch.accountId || launch.accountId !== accountId() || !Number.isFinite(launch.createdAt)
       || launch.createdAt > Date.now() || Date.now() - launch.createdAt > MAX_AGE) {
-      sessionStorage.removeItem(LAUNCH_KEY)
+      removeMigratedStorage(sessionStorage, LAUNCH_KEY)
       void clearCanvasHomeAssistantFiles(launch).catch(() => {})
       return null
     }
@@ -147,7 +148,7 @@ export function advanceCanvasHomeAssistantLaunch(launch: CanvasHomeAssistantLaun
 }
 
 export function clearCanvasHomeAssistantLaunch(launch: CanvasHomeAssistantLaunch) {
-  if (readCanvasHomeAssistantLaunch(launch.projectId)?.id === launch.id) sessionStorage.removeItem(LAUNCH_KEY)
+  if (readCanvasHomeAssistantLaunch(launch.projectId)?.id === launch.id) removeMigratedStorage(sessionStorage, LAUNCH_KEY)
 }
 
 export async function readCanvasHomeAssistantFiles(launch: CanvasHomeAssistantLaunch): Promise<CanvasAssistantAttachment[]> {

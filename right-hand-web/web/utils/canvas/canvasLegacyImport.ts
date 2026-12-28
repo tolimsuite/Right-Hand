@@ -3,7 +3,8 @@ import { serializeCanvasWorkspace } from './canvasWorkspaceAdapter'
 import { createEmptyStudioWorkspace } from '@/utils/studio/mockStudioApi'
 import { validateStudioWorkspace } from '@/utils/studio/studioWorkspaceValidation'
 
-const PREFIX = 'aid-studio-mock:v1:'
+const PREFIX = 'right-hand-studio-mock:v1:'
+const LEGACY_PREFIX = 'aid-studio-mock:v1:'
 const MAX_LOCAL_JSON_LENGTH = 20 * 1024 * 1024
 
 export interface LegacyCanvasCandidate {
@@ -19,11 +20,13 @@ export interface LegacyCanvasCandidate {
 
 /** Only local free canvases are eligible. Reading never mutates or removes old workspaces. */
 export function listLegacyCanvasCandidates(storage: Storage): LegacyCanvasCandidate[] {
-  const candidates: LegacyCanvasCandidate[] = []
+  const candidates = new Map<string, LegacyCanvasCandidate>()
   for (let index = 0; index < storage.length; index += 1) {
     const key = storage.key(index)
-    if (!key?.startsWith(PREFIX)) continue
-    const scopeKey = key.slice(PREFIX.length)
+    const isLegacy = !key?.startsWith(PREFIX) && Boolean(key?.startsWith(LEGACY_PREFIX))
+    if (!key || (!key.startsWith(PREFIX) && !isLegacy)) continue
+    const scopeKey = key.slice((isLegacy ? LEGACY_PREFIX : PREFIX).length)
+    if (isLegacy && candidates.has(scopeKey)) continue
     const raw = storage.getItem(key)
     if (!raw || raw.length > MAX_LOCAL_JSON_LENGTH) continue
     try {
@@ -36,7 +39,7 @@ export function listLegacyCanvasCandidates(storage: Storage): LegacyCanvasCandid
       if (objectCount < 1 || objectCount > 2000) continue
       const objectIds = [...workspace.nodes, ...workspace.edges, ...workspace.groups].map((item) => item.id)
       if (new Set(objectIds).size !== objectCount) continue
-      candidates.push({
+      candidates.set(scopeKey, {
         scopeKey,
         title: workspace.title?.trim() || '未命名项目',
         savedAt: workspace.savedAt,
@@ -50,7 +53,7 @@ export function listLegacyCanvasCandidates(storage: Storage): LegacyCanvasCandid
       // A malformed local item is not a project and must not block healthy items.
     }
   }
-  return candidates.sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+  return [...candidates.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt))
 }
 
 /** Import only node inputs and topology. Local URLs, task identity and foreign resource IDs are never transferred. */

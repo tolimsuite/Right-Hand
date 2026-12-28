@@ -2,6 +2,7 @@
  * 按 projectId+episodeId 隔离的提取剧本基线 / 忽略指纹。
  * @see docs/superpowers/specs/2026-07-29-script-change-continue-extract-design.md
  */
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 import {
 buildScriptChangeKey,
 isMeaningfulScriptChange,
@@ -25,8 +26,8 @@ export type StorageLike = {
   removeItem(key: string): void
 }
 
-const BASELINE_KEY = 'aid.scriptExtractBaseline.v1'
-const IGNORED_KEY = 'aid.scriptExtractIgnored.v1'
+const BASELINE_KEY = 'right-hand.scriptExtractBaseline.v1'
+const IGNORED_KEY = 'right-hand.scriptExtractIgnored.v1'
 
 function scopeKey(projectId: number, episodeId: number): string {
   return `${projectId}:${episodeId}`
@@ -34,7 +35,7 @@ function scopeKey(projectId: number, episodeId: number): string {
 
 function readMap<T>(storage: StorageLike, key: string): Record<string, T> {
   try {
-    const raw = storage.getItem(key)
+    const raw = readMigratedStorage(storage, key)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}

@@ -1,4 +1,5 @@
 import type { StudioCanvasNode, StudioNodeData } from '@/types/studio'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 
 // 部署开关不替代服务端鉴权/能力校验。真实 Provider 联调通过后才可打开。
 export const STUDIO_DEPTH_CAPTURE_ENABLED = process.env.NEXT_PUBLIC_STUDIO_DEPTH_CAPTURE_ENABLED === 'true'
@@ -9,12 +10,12 @@ export const STUDIO_DEPTH_DEMO = {
 
 const acknowledged = new Set<string>()
 const preferenceKey = (userId: string | number | undefined) =>
-  `aid-studio:depth-capture:intro:v1:${userId ?? 'anonymous'}`
+  `right-hand-studio:depth-capture:intro:v1:${userId ?? 'anonymous'}`
 
 export function hasSeenStudioDepthIntro(userId: string | number | undefined): boolean {
   const key = preferenceKey(userId)
   if (acknowledged.has(key)) return true
-  try { return typeof window !== 'undefined' && window.localStorage.getItem(key) === '1' }
+  try { return typeof window !== 'undefined' && readMigratedStorage(window.localStorage, key) === '1' }
   catch { return false }
 }
 

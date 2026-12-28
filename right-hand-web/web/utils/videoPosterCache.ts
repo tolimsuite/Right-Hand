@@ -1,6 +1,9 @@
+import { openRightHandIndexedDb } from '@/utils/rightHandIndexedDbMigration'
+
 /** 视频首帧海报缓存：内存即时命中 + IndexedDB 跨刷新复用 */
 
-const DB_NAME = 'aid-video-poster-cache'
+const DB_NAME = 'right-hand-video-poster-cache'
+const LEGACY_DB_NAME = 'aid-video-poster-cache'
 const DB_VERSION = 1
 const STORE = 'posters'
 const MEMORY_MAX = 80
@@ -85,19 +88,15 @@ function canUseIdb(): boolean {
 function openDb(): Promise<IDBDatabase> {
   if (!canUseIdb()) return Promise.reject(new Error('no indexedDB'))
   if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, DB_VERSION)
-      req.onerror = () => {
-        dbPromise = null
-        reject(req.error || new Error('idb open failed'))
-      }
-      req.onsuccess = () => resolve(req.result)
-      req.onupgradeneeded = () => {
-        const db = req.result
-        if (!db.objectStoreNames.contains(STORE)) {
-          db.createObjectStore(STORE)
-        }
-      }
+    dbPromise = openRightHandIndexedDb({
+      name: DB_NAME,
+      legacyName: LEGACY_DB_NAME,
+      version: DB_VERSION,
+      stores: [STORE],
+      upgrade: db => { if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE) }
+    }).catch(error => {
+      dbPromise = null
+      throw error
     })
   }
   return dbPromise

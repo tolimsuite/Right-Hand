@@ -1,4 +1,5 @@
 import { digestSha256Hex } from '../sha256';
+import { openRightHandIndexedDb } from '@/utils/rightHandIndexedDbMigration';
 import type {
   PrevizAgentRequest,
   PrevizCandidate,
@@ -79,20 +80,20 @@ function unpackProject(value: StoredProject): PrevizProject {
 }
 
 function openDb(owner: string): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(`aid-previz-v3:${owner}`, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore("projects", { keyPath: "id" });
-      req.result.createObjectStore("receipts", { keyPath: "id" });
-    };
-    req.onsuccess = () => {
-      req.result.onversionchange = () => req.result.close();
-      resolve(req.result);
-    };
-    req.onerror = () =>
-      reject(new Error("本地工程库无法打开，请允许浏览器存储后重试"));
-    req.onblocked = () =>
-      reject(new Error("工程库升级被其他窗口阻止，请关闭旧窗口后重试"));
+  return openRightHandIndexedDb({
+    name: `right-hand-previz-v3:${owner}`,
+    legacyName: `aid-previz-v3:${owner}`,
+    version: 1,
+    stores: ["projects", "receipts"],
+    upgrade: db => {
+      if (!db.objectStoreNames.contains("projects")) db.createObjectStore("projects", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("receipts")) db.createObjectStore("receipts", { keyPath: "id" });
+    },
+  }).then(db => {
+    db.onversionchange = () => db.close();
+    return db;
+  }).catch(() => {
+    throw new Error("本地工程库无法打开，请允许浏览器存储后重试");
   });
 }
 async function read<T>(owner: string, store: string, id?: string): Promise<T> {

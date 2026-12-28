@@ -8,7 +8,7 @@ export const HOME_THEMES = [
 
 export type HomeThemeId = (typeof HOME_THEMES)[number]['id']
 
-export const HOME_THEME_STORAGE_KEY = 'aid-home-theme'
+export const HOME_THEME_STORAGE_KEY = 'right-hand-home-theme'
 
 export const ACTIVE_HOME_THEME: HomeThemeId = 'graphite'
 

@@ -13,6 +13,7 @@ import { assistantCommandWasRejected } from '~/utils/assistant/assistantRequestC
 import { sourceImportRevisionForReading } from '~/utils/assistant/assistantSourceImports'
 import { mergeAssistantSourceContent } from '~/utils/assistant/assistantArtifacts'
 import { assistantSha256 } from '~/utils/assistant/assistantSha256'
+import { readMigratedStorage } from '~/utils/rightHandStorageMigration'
 
 const labels: Record<string,string> = { UPLOADED:'已上传', DISCOVERING:'正在识别分片', PARTIAL:'等待继续解析', PARSING:'正在解析', FINALIZING:'正在保存原文', FINALIZED:'已保存完整原文', FAILED:'解析失败', CANCELLED:'已取消解析' }
 const errors: Record<string,string> = { SOURCE_PDF_OCR_REQUIRED:'此 PDF 没有文本层，请先识别文字后重新导入。', SOURCE_PDF_ENCRYPTED:'请先解除 PDF 的密码保护。', SOURCE_PARSE_TIMEOUT:'解析超时，可用原操作核实或重试失败分片。', SOURCE_PARSER_BUSY:'解析服务正忙，请稍后核实原操作。' }
@@ -54,7 +55,7 @@ export function AssistantSourceImportPanel(props: Props) {
   const {active = true,selectionActivation,onSelection} = props.direct ? {} : props
   const api = store.api
   const namespace = api.transport.storageNamespace?.() || api.transport.kind
-  const journalKey = `aid:assistant-source:v1:${namespace}:${actorId}:${sessionId}`
+  const journalKey = `right-hand:assistant-source:v1:${namespace}:${actorId}:${sessionId}`
   const [items,setItems] = useState<AssistantSourceImportSummary[]>([])
   const [cursor,setCursor] = useState<string | null>(null)
   const [selected,setSelected] = useState<string[]>([])
@@ -106,7 +107,7 @@ export function AssistantSourceImportPanel(props: Props) {
   useEffect(() => {
     live.current = true
     try {
-      const raw = localStorage.getItem(journalKey), saved: Journal | null = raw ? JSON.parse(raw) : null
+      const raw = readMigratedStorage(localStorage, journalKey), saved: Journal | null = raw ? JSON.parse(raw) : null
       if (saved && (saved.version !== 1 || !Array.isArray(saved.selected) || saved.selected.length > 20
         || saved.selected.some(id => typeof id !== 'string' || !/^[1-9][0-9]*$/.test(id))
         || saved.pending !== null && !validPending(saved.pending,sessionId)

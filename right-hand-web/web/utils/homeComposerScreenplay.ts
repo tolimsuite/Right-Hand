@@ -2,8 +2,9 @@ import type { AuthPublicConfigData } from '~/types/business-api'
 import { assistantCommandId } from '~/utils/assistant/assistantRequestCoordinator'
 import { plainPureTextCharCount } from '~/utils/htmlPlain'
 import { assertScriptPlainTextFile, validateScriptUploadFile } from '~/utils/scriptFileUpload'
+import { readMigratedStorage, removeMigratedStorage } from '~/utils/rightHandStorageMigration'
 
-const REQUEST_PREFIX = 'aid-home-screenplay-request:'
+const REQUEST_PREFIX = 'right-hand-home-screenplay-request:'
 const MAX_SCRIPT_BYTES = 10 * 1024 * 1024
 const DIRECT_SCREENPLAY_MIN_CHARS = 500
 const EPISODE_HEADING = /^\s*(?:#{1,6}\s+)?第[ \t]*([0-9零一二三四五六七八九十百千两〇]+)[ \t]*[集话](?:[ \t:：—–\-、.。]+(.*?))?[ \t]*$/
@@ -74,7 +75,7 @@ export function storeHomeScreenplayRequest(projectId: number, text: string) {
 
 export function readHomeScreenplayRequest(projectId: number): HomeScreenplayRequest | null {
   try {
-    const raw = sessionStorage.getItem(REQUEST_PREFIX + projectId)
+    const raw = readMigratedStorage(sessionStorage, REQUEST_PREFIX + projectId)
     if (!raw) return null
     const request = JSON.parse(raw) as HomeScreenplayRequest
     return typeof request?.id === 'string' && typeof request.text === 'string'
@@ -92,5 +93,5 @@ export function claimHomeScreenplayRequest(projectId: number, id: string): boole
 }
 
 export function clearHomeScreenplayRequest(projectId: number, id: string) {
-  if (readHomeScreenplayRequest(projectId)?.id === id) sessionStorage.removeItem(REQUEST_PREFIX + projectId)
+  if (readHomeScreenplayRequest(projectId)?.id === id) removeMigratedStorage(sessionStorage, REQUEST_PREFIX + projectId)
 }

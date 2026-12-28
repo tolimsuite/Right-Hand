@@ -1,6 +1,8 @@
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
+
 /** 首页案例广场：进入详情前保存滚动，返回后恢复到点击作品附近 */
 
-export const HOME_GALLERY_SCROLL_STORAGE_KEY = 'aid:home-gallery-scroll:v1'
+export const HOME_GALLERY_SCROLL_STORAGE_KEY = 'right-hand:home-gallery-scroll:v1'
 
 export type HomeGalleryScrollSnapshot = {
   scrollTop: number
@@ -58,7 +60,7 @@ export function saveHomeGalleryScrollSnapshot(snapshot: HomeGalleryScrollSnapsho
 export function peekHomeGalleryScrollSnapshot(): HomeGalleryScrollSnapshot | null {
   if (!canUseSessionStorage()) return null
   try {
-    const raw = sessionStorage.getItem(HOME_GALLERY_SCROLL_STORAGE_KEY)
+    const raw = readMigratedStorage(sessionStorage, HOME_GALLERY_SCROLL_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<HomeGalleryScrollSnapshot>
     const scrollTop = Math.max(0, Number(parsed.scrollTop) || 0)
@@ -77,7 +79,7 @@ export function consumeHomeGalleryScrollSnapshot(
   const snapshot = peekHomeGalleryScrollSnapshot()
   if (!canUseSessionStorage()) return null
   try {
-    sessionStorage.removeItem(HOME_GALLERY_SCROLL_STORAGE_KEY)
+    removeMigratedStorage(sessionStorage, HOME_GALLERY_SCROLL_STORAGE_KEY)
   } catch {
     // ignore
   }

@@ -15,18 +15,19 @@ import {
   CANVAS_PROJECT_PAGE_TARGET,
   canvasProjectHref
 } from '@/utils/canvas/canvasProjectNavigation'
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
 import { CanvasReadonlySnapshot } from './CanvasReadonlySnapshot'
 import './canvas-access-page.css'
 
-const INVITE_TOKEN_KEY = 'aid-canvas-invite-token'
-const SHARE_TOKEN_KEY = 'aid-canvas-share-token'
+const INVITE_TOKEN_KEY = 'right-hand-canvas-invite-token'
+const SHARE_TOKEN_KEY = 'right-hand-canvas-share-token'
 
 function readFragmentToken(storageKey: string): string {
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''))
   const fromHash = String(fragment.get('token') || '').trim()
   if (fromHash) sessionStorage.setItem(storageKey, fromHash)
   if (window.location.hash) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
-  return fromHash || String(sessionStorage.getItem(storageKey) || '').trim()
+  return fromHash || String(readMigratedStorage(sessionStorage, storageKey) || '').trim()
 }
 
 function errorText(error: unknown, fallback: string) {
@@ -60,7 +61,7 @@ function CanvasInviteAccessContent() {
     try {
       const result = await canvasApplicationApply({ inviteToken, message: messageText.trim() || undefined })
       setApplication(result)
-      sessionStorage.removeItem(INVITE_TOKEN_KEY)
+      removeMigratedStorage(sessionStorage, INVITE_TOKEN_KEY)
       message.success(result.status === 'APPROVED' ? '你已加入该画布' : '申请已提交')
     } catch (error: unknown) {
       message.error(errorText(error, '提交加入申请失败'))
@@ -125,7 +126,7 @@ function CanvasShareAccessContent() {
       .then((result) => {
         if (!active) return
         setDetail(result)
-        sessionStorage.removeItem(SHARE_TOKEN_KEY)
+        removeMigratedStorage(sessionStorage, SHARE_TOKEN_KEY)
       })
       .catch((requestError: unknown) => {
         if (active) setError(errorText(requestError, '分享链接已失效或不可访问'))

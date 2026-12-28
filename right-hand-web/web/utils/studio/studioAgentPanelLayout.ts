@@ -1,3 +1,5 @@
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
+
 export type StudioAgentPanelMode = 'docked' | 'floating'
 export type StudioAgentPanelEdge =
   | 'left'
@@ -17,7 +19,7 @@ export interface StudioAgentPanelLayout {
   floatingRect: StudioAgentPanelRect
 }
 
-export const STUDIO_AGENT_PANEL_STORAGE_KEY = 'aid-studio-agent-panel-layout:v1'
+export const STUDIO_AGENT_PANEL_STORAGE_KEY = 'right-hand-studio-agent-panel-layout:v1'
 export const STUDIO_AGENT_PANEL_MARGIN = 14
 export const STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH = 440
 export const STUDIO_AGENT_PANEL_MIN_WIDTH = 320
@@ -135,11 +137,11 @@ function browserStorage(): Storage | null {
 
 export function readStudioAgentPanelLayout(
   viewport: StudioAgentPanelViewport,
-  storage: Pick<Storage, 'getItem'> | null = browserStorage()
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = browserStorage()
 ): StudioAgentPanelLayout {
   const fallbackRect = defaultStudioAgentFloatingRect(viewport)
   try {
-    const raw = storage?.getItem(STUDIO_AGENT_PANEL_STORAGE_KEY)
+    const raw = readMigratedStorage(storage, STUDIO_AGENT_PANEL_STORAGE_KEY)
     if (!raw) throw new Error('missing')
     const parsed = JSON.parse(raw) as Partial<StudioAgentPanelLayout>
     const candidate = parsed.floatingRect as Partial<StudioAgentPanelRect> | undefined

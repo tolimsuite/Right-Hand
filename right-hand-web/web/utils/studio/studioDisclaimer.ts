@@ -1,14 +1,16 @@
-const STORAGE_PREFIX = 'aid-studio-asset-library-disclaimer:'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
+
+const STORAGE_PREFIX = 'right-hand-studio-asset-library-disclaimer:'
 
 export function studioDisclaimerStorageKey(userId: string | undefined): string {
   return `${STORAGE_PREFIX}${userId || 'anonymous'}`
 }
 
 export function hasSignedStudioDisclaimer(
-  storage: Pick<Storage, 'getItem'>,
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
   userId?: string
 ): boolean {
-  return storage.getItem(studioDisclaimerStorageKey(userId)) === 'accepted'
+  return readMigratedStorage(storage, studioDisclaimerStorageKey(userId)) === 'accepted'
 }
 
 export function signStudioDisclaimer(

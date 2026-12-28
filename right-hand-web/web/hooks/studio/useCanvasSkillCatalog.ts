@@ -10,6 +10,7 @@ import {
   type CanvasSkillItem
 } from '@/utils/studio/canvasSkillCatalog'
 import { canvasAssistantTransport } from '@/utils/canvas/canvasAssistantTransport'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 
 async function allPages<T>(read: (pageNum: number) => Promise<{ data?: T[]; items?: T[]; total: number }>): Promise<T[]> {
   const result: T[] = []
@@ -28,13 +29,13 @@ export function useCanvasSkillCatalog() {
   const [favoriteState, setFavoriteState] = useState<{ key: string; values: string[] }>({ key: '', values: [] })
   // Main-site IDs do not identify Canvas actors. Never carry private summaries or
   // favorites across gateways/accounts, including before the next effect runs.
-  const storageKey = actorId ? `aid:canvas:skill-favorites:v2:${encodeURIComponent(canvasAssistantTransport.storageNamespace?.() || '')}:${actorId}` : ''
+  const storageKey = actorId ? `right-hand:canvas:skill-favorites:v2:${encodeURIComponent(canvasAssistantTransport.storageNamespace?.() || '')}:${actorId}` : ''
   const generation = useRef(0)
 
   useEffect(() => {
     if (!storageKey) return
     try {
-      const value = JSON.parse(localStorage.getItem(storageKey) || '[]')
+      const value = JSON.parse(readMigratedStorage(localStorage, storageKey) || '[]')
       setFavoriteState({ key: storageKey, values: Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [] })
     } catch {
       setFavoriteState({ key: storageKey, values: [] })

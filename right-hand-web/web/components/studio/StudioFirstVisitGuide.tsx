@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from 'antd'
 import type { StudioMode } from '@/types/studio'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 import { useAccountOnboardingOnce } from '@/hooks/useAccountOnboardingOnce'
 
 const FREE_STEPS = [
@@ -40,7 +41,7 @@ function visibleTargetRect(selector: string): GuideRect | null {
 
 export function StudioFirstVisitGuide({ scopeKey, studioMode = 'free' }: { scopeKey: string; studioMode?: StudioMode }) {
   const steps = stepsFor(studioMode)
-  const storageKey = `aid-studio-guide:v1:${scopeKey}`
+  const storageKey = `right-hand-studio-guide:v1:${scopeKey}`
   const [step, setStep] = useState(-1)
   const [targetRect, setTargetRect] = useState<GuideRect | null>(null)
   const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null)
@@ -50,7 +51,7 @@ export function StudioFirstVisitGuide({ scopeKey, studioMode = 'free' }: { scope
 
   useEffect(() => {
     if (studioMode !== 'flow') return
-    if (window.localStorage.getItem(storageKey) === 'done') return
+    if (readMigratedStorage(window.localStorage, storageKey) === 'done') return
     const timer = window.setTimeout(open, 240)
     return () => window.clearTimeout(timer)
   }, [open, storageKey, studioMode])

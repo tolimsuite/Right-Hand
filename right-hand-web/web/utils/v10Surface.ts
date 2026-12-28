@@ -22,4 +22,4 @@ export function supportsV10Theme(pathname: string): boolean {
 }
 
 /** 首帧与客户端导航使用同一套路径范围；公开作品详情跟随新版主题。 */
-export const V10_THEME_BOOTSTRAP_SCRIPT = `(()=>{const p=location.pathname.replace(/\\/+$/,'')||'/',h=document.documentElement,independent=p!=='${PUBLIC_CANVAS_WORK_PATH}'&&(${INDEPENDENT_THEME_PATH}.test(p)||p==='/create/studio'),about=${ABOUT_PATH}.test(p);h.dataset.aidUi=p==='/'?'home':independent||about?'original':'v10';if(independent)return;let t='graphite';try{if(localStorage.getItem('aid-home-theme')==='paper')t='paper'}catch{}h.dataset.v10Theme=t;if(about&&t==='paper')h.dataset.aidUi='v10'})()`
+export const V10_THEME_BOOTSTRAP_SCRIPT = `(()=>{const p=location.pathname.replace(/\\/+$/,'')||'/',h=document.documentElement,independent=p!=='${PUBLIC_CANVAS_WORK_PATH}'&&(${INDEPENDENT_THEME_PATH}.test(p)||p==='/create/studio'),about=${ABOUT_PATH}.test(p);h.dataset.aidUi=p==='/'?'home':independent||about?'original':'v10';if(independent)return;let t='graphite';try{if((localStorage.getItem('right-hand-home-theme')??localStorage.getItem('aid-home-theme'))==='paper')t='paper'}catch{}h.dataset.v10Theme=t;if(about&&t==='paper')h.dataset.aidUi='v10'})()`

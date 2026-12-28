@@ -1,6 +1,8 @@
-export const STUDIO_FREE_THEME_STORAGE_KEY = 'aid-studio-free-theme:v1'
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
 
-export const STUDIO_FREE_THEME_BOOTSTRAP_SCRIPT = `(function(){try{var u=new URL(location.href),p=u.pathname.replace(/\\/+$/,""),s=p.endsWith("/create/studio")&&u.searchParams.get("studioMode")==="free"&&!u.searchParams.has("previewProjectId"),a=p.endsWith("/canvas/invite")||p.endsWith("/canvas/share");if(!s&&!a)return;var t="soft-mist";try{if(localStorage.getItem("aid-home-theme")==="paper")t="opal"}catch(e){}document.documentElement.setAttribute("data-studio-free-theme",t);document.documentElement.style.colorScheme=t==="opal"?"light":"dark"}catch(e){}})()`
+export const STUDIO_FREE_THEME_STORAGE_KEY = 'right-hand-studio-free-theme:v1'
+
+export const STUDIO_FREE_THEME_BOOTSTRAP_SCRIPT = `(function(){try{var u=new URL(location.href),p=u.pathname.replace(/\\/+$/,""),s=p.endsWith("/create/studio")&&u.searchParams.get("studioMode")==="free"&&!u.searchParams.has("previewProjectId"),a=p.endsWith("/canvas/invite")||p.endsWith("/canvas/share");if(!s&&!a)return;var t="soft-mist";try{if((localStorage.getItem("right-hand-home-theme")??localStorage.getItem("aid-home-theme"))==="paper")t="opal"}catch(e){}document.documentElement.setAttribute("data-studio-free-theme",t);document.documentElement.style.colorScheme=t==="opal"?"light":"dark"}catch(e){}})()`
 
 export const STUDIO_FREE_THEMES = ['opal', 'soft-mist'] as const
 
@@ -43,10 +45,10 @@ export function millisecondsUntilNextStudioThemeBoundary(date: Date): number {
 }
 
 export function readStudioFreeThemePreference(
-  storage: Pick<Storage, 'getItem'> | null | undefined
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null | undefined
 ): StudioFreeTheme | null {
   try {
-    const value = storage?.getItem(STUDIO_FREE_THEME_STORAGE_KEY)
+    const value = readMigratedStorage(storage, STUDIO_FREE_THEME_STORAGE_KEY)
     return isStudioFreeTheme(value) ? value : null
   } catch {
     return null
@@ -68,7 +70,7 @@ export function clearStudioFreeThemePreference(
   storage: Pick<Storage, 'removeItem'> | null | undefined
 ): void {
   try {
-    storage?.removeItem(STUDIO_FREE_THEME_STORAGE_KEY)
+    removeMigratedStorage(storage, STUDIO_FREE_THEME_STORAGE_KEY)
   } catch {
     // 存储不可用时，Provider 仍会在当前页面恢复自动模式。
   }

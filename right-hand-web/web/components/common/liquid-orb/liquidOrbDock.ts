@@ -1,10 +1,12 @@
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
+
 /** 球体属于工作区级悬浮层，只保留防止焦点环被裁切的最小安全距。 */
 export const LIQUID_ORB_DOCK_GAP = 6
 export const LIQUID_ORB_DOCK_SIZE = 72
 export const LIQUID_ORB_DRAG_THRESHOLD = 8
 export const LIQUID_ORB_EMPTY_GUIDE_GAP = 18
 /** v4 使用完整 Studio 工作区坐标，并按画布项目作用域隔离位置。 */
-export const LIQUID_ORB_DOCK_STORAGE_KEY = 'aid-studio-liquid-orb-dock:v4'
+export const LIQUID_ORB_DOCK_STORAGE_KEY = 'right-hand-studio-liquid-orb-dock:v4'
 
 export type LiquidOrbDockPoint = { x: number; y: number }
 export type LiquidOrbDockViewport = { width: number; height: number }
@@ -97,10 +99,10 @@ export function liquidOrbDockStorageKey(scopeKey: string): string {
 
 export function readLiquidOrbDock(
   scopeKey: string,
-  storage: Pick<Storage, 'getItem'> | null = browserStorage()
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = browserStorage()
 ): LiquidOrbDockPoint | null {
   try {
-    const raw = storage?.getItem(liquidOrbDockStorageKey(scopeKey))
+    const raw = readMigratedStorage(storage, liquidOrbDockStorageKey(scopeKey))
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<LiquidOrbDockPoint>
     if (!Number.isFinite(parsed.x) || !Number.isFinite(parsed.y)) return null
