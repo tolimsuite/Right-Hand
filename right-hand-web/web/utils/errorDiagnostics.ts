@@ -9,6 +9,7 @@ export interface DiagnosticRequest {
 }
 
 const PREFIX = '/api/user/diagnostics/'
+export const RIGHT_HAND_REQUEST_ID_HEADER = 'X-RightHand-Request-ID'
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 const PRIVATE_FIELD = /^(authorization|proxyauthorization|cookie|setcookie|password|passwd|secret|clientsecret|credential|credentials|apikey|apitoken|xapikey|xapitoken|accesskey|secretkey|privatekey|aeskey|token|accesstoken|refreshtoken|captchatoken|xencryptkey|xencryptiv|xencryptts)$/i
 const PROMPT_FIELD = /^(systemprompt|systeminstruction|developerprompt|agentprompt|promptcontent)$/i
@@ -199,7 +200,7 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
   if (typeof window !== 'undefined') {
     const resolved = new URL(url, window.location.href)
     if (resolved.origin === window.location.origin && /\/(?:aid\/|url\/)?api\/user\//.test(resolved.pathname)) {
-      headers.set('X-AID-Request-ID', context.requestId)
+      headers.set(RIGHT_HAND_REQUEST_ID_HEADER, context.requestId)
     }
   }
   try {
@@ -222,7 +223,7 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
             failed ||= payload.code !== undefined && payload.code !== 0 && payload.code !== 200
           } catch { failed = true }
         }
-        if (failed) captureBrowserFailure(context, { status: response.status, ...evidence }, undefined, response.headers.get('X-AID-Request-ID') || undefined)
+        if (failed) captureBrowserFailure(context, { status: response.status, ...evidence }, undefined, response.headers.get(RIGHT_HAND_REQUEST_ID_HEADER) || undefined)
       })().catch(() => {})
     }
     return response
@@ -235,5 +236,5 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
 export function captureStreamFailure(response: Response | undefined, rawEvent: unknown, error?: unknown): void {
   if (!response) return
   captureBrowserFailure(responses.get(response), { status: response.status, stream: true, rawEvent }, error,
-    response.headers.get('X-AID-Request-ID') || undefined)
+    response.headers.get(RIGHT_HAND_REQUEST_ID_HEADER) || undefined)
 }

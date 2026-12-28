@@ -21,6 +21,7 @@ import {
   configureErrorDiagnostics,
   createDiagnosticRequest,
   isDiagnosticUrl,
+  RIGHT_HAND_REQUEST_ID_HEADER,
   type DiagnosticRequest
 } from '~/utils/errorDiagnostics'
 import {
@@ -157,6 +158,14 @@ function removeApiCryptoHeaders(config: InternalAxiosRequestConfig) {
       delete (headers as Record<string, unknown>)[name.toLowerCase()]
     }
   }
+}
+
+function responseRequestId(headers: unknown): string {
+  const values = headers as { get?: (name: string) => unknown; [key: string]: unknown } | null | undefined
+  const raw = values && typeof values.get === 'function'
+    ? values.get(RIGHT_HAND_REQUEST_ID_HEADER)
+    : values?.[RIGHT_HAND_REQUEST_ID_HEADER.toLowerCase()] ?? values?.[RIGHT_HAND_REQUEST_ID_HEADER]
+  return raw == null ? '' : String(raw)
 }
 
 /** 判断接口返回文案是否表示需要重新登录 */
@@ -315,7 +324,7 @@ api.interceptors.request.use(
     if (typeof window !== 'undefined' && !isDiagnosticUrl(config.url)) {
       const tracked = config as ApiCryptoRetryConfig
       tracked.__diagnosticRequest ??= createDiagnosticRequest(config.url || '', config.method || 'GET', config.data ?? config.params)
-      config.headers['X-AID-Request-ID'] = tracked.__diagnosticRequest.requestId
+      config.headers[RIGHT_HAND_REQUEST_ID_HEADER] = tracked.__diagnosticRequest.requestId
     }
 
     const isFormData = typeof FormData !== 'undefined' && config.data instanceof FormData
@@ -367,7 +376,7 @@ api.interceptors.response.use(
     } catch (error) {
       captureBrowserFailure((response.config as ApiCryptoRetryConfig).__diagnosticRequest,
         { status: response.status, body: response.data, encrypted: Boolean(aesKey) }, error,
-        String(response.headers['x-aid-request-id'] || ''))
+        responseRequestId(response.headers))
       throw error
     }
     response.data = data
@@ -388,7 +397,7 @@ api.interceptors.response.use(
       if (!ok) {
         captureBrowserFailure((response.config as ApiCryptoRetryConfig).__diagnosticRequest,
           { status: response.status, body: data }, undefined,
-          String(response.headers['x-aid-request-id'] || data.requestId || ''))
+          responseRequestId(response.headers) || String(data.requestId || ''))
         if (handleLoginRequiredResponse(data)) {
           return Promise.reject(toApiError(data))
         }
@@ -420,7 +429,7 @@ api.interceptors.response.use(
       } catch (decryptionError) {
         captureBrowserFailure((config as ApiCryptoRetryConfig | undefined)?.__diagnosticRequest,
           { status: error.response.status, body: error.response.data, encrypted: true }, decryptionError,
-          String(error.response.headers?.['x-aid-request-id'] || ''))
+          responseRequestId(error.response.headers))
         // Preserve transport evidence without treating an unreadable envelope as a rejection.
         error.apiCryptoDecryptionFailed = true
         return Promise.reject(error)
@@ -430,7 +439,7 @@ api.interceptors.response.use(
     captureBrowserFailure((error.config as ApiCryptoRetryConfig | undefined)?.__diagnosticRequest,
       error.response ? { status: error.response.status, body: error.response.data } : undefined,
       { name: error.name, message: error.message, code: error.code },
-      String(error.response?.headers?.['x-aid-request-id'] || ''))
+      responseRequestId(error.response?.headers))
     // 统一处理错误
     if (error.response) {
       // 服务器返回错误
