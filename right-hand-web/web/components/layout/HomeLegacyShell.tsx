@@ -266,7 +266,7 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
       <div className="home-page">
         <aside className="sidebar" aria-label="主导航">
           <Link href="/" className="brand">
-            <img src={logoUrl} width={111} height={43} alt="" className="logo-img" />
+            <img src={logoUrl} width={43} height={43} alt="" className="logo-img" />
           </Link>
 
           <nav className="nav">
