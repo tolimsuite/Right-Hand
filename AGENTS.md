@@ -9,7 +9,7 @@ These instructions apply to the entire Right-Hand repository. A more specific AG
 - Project name: Right-Hand. Chinese brand name: 右手 AI.
 - Stack: Gradle 9.9.3, Java 25, Spring Boot 4.2.0, MyBatis-Plus, Druid, Redis/Redisson, Quartz, and optional RocketMQ.
 - Group: cn.tolim. Application version: defined once in the root `VERSIONS` file and read by the root `build.gradle`. Do not hardcode the version elsewhere.
-- This repository currently contains backend source and the API contract only. It has no frontend, deployment scripts, or online updater. Do not add those directories or modules without explicit user approval.
+- The repository contains the Java backend modules, the API contract, and the frontend clients under `right-hand-web/` (`web` for the Next.js user client and `admin` for the Vite admin console). Deployment helpers live under `deploy/`. Do not add new top-level frontend applications or business modules without explicit user approval.
 - Fixed module layout: nine business leaf modules plus the api-docs documentation module. Adding, splitting, or removing business modules requires explicit user approval. If a module seems missing, report a suggestion; do not create it yourself.
 
 ### Modules
@@ -26,6 +26,13 @@ These instructions apply to the entire Right-Hand repository. A more specific AG
 | right-hand-mgt | cn.tolim.righthand.mgt | Management HTTP endpoints |
 | right-hand-apps | cn.tolim.righthand.apps | Startup entry point, runtime configuration, and resources |
 | api-docs | cn.tolim.righthand.apidocs | OpenAPI generation and validation only; no business code |
+
+### Frontend layout
+
+| Path | Stack | Responsibility |
+|---|---|---|
+| `right-hand-web/web` | Next.js + React + TypeScript | User-facing creation workspace |
+| `right-hand-web/admin` | Vite + React + TypeScript | Platform administration console |
 
 Required dependency direction:
 
@@ -73,6 +80,12 @@ Do not put business logic in entry modules or api-docs. consumer and mgt handle 
     ./gradlew clean build --rerun-tasks --warning-mode all --console=plain
 
 It compiles every module, runs tests, assembles artifacts, and validates the committed OpenAPI contract.
+- Frontend verification, from each application directory:
+
+    cd right-hand-web/web && npm run typecheck
+    cd right-hand-web/admin && npm run typecheck
+
+  Use Node.js 22.x for the existing frontend lockfiles. Production builds use `npm run build` in each application.
 - The build also runs spotlessCheck, which enforces Palantir Java Format across all Java sources. Run ./gradlew spotlessApply to format Java code after making changes.
 - For faster iteration, ./gradlew compileJava is acceptable; still run the full command before handing off changes.
 - Currently right-hand-support has five test classes and 15 tests, and right-hand-application-core has two Heart gateway test classes and five tests. Other modules have no test sources; do not treat NO-SOURCE as test coverage.
