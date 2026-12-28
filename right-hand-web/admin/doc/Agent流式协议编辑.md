@@ -6,7 +6,7 @@
 
 ## 草稿保存与发布
 
-使用既有 `/aid/runtime-agent/draft/detail`、`draft/save`、`draft/validate` 和 `draft/publish`。请求保留 `X-Aid-Runtime-Agent-Family: ASSISTANT_LOOP`，不调用旧计划执行器。
+使用既有 `/aid/runtime-agent/draft/detail`、`draft/save`、`draft/validate` 和 `draft/publish`。请求保留 `X-RightHand-Runtime-Agent-Family: ASSISTANT_LOOP`，不调用旧计划执行器。
 
 - 表单正文 `instruction` 提交时同步为 `mainMarkdown` 与 `systemPrompt`，三者是一份 SP 正文。
 - `resources` 完整保留服务端当前草稿返回的受控资源；未返回完整包时拒绝保存，避免覆盖未呈现内容。

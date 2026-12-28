@@ -2,7 +2,7 @@ import { request } from '@/utils/request';
 import type { ApiResponse } from '@/types/common';
 import type { RegisteredToolOption, SkillTextModelOption } from './skill';
 
-const LEGACY_FAMILY_HEADERS = Object.freeze({ 'X-Aid-Runtime-Agent-Family': 'LEGACY_PLAN' });
+const LEGACY_FAMILY_HEADERS = Object.freeze({ 'X-RightHand-Runtime-Agent-Family': 'LEGACY_PLAN' });
 const LEGACY_AGENT_BASE = '/aid/runtime-plan-agent';
 
 export type RuntimeId = string | number;
