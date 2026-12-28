@@ -87,8 +87,6 @@ export interface DeploymentConfigSaveParams {
   adminPort?: string;
   backendPort?: string;
   dataRoot?: string;
-  mysqlRootPassword?: string;
-  mysqlPort?: string;
   dbHost?: string;
   dbPort?: string;
   dbName?: string;
@@ -118,8 +116,6 @@ export interface DeploymentConfigSaveParams {
   httpsAdminDomain?: string;
   httpsCertPath?: string;
   httpsKeyPath?: string;
-  mysqlBufferPool?: string;
-  mysqlMaxConnections?: string;
   redisMaxmemory?: string;
   redisMaxmemoryPolicy?: string;
   webNodeOptions?: string;
@@ -128,7 +124,7 @@ export interface DeploymentConfigSaveParams {
 }
 
 export interface DeploymentConfigTestParams extends DeploymentConfigSaveParams {
-  targets: Array<'config' | 'dns' | 'certificate' | 'https' | 'mysql' | 'redis' | 'rocketmq'>;
+  targets: Array<'config' | 'dns' | 'certificate' | 'https' | 'redis' | 'rocketmq'>;
 }
 
 /** 官方API地址同步状态 */

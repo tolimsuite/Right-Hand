@@ -310,7 +310,7 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
             throw new ServiceException(
                     Messages.get("error.application_core.upgrade.service.impl.system_upgrade_service_impl.2"));
         }
-        Set<String> allowedTargets = Set.of("config", "dns", "certificate", "https", "mysql", "redis", "rocketmq");
+        Set<String> allowedTargets = Set.of("config", "dns", "certificate", "https", "redis", "rocketmq");
         List<String> targets = testDto.getTargets().stream()
                 .filter(Objects::nonNull)
                 .map(String::trim)
@@ -555,8 +555,6 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         putDeploymentValue(values, "ADMIN_PORT", dto.getAdminPort(), false);
         putDeploymentValue(values, "BACKEND_PORT", dto.getBackendPort(), false);
         putDeploymentValue(values, "DATA_ROOT", dto.getDataRoot(), false);
-        putDeploymentValue(values, "MYSQL_ROOT_PASSWORD", dto.getMysqlRootPassword(), true);
-        putDeploymentValue(values, "MYSQL_PORT", dto.getMysqlPort(), false);
         putDeploymentValue(values, "DB_HOST", dto.getDbHost(), false);
         putDeploymentValue(values, "DB_PORT", dto.getDbPort(), false);
         putDeploymentValue(values, "DB_NAME", dto.getDbName(), false);
@@ -593,8 +591,6 @@ public class SystemUpgradeServiceImpl implements ISystemUpgradeService {
         putDeploymentValue(values, "HTTPS_ADMIN_DOMAIN", dto.getHttpsAdminDomain(), false);
         putDeploymentValue(values, "HTTPS_CERT_PATH", dto.getHttpsCertPath(), false);
         putDeploymentValue(values, "HTTPS_KEY_PATH", dto.getHttpsKeyPath(), false);
-        putDeploymentValue(values, "MYSQL_BUFFER_POOL", dto.getMysqlBufferPool(), false);
-        putDeploymentValue(values, "MYSQL_MAX_CONNECTIONS", dto.getMysqlMaxConnections(), false);
         putDeploymentValue(values, "REDIS_MAXMEMORY", dto.getRedisMaxmemory(), false);
         putDeploymentValue(values, "REDIS_MAXMEMORY_POLICY", dto.getRedisMaxmemoryPolicy(), false);
         putDeploymentValue(values, "WEB_NODE_OPTIONS", dto.getWebNodeOptions(), false);

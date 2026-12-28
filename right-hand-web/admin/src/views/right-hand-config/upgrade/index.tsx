@@ -134,9 +134,8 @@ const deploymentToForm = (config: DeploymentConfig): DeploymentConfigSaveParams 
     adminPort: value.ADMIN_PORT,
     backendPort: value.BACKEND_PORT,
     dataRoot: value.DATA_ROOT || config.allowedConfigRoot.replace(/[\\/]config[\\/]?$/, ''),
-    mysqlPort: value.MYSQL_PORT,
     dbHost: value.DB_HOST,
-    dbPort: value.DB_PORT,
+    dbPort: value.DB_PORT || '5432',
     dbName: value.DB_NAME,
     dbUsername: value.DB_USERNAME,
     redisHost: value.REDIS_HOST,
@@ -162,8 +161,6 @@ const deploymentToForm = (config: DeploymentConfig): DeploymentConfigSaveParams 
     httpsAdminDomain: value.HTTPS_ADMIN_DOMAIN,
     httpsCertPath: value.HTTPS_CERT_PATH,
     httpsKeyPath: value.HTTPS_KEY_PATH,
-    mysqlBufferPool: value.MYSQL_BUFFER_POOL,
-    mysqlMaxConnections: value.MYSQL_MAX_CONNECTIONS,
     redisMaxmemory: value.REDIS_MAXMEMORY,
     redisMaxmemoryPolicy: value.REDIS_MAXMEMORY_POLICY,
     webNodeOptions: value.WEB_NODE_OPTIONS,
@@ -319,13 +316,13 @@ export default function UpgradeConfigPage() {
   const databaseHost = (Form.useWatch('dbHost', deploymentForm) || '').trim().toLowerCase();
   const rocketmqEnabled = Form.useWatch('rocketmqEnabled', deploymentForm) === 'true';
   const rocketmqNameserver = Form.useWatch('rocketmqNameserver', deploymentForm) || '';
-  const usesInternalMysql =
+  const usesLegacyInternalMysql =
     deploymentConfig?.mode === 'docker' && composeProfiles.split(',').some((item) => item.trim() === 'mysql');
   const usesInternalRocketmq =
     deploymentConfig?.mode === 'docker' && composeProfiles.split(',').some((item) => item.trim() === 'mq');
   const usesInternalRedis =
     deploymentConfig?.mode === 'docker' && composeProfiles.split(',').some((item) => item.trim() === 'redis');
-  const usesLocalManualMysql =
+  const usesLocalPostgres =
     deploymentConfig?.mode === 'systemd' && ['127.0.0.1', 'localhost', '::1'].includes(databaseHost);
   const httpsEnabled =
     deploymentConfig?.mode === 'docker'
@@ -627,14 +624,13 @@ export default function UpgradeConfigPage() {
   };
 
   const handleTestDeployment = async (
-    target: 'config' | 'dns' | 'certificate' | 'https' | 'mysql' | 'redis' | 'rocketmq'
+    target: 'config' | 'dns' | 'certificate' | 'https' | 'redis' | 'rocketmq'
   ) => {
     const fieldsByTarget: Record<string, Array<keyof DeploymentConfigSaveParams>> = {
       config: ['configPath', 'httpPort', 'adminPort', 'backendPort'],
       dns: ['configPath', 'httpsPublicDomain', 'httpsAdminDomain'],
       certificate: ['configPath', 'httpsPublicDomain', 'httpsAdminDomain', 'httpsCertPath', 'httpsKeyPath'],
       https: ['configPath', 'httpsPort', 'httpsPublicDomain', 'httpsAdminDomain'],
-      mysql: ['configPath', 'dbHost', 'dbPort', 'dbName', 'dbUsername', 'dbPassword'],
       redis: ['configPath', 'redisHost', 'redisPort', 'redisUsername', 'redisPassword', 'redisDatabase', 'clearRedisPassword'],
       rocketmq: ['configPath', 'rocketmqEnabled', 'rocketmqNameserver', 'rocketmqAccessKey', 'rocketmqSecretKey', 'clearRocketmqCredentials']
     };
@@ -651,10 +647,6 @@ export default function UpgradeConfigPage() {
     values.composeProfiles = allValues.composeProfiles;
     values.httpsEnabled = allValues.httpsEnabled;
     values.dataRoot = allValues.dataRoot;
-    if (target === 'mysql') {
-      values.mysqlRootPassword = allValues.mysqlRootPassword;
-      values.mysqlPort = allValues.mysqlPort;
-    }
     setDeploymentTestTarget(target);
     try {
       const res: any = await testDeploymentConfig({ ...values, targets: [target] });
@@ -1275,8 +1267,8 @@ export default function UpgradeConfigPage() {
           <div>
             <span>数据服务</span>
             <strong>{deploymentConfig.mode === 'docker'
-              ? usesInternalMysql ? '内置 MySQL' : '外部 MySQL'
-              : usesLocalManualMysql ? '本机 MySQL' : '外部 MySQL'}</strong>
+              ? usesLegacyInternalMysql ? '旧版内置数据库（只读兼容）' : 'PostgreSQL'
+              : usesLocalPostgres ? '本机 PostgreSQL' : '外部 PostgreSQL'}</strong>
             <Text type="secondary">密钥只写配置文件，不在页面回显</Text>
           </div>
           <div>
@@ -1389,7 +1381,6 @@ export default function UpgradeConfigPage() {
                   <Input />
                 </Form.Item>
                 <div className="upgrade-page__component-switches">
-                  <div><span><DatabaseOutlined /></span><div><Text strong>内置 MySQL 5.7</Text><Text type="secondary">关闭后使用下方外部数据库</Text></div><Switch checked={Boolean(usesInternalMysql)} onChange={(checked) => toggleDockerProfile('mysql', checked)} /></div>
                   <div><span><DatabaseOutlined /></span><div><Text strong>内置 Redis</Text><Text type="secondary">关闭后填写外部 Redis 地址</Text></div><Switch checked={Boolean(usesInternalRedis)} onChange={(checked) => toggleDockerProfile('redis', checked)} /></div>
                 </div>
               </Col>
@@ -1580,7 +1571,7 @@ export default function UpgradeConfigPage() {
                 label: (
                   <div className="upgrade-page__config-section-title">
                     <DatabaseOutlined />
-                    <div><strong>数据服务</strong><span>MySQL 与 Redis 连接配置</span></div>
+                    <div><strong>数据服务</strong><span>PostgreSQL 与 Redis 连接配置</span></div>
                   </div>
                 ),
                 children: (
@@ -1588,13 +1579,13 @@ export default function UpgradeConfigPage() {
 
           {deploymentConfig?.mode === 'docker' && (
             <Alert
-              type={usesInternalMysql ? 'warning' : 'info'}
+              type={usesLegacyInternalMysql ? 'warning' : 'info'}
               showIcon
-              message={usesInternalMysql ? '当前使用内置 MySQL 5.7' : '当前使用外部 MySQL 5.7'}
+              message={usesLegacyInternalMysql ? '检测到旧版内置数据库配置' : '使用 PostgreSQL 数据源'}
               description={
-                usesInternalMysql
-                  ? '数据库地址固定为 mysql:3306；已有容器的库名和账号密码不能通过修改配置直接轮换。'
-                  : '保存前会校验外部数据库连接与版本；验证成功后不会启动 aid-mysql，旧容器会被移除但数据目录保留。Docker 宿主机数据库可填写 host.docker.internal。'
+                usesLegacyInternalMysql
+                  ? '部署配置保留旧版 COMPOSE_PROFILES 中的 mysql 以及已有 MYSQL_* 键，本页不会删除或改写它们。请先备份并按实际部署手册迁移到 PostgreSQL，再移除旧配置。'
+                  : '保存前会校验部署配置结构；Docker 容器访问宿主机 PostgreSQL 时可填写 host.docker.internal。'
               }
               className="upgrade-page__modal-alert"
             />
@@ -1602,65 +1593,37 @@ export default function UpgradeConfigPage() {
           <Row gutter={20}>
             <Col xs={24} md={8}>
               <Form.Item name="dbHost" label="数据库地址" rules={[{ required: true }]}>
-                <Input disabled={Boolean(usesInternalMysql)} />
+                <Input placeholder="例如 postgres.internal" />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="dbPort" label="数据库端口" rules={[{ required: true }]}>
-                <Input disabled={Boolean(usesInternalMysql)} />
+                <Input placeholder="5432" />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="dbName" label="数据库名称" rules={[{ required: true }]}>
-                <Input disabled={Boolean(usesInternalMysql)} />
+                <Input placeholder="right_hand" />
               </Form.Item>
             </Col>
             <Col xs={24} md={8}>
               <Form.Item name="dbUsername" label="数据库账号" rules={[{ required: true }]}>
-                <Input disabled={Boolean(usesInternalMysql)} />
+                <Input />
               </Form.Item>
             </Col>
-            {!usesInternalMysql && (
-              <Col xs={24} md={8}>
-                <Form.Item name="dbPassword" label="数据库密码">
-                  <Input.Password
-                    autoComplete="new-password"
-                    placeholder={
-                      deploymentConfig?.configuredSecrets.includes('DB_PASSWORD')
-                        ? '已配置，留空保持不变'
-                        : '请输入数据库密码'
-                    }
-                  />
-                </Form.Item>
-              </Col>
-            )}
+            <Col xs={24} md={8}>
+              <Form.Item name="dbPassword" label="数据库密码">
+                <Input.Password
+                  autoComplete="new-password"
+                  placeholder={
+                    deploymentConfig?.configuredSecrets.includes('DB_PASSWORD')
+                      ? '已配置，留空保持不变'
+                      : '请输入数据库密码'
+                  }
+                />
+              </Form.Item>
+            </Col>
           </Row>
-
-          {usesInternalMysql && (
-            <Row gutter={20}>
-              <Col xs={24} md={12}>
-                <Form.Item name="mysqlPort" label="内置 MySQL 宿主机端口">
-                  <Input />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item
-                  name="mysqlRootPassword"
-                  label="内置 MySQL root 密码"
-                  extra="留空保持当前密钥；仅用于升级器备份、恢复与增量 SQL。"
-                >
-                  <Input.Password
-                    autoComplete="new-password"
-                    placeholder={
-                      deploymentConfig?.configuredSecrets.includes('MYSQL_ROOT_PASSWORD')
-                        ? '已配置，留空保持不变'
-                        : '首次启用内置 MySQL 时必须填写'
-                    }
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-          )}
 
           <Row gutter={20}>
             <Col xs={24} md={6}>
@@ -1700,9 +1663,15 @@ export default function UpgradeConfigPage() {
             <Checkbox>清空当前 Redis 密码（仅用于外部 Redis 确认无密码认证时）</Checkbox>
           </Form.Item>
 
-          <div className="upgrade-page__diagnostic-grid upgrade-page__diagnostic-grid--two">
+          <Alert
+            type="info"
+            showIcon
+            message="PostgreSQL 实时连接测试暂不可用"
+            description="升级/部署模块当前只提供配置结构校验，不会通过旧版数据库诊断目标探测 PostgreSQL。可使用「测试配置」检查字段格式与部署编排，应用后由服务健康检查确认数据库连接。"
+            className="upgrade-page__modal-alert"
+          />
+          <div className="upgrade-page__diagnostic-grid">
             {([
-              ['mysql', '测试 MySQL', '检查 MySQL 5.7、网络与账号认证'],
               ['redis', '测试 Redis', '检查网络、ACL/密码与 PING']
             ] as const).map(([target, label, description]) => (
               <div className="upgrade-page__diagnostic-card" key={target}>
@@ -1876,16 +1845,6 @@ export default function UpgradeConfigPage() {
                     <>
                       <Row gutter={20}>
                         <Col xs={24} md={12}>
-                          <Form.Item name="mysqlBufferPool" label="MySQL缓冲池">
-                            <Input placeholder="2G" />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
-                          <Form.Item name="mysqlMaxConnections" label="MySQL最大连接数">
-                            <Input placeholder="500" />
-                          </Form.Item>
-                        </Col>
-                        <Col xs={24} md={12}>
                           <Form.Item name="redisMaxmemory" label="Redis内存上限">
                             <Input placeholder="1gb" />
                           </Form.Item>
@@ -1973,7 +1932,7 @@ export default function UpgradeConfigPage() {
           <Descriptions.Item label="资源文件数">{assetsStatus?.fileCount || 0}</Descriptions.Item>
           <Descriptions.Item label="资源总大小">{formatBytes(assetsStatus?.totalBytes)}</Descriptions.Item>
           <Descriptions.Item label="推荐文件名">
-            {assetsStatus?.recommendedArchiveName || 'aid-official-assets_1.0.0-beta.2.tar.gz'}
+            {assetsStatus?.recommendedArchiveName || 'right-hand-official-assets_1.0.0-beta.2.tar.gz'}
           </Descriptions.Item>
         </Descriptions>
 
@@ -1981,7 +1940,7 @@ export default function UpgradeConfigPage() {
           type="info"
           showIcon
           message="资源包结构说明"
-          description="支持 .tar 和 .tar.gz。系统校验包内的 files/aid 资源。重新导入时补齐缺失文件，保留已有同名文件。"
+          description="支持 .tar 和 .tar.gz。系统校验包内的 files/right-hand 资源。重新导入时补齐缺失文件，保留已有同名文件。"
           className="upgrade-page__modal-alert"
         />
 
@@ -2049,20 +2008,23 @@ export default function UpgradeConfigPage() {
           message="浏览器无法上传时的完整安装方式"
           description={
             <div>
-              <Paragraph>
-                先从当前版本的发布页下载官方资源包并上传到服务器 <Text code>/data/aid/</Text>
-                ，然后运行下面的命令。命令会把包内的 <Text code>files/aid</Text> 解压为{' '}
-                <Text code>/data/aid/uploadPath/aid</Text>。
-              </Paragraph>
-              {hasReleaseLinks && <div className="upgrade-page__assets-release-links">{releaseLinks}</div>}
-              <Paragraph copyable code className="upgrade-page__assets-command">
-                {assetsStatus?.manualCommand ||
-                  "sudo mkdir -p /data/aid/uploadPath && sudo tar -xf /data/aid/aid-official-assets_1.0.0-beta.2.tar.gz -C /data/aid/uploadPath --strip-components=2 --wildcards '*/files/aid/*'"}
-              </Paragraph>
-              <Text type="secondary">
-                如果下载文件名以 .tar 结尾，把命令中的 .tar.gz 改为
-                .tar。执行完成后回到本页点击“刷新状态”确认文件数量和总大小。
-              </Text>
+              {assetsStatus?.manualCommand ? (
+                <>
+                  <Paragraph>
+                    先从当前版本的发布页下载官方资源包并上传到服务器，然后运行下面的命令。当前版本的导入目标目录为{' '}
+                    <Text code>{assetsStatus.targetDirectory}</Text>。
+                  </Paragraph>
+                  {hasReleaseLinks && <div className="upgrade-page__assets-release-links">{releaseLinks}</div>}
+                  <Paragraph copyable code className="upgrade-page__assets-command">
+                    {assetsStatus.manualCommand}
+                  </Paragraph>
+                  <Text type="secondary">执行完成后回到本页点击“刷新状态”确认文件数量和总大小。</Text>
+                </>
+              ) : (
+                <Paragraph>
+                  当前尚未读取到服务器提供的导入命令，请先刷新状态；也可以从当前版本的发布页下载官方资源包，按发布说明上传并导入。
+                </Paragraph>
+              )}
             </div>
           }
           className="upgrade-page__modal-alert"
@@ -2406,12 +2368,10 @@ export default function UpgradeConfigPage() {
         <Alert
           type="info"
           showIcon
-          message="在服务器发布包的 deploy 目录执行修复命令"
+          message="请按当前版本发布说明安装或修复 right-hand-updater"
+          description="当前版本未提供可在页面复制的升级器修复命令；完成部署侧处理后请点击“重新检测”。"
           className="upgrade-page__modal-alert"
         />
-        <Paragraph code copyable className="upgrade-page__command">
-          sudo bash aid.sh setup-updater
-        </Paragraph>
         <div className="upgrade-page__log-header">
           <FileTextOutlined />
           <Text strong>升级器运行日志</Text>
