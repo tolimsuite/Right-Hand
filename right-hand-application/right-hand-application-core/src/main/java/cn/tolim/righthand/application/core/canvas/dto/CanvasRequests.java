@@ -275,6 +275,18 @@ public final class CanvasRequests {
     }
 
     @Data
+    @EqualsAndHashCode(callSuper = true)
+    public static class RedoOperation extends UndoOperation {
+        @NotNull
+        @Min(0)
+        private Long expectedRevision;
+
+        @NotNull
+        @Min(0)
+        private Long expectedEventSeq;
+    }
+
+    @Data
     public static class Mutation {
         @NotBlank
         @Size(max = 64)

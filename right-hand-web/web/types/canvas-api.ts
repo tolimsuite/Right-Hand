@@ -292,6 +292,12 @@ export interface CanvasCurrentResult {
 export interface CanvasWorkspaceLoad {
   mode: 'SNAPSHOT' | 'CHANGES'
   workspace: CanvasWorkspaceMeta
+  undoAvailable?: boolean
+  redoAvailable?: boolean
+  undoTargetOperationId?: CanvasId | null
+  redoTargetOperationId?: CanvasId | null
+  undoTargetObjectIds?: CanvasId[]
+  redoTargetObjectIds?: CanvasId[]
   objects?: CanvasObjectRecord[]
   changes?: CanvasOperation[]
   tasks: CanvasTaskProjection[]
@@ -458,6 +464,12 @@ export interface CanvasMutationResult {
   revision?: number
   eventSeq?: number
   sceneVersion?: CanvasId
+  undoAvailable?: boolean
+  redoAvailable?: boolean
+  undoTargetOperationId?: CanvasId | null
+  redoTargetOperationId?: CanvasId | null
+  undoTargetObjectIds?: CanvasId[]
+  redoTargetObjectIds?: CanvasId[]
   [key: string]: unknown
 }
 

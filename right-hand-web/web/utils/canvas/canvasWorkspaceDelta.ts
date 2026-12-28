@@ -1,6 +1,6 @@
 import type { CanvasObjectRecord, CanvasOperation, CanvasWorkspaceLoad } from '@/types/canvas-api'
 
-const OBJECT_OPERATIONS = new Set(['MUTATE', 'COPY', 'UNDO', 'IMPORT'])
+const OBJECT_OPERATIONS = new Set(['MUTATE', 'COPY', 'UNDO', 'REDO', 'IMPORT'])
 const PROJECTION_OPERATIONS = new Set([
   'TASK_ACCEPTED', 'TASK_TERMINAL', 'RESULT_SELECTED', 'RESULT_AUTO_SELECTED', 'ASSET_TRANSFER'
 ])

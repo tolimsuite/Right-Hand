@@ -203,6 +203,18 @@ export function canvasWorkspaceUndo(data: {
   return post<CanvasMutationResult>('/workspace/undo', data)
 }
 
+export function canvasWorkspaceRedo(data: {
+  workspaceId: CanvasId
+  operationId: string
+  targetOperationId: string
+  sessionId: string
+  locks: CanvasLockItem[]
+  expectedRevision: number | string
+  expectedEventSeq: number | string
+}) {
+  return post<CanvasMutationResult>('/workspace/redo', data)
+}
+
 export function canvasWorkspaceViewLoad(workspaceId: CanvasId) {
   return post<CanvasWorkspaceView>('/workspace/view/load', { workspaceId })
 }

@@ -96,12 +96,17 @@ function StudioCanvasToolbarComponent() {
   // Project operations use server-owned undo receipts and leases; local graph history cannot undo shared writes.
   const undoReason = canvasRuntime
     ? !canvasRuntime.canMutate ? '当前画布不可编辑'
-      : historyBusy ? '正在撤销'
+      : historyBusy ? '正在处理画布历史'
       : dirtyRevision > 0 ? '请等待当前修改保存后撤销'
       : !canvasRuntime.undoAvailable ? '本页暂无可撤销的已保存操作'
       : ''
     : !historyPast.length ? '暂无可撤销的操作' : ''
-  const redoReason = canvasRuntime ? '共享画布暂不支持重做已提交操作'
+  const redoReason = canvasRuntime
+    ? !canvasRuntime.canMutate ? '当前画布不可编辑'
+      : historyBusy ? '正在处理画布历史'
+      : dirtyRevision > 0 ? '请等待当前修改保存后重做'
+      : !canvasRuntime.redoAvailable ? '本页暂无可重做的已撤销操作'
+      : ''
     : !historyFuture.length ? '暂无可重做的操作' : ''
   const undoFromToolbar = async () => {
     if (undoReason || historyInFlight.current) return
@@ -110,6 +115,15 @@ function StudioCanvasToolbarComponent() {
     setHistoryBusy(true)
     try { await canvasRuntime.undoLast() }
     catch (error) { message.error(apiErrorMessage(error, '撤销失败')) }
+    finally { historyInFlight.current = false; setHistoryBusy(false) }
+  }
+  const redoFromToolbar = async () => {
+    if (redoReason || historyInFlight.current) return
+    if (!canvasRuntime) { redo(); return }
+    historyInFlight.current = true
+    setHistoryBusy(true)
+    try { await canvasRuntime.redoLast() }
+    catch (error) { message.error(apiErrorMessage(error, '重做失败')) }
     finally { historyInFlight.current = false; setHistoryBusy(false) }
   }
 
@@ -349,7 +363,7 @@ function StudioCanvasToolbarComponent() {
           <Button className={`studio-canvas-tool${libraryOpen ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="library" fallback={<DatabaseOutlined />} />} aria-label="素材库" aria-expanded={libraryOpen} onClick={openLibrary} />
         </StudioCanvasTooltip>
         <StudioCanvasTooltip title={undoReason || '撤销 (Ctrl/⌘ Z)'}><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="undo" fallback={<UndoOutlined />} />} aria-label="撤销" disabled={Boolean(undoReason)} onClick={() => void undoFromToolbar()} /></StudioCanvasTooltip>
-        <StudioCanvasTooltip title={redoReason || '重做 (Ctrl/⌘ Shift Z)'}><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined />} />} aria-label="重做" disabled={Boolean(redoReason)} onClick={redo} /></StudioCanvasTooltip>
+        <StudioCanvasTooltip title={redoReason || '重做 (Ctrl/⌘ Shift Z)'}><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined />} />} aria-label="重做" disabled={Boolean(redoReason)} onClick={canvasRuntime ? () => void redoFromToolbar() : redo} /></StudioCanvasTooltip>
         <StudioCanvasTooltip title="适应全部内容"><Button className="studio-canvas-tool" type="text" icon={<StudioChromeIcon name="fitView" fallback={<CompressOutlined />} />} aria-label="适应全部内容" onClick={fitAll} /></StudioCanvasTooltip>
         <span className="studio-canvas-toolbar__divider" />
         {!addFirst ? addControl : null}

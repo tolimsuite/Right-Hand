@@ -34,6 +34,8 @@ public interface CanvasProjectService {
 
     Map<String, Object> undo(CanvasRequests.UndoOperation request, Long userId);
 
+    Map<String, Object> redo(CanvasRequests.RedoOperation request, Long userId);
+
     Map<String, Object> changes(CanvasRequests.Changes request, Long userId);
 
     Map<String, Object> loadView(Long workspaceId, Long userId);

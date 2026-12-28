@@ -199,16 +199,46 @@
     </select>
     <insert id="insertOperationObjects">
         INSERT INTO right_hand_canvas_operation_object(operation_row_id,project_id,workspace_id,operation_id,object_id,object_type,
-          before_version,after_version,before_deleted,after_deleted,before_content_json,create_time)
+          before_version,after_version,before_deleted,after_deleted,before_content_json,after_content_json,create_time)
         VALUES
         <foreach collection="items" item="item" separator=",">
           (#{item.operationRowId},#{item.projectId},#{item.workspaceId},#{item.operationId},#{item.objectId},#{item.objectType},
-           #{item.beforeVersion},#{item.afterVersion},#{item.beforeDeleted},#{item.afterDeleted},#{item.beforeContentJson},NOW())
+           #{item.beforeVersion},#{item.afterVersion},#{item.beforeDeleted},#{item.afterDeleted},#{item.beforeContentJson},#{item.afterContentJson},NOW())
         </foreach>
     </insert>
     <select id="selectOperationObjects" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$OperationObject">
         SELECT * FROM right_hand_canvas_operation_object WHERE operation_row_id=#{operationRowId} ORDER BY id
     </select>
+
+    <insert id="insertHistoryEntry" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO right_hand_canvas_history_stack(project_id,workspace_id,user_id,stack_type,operation_row_id,
+            operation_id,sequence,create_time)
+        SELECT #{projectId},#{workspaceId},#{userId},#{stackType},#{operationRowId},#{operationId},
+            COALESCE(MAX(sequence),0)+1,NOW()
+        FROM right_hand_canvas_history_stack
+        WHERE workspace_id=#{workspaceId} AND user_id=#{userId} AND stack_type=#{stackType}
+    </insert>
+    <select id="selectHistoryTop" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$HistoryEntry">
+        SELECT * FROM right_hand_canvas_history_stack
+        WHERE workspace_id=#{workspaceId} AND user_id=#{userId} AND stack_type=#{stackType}
+        ORDER BY sequence DESC LIMIT 1
+    </select>
+    <select id="selectHistoryEntries" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$HistoryEntry">
+        SELECT * FROM right_hand_canvas_history_stack
+        WHERE workspace_id=#{workspaceId} AND user_id=#{userId} AND stack_type=#{stackType}
+        ORDER BY sequence DESC LIMIT #{limit}
+    </select>
+    <delete id="deleteHistoryEntry">
+        DELETE FROM right_hand_canvas_history_stack WHERE id=#{id}
+    </delete>
+    <delete id="clearHistoryStack">
+        DELETE FROM right_hand_canvas_history_stack
+        WHERE workspace_id=#{workspaceId} AND user_id=#{userId} AND stack_type=#{stackType}
+    </delete>
+    <delete id="clearWorkspaceHistoryStack">
+        DELETE FROM right_hand_canvas_history_stack
+        WHERE workspace_id=#{workspaceId} AND stack_type=#{stackType}
+    </delete>
 
     <select id="selectProjectSetting" resultType="cn.tolim.righthand.application.core.canvas.domain.CanvasEntities$ProjectSetting">
         SELECT * FROM right_hand_project_setting WHERE project_id=#{projectId} AND setting_key=#{settingKey}

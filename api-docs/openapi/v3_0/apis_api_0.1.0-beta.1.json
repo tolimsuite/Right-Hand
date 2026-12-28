@@ -11882,18 +11882,6 @@
                   "mqNamesrvJavaOpts" : {
                     "type" : "string"
                   },
-                  "mysqlBufferPool" : {
-                    "type" : "string"
-                  },
-                  "mysqlMaxConnections" : {
-                    "type" : "string"
-                  },
-                  "mysqlPort" : {
-                    "type" : "string"
-                  },
-                  "mysqlRootPassword" : {
-                    "type" : "string"
-                  },
                   "redisDatabase" : {
                     "type" : "string"
                   },
@@ -12179,18 +12167,6 @@
                   "mqNamesrvJavaOpts" : {
                     "type" : "string"
                   },
-                  "mysqlBufferPool" : {
-                    "type" : "string"
-                  },
-                  "mysqlMaxConnections" : {
-                    "type" : "string"
-                  },
-                  "mysqlPort" : {
-                    "type" : "string"
-                  },
-                  "mysqlRootPassword" : {
-                    "type" : "string"
-                  },
                   "redisDatabase" : {
                     "type" : "string"
                   },
@@ -12364,18 +12340,6 @@
                     "type" : "string"
                   },
                   "mqNamesrvJavaOpts" : {
-                    "type" : "string"
-                  },
-                  "mysqlBufferPool" : {
-                    "type" : "string"
-                  },
-                  "mysqlMaxConnections" : {
-                    "type" : "string"
-                  },
-                  "mysqlPort" : {
-                    "type" : "string"
-                  },
-                  "mysqlRootPassword" : {
                     "type" : "string"
                   },
                   "redisDatabase" : {
@@ -64922,6 +64886,96 @@
                   "sessionId" : {
                     "maxLength" : 64,
                     "minLength" : 0,
+                    "type" : "string"
+                  },
+                  "workspaceId" : {
+                    "type" : "integer",
+                    "format" : "int64"
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/user/canvas/workspace/redo" : {
+      "post" : {
+        "tags" : [ "CanvasUserController" ],
+        "summary" : "Redo",
+        "operationId" : "canvasUserController_redo",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "required" : [ "expectedEventSeq", "expectedRevision", "locks", "operationId", "sessionId", "targetOperationId", "workspaceId" ],
+                "type" : "object",
+                "properties" : {
+                  "expectedEventSeq" : {
+                    "minimum" : 0,
+                    "type" : "integer",
+                    "format" : "int64"
+                  },
+                  "expectedRevision" : {
+                    "minimum" : 0,
+                    "type" : "integer",
+                    "format" : "int64"
+                  },
+                  "locks" : {
+                    "maxItems" : 100,
+                    "minItems" : 0,
+                    "type" : "array",
+                    "items" : {
+                      "$ref" : "#/components/schemas/LockItem"
+                    }
+                  },
+                  "operationId" : {
+                    "minLength" : 1,
+                    "pattern" : "[A-Za-z0-9_-]{1,64}",
+                    "type" : "string"
+                  },
+                  "sessionId" : {
+                    "maxLength" : 64,
+                    "minLength" : 0,
+                    "type" : "string"
+                  },
+                  "targetOperationId" : {
+                    "minLength" : 1,
+                    "pattern" : "[A-Za-z0-9_-]{1,64}",
                     "type" : "string"
                   },
                   "workspaceId" : {

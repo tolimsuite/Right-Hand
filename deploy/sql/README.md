@@ -45,3 +45,39 @@ DROP INDEX CONCURRENTLY IF EXISTS uk_right_hand_error_log_sample_hash;
 说明：该索引是普通唯一索引（非 partial），与 `ON CONFLICT (sample_hash)` 匹配；PostgreSQL 唯一索引允许多个 `NULL`。`RightHandErrorLogService` 对空白 raw message 不写入，实际 `sample_hash` 均非 NULL。
 
 发布前须在目标库按上述流程执行预检；只有预检返回 0 行且新建索引 `indisvalid=true` 后，才验证 ErrorLog upsert 成功且重复失败会递增 `occurrence_count`。
+
+## 2026-12-28 right_hand_canvas_history_stack 共享画布重做双栈
+
+脚本：`2026-12-28-right-hand-canvas-history-stack.sql`，回滚：`2026-12-28-right-hand-canvas-history-stack-rollback.sql`
+
+原因：共享画布此前只有前端内存 undo 栈和 `/workspace/undo`，没有服务端 redo 栈/历史游标；刷新后 undo/redo 状态不可恢复，且无法安全支持多步 undo→redo→undo。新增表按 workspace+user 持久化 UNDO/REDO 两套栈，每个条目引用一条 `right_hand_canvas_operation`，栈顶由 `sequence` 最大者决定。
+
+### 部署必须执行
+
+1. 备份目标库。
+2. 执行：
+
+```powershell
+psql -v ON_ERROR_STOP=1 -f deploy/sql/2026-12-28-right-hand-canvas-history-stack.sql
+```
+
+3. 验证表、约束和索引：
+
+```sql
+SELECT to_regclass('public.right_hand_canvas_history_stack');
+SELECT conname FROM pg_constraint WHERE conrelid = 'right_hand_canvas_history_stack'::regclass ORDER BY conname;
+SELECT indexname FROM pg_indexes WHERE tablename = 'right_hand_canvas_history_stack';
+```
+
+4. 回滚（仅当需要撤回本迁移）：
+
+```powershell
+psql -v ON_ERROR_STOP=1 -f deploy/sql/2026-12-28-right-hand-canvas-history-stack-rollback.sql
+```
+
+说明：
+
+- 迁移不回填历史操作：上线前已存在的 operation 行没有服务端栈条目，因此不会出现在 undo/redo 可用性中；上线后新产生的可撤销操作才会进入栈。这是有意的安全策略，避免把未知历史暴露为新按钮。
+- 任何新的 mutation 会清空该 workspace 的 REDO 栈（跨用户失效），保证 redo 不回放被后续写入破坏的旧状态。
+- undo/redo 的场景文档仍依赖 `right_hand_canvas_scene_write_history`，该表只保留最近 20 版场景；目标场景版本被清理后 undo/redo 会返回明确 409/历史快照错误，而不是静默覆盖。
+- 旧版前端不会调用 `/workspace/redo`；新前端在加载 workspace 时读取 `undoAvailable/redoAvailable` 与 target id。

@@ -50,9 +50,10 @@ export const STUDIO_NODE_KIND_ORDER = STUDIO_ADD_MENU.flatMap((entry) =>
   isStudioAddMenuGroup(entry) ? entry.children.map(({ kind }) => kind) : [entry.kind]
 )
 
-export function studioShortcutLabel(action: 'paste' | 'undo', platform: 'mac' | 'win'): string {
+export function studioShortcutLabel(action: 'paste' | 'undo' | 'redo', platform: 'mac' | 'win'): string {
+  if (action === 'redo') return platform === 'mac' ? '⇧⌘Z' : 'Ctrl+Shift+Z'
   const key = action === 'paste' ? 'V' : 'Z'
-  return platform === 'mac' ? `⌘${key}` : `Ctrl+${key}`
+  return platform === 'mac' ? '⌘' + key : 'Ctrl+' + key
 }
 
 export function defaultZoneByKind(kind: StudioNodeKind): string {
