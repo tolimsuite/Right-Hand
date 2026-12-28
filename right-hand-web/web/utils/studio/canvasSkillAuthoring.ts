@@ -1,6 +1,8 @@
 import type { CanvasSkillDraft } from '@/types/canvas-skill-api'
 
 export const SKILL_CREATOR_CODE = 'skill_authoring_flow'
+// aid-skill.json 是旧清单名，仍需从材料中排除，避免历史目录被当作参考文件。
+const GENERATED_SKILL_MANIFEST_FILES = new Set(['right-hand-skill.json', 'aid-skill.json'])
 const packageFields = [
   'skillId',
   'baseVersionId',
@@ -63,7 +65,7 @@ export async function readSkillAuthoringFiles(files: File[]) {
     file,
     path: file.webkitRelativePath ? file.webkitRelativePath.replace(/^[^/]+\//, '') : file.name
   }))
-  const sourceFiles = withPaths.filter(item => item.path !== 'aid-skill.json')
+  const sourceFiles = withPaths.filter(item => !GENERATED_SKILL_MANIFEST_FILES.has(item.path))
   if (!sourceFiles.length || sourceFiles.length > 66)
     throw new Error('请选择主文件、系统提示词及参考文本，最多 66 个文件')
   const seen = new Set<string>()
