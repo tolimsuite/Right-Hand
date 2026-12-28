@@ -54,8 +54,8 @@ export const STORYBOARD_SCRIPT_MODEL_FUNC_CODE = STORYBOARD_SCRIPT_AGENT_BIZ_CAT
 
 /** 剧情演绎（plot）允许的分镜脚本智能体 */
 export const STORYBOARD_SCRIPT_AGENTS_PLOT = [
-  'aid_storyboard_script_extractor',
-  'aid_storyboard_script_extractor_simple'
+  'right_hand_storyboard_script_extractor',
+  'right_hand_storyboard_script_extractor_simple'
 ] as const
 
 /** 真人解说（monologue）允许的分镜脚本智能体 */
@@ -99,9 +99,9 @@ export const STORYBOARD_IMAGE_PROMPT_AGENT_BIZ_CATEGORY = STORYBOARD_STYLIST_MOD
 
 /** 分镜视频提示词（video-prompt），见接口 10.5 */
 export const STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY = 'main_storyboard_video_prompt'
-/** 图生方向分镜视频提示词智能体（aid_visual_director_image） */
+/** 图生方向分镜视频提示词智能体（right_hand_visual_director_image） */
 export const STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_BIZ_CATEGORY = 'main_storyboard_video_prompt_image'
-/** 宫格方向分镜视频提示词智能体（aid_visual_director_grid） */
+/** 宫格方向分镜视频提示词智能体（right_hand_visual_director_grid） */
 export const STORYBOARD_VIDEO_PROMPT_GRID_AGENT_BIZ_CATEGORY = 'main_storyboard_video_prompt_grid'
 /** 图生视频出片模型池对应智能体 biz（与 listByFunc main_storyboard_video_image 对齐） */
 export const STORYBOARD_VIDEO_IMAGE_AGENT_BIZ_CATEGORY = 'main_storyboard_video_image'
@@ -119,15 +119,15 @@ export const IMAGE_MULTI_VIEW_AGENT_BIZ_CATEGORY = 'image_multi_view'
 export const IMAGE_MULTI_GRID_AGENT_BIZ_CATEGORY = 'image_multi_grid'
 
 /** 接口文档约定的多机位智能体 agent_code */
-export const IMAGE_MULTI_VIEW_AGENT_CODE = 'aid_multi_camera'
-export const IMAGE_MULTI_GRID_AGENT_CODE = 'aid_multi_camera_grid'
+export const IMAGE_MULTI_VIEW_AGENT_CODE = 'right_hand_multi_camera'
+export const IMAGE_MULTI_GRID_AGENT_CODE = 'right_hand_multi_camera_grid'
 
 /** 多参 video-prompt 默认智能体 */
-export const STORYBOARD_VIDEO_PROMPT_AGENT_CODE = 'aid_visual_director'
+export const STORYBOARD_VIDEO_PROMPT_AGENT_CODE = 'right_hand_visual_director'
 /** 图生 video-prompt-image 默认智能体 */
-export const STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_CODE = 'aid_visual_director_image'
+export const STORYBOARD_VIDEO_PROMPT_IMAGE_AGENT_CODE = 'right_hand_visual_director_image'
 /** 宫格 video-prompt-grid 默认智能体 */
-export const STORYBOARD_VIDEO_PROMPT_GRID_AGENT_CODE = 'aid_visual_director_grid'
+export const STORYBOARD_VIDEO_PROMPT_GRID_AGENT_CODE = 'right_hand_visual_director_grid'
 
 export type StoryboardVideoPromptSubmitEndpoint =
   | 'video_prompt'

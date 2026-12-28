@@ -1930,7 +1930,7 @@ export interface StoryboardGenerateVideoPromptRequest {
    * 传了 → 仅处理这些分镜且默认覆盖。
    */
   storyboardIds?: number[]
-  /** 智能体编码；默认 aid_visual_director；强校验 biz_category_code=main_storyboard_video_prompt */
+  /** 智能体编码；默认 right_hand_visual_director；强校验 biz_category_code=main_storyboard_video_prompt */
   agentCode?: string
   /** 文本模型；走用户传 → 项目配置 → aid_config 三级兜底 */
   modelCode?: string
@@ -2025,7 +2025,7 @@ export interface StoryboardGenerateVideoPromptImageRequest {
   projectId: number
   episodeId: number
   storyboardIds?: number[]
-  /** 默认 aid_visual_director_image；强校验 biz_category_code=main_storyboard_video_prompt_image */
+  /** 默认 right_hand_visual_director_image；强校验 biz_category_code=main_storyboard_video_prompt_image */
   agentCode?: string
   /** 文本模型；走用户传 → 项目配置 → aid_config 三级兜底 */
   modelCode?: string
@@ -2043,7 +2043,7 @@ export interface StoryboardGenerateVideoPromptGridRequest {
   projectId: number
   episodeId: number
   storyboardIds?: number[]
-  /** 默认 aid_visual_director_grid；强校验 biz_category_code=main_storyboard_video_prompt_grid */
+  /** 默认 right_hand_visual_director_grid；强校验 biz_category_code=main_storyboard_video_prompt_grid */
   agentCode?: string
   modelCode?: string
   overwrite?: boolean
