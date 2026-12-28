@@ -191,7 +191,7 @@ export function StudioSkillDraftEditor({
           添加文件
         </button>
         {pathError ? <p role="alert">{pathError}</p> : null}
-        <small>aid-skill.json 在发布时自动生成</small>
+        <small>right-hand-skill.json 在发布时自动生成</small>
       </nav>
       <div className="studio-skill-files__content">
         <header>
