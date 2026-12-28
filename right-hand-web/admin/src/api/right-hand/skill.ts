@@ -500,7 +500,7 @@ export function listSkillTextModels(options?: SkillRequestOptions) {
 export function listRegisteredToolOptions(options?: SkillRequestOptions) {
   return readRequests.run('skill:tool:options',
     () => request<RegisteredToolOption[]>({ url: '/aid/runtime-plan-agent/tool/options', method: 'post', data: {},
-      headers: { 'X-Aid-Runtime-Agent-Family': 'LEGACY_PLAN' } }), options);
+      headers: { 'X-RightHand-Runtime-Agent-Family': 'LEGACY_PLAN' } }), options);
 }
 
 export function listSkillRuns(data: SkillRunQuery, options?: SkillRequestOptions) {

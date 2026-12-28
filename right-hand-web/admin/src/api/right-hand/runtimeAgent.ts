@@ -6,7 +6,7 @@ import type { SkillTextModelOption } from './skill';
 export type RuntimeId = string | number;
 export type RuntimeAgentProtocolVersion = 'assistant-loop/native-v1' | 'assistant-loop/v1';
 
-const ASSISTANT_FAMILY_HEADERS = Object.freeze({ 'X-Aid-Runtime-Agent-Family': 'ASSISTANT_LOOP' });
+const ASSISTANT_FAMILY_HEADERS = Object.freeze({ 'X-RightHand-Runtime-Agent-Family': 'ASSISTANT_LOOP' });
 
 export const RUNTIME_AGENT_PERMISSIONS = Object.freeze({
   list: 'aid:assistant:agent:list',

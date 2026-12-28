@@ -194,7 +194,7 @@ export default function TryRunModal({ open, memberType, memberId, draftId, draft
         url: memberType === 'SKILL' ? '/aid/skill/draft/try-run' : '/aid/runtime-plan-agent/draft/try-run',
         method: 'post',
         timeout: TRY_RUN_TIMEOUT_MS,
-        headers: memberType === 'AGENT' ? { 'X-Aid-Runtime-Agent-Family': 'LEGACY_PLAN' } : undefined,
+        headers: memberType === 'AGENT' ? { 'X-RightHand-Runtime-Agent-Family': 'LEGACY_PLAN' } : undefined,
         data: pending.data
       });
       const nextReceipt = parseReceipt(response.data, pending);

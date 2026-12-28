@@ -3,7 +3,7 @@ import { request } from '@/utils/request';
 import type { ApiResponse } from '@/types/common';
 import type { SkillTextModelOption } from './skill';
 
-const ASSISTANT_FAMILY_HEADERS = Object.freeze({ 'X-Aid-Runtime-Agent-Family': 'ASSISTANT_LOOP' });
+const ASSISTANT_FAMILY_HEADERS = Object.freeze({ 'X-RightHand-Runtime-Agent-Family': 'ASSISTANT_LOOP' });
 
 export type RuntimeId = string | number;
 export type RuntimeAgentProtocolVersion = 'assistant-loop/native-v1' | 'assistant-loop/v1';
