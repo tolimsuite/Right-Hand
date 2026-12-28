@@ -217,7 +217,7 @@ function ActionLibrary({
             onChange={(e) => setSearch(e.target.value)}
             allowClear
           />
-          <StudioCanvasTooltip title="导入BVH或AID动作文件">
+          <StudioCanvasTooltip title="导入 BVH 或动作 JSON 文件">
             <Button
               icon={<ImportOutlined />}
               aria-label="导入动作"
@@ -283,7 +283,7 @@ function ActionLibrary({
           ) : null}
         </div>
         <footer>
-          <p>支持BVH人形骨架与AID动作JSON，最长60秒。BVH转换为白模关节表演，水平走位仍由轨迹控制。</p>
+          <p>支持 BVH 人形骨架与动作 JSON，最长 60 秒。BVH转换为白模关节表演，水平走位仍由轨迹控制。</p>
           <Button
             type="text"
             size="small"

@@ -36,7 +36,7 @@ export default function LocalStorageRootSection() {
     {error && <Alert type="error" message={error} action={<Button onClick={() => void load()}>重试</Button>} />}
     {state && <><Typography.Paragraph>当前公开目录：<Typography.Text code>{state.publicRoot}</Typography.Text><br />当前私有目录：<Typography.Text code>{state.privateRoot}</Typography.Text></Typography.Paragraph>
       {state.restartRequired && <Alert type="warning" showIcon message="新目录尚未生效" description="请在任务空闲时重启服务；迁移与校验成功后启用新目录，原文件保留。" />}
-      <Space.Compact style={{ width: '100%', marginTop: 12 }}><Input aria-label="统一本地数据目录" value={root} onChange={event => setRoot(event.target.value)} placeholder="例如 /data/aid 或 D:/aid-data" disabled={loading || !auth.hasPermi('aidconfig:aidconfig:edit')} /><Button type="primary" onClick={save} loading={loading} disabled={!root.trim() || !auth.hasPermi('aidconfig:aidconfig:edit')}>校验并保存目录</Button></Space.Compact>
+      <Space.Compact style={{ width: '100%', marginTop: 12 }}><Input aria-label="统一本地数据目录" value={root} onChange={event => setRoot(event.target.value)} placeholder="请输入统一本地数据目录的绝对路径" disabled={loading || !auth.hasPermi('aidconfig:aidconfig:edit')} /><Button type="primary" onClick={save} loading={loading} disabled={!root.trim() || !auth.hasPermi('aidconfig:aidconfig:edit')}>校验并保存目录</Button></Space.Compact>
     </>}
   </section>;
 }
