@@ -16,7 +16,7 @@ export function isHomeCanvasLaunchAnnouncement(item: Pick<HomeAnnouncementItem, 
 function webUrl(value?: string | null, allowRelative = false) {
   const url = value?.trim() ?? ''
   try {
-    const base = 'https://aid.invalid'
+    const base = 'https://right-hand.invalid'
     if (allowRelative && url.startsWith('/') && !url.startsWith('//')) {
       const parsed = new URL(url, base)
       if (parsed.origin !== base || parsed.pathname.startsWith('//')) return ''

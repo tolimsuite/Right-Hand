@@ -99,13 +99,13 @@ export function sampleDirectorImportedAction(
   )
 }
 export async function readDirectorActionFile(file: File): Promise<DirectorActionAsset> {
-  if (!file.size || file.size > 8 * 1024 * 1024) throw new Error('请选择8MB以内的BVH或AID动作JSON文件')
+  if (!file.size || file.size > 8 * 1024 * 1024) throw new Error('请选择8MB以内的BVH或动作 JSON 文件')
   const text = await file.text()
   if (/\.bvh$/i.test(file.name)) return importBvh(text, file.name)
-  if (!/\.json$/i.test(file.name)) throw new Error('支持BVH与AID动作JSON；不支持直接导入FBX')
+  if (!/\.json$/i.test(file.name)) throw new Error('支持BVH与动作 JSON；不支持直接导入FBX')
   const data = JSON.parse(text)
   if (data.kind !== 'aid-director-action' || data.version !== 1)
-    throw new Error('请选择AID动作文件；可下载模板查看关节格式')
+    throw new Error('请选择动作 JSON 文件；可下载模板查看关节格式')
   const result = {
     id: studioId('motion'),
     source: 'aid',

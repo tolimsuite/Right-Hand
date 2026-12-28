@@ -122,10 +122,10 @@ export default function TencentMediaCosSection() {
           <Input.Password autoComplete="new-password" visibilityToggle={false} disabled={importPreview} />
         </Form.Item>
         <Form.Item name="stagingPrefix" label="输入暂存目录" rules={[{ required: true, message: '请输入目录' }, { pattern: /^[A-Za-z0-9_/-]+\/$/, message: '使用桶内相对目录，并以 / 结尾' }]}>
-          <Input placeholder="aid-ci/staging/" />
+          <Input placeholder="right-hand-ci/staging/" />
         </Form.Item>
         <Form.Item name="outputPrefix" label="处理结果目录" rules={[{ required: true, message: '请输入目录' }, { pattern: /^[A-Za-z0-9_/-]+\/$/, message: '使用桶内相对目录，并以 / 结尾' }]}>
-          <Input placeholder="aid-ci/output/" />
+          <Input placeholder="right-hand-ci/output/" />
         </Form.Item>
         <Space wrap>
           <Button type="primary" icon={<SaveOutlined />} loading={busy === 'save'} disabled={!!busy} onClick={confirmSave}>保存配置</Button>

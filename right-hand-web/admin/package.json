@@ -2,7 +2,7 @@
   "name": "right-hand-admin",
   "version": "1.0.0",
   "private": true,
-  "description": "AID Manager - React + Ant Design 后台管理系统",
+  "description": "RightHand Manager - React + Ant Design 后台管理系统",
   "type": "module",
   "packageManager": "npm@10.9.4",
   "scripts": {
