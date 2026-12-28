@@ -734,7 +734,9 @@ export function StudioSchemaParamsFields({ model, fields, values, errors, disabl
     if (mode === 'video') return VIDEO_PRIMARY.includes(role) ? field : null
     return field
   }
-  const visibleFields = fields.filter(field => !field.hidden).map(projectField).filter((field): field is CanvasSchemaField => Boolean(field))
+  const isEmptyParameterValue = (value: unknown) => isBlank(value) || (Array.isArray(value) && value.length === 0)
+  const displayFields = fields.filter(field => !field.hidden && !(field.forbidden && isEmptyParameterValue(values[field.name])))
+  const visibleFields = displayFields.map(projectField).filter((field): field is CanvasSchemaField => Boolean(field))
   const roles = new Map(visibleFields.map(field => [field.name, canvasSchemaVisualRole(model, field)]))
   const effectiveOf = (field: CanvasSchemaField) => effectiveValue(model, field, values)
   const write = (field: CanvasSchemaField) => (next: unknown) => onChange(field.name, next)
@@ -780,7 +782,7 @@ export function StudioSchemaParamsFields({ model, fields, values, errors, disabl
       && (field.name === 'settings' || hasRequiredEmptyDescendant(field)))
   const nestedMinRank = (field: CanvasSchemaField) => Math.min(...(field.properties ?? []).map(child => templateRank(mode, canvasSchemaVisualRole(model, child))))
   for (const field of nestedFields) primaryNames.add(field.name)
-  const others: CanvasSchemaField[] = []
+  const others = displayFields.filter(field => !primaryNames.has(field.name))
 
   const renderPrimary = ({ role, field }: { role: CanvasSchemaVisualRole; field?: CanvasSchemaField }) => {
     if (!field) return null
