@@ -18,3 +18,8 @@ build/
 # Local runtime logs; never part of feature changes unless explicitly reviewed.
 /log-archive/
 .right-hand-data/
+# Local agent tooling artifacts; never part of project changes.
+.agents/skills/openui/
+.claude/
+.box-agent/
+skills-lock.json
