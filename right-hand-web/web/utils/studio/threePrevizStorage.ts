@@ -1,4 +1,5 @@
 import type { DirectorSceneData } from '@/types/studio'
+import { openRightHandIndexedDb } from '@/utils/rightHandIndexedDbMigration'
 import { packThreePrevizAssets, unpackThreePrevizAssets } from './threePrevizDocument'
 
 export interface ThreePrevizLocalRecord {
@@ -21,12 +22,12 @@ export function threePrevizStorageKey(owner: string, scope: string, sceneId: str
 }
 
 function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('aid-three-previz-v1', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('scenes', { keyPath: 'key' })
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(new Error('无法打开3D预演本机工程库'))
-    request.onblocked = () => reject(new Error('3D预演工程库被旧窗口占用，请关闭后重试'))
+  return openRightHandIndexedDb({
+    name: 'right-hand-three-previz-v1',
+    legacyName: 'aid-three-previz-v1',
+    version: 1,
+    stores: ['scenes'],
+    upgrade: db => { if (!db.objectStoreNames.contains('scenes')) db.createObjectStore('scenes', { keyPath: 'key' }) }
   })
 }
 

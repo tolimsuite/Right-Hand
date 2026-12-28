@@ -1,3 +1,5 @@
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
+
 type AccessLink = { id: string | number; status: string }
 
 export type CanvasAccessCreationResult<T, R extends AccessLink> =
@@ -38,7 +40,7 @@ export async function createCanvasAccessLinkSafely<T, R extends AccessLink>(
 export type CanvasAccessUncertainty = { beforeIds: string[]; newActiveIds: string[] }
 
 export function createCanvasAccessUncertaintyStore(storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null) {
-  const keyFor = (projectId: string, kind: 'invite' | 'share') => `aid:canvas:uncertain:${projectId}:${kind}`
+  const keyFor = (projectId: string, kind: 'invite' | 'share') => `right-hand:canvas:uncertain:${projectId}:${kind}`
   const activeStorage = () => storage === undefined
     ? (typeof window === 'undefined' ? null : window.sessionStorage)
     : storage
@@ -46,7 +48,7 @@ export function createCanvasAccessUncertaintyStore(storage?: Pick<Storage, 'getI
     read(projectId: string, kind: 'invite' | 'share'): CanvasAccessUncertainty | null {
       if (!projectId) return null
       try {
-        const raw = activeStorage()?.getItem(keyFor(projectId, kind))
+        const raw = readMigratedStorage(activeStorage(), keyFor(projectId, kind))
         if (!raw) return null
         const parsed = JSON.parse(raw) as Partial<CanvasAccessUncertainty>
         if (Array.isArray(parsed.beforeIds) && Array.isArray(parsed.newActiveIds)) {
@@ -61,7 +63,7 @@ export function createCanvasAccessUncertaintyStore(storage?: Pick<Storage, 'getI
     },
     clear(projectId: string, kind: 'invite' | 'share'): void {
       if (!projectId) return
-      try { activeStorage()?.removeItem(keyFor(projectId, kind)) } catch { /* UI state remains active */ }
+      try { removeMigratedStorage(activeStorage(), keyFor(projectId, kind)) } catch { /* UI state remains active */ }
     }
   }
 }

@@ -9,6 +9,7 @@ import {
 import { canvasOperationId } from '@/utils/canvas/canvasId'
 import { apiErrorMessage } from '@/utils/apiError'
 import { useUserStore } from '@/stores/user'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 
 const terminal = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 export function useCanvasPublicationCopy(publicationId: string) {
@@ -21,7 +22,7 @@ export function useCanvasPublicationCopy(publicationId: string) {
     key = useRef(''),
     active = useRef(false),
     actionVersion = useRef(0)
-  const storageKey = `aid:canvas:copy:${userId}:${publicationId}`
+  const storageKey = `right-hand:canvas:copy:${userId}:${publicationId}`
   const identity = useRef(storageKey + token)
   useLayoutEffect(() => {
     identity.current = storageKey + token
@@ -33,7 +34,7 @@ export function useCanvasPublicationCopy(publicationId: string) {
       timer: ReturnType<typeof setTimeout> | undefined
     let saved = ''
     try {
-      saved = localStorage.getItem(storageKey) || ''
+      saved = readMigratedStorage(localStorage, storageKey) || ''
     } catch {}
     key.current = saved || key.current
     if (!token || !userId || !key.current)

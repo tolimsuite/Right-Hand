@@ -470,9 +470,14 @@ export class AssistantSessionStore {
     window.removeEventListener('storage', this.storageChanged)
     try {
       clearAssistantActorRecovery(this.recoveryPrefix)
+      const sessionPrefixes = [
+        `right-hand:assistant:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`,
+        `right-hand:assistant:questions:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`,
+        `aid:assistant:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`,
+        `aid:assistant:questions:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`
+      ]
       for (const key of Object.keys(sessionStorage)) {
-        if (key.startsWith(`aid:assistant:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`)
-          || key.startsWith(`aid:assistant:questions:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`)) sessionStorage.removeItem(key)
+        if (sessionPrefixes.some(prefix => key.startsWith(prefix))) sessionStorage.removeItem(key)
       }
     } catch { this.patch({ writeNotice: '登录身份已变化，本地存储无法清理；请清除此站点的数据后再使用助手' }) }
   }

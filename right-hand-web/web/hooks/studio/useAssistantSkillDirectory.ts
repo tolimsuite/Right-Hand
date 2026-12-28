@@ -5,6 +5,7 @@ import { useCanvasAssistantIdentity } from './useCanvasAssistantIdentity'
 import { canvasAssistantTransport } from '@/utils/canvas/canvasAssistantTransport'
 import { canvasApiReadPost } from '@/utils/canvas/canvasApiClient'
 import { unwrap } from '@/utils/business/shared'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 import type { CanvasSkillItem } from '@/utils/studio/canvasSkillCatalog'
 import type { CanvasRuntimeGroup } from '@/types/canvas-runtime-api'
 
@@ -36,7 +37,7 @@ export function useAssistantSkillDirectory() {
   const query = useRef<Query>({})
   const failedRead = useRef<{ query: Query; append: boolean } | null>(null)
   const generation = useRef(0)
-  const key = actorId ? `aid:canvas:skill-favorites:v2:${encodeURIComponent(canvasAssistantTransport.storageNamespace?.() || '')}:${actorId}` : ''
+  const key = actorId ? `right-hand:canvas:skill-favorites:v2:${encodeURIComponent(canvasAssistantTransport.storageNamespace?.() || '')}:${actorId}` : ''
   // Favorites decorate the current page. They are not a new directory query.
   const favoritesRef = useRef(favoriteState)
   favoritesRef.current = favoriteState
@@ -45,7 +46,7 @@ export function useAssistantSkillDirectory() {
     query.current = {}
     failedRead.current = null
     if (!key) return
-    try { const values: unknown = JSON.parse(localStorage.getItem(key) || '[]'); setFavoriteState({ key, values: Array.isArray(values) ? values.filter((v): v is string => typeof v === 'string') : [] }) }
+    try { const values: unknown = JSON.parse(readMigratedStorage(localStorage, key) || '[]'); setFavoriteState({ key, values: Array.isArray(values) ? values.filter((v): v is string => typeof v === 'string') : [] }) }
     catch { setFavoriteState({ key, values: [] }) }
     return () => { generation.current++ }
   }, [identity, key])

@@ -1,10 +1,12 @@
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
+
 type RetryRecord = { fingerprint: string; operationId: string }
 type RetryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** Keep an uncertain write's idempotency key across a reload of the same tab. */
 export function createCanvasRetryLedger(storage?: RetryStorage | null) {
   const memory = new Map<string, RetryRecord>()
-  const keyFor = (scope: string) => `aid:canvas:retry:${scope}`
+  const keyFor = (scope: string) => `right-hand:canvas:retry:${scope}`
   const activeStorage = () => storage === undefined
     ? (typeof window === 'undefined' ? null : window.sessionStorage)
     : storage
@@ -13,7 +15,7 @@ export function createCanvasRetryLedger(storage?: RetryStorage | null) {
     const key = keyFor(scope)
     try {
       const backend = activeStorage()
-      const raw = backend?.getItem(key)
+      const raw = readMigratedStorage(backend, key)
       if (backend && !raw) return null
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<RetryRecord>
@@ -39,13 +41,13 @@ export function createCanvasRetryLedger(storage?: RetryStorage | null) {
       if (read(scope)?.fingerprint !== fingerprint) return
       const key = keyFor(scope)
       memory.delete(key)
-      try { activeStorage()?.removeItem(key) } catch { /* keep memory fallback */ }
+      try { removeMigratedStorage(activeStorage(), key) } catch { /* keep memory fallback */ }
     },
     /** An explicit retry after a terminal failure must rotate the idempotency key. */
     reset(scope: string): void {
       const key = keyFor(scope)
       memory.delete(key)
-      try { activeStorage()?.removeItem(key) } catch { /* keep memory fallback */ }
+      try { removeMigratedStorage(activeStorage(), key) } catch { /* keep memory fallback */ }
     }
   }
 }

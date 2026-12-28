@@ -10,10 +10,11 @@ import { mockOptimizePrompt } from './studioOptimizePrompt'
 import { DEFAULT_STUDIO_CONVERSATION } from './studioConversation'
 import { serializeStudioFlowLayoutWorkspace } from './studioFlowWorkspace'
 import { validateStudioWorkspace } from './studioWorkspaceValidation'
+import { readMigratedStorage } from '@/utils/rightHandStorageMigration'
 
-const STORAGE_PREFIX = 'aid-studio-mock:v1:'
-const STORAGE_REVISION_PREFIX = 'aid-studio-workspace-revision:v1:'
-const STORAGE_BACKUP_PREFIX = 'aid-studio-workspace-backup:v1:'
+const STORAGE_PREFIX = 'right-hand-studio-mock:v1:'
+const STORAGE_REVISION_PREFIX = 'right-hand-studio-workspace-revision:v1:'
+const STORAGE_BACKUP_PREFIX = 'right-hand-studio-workspace-backup:v1:'
 const MAX_WORKSPACE_JSON_LENGTH = 20 * 1024 * 1024
 const MOCK_DELAY_MS = 520
 
@@ -69,7 +70,7 @@ type WorkspaceRevisionEnvelope = { revision: number; writerId?: string; savedAt?
 
 function readRevisionEnvelope(storage: Storage | null, scopeKey: string): WorkspaceRevisionEnvelope {
   try {
-    const raw = storage?.getItem(revisionKey(scopeKey))
+    const raw = readMigratedStorage(storage, revisionKey(scopeKey))
     const parsed = raw ? JSON.parse(raw) as Partial<WorkspaceRevisionEnvelope> : null
     const revision = Number(parsed?.revision)
     return {
@@ -149,7 +150,7 @@ export const mockStudioApi = {
     await wait(180)
     const storage = getStorage()
     let sourceScopeKey = scopeKey
-    let raw = storage?.getItem(storageKey(scopeKey)) ?? null
+    let raw = readMigratedStorage(storage, storageKey(scopeKey)) ?? null
     if (!raw && requestedMode === 'flow' && scopeKey.endsWith(':mode-flow')) {
       const exactLegacyScopeKey = scopeKey.slice(0, -':mode-flow'.length)
       const defaultEpisodeScopeKey = exactLegacyScopeKey.replace(/:episode-[^:]+$/, ':episode-default')
@@ -160,7 +161,7 @@ export const mockStudioApi = {
         ...(exactLegacyScopeKey.endsWith(':episode-0') ? [defaultEpisodeScopeKey] : [])
       ]))
       for (const legacyScopeKey of legacyScopeKeys) {
-        const legacyRaw = storage?.getItem(storageKey(legacyScopeKey)) ?? null
+        const legacyRaw = readMigratedStorage(storage, storageKey(legacyScopeKey)) ?? null
         if (!legacyRaw) continue
         try {
           const candidate = JSON.parse(legacyRaw) as StudioWorkspaceData
@@ -182,13 +183,13 @@ export const mockStudioApi = {
     if (!raw) return createEmptyStudioWorkspace(scopeKey, requestedMode ?? 'flow')
     try {
       const parsed = parseValidatedWorkspace(raw, sourceScopeKey, requestedMode)
-        ?? parseValidatedWorkspace(storage?.getItem(backupKey(sourceScopeKey)) ?? null, sourceScopeKey, requestedMode)
+        ?? parseValidatedWorkspace(readMigratedStorage(storage, backupKey(sourceScopeKey)) ?? null, sourceScopeKey, requestedMode)
       if (!parsed) return createEmptyStudioWorkspace(scopeKey, requestedMode ?? 'flow')
       const legacyFlowMigration = sourceScopeKey !== scopeKey
       if (legacyFlowMigration && parsed.studioMode !== 'flow') return createEmptyStudioWorkspace(scopeKey, 'flow')
       if (!legacyFlowMigration && requestedMode === 'free' && parsed.studioMode === 'flow') {
         const flowScopeKey = `${scopeKey}:mode-flow`
-        if (!storage?.getItem(storageKey(flowScopeKey))) {
+        if (!readMigratedStorage(storage, storageKey(flowScopeKey))) {
           const migrated = serializeStudioFlowLayoutWorkspace({ ...parsed, scopeKey: flowScopeKey })
           storage?.setItem(storageKey(flowScopeKey), JSON.stringify(migrated))
         }
@@ -292,7 +293,7 @@ export const mockStudioApi = {
     }
     const savedAt = new Date().toISOString()
     const key = storageKey(workspace.scopeKey)
-    const previous = storage?.getItem(key)
+    const previous = readMigratedStorage(storage, key)
     if (previous) storage?.setItem(backupKey(workspace.scopeKey), previous)
     storage?.setItem(key, JSON.stringify({ ...workspace, savedAt }))
     const revision = current.revision + 1

@@ -7,8 +7,9 @@ import type {
 } from '~/types/user-skill'
 import type { EditorTextSelection } from '~/utils/quill/editorTextSelection'
 import { resolveSkillRuntimeModelCode } from '~/utils/storyScriptAgentRuntime'
+import { readMigratedStorage, removeMigratedStorage } from '~/utils/rightHandStorageMigration'
 
-const STORAGE_PREFIX = 'aid-story-script-agent:v3:'
+const STORAGE_PREFIX = 'right-hand-story-script-agent:v3:'
 const LEGACY_STORAGE_PREFIX = 'aid-story-script-agent:v2:'
 const MAX_STATE_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -59,8 +60,8 @@ function currentOwnerId(): string {
 }
 
 function clearStorageKey(key: string) {
-  sessionStorage.removeItem(key)
-  localStorage.removeItem(key)
+  removeMigratedStorage(sessionStorage, key)
+  removeMigratedStorage(localStorage, key)
 }
 
 function clearLegacyState(projectId: number, episodeId: number) {
@@ -104,7 +105,7 @@ export function readStoryScriptAgentState(
   try {
     clearLegacyState(projectId, episodeId)
     const key = storageKey(STORAGE_PREFIX, projectId, episodeId)
-    const raw = sessionStorage.getItem(key) || localStorage.getItem(key)
+    const raw = readMigratedStorage(sessionStorage, key) || readMigratedStorage(localStorage, key)
     if (!raw) return null
     const parsed = JSON.parse(raw) as unknown
     if (!isValidState(parsed, projectId, episodeId) || Date.now() - parsed.updatedAt > MAX_STATE_AGE_MS) {

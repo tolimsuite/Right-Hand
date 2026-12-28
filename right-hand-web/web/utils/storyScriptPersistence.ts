@@ -7,6 +7,7 @@ import type {
 } from '~/types/business-api'
 import { useCreationStore } from '~/stores/creation'
 import { userScriptAutoSave, userScriptDetailByProject } from '~/utils/businessApi'
+import { readMigratedStorage, removeMigratedStorage } from '~/utils/rightHandStorageMigration'
 
 export const STORY_SCRIPT_AUTOSAVE_IDLE_MS = 5_000
 export const STORY_SCRIPT_AUTOSAVE_MAX_WAIT_MS = 20_000
@@ -47,7 +48,7 @@ export interface CoordinatorDependencies {
   now: () => number
 }
 
-const LOCAL_SNAPSHOT_PREFIX = 'aid:story-script:unsynced:'
+const LOCAL_SNAPSHOT_PREFIX = 'right-hand:story-script:unsynced:'
 const baselines = new Map<string, StoryScriptBaseline>()
 const coordinators = new Map<string, StoryScriptAutoSaveCoordinator>()
 
@@ -132,7 +133,7 @@ export function readStoryScriptLocalSnapshot(
 ): StoryScriptLocalSnapshot | null {
   if (typeof window === 'undefined') return null
   try {
-    const raw = localStorage.getItem(snapshotStorageKey(ctx))
+    const raw = readMigratedStorage(localStorage, snapshotStorageKey(ctx))
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StoryScriptLocalSnapshot>
     if (typeof parsed.content !== 'string') return null
@@ -161,7 +162,7 @@ export function saveStoryScriptLocalSnapshot(
 export function clearStoryScriptLocalSnapshot(ctx: ScriptDetailByProjectRequest): void {
   if (typeof window === 'undefined') return
   try {
-    localStorage.removeItem(snapshotStorageKey(ctx))
+    removeMigratedStorage(localStorage, snapshotStorageKey(ctx))
   } catch {
     // ignore
   }

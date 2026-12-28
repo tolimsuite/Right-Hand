@@ -4,6 +4,7 @@ import type { UserBalanceFromApi } from '~/types/business-api'
 import { clearAuthLoginChannel } from '~/utils/authLoginChannel'
 import { currentLoginUserInfo, userBalance } from '~/utils/businessApi'
 import { mapUserInfoFromApiToUser } from '~/utils/userProfile'
+import { removeMigratedStorage } from '~/utils/rightHandStorageMigration'
 const isClient = () => typeof window !== 'undefined'
 
 interface UserStoreState {
@@ -66,7 +67,7 @@ export const useUserStore = create<UserStoreState>((set, get) => ({
     if (isClient()) {
       localStorage.removeItem('token')
       localStorage.removeItem('user-info')
-      localStorage.removeItem('aid-canvas-gateway-auth')
+      removeMigratedStorage(localStorage, 'right-hand-canvas-gateway-auth')
     }
   },
 

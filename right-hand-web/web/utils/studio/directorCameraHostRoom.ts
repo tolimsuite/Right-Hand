@@ -1,6 +1,7 @@
 import { createRandomUuid } from '@/utils/clientId'
 import { canvasApiBaseUrl } from '@/utils/canvas/canvasApiClient'
 import { directorCameraApi, DirectorCameraError, type DirectorCameraRoom, type DirectorScope } from './directorCameraApi'
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
 
 interface HostRoomIntent {
   scope: DirectorScope
@@ -15,7 +16,7 @@ const memory = new Map<string, HostRoomIntent>()
 
 function readIntent(key: string): HostRoomIntent | undefined {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? 'null')
+    const value = JSON.parse(readMigratedStorage(localStorage, key) ?? 'null')
     return value?.scope?.projectId && value.sceneId && value.cameraId && value.requestId ? value : memory.get(key)
   } catch {
     return memory.get(key)
@@ -25,7 +26,7 @@ function readIntent(key: string): HostRoomIntent | undefined {
 function writeIntent(key: string, value?: HostRoomIntent) {
   try {
     if (value) localStorage.setItem(key, JSON.stringify(value))
-    else localStorage.removeItem(key)
+    else removeMigratedStorage(localStorage, key)
     memory.delete(key)
   } catch {
     if (value) memory.set(key, value)
@@ -54,7 +55,7 @@ function roomGone(error: unknown) {
 }
 
 export function directorHostRooms(actorId: string, token: string | null) {
-  const key = `aid-vcam-host:${canvasApiBaseUrl()}:${actorId}`
+  const key = `right-hand-vcam-host:${canvasApiBaseUrl()}:${actorId}`
   const sameLogin = () => token === localStorage.getItem('token')
   const forget = (intent: HostRoomIntent) => {
     if (readIntent(key)?.requestId === intent.requestId) writeIntent(key)

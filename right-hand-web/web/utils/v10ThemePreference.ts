@@ -1,8 +1,10 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import { legacyAidStorageKey, readMigratedStorage } from '@/utils/rightHandStorageMigration'
 
-export const V10_THEME_STORAGE_KEY = 'aid-home-theme'
+export const V10_THEME_STORAGE_KEY = 'right-hand-home-theme'
+const LEGACY_THEME_STORAGE_KEY = legacyAidStorageKey(V10_THEME_STORAGE_KEY)
 export type V10ThemeId = 'graphite' | 'paper'
 const listeners = new Set<() => void>()
 let current: V10ThemeId | undefined
@@ -15,7 +17,7 @@ export function getV10Theme(): V10ThemeId {
   if (current) return current
   if (typeof window === 'undefined') return 'graphite'
   try {
-    const stored = window.localStorage.getItem(V10_THEME_STORAGE_KEY)
+    const stored = readMigratedStorage(window.localStorage, V10_THEME_STORAGE_KEY)
     current = isV10Theme(stored) ? stored : 'graphite'
   } catch {
     current = 'graphite'
@@ -43,7 +45,7 @@ export function setV10Theme(theme: V10ThemeId): void {
 }
 
 function onStorage(event: StorageEvent) {
-  if (event.key !== V10_THEME_STORAGE_KEY && event.key !== null) return
+  if (event.key !== V10_THEME_STORAGE_KEY && event.key !== LEGACY_THEME_STORAGE_KEY && event.key !== null) return
   publish(isV10Theme(event.newValue) ? event.newValue : 'graphite')
 }
 

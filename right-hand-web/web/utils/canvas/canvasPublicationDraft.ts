@@ -1,4 +1,5 @@
 import type { CanvasResource } from '@/types/canvas-api'
+import { readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
 export interface CanvasPublicationDraft {
   projectName: string
   description: string
@@ -16,7 +17,7 @@ export interface CanvasPublicationDraft {
   } | null
 }
 const key = (owner: string, project: string) =>
-  `aid:canvas:publication-draft:${owner}:${project}`
+  `right-hand:canvas:publication-draft:${owner}:${project}`
 export function durableCanvasResource({
   displayUrl: _displayUrl,
   ...resource
@@ -27,7 +28,7 @@ export const canvasPublicationDraft = {
   read(owner: string, project: string): CanvasPublicationDraft | null {
     try {
       const value = JSON.parse(
-        localStorage.getItem(key(owner, project)) || 'null',
+        readMigratedStorage(localStorage, key(owner, project)) || 'null',
       )
       return value && typeof value.description === 'string' ? value : null
     } catch {
@@ -56,7 +57,7 @@ export const canvasPublicationDraft = {
   },
   clear(owner: string, project: string) {
     try {
-      localStorage.removeItem(key(owner, project))
+      removeMigratedStorage(localStorage, key(owner, project))
     } catch {}
   },
 }

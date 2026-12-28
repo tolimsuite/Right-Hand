@@ -1,5 +1,7 @@
+import { legacyAidStorageKey, readMigratedStorage, removeMigratedStorage } from '@/utils/rightHandStorageMigration'
+
 /** Private recovery journal. Writes are serialized by assistantWriteLock. */
-export const ASSISTANT_DURABLE_PREFIX = 'aid:assistant:durable:v2:'
+export const ASSISTANT_DURABLE_PREFIX = 'right-hand:assistant:durable:v2:'
 const MAX_BYTES = 1_000_000
 
 function rejectSecrets(value: unknown): void {
@@ -13,7 +15,7 @@ function rejectSecrets(value: unknown): void {
 }
 
 export function readAssistantDurable<T>(key: string): T | null {
-  const raw = localStorage.getItem(key)
+  const raw = readMigratedStorage(localStorage, key)
   if (!raw) return null
   if (raw.length > MAX_BYTES) throw new Error('本地恢复记录过大，已保留原记录并停止发送')
   try {
@@ -35,9 +37,13 @@ export function writeAssistantDurable(key: string, value: unknown): void {
 }
 
 export function removeAssistantDurable(key: string): void {
-  localStorage.removeItem(key)
+  removeMigratedStorage(localStorage, key)
 }
 
 export function clearAssistantActorRecovery(prefix: string): void {
-  for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key)
+  const legacyPrefix = legacyAidStorageKey(prefix)
+  for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+    const key = localStorage.key(index)
+    if (key && (key.startsWith(prefix) || (legacyPrefix && key.startsWith(legacyPrefix)))) localStorage.removeItem(key)
+  }
 }
