@@ -2,7 +2,7 @@ import React from 'react';
 import { Tag } from 'antd';
 import CrudPage, { type CrudConfig, type EmbeddedScope, scopedConfig } from '@/components/CrudPage';
 import {
-  listAidproject, getAidproject, addAidproject, updateAidproject, delAidproject
+  listRightHandProject, getRightHandProject, addRightHandProject, updateRightHandProject, delRightHandProject
 } from '@/api/right-hand/rightHandProject';
 import {
   PROJECT_TYPE_OPTIONS, SCRIPT_TYPE_OPTIONS, ASPECT_RATIO_OPTIONS,
@@ -18,11 +18,11 @@ const config: CrudConfig = {
   viewable: true,
   hideAdd: true,
   api: {
-    list: listAidproject,
-    get: getAidproject,
-    add: addAidproject,
-    update: updateAidproject,
-    remove: delAidproject,
+    list: listRightHandProject,
+    get: getRightHandProject,
+    add: addRightHandProject,
+    update: updateRightHandProject,
+    remove: delRightHandProject,
     exportUrl: '/project/export'
   },
   searchFields: [

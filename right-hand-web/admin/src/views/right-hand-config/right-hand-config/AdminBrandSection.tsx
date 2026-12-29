@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Card, Form, Space, message } from 'antd';
 import { PictureOutlined, ReloadOutlined, SaveOutlined } from '@ant-design/icons';
 
-import { listAidconfig, updateAidconfig, addAidconfig } from '@/api/right-hand-config/right-hand-config';
+import { listRightHandConfig, updateRightHandConfig, addRightHandConfig } from '@/api/right-hand-config/right-hand-config';
 import ImageUpload from '@/components/ImageUpload';
 import { useAdminBrandStore } from '@/store/useAdminBrandStore';
 import './style.less';
@@ -34,7 +34,7 @@ export default function AdminBrandSection() {
   const load = async () => {
     setLoading(true);
     try {
-      const res: any = await listAidconfig({ pageNum: 1, pageSize: 1000, category: CATEGORY });
+      const res: any = await listRightHandConfig({ pageNum: 1, pageSize: 1000, category: CATEGORY });
       const rows: any[] = (res.rows || res.data || []).filter((r: any) => r.category === CATEGORY);
       const map: Record<string, CfgItem> = {};
       rows.forEach((r) => {
@@ -63,9 +63,9 @@ export default function AdminBrandSection() {
   const persist = async (name: string, value: string, dict: string, order: number) => {
     const it = items[name];
     if (it?.id) {
-      await updateAidconfig({ id: it.id, configValue: value });
+      await updateRightHandConfig({ id: it.id, configValue: value });
     } else {
-      await addAidconfig({
+      await addRightHandConfig({
         category: CATEGORY,
         configName: name,
         configValue: value,

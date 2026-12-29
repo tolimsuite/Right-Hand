@@ -4,7 +4,7 @@ import {
   CopyOutlined, ExportOutlined, ReloadOutlined, SafetyCertificateOutlined, SaveOutlined, SyncOutlined
 } from '@ant-design/icons';
 
-import { listAidconfig, updateAidconfig, addAidconfig } from '@/api/right-hand-config/right-hand-config';
+import { listRightHandConfig, updateRightHandConfig, addRightHandConfig } from '@/api/right-hand-config/right-hand-config';
 import { resolveAppUrl } from '@/utils/ruoyi';
 import './style.less';
 
@@ -47,7 +47,7 @@ export default function AdminEntrySection() {
   const load = async () => {
     setLoading(true);
     try {
-      const res: any = await listAidconfig({ pageNum: 1, pageSize: 1000, category: CATEGORY });
+      const res: any = await listRightHandConfig({ pageNum: 1, pageSize: 1000, category: CATEGORY });
       const rows: any[] = (res.rows || res.data || []).filter((r: any) => r.category === CATEGORY);
       const map: Record<string, CfgItem> = {};
       rows.forEach((r) => { map[r.configName] = { id: r.id, configName: r.configName, configValue: r.configValue }; });
@@ -75,9 +75,9 @@ export default function AdminEntrySection() {
   const persist = async (name: string, value: string, dict: string, order: number) => {
     const it = items[name];
     if (it?.id) {
-      await updateAidconfig({ id: it.id, configValue: value });
+      await updateRightHandConfig({ id: it.id, configValue: value });
     } else {
-      await addAidconfig({ category: CATEGORY, configName: name, configValue: value, configDict: dict, delFlag: '0', orderNum: order });
+      await addRightHandConfig({ category: CATEGORY, configName: name, configValue: value, configDict: dict, delFlag: '0', orderNum: order });
     }
   };
 

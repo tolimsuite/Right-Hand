@@ -61,6 +61,21 @@
   .ant-table-tbody .ant-btn-link {
     font-size: 13px;
   }
+
+  /* 行内 danger 链接：AntD 默认 #ff4d4f 在白色底上对比度仅 3.27:1，加深到 WCAG AA >= 4.5:1 并覆盖交互态 */
+  .ant-table-tbody .ant-btn-link.ant-btn-dangerous:not(:disabled):not(.ant-btn-disabled) {
+    color: #cf1322;
+
+    &:hover,
+    &:focus-visible,
+    &:active {
+      color: #a8071a;
+    }
+  }
+  .ant-table-tbody .ant-btn-link.ant-btn-dangerous:is(:disabled, .ant-btn-disabled) {
+    color: #a05256;
+    opacity: 1;
+  }
 }
 
 /* ---------------- 2. 主按钮统一品牌渐变 ---------------- */

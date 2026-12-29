@@ -19,17 +19,17 @@ import {
 } from '@ant-design/icons';
 
 import {
-  listAidconfig,
+  listRightHandConfig,
   getRealtimeOrigins,
-  updateAidconfig,
-  addAidconfig,
+  updateRightHandConfig,
+  addRightHandConfig,
   refreshConfig,
   getCurrentConfig,
   saveStorageConfig,
   testMqSend,
   testSmsSend
 } from '@/api/right-hand-config/right-hand-config';
-import { listModel as listAidmodel } from '@/api/right-hand/aimanage';
+import { listModel as listRightHandModel } from '@/api/right-hand/aimanage';
 import TestConnectionButton from '@/components/TestConnectionButton';
 import type { ConfigTestKey } from '@/api/system/configTest';
 
@@ -122,7 +122,7 @@ const REQUIRED_SMS_BAO_FIELDS = [
     id: -414,
     configName: 'smsBaoContentTemplate',
     configDict: '短信内容模板（含签名）',
-    configValue: '【视觉AID】您的验证码是{code}',
+    configValue: '【右手 AI】您的验证码是{code}',
     orderNum: 23
   }
 ];
@@ -201,7 +201,7 @@ interface Group {
   items: ConfigItem[];
 }
 
-export default function AidconfigPage() {
+export default function RightHandConfigPage() {
   const location = useLocation();
   const resourceRowRef = useRef<HTMLDivElement>(null);
   const storageMutationRef = useRef(false);
@@ -272,7 +272,7 @@ export default function AidconfigPage() {
   const loadList = async () => {
     setLoading(true);
     try {
-      const res: any = await listAidconfig({ pageNum: 1, pageSize: 1000 });
+      const res: any = await listRightHandConfig({ pageNum: 1, pageSize: 1000 });
       const rows: any[] = res.rows || [];
       const items: ConfigItem[] = rows.map((r) => ({
         ...r,
@@ -439,7 +439,7 @@ export default function AidconfigPage() {
     if (activeCategory !== 'agent_model') return;
     let current = true;
     if (!modelRequest.current) {
-      modelRequest.current = listAidmodel({ pageNum: 1, pageSize: 1000 })
+      modelRequest.current = listRightHandModel({ pageNum: 1, pageSize: 1000 })
         .finally(() => { modelRequest.current = null; });
     }
     modelRequest.current
@@ -584,8 +584,8 @@ export default function AidconfigPage() {
       const results = await Promise.allSettled(
         dirty.map((it) =>
           it.id && it.id > 0
-            ? updateAidconfig({ id: it.id, configValue: it.configValue })
-            : addAidconfig({
+            ? updateRightHandConfig({ id: it.id, configValue: it.configValue })
+            : addRightHandConfig({
                 category: it.category,
                 configName: it.configName,
                 configValue: it.configValue,
@@ -717,10 +717,10 @@ export default function AidconfigPage() {
     setUserLimitSaving(true);
     try {
       if (existing) {
-        await updateAidconfig({ id: existing.id, configValue: String(values.limit) });
+        await updateRightHandConfig({ id: existing.id, configValue: String(values.limit) });
         message.success(`已更新用户 ${userId} 的专属并发上限`);
       } else {
-        await addAidconfig({
+        await addRightHandConfig({
           category: 'taskq',
           configName,
           configValue: String(values.limit),

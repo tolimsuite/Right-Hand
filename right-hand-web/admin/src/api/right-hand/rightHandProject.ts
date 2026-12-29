@@ -1,12 +1,12 @@
 import { request } from '@/utils/request'
 
-export interface AidProjectDetail {
+export interface RightHandProjectDetail {
   id: number
   [key: string]: unknown
 }
 
 // 查询漫剧项目主列表
-export function listAidproject(query) {
+export function listRightHandProject(query) {
   return request({
     url: '/project/list',
     method: 'get',
@@ -15,15 +15,15 @@ export function listAidproject(query) {
 }
 
 // 查询漫剧项目主详细
-export function getAidproject(id: number | string) {
-  return request<AidProjectDetail>({
+export function getRightHandProject(id: number | string) {
+  return request<RightHandProjectDetail>({
     url: '/project/' + id,
     method: 'get'
   })
 }
 
 // 新增漫剧项目主
-export function addAidproject(data) {
+export function addRightHandProject(data) {
   return request({
     url: '/project',
     method: 'post',
@@ -32,7 +32,7 @@ export function addAidproject(data) {
 }
 
 // 修改漫剧项目主
-export function updateAidproject(data) {
+export function updateRightHandProject(data) {
   return request({
     url: '/project',
     method: 'put',
@@ -41,7 +41,7 @@ export function updateAidproject(data) {
 }
 
 // 删除漫剧项目主
-export function delAidproject(id) {
+export function delRightHandProject(id) {
   return request({
     url: '/project/' + id,
     method: 'delete'

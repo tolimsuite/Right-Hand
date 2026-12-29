@@ -2,7 +2,7 @@ import React from 'react';
 import { Tag } from 'antd';
 import CrudPage, { type CrudConfig, type EmbeddedScope, scopedConfig } from '@/components/CrudPage';
 import {
-  listAidcomicepisode, getAidcomicepisode, addAidcomicepisode, updateAidcomicepisode, delAidcomicepisode
+  listRightHandComicEpisode, getRightHandComicEpisode, addRightHandComicEpisode, updateRightHandComicEpisode, delRightHandComicEpisode
 } from '@/api/right-hand/rightHandComicEpisode';
 import {
   GEN_MODE_OPTIONS, STORYBOARD_MODE_OPTIONS, CREATION_MODE_OPTIONS,
@@ -17,11 +17,11 @@ const config: CrudConfig = {
   viewable: true,
   modalWidth: 720,
   api: {
-    list: listAidcomicepisode,
-    get: getAidcomicepisode,
-    add: addAidcomicepisode,
-    update: updateAidcomicepisode,
-    remove: delAidcomicepisode,
+    list: listRightHandComicEpisode,
+    get: getRightHandComicEpisode,
+    add: addRightHandComicEpisode,
+    update: updateRightHandComicEpisode,
+    remove: delRightHandComicEpisode,
     exportUrl: '/comicepisode/export'
   },
   searchFields: [

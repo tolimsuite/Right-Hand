@@ -9,7 +9,7 @@ interface AgentLite {
   agentCode: string;
   name?: string;
   bizCategoryCode?: string;
-  /** AidAgent.status：1=启用 0=停用 */
+  /** RightHandAgent.status：1=启用 0=停用 */
   status?: number | string;
 }
 
