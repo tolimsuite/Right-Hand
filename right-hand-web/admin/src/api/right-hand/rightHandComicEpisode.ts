@@ -1,7 +1,7 @@
 import { request } from '@/utils/request'
 
 // 查询剧集信息列表
-export function listAidcomicepisode(query) {
+export function listRightHandComicEpisode(query) {
   return request({
     url: '/comicepisode/list',
     method: 'get',
@@ -10,7 +10,7 @@ export function listAidcomicepisode(query) {
 }
 
 // 查询剧集信息详细
-export function getAidcomicepisode(id) {
+export function getRightHandComicEpisode(id) {
   return request({
     url: '/comicepisode/' + id,
     method: 'get'
@@ -18,7 +18,7 @@ export function getAidcomicepisode(id) {
 }
 
 // 新增剧集信息
-export function addAidcomicepisode(data) {
+export function addRightHandComicEpisode(data) {
   return request({
     url: '/comicepisode',
     method: 'post',
@@ -27,7 +27,7 @@ export function addAidcomicepisode(data) {
 }
 
 // 修改剧集信息
-export function updateAidcomicepisode(data) {
+export function updateRightHandComicEpisode(data) {
   return request({
     url: '/comicepisode',
     method: 'put',
@@ -36,7 +36,7 @@ export function updateAidcomicepisode(data) {
 }
 
 // 删除剧集信息
-export function delAidcomicepisode(id) {
+export function delRightHandComicEpisode(id) {
   return request({
     url: '/comicepisode/' + id,
     method: 'delete'

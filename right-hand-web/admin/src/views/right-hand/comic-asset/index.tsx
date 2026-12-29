@@ -6,7 +6,7 @@ import ImageUpload from '@/components/ImageUpload';
 import CrudPage, { type CrudConfig, type EmbeddedScope, scopedConfig } from '@/components/CrudPage';
 import { useAuth } from '@/hooks/useAuth';
 import {
-  listAidcomicasset, getAidcomicasset, addAidcomicasset, updateAidcomicasset, delAidcomicasset,
+  listRightHandComicAsset, getRightHandComicAsset, addRightHandComicAsset, updateRightHandComicAsset, delRightHandComicAsset,
   listStyleCategories, importOfficialComicAssets
 } from '@/api/right-hand/rightHandComicAsset';
 import { ASSET_TYPE_OPTIONS, getLabelByValue } from '@/utils/enums';
@@ -167,11 +167,11 @@ function createConfig(styleCategoryOptions: SelectOption[]): CrudConfig {
   modalWidth: 720,
   defaultQuery: { assetType: 'style' },
   api: {
-    list: listAidcomicasset,
-    get: getAidcomicasset,
-    add: addAidcomicasset,
-    update: updateAidcomicasset,
-    remove: delAidcomicasset,
+    list: listRightHandComicAsset,
+    get: getRightHandComicAsset,
+    add: addRightHandComicAsset,
+    update: updateRightHandComicAsset,
+    remove: delRightHandComicAsset,
     exportUrl: '/comicasset/export'
   },
   searchFields: [

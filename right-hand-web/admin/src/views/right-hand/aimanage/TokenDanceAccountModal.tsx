@@ -168,7 +168,7 @@ export default function TokenDanceAccountModal({ open, provider, onClose }: Prop
     setReplacedHint(credential?.credentialHint);
     try {
       const response: any = await startTokenDanceAuthorization(providerId, {
-        mode: authMode, keyName: '视觉AID',
+        mode: authMode, keyName: '右手 AI',
         callbackUrl: authMode === 'CALLBACK' ? tokenDanceCallbackUrl() : undefined
       });
       const view = response.data as TokenDanceAuthorizationView;
@@ -337,7 +337,7 @@ export default function TokenDanceAccountModal({ open, provider, onClose }: Prop
       ]} />
       <Divider orientation="left">创建或更换 API Key</Divider>
       <Space direction="vertical" style={{ width: '100%' }} size={10}>
-        <Typography.Text type="secondary">点击后前往 TokenDance 登录确认，返回时自动保存 Key。应用：视觉AID。</Typography.Text>
+        <Typography.Text type="secondary">点击后前往 TokenDance 登录确认，返回时自动保存 Key。应用：右手 AI。</Typography.Text>
         <details>
           <summary style={{ cursor: 'pointer' }}>无法自动返回？使用备用授权方式</summary>
           <Radio.Group value={authMode} onChange={(event) => changeAuthorizationMode(event.target.value)} style={{ marginTop: 8 }}>

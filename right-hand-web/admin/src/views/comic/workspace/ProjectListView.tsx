@@ -3,7 +3,7 @@ import { Tag } from 'antd';
 import { LoginOutlined } from '@ant-design/icons';
 import CrudPage, { type CrudConfig } from '@/components/CrudPage';
 import {
-  listAidproject, getAidproject, addAidproject, updateAidproject, delAidproject
+  listRightHandProject, getRightHandProject, addRightHandProject, updateRightHandProject, delRightHandProject
 } from '@/api/right-hand/rightHandProject';
 import {
   PROJECT_TYPE_OPTIONS, PROJECT_STATUS_OPTIONS, CURRENT_STEP_WITH_MOVIE_OPTIONS,
@@ -25,11 +25,11 @@ export default function ProjectListView({ onEnter }: Props) {
     viewable: true,
     modalWidth: 760,
     api: {
-      list: listAidproject,
-      get: getAidproject,
-      add: addAidproject,
-      update: updateAidproject,
-      remove: delAidproject,
+      list: listRightHandProject,
+      get: getRightHandProject,
+      add: addRightHandProject,
+      update: updateRightHandProject,
+      remove: delRightHandProject,
       exportUrl: '/project/export'
     },
     searchFields: [

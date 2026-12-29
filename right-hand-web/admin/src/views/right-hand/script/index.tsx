@@ -2,7 +2,7 @@ import React from 'react';
 import { Tag } from 'antd';
 import CrudPage, { type CrudConfig, type EmbeddedScope, scopedConfig } from '@/components/CrudPage';
 import {
-  listAidscript, getAidscript, addAidscript, updateAidscript, delAidscript
+  listRightHandScript, getRightHandScript, addRightHandScript, updateRightHandScript, delRightHandScript
 } from '@/api/right-hand/rightHandScript';
 import {
   YES_NO_OPTIONS, SCRIPT_STATUS_OPTIONS, getLabelByValue, getAntdTagColor
@@ -15,11 +15,11 @@ const config: CrudConfig = {
   viewable: true,
   modalWidth: 820,
   api: {
-    list: listAidscript,
-    get: getAidscript,
-    add: addAidscript,
-    update: updateAidscript,
-    remove: delAidscript,
+    list: listRightHandScript,
+    get: getRightHandScript,
+    add: addRightHandScript,
+    update: updateRightHandScript,
+    remove: delRightHandScript,
     exportUrl: '/script/export'
   },
   searchFields: [

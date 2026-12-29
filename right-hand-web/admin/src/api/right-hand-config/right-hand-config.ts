@@ -17,7 +17,7 @@ export function getRealtimeOrigins() {
 }
 
 // 查询配置信息列表
-export function listAidconfig(query) {
+export function listRightHandConfig(query) {
   return request({
     url: '/config/config/list',
     method: 'get',
@@ -26,7 +26,7 @@ export function listAidconfig(query) {
 }
 
 // 查询配置信息详细
-export function getAidconfig(id) {
+export function getRightHandConfig(id) {
   return request({
     url: '/config/config/' + id,
     method: 'get'
@@ -34,7 +34,7 @@ export function getAidconfig(id) {
 }
 
 // 新增配置信息
-export function addAidconfig(data) {
+export function addRightHandConfig(data) {
   return request({
     url: '/config/config',
     method: 'post',
@@ -43,7 +43,7 @@ export function addAidconfig(data) {
 }
 
 // 修改配置信息
-export function updateAidconfig(data) {
+export function updateRightHandConfig(data) {
   return request({
     url: '/config/config',
     method: 'put',
@@ -52,7 +52,7 @@ export function updateAidconfig(data) {
 }
 
 // 删除配置信息
-export function delAidconfig(id) {
+export function delRightHandConfig(id) {
   return request({
     url: '/config/config/' + id,
     method: 'delete'

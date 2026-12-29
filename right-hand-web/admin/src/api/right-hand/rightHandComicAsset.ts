@@ -1,6 +1,6 @@
 import { request } from '@/utils/request'
 
-export interface AidComicAssetDetail {
+export interface RightHandComicAssetDetail {
   id: number
   categoryCodes?: string[]
   categories?: Array<{ code: string; label: string }>
@@ -15,7 +15,7 @@ export interface StyleCategoryOption {
 }
 
 // 查询项目提取资产列表
-export function listAidcomicasset(query) {
+export function listRightHandComicAsset(query) {
   return request({
     url: '/comicasset/list',
     method: 'get',
@@ -24,15 +24,15 @@ export function listAidcomicasset(query) {
 }
 
 // 查询项目提取资产详细
-export function getAidcomicasset(id: number | string) {
-  return request<AidComicAssetDetail>({
+export function getRightHandComicAsset(id: number | string) {
+  return request<RightHandComicAssetDetail>({
     url: '/comicasset/' + id,
     method: 'get'
   })
 }
 
 // 新增项目提取资产
-export function addAidcomicasset(data) {
+export function addRightHandComicAsset(data) {
   return request({
     url: '/comicasset',
     method: 'post',
@@ -41,7 +41,7 @@ export function addAidcomicasset(data) {
 }
 
 // 修改项目提取资产
-export function updateAidcomicasset(data) {
+export function updateRightHandComicAsset(data) {
   return request({
     url: '/comicasset',
     method: 'put',
@@ -50,7 +50,7 @@ export function updateAidcomicasset(data) {
 }
 
 // 删除项目提取资产
-export function delAidcomicasset(id) {
+export function delRightHandComicAsset(id) {
   return request({
     url: '/comicasset/' + id,
     method: 'delete'
