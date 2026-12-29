@@ -26,13 +26,25 @@ export function startAdminBrainIdLogin(redirect = '/') {
   window.location.assign(`${base}${RIGHT_HAND_API_PREFIX}/auth/brainid/login?returnTo=${encodeURIComponent(returnTo)}`);
 }
 
-/** Local deployments may provide a BrainID logout page that also clears the SSO session. */
+/** 退出后走 RightHand OIDC 登录入口并回到管理端，避免裸 sso /login 自动跳到 UC 账户页。 */
+export function resolveAdminBrainIdLogoutUrl(): string {
+  const base = String(import.meta.env.VITE_APP_BASE_API || '/dev-api').replace(/\/$/, '');
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  const target = window.location.pathname !== '/login' && window.location.pathname !== '/'
+    ? current
+    : '/';
+  const returnTo = `${window.location.origin}/login?redirect=${encodeURIComponent(target)}`;
+  return `${base}${RIGHT_HAND_API_PREFIX}/auth/brainid/login?returnTo=${encodeURIComponent(returnTo)}`;
+}
+
+/** 退出后直接回到 BrainID 登录流程，成功登录后进入管理端。 */
 export function startAdminBrainIdLogout(): boolean {
-  const officialLogoutUrl = String(import.meta.env.VITE_BRAINID_LOGOUT_URL || '').trim();
-  if (!officialLogoutUrl) return false;
+  const logoutUrl = resolveAdminBrainIdLogoutUrl();
+  if (!logoutUrl) return false;
   adminLogoutRedirectPending = true;
+  clearLegacyHandoffCookies();
   document.cookie = `${TARGET_KEY}=admin; path=/; SameSite=Lax`;
-  window.location.assign(officialLogoutUrl);
+  window.location.assign(logoutUrl);
   return true;
 }
 
