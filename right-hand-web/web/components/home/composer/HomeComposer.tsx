@@ -40,6 +40,7 @@ import {
   type HomeComposerActionCardDef
 } from '~/utils/homeComposerActionCards'
 import { readHomeScreenplayFile, resolveHomeScreenplayText } from '~/utils/homeComposerScreenplay'
+import { prefetchHomeCreateFlowRoutes } from '~/utils/homeCreateFlow'
 import './home-composer.css'
 
 type ActionCardImages = readonly [back: string, middle: string | null, front?: string]
@@ -393,6 +394,13 @@ export function HomeComposer({ onRequireLogin, isLoggedIn }: HomeComposerProps) 
                     imageUrls={ACTION_CARD_IMAGE_URLS[card.imageFile]}
                     comingSoonLabel={card.comingSoon ? card.comingSoonLabel : undefined}
                     onClick={clickTarget ? actionClicks[clickTarget] : undefined}
+                    onPrefetch={
+                      clickTarget === 'movie'
+                        ? () => prefetchHomeCreateFlowRoutes(router, 'movie')
+                        : clickTarget === 'series'
+                          ? () => prefetchHomeCreateFlowRoutes(router, 'series')
+                          : undefined
+                    }
                     onboardingId={card.onboardingId}
                     busy={clickTarget === 'studio' && creatingCanvas}
                   />
@@ -449,6 +457,7 @@ function ActionCard({
   imageUrls,
   comingSoonLabel,
   onClick,
+  onPrefetch,
   onboardingId,
   busy = false
 }: {
@@ -457,6 +466,7 @@ function ActionCard({
   imageUrls: ActionCardImages
   comingSoonLabel?: string
   onClick?: () => void
+  onPrefetch?: () => void
   onboardingId?: string
   busy?: boolean
 }) {
@@ -467,6 +477,8 @@ function ActionCard({
       data-onboarding={onboardingId}
       disabled={comingSoon || busy}
       aria-busy={busy}
+      onPointerEnter={onPrefetch}
+      onFocus={onPrefetch}
       onClick={onClick}
       className={`home-composer-action-card home-spot${comingSoon ? ' home-composer-action-card--coming-soon' : ''}`}
       aria-label={comingSoon && comingSoonLabel ? `${title}，${comingSoonLabel}` : busy ? `${title}，正在创建` : title}

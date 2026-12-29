@@ -5,3 +5,53 @@
   display: grid;
   place-items: center;
 }
+
+.route-overlay__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, calc(100vw - 40px));
+}
+
+.route-overlay__panel > .right-hand-loading-indicator {
+  width: 100%;
+}
+
+.route-overlay__note {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--v10-muted, #a8abb3);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.route-overlay__action {
+  display: flex;
+  justify-content: center;
+}
+
+.route-overlay__button {
+  min-height: 36px;
+  padding: 7px 18px;
+  border: 1px solid var(--v10-hair, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: var(--v10-s2, #1e1f24);
+  color: var(--v10-text, #f1f2f4);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.route-overlay__button:hover,
+.route-overlay__button:focus-visible {
+  border-color: var(--v10-brand, #4ae7fd);
+  background: var(--v10-s3, #26272c);
+}
+
+.route-overlay__button:focus-visible {
+  outline: 2px solid var(--v10-brand, #4ae7fd);
+  outline-offset: 2px;
+}
