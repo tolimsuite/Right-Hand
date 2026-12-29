@@ -26,8 +26,10 @@ import {
 import { Dropdown, Modal, message, type MenuProps } from 'antd'
 import { useStudioUiStore } from '@/stores/studioUi'
 import { downloadMediaFileWithToast } from '@/utils/mediaFileDownload'
+import { openAudioPreviewModal } from '@/utils/openAudioPreviewModal'
 import { openImagePreviewModal } from '@/utils/openImagePreviewModal'
 import { openVideoPreviewModal } from '@/utils/openVideoPreviewModal'
+import { resolveMediaPlaybackUrl } from '@/utils/mediaFetch'
 import { isImagePreviewUrl } from '@/components/studio/canvas/StudioMediaPreview'
 import {
   placeStudioNodeMediaToolbar,
@@ -36,6 +38,7 @@ import {
 } from '@/utils/studio/studioNodeMediaToolbar'
 import {
   resolveStudioNodeMediaKind,
+  resolveStudioNodeMediaPreviewKind,
   studioNodeMediaDownloadType
 } from '@/utils/studio/studioNodeMedia'
 import {
@@ -199,14 +202,25 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
 
     const openPreview = useCallback(() => {
       if (!node?.data.mediaUrl) return
-      if (mediaKind === 'video' && !isImagePreviewUrl(node.data.mediaUrl)) {
+      const previewKind = resolveStudioNodeMediaPreviewKind(
+        node.data.kind,
+        node.data.mediaKind,
+        node.data.mediaUrl,
+        isImagePreviewUrl
+      )
+      if (previewKind === 'audio') {
+        const playbackUrl = resolveMediaPlaybackUrl(node.data.mediaUrl)
+        if (playbackUrl) openAudioPreviewModal({ url: playbackUrl, title: node.data.title })
+        return
+      }
+      if (previewKind === 'video') {
         openVideoPreviewModal({ url: node.data.mediaUrl, title: node.data.title })
         return
       }
-      if (mediaKind === 'image' || isImagePreviewUrl(node.data.mediaUrl)) {
+      if (previewKind === 'image') {
         openImagePreviewModal({ url: node.data.mediaUrl, title: node.data.title })
       }
-    }, [mediaKind, node])
+    }, [node])
 
     const downloadMedia = useCallback(() => {
       if (!node?.data.mediaUrl) return
@@ -421,7 +435,7 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
             onClick={downloadMedia}
           />
         ) : null}
-        {node.data.mediaUrl && mediaKind !== 'audio' ? (
+        {node.data.mediaUrl ? (
           <StudioCanvasToolbarButton
             label="全屏预览"
             icon={<ExpandAltOutlined aria-hidden />}

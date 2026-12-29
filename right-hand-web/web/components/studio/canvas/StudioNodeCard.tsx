@@ -47,9 +47,12 @@ import { captureStudioCanvasVideoFrame } from '@/utils/studio/studioCanvasVideoF
 import { beginStudioOperationRun, createStudioOperationInputHash, isStudioOperationInputCurrent, isStudioOperationRunCurrent } from '@/utils/studio/studioOperationRun'
 import {
   resolveStudioNodeMediaKind,
+  resolveStudioNodeMediaPreviewKind,
   studioNodeMediaDownloadType
 } from '@/utils/studio/studioNodeMedia'
 import { downloadMediaFileWithToast } from '@/utils/mediaFileDownload'
+import { resolveMediaPlaybackUrl } from '@/utils/mediaFetch'
+import { openAudioPreviewModal } from '@/utils/openAudioPreviewModal'
 import { openImagePreviewModal } from '@/utils/openImagePreviewModal'
 import { openVideoPreviewModal } from '@/utils/openVideoPreviewModal'
 import { isImagePreviewUrl } from './StudioMediaPreview'
@@ -475,14 +478,25 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
   const openPreview = useCallback(() => {
     const mediaUrl = cardData.mediaUrl
     if (!mediaUrl) return
-    if (effectiveMediaKind === 'video' && !isImagePreviewUrl(mediaUrl)) {
+    const previewKind = resolveStudioNodeMediaPreviewKind(
+      cardData.kind,
+      cardData.mediaKind,
+      mediaUrl,
+      isImagePreviewUrl
+    )
+    if (previewKind === 'audio') {
+      const playbackUrl = resolveMediaPlaybackUrl(mediaUrl)
+      if (playbackUrl) openAudioPreviewModal({ url: playbackUrl, title: cardData.title })
+      return
+    }
+    if (previewKind === 'video') {
       openVideoPreviewModal({ url: mediaUrl, title: cardData.title })
       return
     }
-    if (effectiveMediaKind === 'image' || isImagePreviewUrl(mediaUrl)) {
+    if (previewKind === 'image') {
       openImagePreviewModal({ url: mediaUrl, title: cardData.title })
     }
-  }, [cardData.mediaUrl, cardData.title, effectiveMediaKind])
+  }, [cardData.kind, cardData.mediaKind, cardData.mediaUrl, cardData.title])
 
   const selectGalleryMain = useCallback(async (resultId: string) => {
     if (!canvasRuntime || selectingGalleryResultId) return
@@ -803,7 +817,7 @@ function StudioNodeCardComponent({ id, data, selected, isConnectable, positionAb
           onSelect={selectFromHeader}
           onTitleChange={(title) => updateNodeData(id, { title }, true)}
           onOpenImageTools={!data.flowBinding && data.kind === 'image' ? openImageToolsFromHeader : undefined}
-          onPreview={data.mediaUrl && (effectiveMediaKind === 'video' || effectiveMediaKind === 'image') ? openPreview : undefined}
+          onPreview={data.mediaUrl && (effectiveMediaKind === 'video' || effectiveMediaKind === 'image' || effectiveMediaKind === 'audio') ? openPreview : undefined}
           onDownload={data.mediaUrl ? () => { void downloadMediaFileWithToast(data.mediaUrl!, data.title, studioNodeMediaDownloadType(data.kind, data.mediaKind)) } : undefined}
           onCaptureFirst={data.kind === 'video' ? () => { void captureFrame('首帧') } : undefined}
           onCaptureCurrent={data.kind === 'video' ? () => { void captureFrame('当前帧') } : undefined}

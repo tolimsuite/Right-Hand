@@ -380,6 +380,27 @@
   line-clamp: 2;
 }
 
+.studio-model-chip-tooltip {
+  display: grid;
+  gap: 3px;
+  max-width: 260px;
+  text-align: left;
+}
+
+.studio-model-chip-tooltip__name {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.studio-model-chip-tooltip__desc {
+  color: var(--studio-ui-muted, #aeb5c0);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .studio-model-menu__recovery {
   display: flex;
   flex-direction: column;
