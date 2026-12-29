@@ -7,7 +7,7 @@ export const V10_THEME_OPTIONS = [
 ] as const
 
 export const V10_ANTD_THEME: ThemeConfig = {
-  cssVar: { key: 'aid-v10-graphite' },
+  cssVar: { key: 'right-hand-v10-graphite' },
   algorithm: theme.darkAlgorithm,
   token: {
     colorPrimary: '#f1f2f4', colorInfo: '#4ae7fd', colorLink: '#4ae7fd',
@@ -39,7 +39,7 @@ export const V10_ANTD_THEME: ThemeConfig = {
 export const V10_LIGHT_ANTD_THEME: ThemeConfig = {
   ...V10_ANTD_THEME,
   // Keep SSR graphite variables and active porcelain variables in distinct scopes.
-  cssVar: { key: 'aid-v10-paper' },
+  cssVar: { key: 'right-hand-v10-paper' },
   algorithm: theme.defaultAlgorithm,
   token: {
     ...V10_ANTD_THEME.token,

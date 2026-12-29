@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 
 /** V10 的浮层位移用 .3s spring，卸载须等最长的过渡结束。其他主题沿用原时长。 */
 export function flowPopoverDuration(fallback: number): number {
-  if (typeof document === 'undefined' || document.documentElement.dataset.aidUi !== 'v10') return fallback
+  if (typeof document === 'undefined' || document.documentElement.dataset.rightHandUi !== 'v10') return fallback
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 300
 }
 

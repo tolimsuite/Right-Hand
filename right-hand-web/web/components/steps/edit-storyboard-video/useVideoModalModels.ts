@@ -1,7 +1,7 @@
 'use client'
 
 import { AI_MODEL_FUNC_CODE } from '~/utils/aiModelFuncCodes'
-import { aidAgentList,userModelListByFuncCodes } from '~/utils/businessApi'
+import { rightHandAgentList,userModelListByFuncCodes } from '~/utils/businessApi'
 import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import {
 resolveStoryboardVideoAgentBizCategories,
@@ -47,8 +47,8 @@ export function useVideoModalModels(ctx: VideoModalCtx): void {
     const listScope = buildRightHandAgentListScopeParams(ctx.store())
     const [agentGroups, modelGroups] = await Promise.all([
       agentBizCodes.length
-        ? aidAgentList({ bizCategoryCodes: agentBizCodes, ...listScope })
-        : Promise.resolve([] as Awaited<ReturnType<typeof aidAgentList>>),
+        ? rightHandAgentList({ bizCategoryCodes: agentBizCodes, ...listScope })
+        : Promise.resolve([] as Awaited<ReturnType<typeof rightHandAgentList>>),
       // 专业版：带 projectId，后端将 main_storyboard_video 重映射为 multi_pro
       userModelListByFuncCodes(funcCodes, listScope),
       ctx.ensureDictLoaded()

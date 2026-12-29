@@ -205,7 +205,7 @@ async function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 
 /**
  * 按文档轮询 `POST /api/user/episode/export/status` 直至终态。
- * 注意：`exportTaskId` 是 `aid_media_task.id`，不能拿去调 `/api/user/task/detail` 或任务 SSE。
+ * 注意：`exportTaskId` 是 `right_hand_media_task.id`，不能拿去调 `/api/user/task/detail` 或任务 SSE。
  * signal abort → {@link EpisodeExportFollowPausedError}（切步骤暂停，不清任务）。
  * 超时仍非终态 → {@link EpisodeExportFollowIncompleteError}（保留任务供 resume）。
  */
@@ -377,7 +377,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
       }
     }
 
-    // exportTaskId 仅为 aid_media_task.id（排查用），进度只走 export/status，禁止 task/detail / SSE
+    // exportTaskId 仅为 right_hand_media_task.id（排查用），进度只走 export/status，禁止 task/detail / SSE
     if (!editorId && !(ctx.projectId > 0 && ctx.episodeId >= 0)) {
       throw new Error('导出任务创建失败，未返回剪辑记录')
     }

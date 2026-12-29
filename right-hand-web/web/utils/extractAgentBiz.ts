@@ -5,7 +5,7 @@ AssetExtractType,
 ProjectGenConfigVO
 } from '~/types/business-api'
 import type { AgentOption } from '~/types/modelAgentOptions'
-import { aidAgentList } from '~/utils/businessApi'
+import { rightHandAgentList } from '~/utils/businessApi'
 
 export {
   emptyExtractModelCodes,
@@ -312,7 +312,7 @@ export function getAgentDefaultModelCacheKey(
   })
 }
 
-export type AidAgentListScope = { projectId?: number; episodeId?: number }
+export type RightHandAgentListScope = { projectId?: number; episodeId?: number }
 
 /** 拉取指定 biz 分类下某智能体（agentCode）的默认 modelCode */
 export async function fetchAgentDefaultModelCode(payload: {
@@ -336,7 +336,7 @@ export async function fetchAgentDefaultModelCode(payload: {
 
   const pending = (async () => {
     try {
-      const groups = await aidAgentList({
+      const groups = await rightHandAgentList({
         bizCategoryCodes: [bizCategoryCode],
         ...(payload.projectId != null && Number(payload.projectId) > 0
           ? {
@@ -386,7 +386,7 @@ export async function fetchAgentDefaultModelCodes(
   ]
   const scope = uncached.find((p) => p.projectId != null && Number(p.projectId) > 0)
   try {
-    const groups = await aidAgentList({
+    const groups = await rightHandAgentList({
       bizCategoryCodes,
       ...(scope
         ? {

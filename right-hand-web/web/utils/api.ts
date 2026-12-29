@@ -63,8 +63,8 @@ function stripLegacyWebApiPrefix(path: string): string {
 
 /**
  * 浏览器端与 axios `baseURL` 一致的 API 根路径（用于 EventSource 等无法走 axios 拦截器的请求）。
- * - 开发：`/url` + `/api/...` → Nitro 代理到后端
- * - 生产客户端：与 {@link resolveApiBaseURL} 一致（同源 + `aid` 前缀）
+ * - 开发：`/url` + RightHand API 前缀 → Nitro 代理到后端
+ * - 生产客户端：与 {@link resolveApiBaseURL} 一致（同源 + RightHand API 前缀）
  */
 export function resolveClientApiUrl(path: string): string {
   const normalized = stripLegacyWebApiPrefix(path)
@@ -103,7 +103,7 @@ function normalizeApiPath(url?: string): string {
   if (!raw) return ''
   const withoutOrigin = raw.replace(/^https?:\/\/[^/]+/i, '')
   const path = withoutOrigin.split(/[?#]/, 1)[0] || ''
-  return stripLegacyWebApiPrefix(path.replace(/^\/(?:url|aid)(?=\/)/, ''))
+  return stripLegacyWebApiPrefix(path.replace(/^\/url(?=\/)/, ''))
 }
 
 function isLoginRequiredApi(url?: string): boolean {

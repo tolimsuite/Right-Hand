@@ -24,7 +24,7 @@ const eslintConfig = defineConfig([
       "react-hooks": reactHooks,
     },
     rules: {
-      // 对齐原项目（aid-pc eslint.config.js）：any 允许但告警
+      // 对齐原项目（right-hand-web eslint.config.mjs）：any 允许但告警
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-unused-vars": [
         "warn",

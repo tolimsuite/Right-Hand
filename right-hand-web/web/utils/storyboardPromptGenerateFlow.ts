@@ -54,7 +54,7 @@ export function buildStoryboardPromptSubmitFields(agentCode: string, modelCode: 
 }
 
 /**
- * 自动/批量：不传 agentCode/modelCode，后端走 gen-config → aid_config 兜底。
+ * 自动/批量：不传 agentCode/modelCode，后端走 gen-config → right_hand_config 兜底。
  * 手动在弹窗切换智能体/模型时 manualPick=true 才传参。
  */
 export function buildStoryboardLlmSubmitFields(

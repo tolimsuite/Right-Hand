@@ -1,6 +1,6 @@
 'use client'
 
-import { AID_ANTD_THEME } from '@/config/antdTheme'
+import { RIGHT_HAND_ANTD_THEME } from '@/config/antdTheme'
 import { App, ConfigProvider } from 'antd'
 import { LoadingOutlined } from '@ant-design/icons'
 import { type ReactNode, useLayoutEffect, useSyncExternalStore } from 'react'
@@ -31,7 +31,7 @@ function RightHandAntdStaticHolder({ children }: { children: ReactNode }) {
   const pageTheme = useSyncExternalStore(subscribeAntdPageTheme, getAntdPageTheme, getServerAntdPageTheme)
   return (
     <ConfigProvider
-      theme={pageTheme ?? AID_ANTD_THEME}
+      theme={pageTheme ?? RIGHT_HAND_ANTD_THEME}
       spin={isV10AntdTheme(pageTheme) ? V10_SPIN_CONFIG : undefined}
       wave={{ disabled: true }}
       getPopupContainer={resolveRightHandPopupContainer}
@@ -50,7 +50,7 @@ export function installRightHandAntdStaticTheme(): void {
   if (staticThemeInstalled) return
   staticThemeInstalled = true
   ConfigProvider.config({
-    theme: AID_ANTD_THEME,
+    theme: RIGHT_HAND_ANTD_THEME,
     holderRender: renderRightHandAntdStaticHolder
   })
 }
@@ -61,9 +61,9 @@ export function AntdThemeProvider({ children }: { children: ReactNode }) {
   const surface = resolveV10Surface(pathname, preference)
   const enabled = supportsV10Theme(pathname)
   const pageTheme = enabled && preference === 'paper' ? V10_LIGHT_ANTD_THEME
-    : enabled && surface !== 'original' ? V10_ANTD_THEME : AID_ANTD_THEME
+    : enabled && surface !== 'original' ? V10_ANTD_THEME : RIGHT_HAND_ANTD_THEME
   useLayoutEffect(() => {
-    document.documentElement.dataset.aidUi = surface
+    document.documentElement.dataset.rightHandUi = surface
     if (!enabled) {
       delete document.documentElement.dataset.v10Theme
       return

@@ -6,7 +6,7 @@ import { useCreationStore } from '~/stores/creation'
 import type { AiModelType } from '~/types/business-api'
 import type { AgentOption } from '~/types/modelAgentOptions'
 import { AI_MODEL_FUNC_CODE } from '~/utils/aiModelFuncCodes'
-import { aidAgentList } from '~/utils/businessApi'
+import { rightHandAgentList } from '~/utils/businessApi'
 import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import {
 STORYBOARD_SCRIPT_AGENT_BIZ_CATEGORY,
@@ -108,16 +108,16 @@ export function useStoryboardGenerateAgents(options: {
     }
   }
 
-  function aidAgentListScopeParams() {
+  function rightHandAgentListScopeParams() {
     return buildRightHandAgentListScopeParams(useCreationStore.getState())
   }
 
   async function loadScriptAgents(autoPickDefault = false) {
     setScriptAgentsLoading(true)
     try {
-      const groups = await aidAgentList({
+      const groups = await rightHandAgentList({
         bizCategoryCodes: [STORYBOARD_SCRIPT_AGENT_BIZ_CATEGORY],
-        ...aidAgentListScopeParams()
+        ...rightHandAgentListScopeParams()
       })
       setScriptAgentOptions(agentOptionsFromGroup(groups, STORYBOARD_SCRIPT_AGENT_BIZ_CATEGORY))
       applyScriptAgentSelection(autoPickDefault)
@@ -164,9 +164,9 @@ export function useStoryboardGenerateAgents(options: {
   async function loadVideoAgents(autoPickDefault = false) {
     setVideoAgentsLoading(true)
     try {
-      const groups = await aidAgentList({
+      const groups = await rightHandAgentList({
         bizCategoryCodes: [STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY],
-        ...aidAgentListScopeParams()
+        ...rightHandAgentListScopeParams()
       })
       setVideoAgentOptions(
         agentOptionsFromGroup(groups, STORYBOARD_VIDEO_PROMPT_AGENT_BIZ_CATEGORY)

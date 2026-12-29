@@ -310,7 +310,7 @@ export async function creationStepAdvance(body: CreationStepAdvanceRequest): Pro
   return unwrap(res)
 }
 
-/** 查询项目级生成配置（懒加载 + aid_config 兜底）：POST /api/user/project/gen-config/get */
+/** 查询项目级生成配置（懒加载 + right_hand_config 兜底）：POST /api/user/project/gen-config/get */
 export async function userProjectGenConfigGet(
   body: ProjectGenConfigQueryRequest
 ): Promise<ProjectGenConfigVO[]> {

@@ -33,7 +33,7 @@
 .home-new-logo {
   display: block;
   width: 38px;
-  height: auto;
+  height: 38px;
 }
 
 .home-new-nav {
@@ -321,6 +321,7 @@
 
   .home-new-logo {
     width: 32px;
+    height: 32px;
   }
 
   .home-new-nav {

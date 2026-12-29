@@ -26,7 +26,7 @@ try {
   const message = error?.code === 'EADDRINUSE'
     ? `端口 ${listenPort} 已被占用，开发服务没有启动。`
     : error instanceof Error ? error.message : String(error)
-  console.error(`[aid-pc] ${message}`)
+  console.error(`[right-hand-web] ${message}`)
   process.exit(1)
 }
 

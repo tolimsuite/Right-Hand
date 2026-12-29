@@ -39,7 +39,7 @@ export type StoryboardEditImageTaskResult =
 
 /**
  * 分镜编辑图 / 对话作图：POST /api/user/storyboard/generate/edit-image
- * 结果落 aid_gen_record，SSE complete 结构与形态编辑图对齐。
+ * 结果落 right_hand_gen_record，SSE complete 结构与形态编辑图对齐。
  */
 export async function runStoryboardEditImageTask(payload: {
   storyboardId: number

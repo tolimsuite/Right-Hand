@@ -11,7 +11,7 @@ type ConfigSnapshot = { value: PublicConfig; offsetMs: number; expiresAt: number
 
 const configCache = new Map<string, ConfigSnapshot>()
 const configInflight = new Map<string, Promise<ConfigSnapshot>>()
-export const CANVAS_AUTH_CHANGED_EVENT = 'aid:canvas-auth-changed'
+export const CANVAS_AUTH_CHANGED_EVENT = 'right-hand:canvas-auth-changed'
 
 /** Canvas is part of the system: API routing never creates a second login identity. */
 export function hasCanvasGatewaySession(mainToken: string): boolean {

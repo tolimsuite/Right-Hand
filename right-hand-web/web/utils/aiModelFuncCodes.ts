@@ -1,4 +1,4 @@
-/** 与后台 aid_ai_model_func_config.func_code 对齐（见 components/steps/接口.md） */
+/** 与后台 right_hand_ai_model_func_config.func_code 对齐（见 components/steps/接口.md） */
 export const AI_MODEL_FUNC_CODE = {
   /** 分镜脚本生成设置 */
   STORYBOARD_SCRIPT: 'main_storyboard_script',

@@ -34,7 +34,7 @@ export function isTaskOngoingStatus(status: unknown): boolean {
   )
 }
 
-/** 通用任务（aid_extract_task）是否仍在进行中 */
+/** 通用任务（right_hand_extract_task）是否仍在进行中 */
 export async function isUserOrMediaTaskOngoing(taskId: number): Promise<boolean> {
   const id = Number(taskId)
   if (!Number.isFinite(id) || id <= 0) return false

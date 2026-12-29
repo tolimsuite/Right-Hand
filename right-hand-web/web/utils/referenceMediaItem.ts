@@ -14,7 +14,7 @@ export interface ReferenceMediaItem {
   audioSource?: ReferenceAudioSource
   durationMs?: number
   audioFormat?: string
-  /** 参考视频对应的 aid_gen_record.id；生成请求只提交该 ID，不传裸 URL */
+  /** 参考视频对应的 right_hand_gen_record.id；生成请求只提交该 ID，不传裸 URL */
   referenceVideoRecordId?: number
   durationSeconds?: number
   id?: string | number
@@ -31,7 +31,7 @@ export function isReferenceVideoItem(item: ReferenceMediaItem | null | undefined
   return item?.kind === 'video'
 }
 
-/** 多参视频出片：按选择顺序收集并去重 aid_gen_record.id。 */
+/** 多参视频出片：按选择顺序收集并去重 right_hand_gen_record.id。 */
 export function collectReferenceVideoRecordIds(
   items: ReferenceMediaItem[] | null | undefined
 ): number[] {

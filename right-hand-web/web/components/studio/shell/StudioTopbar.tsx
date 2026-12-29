@@ -354,7 +354,7 @@ export function StudioTopbar({
       <div className="studio-topbar__left">
         <div className="studio-topbar__project">
           <Dropdown menu={projectMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}>
-            <button type="button" className="studio-topbar__aid-trigger" aria-label="作品菜单">
+            <button type="button" className="studio-topbar__menu-trigger" aria-label="作品菜单">
               <RightHandHoverLogo className="studio-topbar__right-hand-logo" alt="右手 AI" />
               {studioMode === 'free' ? <DownOutlined className="studio-topbar__project-chevron" aria-hidden /> : null}
             </button>

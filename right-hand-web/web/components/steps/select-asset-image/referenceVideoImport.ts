@@ -125,7 +125,7 @@ export async function importLocalReferenceVideos(
 }
 
 /**
- * 资产中心的 storyboard_video.id 本身就是 aid_gen_record.id；同项目可直接复用。
+ * 资产中心的 storyboard_video.id 本身就是 right_hand_gen_record.id；同项目可直接复用。
  * 其他来源则登记到当前分镜，避免把跨项目记录 ID 或裸 URL 交给生成接口。
  */
 export async function importLibraryReferenceVideos(

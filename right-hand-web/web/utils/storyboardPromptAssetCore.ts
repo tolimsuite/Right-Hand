@@ -397,7 +397,7 @@ export function collectPromptVideoAssetsFromMedia(
   })
 }
 
-/** 资产库内记录（aid_role_prop_scene_form_image）使用数字 ID */
+/** 资产库内记录（right_hand_role_prop_scene_form_image）使用数字 ID */
 export function isLibraryPromptAssetId(assetId: string | number | undefined | null): boolean {
   const id = String(assetId ?? '').trim()
   return /^\d+$/.test(id) && Number(id) > 0

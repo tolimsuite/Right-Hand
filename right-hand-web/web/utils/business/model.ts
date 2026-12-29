@@ -13,7 +13,7 @@ import {
 import type {
   ApiEnvelope,
   UserModelListByFuncRequest,
-  AidAgentListRequest,
+  RightHandAgentListRequest,
   AgentListGroupVO,
   UserModelListItem,
   UserModelListByFuncGroupVO,
@@ -29,8 +29,8 @@ const modelListBurst: ListBurstSlot<UserModelListItem[]> = { current: null }
 /** Composer 会因节点切换重新挂载；模型目录按请求键做必要的短时复用。 */
 const MODEL_CATALOG_BURST_MS = 30_000
 
-const aidAgentListInflight = new Map<string, Promise<AgentListGroupVO[]>>()
-const aidAgentListBurst: ListBurstSlot<AgentListGroupVO[]> = { current: null }
+const rightHandAgentListInflight = new Map<string, Promise<AgentListGroupVO[]>>()
+const rightHandAgentListBurst: ListBurstSlot<AgentListGroupVO[]> = { current: null }
 
 let modelSessionToken: string | undefined
 let modelSessionGeneration = 0
@@ -152,12 +152,12 @@ export async function userModelListByFunc(
   return Array.isArray(hit?.models) ? hit!.models! : []
 }
 
-/** C 端：按业务分类分组查询启用智能体列表 POST /aid/agent/list */
-export async function aidAgentList(body?: AidAgentListRequest): Promise<AgentListGroupVO[]> {
+/** C 端：按业务分类分组查询启用智能体列表 POST /agent/list */
+export async function rightHandAgentList(body?: RightHandAgentListRequest): Promise<AgentListGroupVO[]> {
   const payload = body ?? {}
   const key = stableRequestKey(payload)
-  return runListDedupe(key, aidAgentListInflight, aidAgentListBurst, async () => {
-    const res = await request.post<ApiEnvelope<AgentListGroupVO[]>>('/aid/agent/list', payload)
+  return runListDedupe(key, rightHandAgentListInflight, rightHandAgentListBurst, async () => {
+    const res = await request.post<ApiEnvelope<AgentListGroupVO[]>>('/agent/list', payload)
     const data = unwrap(res)
     return Array.isArray(data) ? data : []
   })

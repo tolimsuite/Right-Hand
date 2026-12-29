@@ -46,7 +46,7 @@ export function useAccountOnboardingOnce(tourId: OnboardingTourId, enabled: bool
       }
 
       if (navigator.locks) {
-        await navigator.locks.request(`aid-onboarding:${userId}:${tourId}`, claim)
+        await navigator.locks.request(`right-hand-onboarding:${userId}:${tourId}`, claim)
       } else {
         await claim()
       }

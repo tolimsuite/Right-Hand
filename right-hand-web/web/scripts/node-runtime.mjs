@@ -12,16 +12,16 @@ export function assertNodeVersion() {
   if (nvmVersion !== expectedNode || project.packageManager !== `npm@${expectedNpm}`
     || project.devEngines.runtime.version !== expectedNode
     || project.devEngines.packageManager.version !== expectedNpm) {
-    throw new Error('[aid-pc] Node/npm 版本声明不一致，请同步 package.json 与 .nvmrc。')
+    throw new Error('[right-hand-web] Node/npm 版本声明不一致，请同步 package.json 与 .nvmrc。')
   }
   const help = `请切换到 Node ${expectedNode} / npm ${expectedNpm}，例如 nvm install ${expectedNode} 后 nvm use ${expectedNode}，再重新打开终端执行 npm ci。`
   if (process.versions.node !== expectedNode) {
-    throw new Error(`[aid-pc] 当前 Node ${process.version}，项目固定使用 Node ${expectedNode}。${help}`)
+    throw new Error(`[right-hand-web] 当前 Node ${process.version}，项目固定使用 Node ${expectedNode}。${help}`)
   }
   // Direct Node invocations do not use npm; npm lifecycle invocations identify their CLI here.
   const userAgent = process.env.npm_config_user_agent
   if (userAgent && !userAgent.startsWith(`npm/${expectedNpm} `)) {
-    throw new Error(`[aid-pc] 当前包管理器 ${userAgent.split(' ')[0]}，项目固定使用 npm ${expectedNpm}。${help}`)
+    throw new Error(`[right-hand-web] 当前包管理器 ${userAgent.split(' ')[0]}，项目固定使用 npm ${expectedNpm}。${help}`)
   }
 }
 
@@ -48,7 +48,7 @@ export function prepareNodeRuntime(cwd, source = process.env) {
     return process.platform === 'win32' ? path.toLowerCase() : path
   }
   if (probe.error || probe.status !== 0 || !child || child.version !== process.version || canonical(child.execPath) !== canonical(process.execPath)) {
-    throw new Error('[aid-pc] 子进程未能使用当前 Node。请检查项目目录中的 node 可执行文件及终端运行环境，再重新启动；开发服务尚未启动。')
+    throw new Error('[right-hand-web] 子进程未能使用当前 Node。请检查项目目录中的 node 可执行文件及终端运行环境，再重新启动；开发服务尚未启动。')
   }
   return env
 }

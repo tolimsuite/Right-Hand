@@ -1932,7 +1932,7 @@ export interface StoryboardGenerateVideoPromptRequest {
   storyboardIds?: number[]
   /** 智能体编码；默认 right_hand_visual_director；强校验 biz_category_code=main_storyboard_video_prompt */
   agentCode?: string
-  /** 文本模型；走用户传 → 项目配置 → aid_config 三级兜底 */
+  /** 文本模型；走用户传 → 项目配置 → right_hand_config 三级兜底 */
   modelCode?: string
   /**
    * 仅在不传 storyboardIds（全集）时生效：
@@ -2027,7 +2027,7 @@ export interface StoryboardGenerateVideoPromptImageRequest {
   storyboardIds?: number[]
   /** 默认 right_hand_visual_director_image；强校验 biz_category_code=main_storyboard_video_prompt_image */
   agentCode?: string
-  /** 文本模型；走用户传 → 项目配置 → aid_config 三级兜底 */
+  /** 文本模型；走用户传 → 项目配置 → right_hand_config 三级兜底 */
   modelCode?: string
   /**
    * 仅在不传 storyboardIds（全集）时生效：
@@ -2063,9 +2063,9 @@ export interface StoryboardImagePromptResolveRequest {
   projectId: number
   episodeId: number
   imagePrompt?: string | null
-  /** 用户显式选择的系统配音记录 ID（aid_audio_record） */
+  /** 用户显式选择的系统配音记录 ID（right_hand_audio_record） */
   referenceAudioRecordIds?: number[] | null
-  /** 用户显式选择的上传参考音频 ID（aid_reference_audio） */
+  /** 用户显式选择的上传参考音频 ID（right_hand_reference_audio） */
   referenceAudioIds?: number[] | null
 }
 
@@ -2221,9 +2221,9 @@ export interface StoryboardVideoGenerateRequest {
   generateAudio?: boolean
   /** 单镜头：系统配音记录 ID（本功能不用） */
   referenceAudioRecordIds?: number[] | null
-  /** 单镜头：用户上传参考音频 ID（aid_reference_audio） */
+  /** 单镜头：用户上传参考音频 ID（right_hand_reference_audio） */
   referenceAudioIds?: number[] | null
-  /** 单镜头：参考视频生成记录 ID（aid_gen_record），按用户选择顺序提交 */
+  /** 单镜头：参考视频生成记录 ID（right_hand_gen_record），按用户选择顺序提交 */
   referenceVideoRecordIds?: number[] | null
   userInputText?: string | null
   /** Schema-declared extension parameters for this model (settings/options/extra/etc). */
@@ -3185,8 +3185,8 @@ export interface UserAssetExtractEstimateData {
   scenePropTypes?: AssetExtractType[]
 }
 
-/** C 端：POST /aid/agent/list（按 bizCategoryCodes 分组返回） */
-export interface AidAgentListRequest {
+/** C 端：POST /agent/list（按 bizCategoryCodes 分组返回） */
+export interface RightHandAgentListRequest {
   bizCategoryCodes?: string[]
   /** 传了则按项目创作模式裁剪候选智能体 */
   projectId?: number
@@ -3200,7 +3200,7 @@ export interface AgentInfoVO {
   name?: string
   subTitle?: string
   introduction?: string
-  /** 智能体图标：POST /aid/agent/list */
+  /** 智能体图标：POST /agent/list */
   iconUrl?: string | null
   /** 智能体图标：gen-config/get 的 agentOptions / 场景级字段 */
   agentIconUrl?: string | null
@@ -3297,7 +3297,7 @@ export interface UserAssetExtractParallelRequest {
   extractTypes: AssetExtractType[]
   /** key=extractType，value=agentCode（如 aid_prop_extractor） */
   agentCodes: Partial<Record<AssetExtractType, string>> & Record<string, string>
-  /** key=extractType，value=modelCode；未传的 type 走后端 3 级兜底（项目配置 → aid_config） */
+  /** key=extractType，value=modelCode；未传的 type 走后端 3 级兜底（项目配置 → right_hand_config） */
   modelCodes?: Partial<Record<AssetExtractType, string>> & Record<string, string>
   overwrite?: boolean
 }
@@ -3386,7 +3386,7 @@ export type UserAssetExtractFormGenerateImageData = AssetExtractTaskSyncVO & {
 
 /** POST /api/user/asset/extract/form/generate-card-image（v2026-06 纯批量 imageIds） */
 export interface UserAssetExtractFormGenerateCardImageRequest {
-  /** 参考底图 aid_role_prop_scene_form_image.id 列表（平台生成含 ai_edit_chat 等，或 upload） */
+  /** 参考底图 right_hand_role_prop_scene_form_image.id 列表（平台生成含 ai_edit_chat 等，或 upload） */
   imageIds: number[]
   /** 智能体编码，biz_category=main_character_card_image */
   agentCode: string

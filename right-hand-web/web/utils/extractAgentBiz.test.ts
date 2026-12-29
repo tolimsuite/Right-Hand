@@ -15,7 +15,7 @@ import {
 const COMMENTARY_CODE = ['aid', 'storyboard', 'script', 'commentary'].join('_')
 const COMMENTARY_SIMPLE_CODE = COMMENTARY_CODE + '_simple'
 
-vi.mock('~/utils/businessApi', () => ({ aidAgentList: vi.fn() }))
+vi.mock('~/utils/businessApi', () => ({ rightHandAgentList: vi.fn() }))
 
 describe('RightHand runtime agent code mappings', () => {
   it('uses the seven backend-verified RightHand agent codes', () => {

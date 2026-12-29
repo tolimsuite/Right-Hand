@@ -80,7 +80,7 @@ export interface StoryboardGeneratePanelProps {
   referenceImages?: any[]
   /** 分镜视频：参考音频（官方音色 + 上传），展示在文本域上方素材条 */
   referenceAudios?: any[]
-  /** 多参生视频：参考视频（aid_gen_record），展示在文本域上方素材条 */
+  /** 多参生视频：参考视频（right_hand_gen_record），展示在文本域上方素材条 */
   referenceVideos?: any[]
   /** 分镜视频·图生视频：镜头运动 */
   selectedCameraMovement?: PanelSelection

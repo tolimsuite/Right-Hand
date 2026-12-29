@@ -10,7 +10,7 @@ type ProjectEpisodeContext
 import { buildStoryboardImageSuccess,emitStoryboardImageCompleteProgress,parseCompleteData,submitAndFollowStoryboardImageBatchTask,validateSubmitItems,type StoryboardImageBatchGenerateResult,type StoryboardImageGenerateProgress,type StoryboardImageGenerateResult } from '~/hooks/storyboardImageGenerateTaskCore'
 import { followStoryboardImageBatchGenerateTask,followStoryboardImageGenerateTask } from '~/hooks/storyboardImageGenerateTaskFollow'
 /** 分镜图生成（单镜头，支持 count 1~8）并通过 SSE 追踪进度。
- * 结果写入 aid_gen_record，由调用方 refreshSceneRecords 从服务端拉列表。
+ * 结果写入 right_hand_gen_record，由调用方 refreshSceneRecords 从服务端拉列表。
  */
 export async function runStoryboardImageGenerateTask(payload: {
   body: StoryboardGenerateImageRequest
