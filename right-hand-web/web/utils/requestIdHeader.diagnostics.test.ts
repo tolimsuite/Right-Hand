@@ -122,4 +122,25 @@ describe('request id diagnostics headers', () => {
       expect(capture?.body.requestId).toBe(STREAM_SERVER_REQUEST_ID)
     })
   })
+
+  it('adds the request id header on current RightHand user API paths and legacy paths', async () => {
+    installBrowser('path-token')
+    const diagnostics = await import('./errorDiagnostics')
+    diagnostics.configureErrorDiagnostics(installTransport().post)
+    const seen: Array<string | null> = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers).get(diagnostics.RIGHT_HAND_REQUEST_ID_HEADER))
+      return new Response(JSON.stringify({ code: 200 }), { headers: { 'content-type': 'application/json' } })
+    }))
+
+    await diagnostics.diagnosticFetch('/url/apis/right-hand.tolim.cn/v1/user/demo', { method: 'POST', body: '{}' })
+    await diagnostics.diagnosticFetch('/apis/right-hand.tolim.cn/v1/user/demo', { method: 'POST', body: '{}' })
+    await diagnostics.diagnosticFetch('/api/user/demo', { method: 'POST', body: '{}' })
+    await diagnostics.diagnosticFetch('/url/api/user/demo', { method: 'POST', body: '{}' })
+    await diagnostics.diagnosticFetch('/url/apis/other.example/v1/user/demo', { method: 'POST', body: '{}' })
+
+    expect(seen).toHaveLength(5)
+    for (const requestId of seen.slice(0, 4)) expect(requestId).toMatch(/^[0-9a-f-]{36}$/i)
+    expect(seen[4]).toBeNull()
+  })
 })
