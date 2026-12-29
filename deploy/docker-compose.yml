@@ -1,0 +1,53 @@
+name: right-hand
+
+services:
+  right-hand:
+    image: ccr.ccs.tencentyun.com/tolim/right-hand:${RIGHT_HAND_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 60s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - DB_HOST=${DB_HOST:-host.docker.internal}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME:-right_hand}
+      - DB_USERNAME=${DB_USERNAME:-right_hand}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
+      - REDIS_HOST=${REDIS_HOST:-host.docker.internal}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_DATABASE=${REDIS_DATABASE:-0}
+      - REDIS_USERNAME=${REDIS_USERNAME:-default}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - TOKEN_SECRET=${TOKEN_SECRET:?TOKEN_SECRET is required}
+      - RIGHT_HAND_PROFILE=${RIGHT_HAND_PROFILE:-/data/profile}
+      - RIGHT_HAND_PREVIZ_SOURCE_ROOT=${RIGHT_HAND_PREVIZ_SOURCE_ROOT:-/data/previz}
+      - RIGHT_HAND_HEART_ENABLED=${RIGHT_HAND_HEART_ENABLED:-false}
+      - RIGHT_HAND_HEART_BASE_URL=${RIGHT_HAND_HEART_BASE_URL:-http://host.docker.internal:18099}
+      - RIGHT_HAND_HEART_SERVICE_TOKEN=${RIGHT_HAND_HEART_SERVICE_TOKEN:-}
+      - RIGHT_HAND_HEART_TENANT_ID=${RIGHT_HAND_HEART_TENANT_ID:-right-hand}
+      - BRAINID_OIDC_ISSUER=${BRAINID_OIDC_ISSUER:?BRAINID_OIDC_ISSUER is required}
+      - BRAINID_OIDC_CLIENT_ID=${BRAINID_OIDC_CLIENT_ID:?BRAINID_OIDC_CLIENT_ID is required}
+      - BRAINID_OIDC_CLIENT_SECRET=${BRAINID_OIDC_CLIENT_SECRET:?BRAINID_OIDC_CLIENT_SECRET is required}
+      - BRAINID_OIDC_REDIRECT_URI=${BRAINID_OIDC_REDIRECT_URI:?BRAINID_OIDC_REDIRECT_URI is required}
+      - RIGHT_HAND_SSO_SUCCESS_REDIRECT=${RIGHT_HAND_SSO_SUCCESS_REDIRECT:-/}
+      - RIGHT_HAND_SSO_ALLOWED_REDIRECT_ORIGINS=${RIGHT_HAND_SSO_ALLOWED_REDIRECT_ORIGINS:-}
+      - ROCKETMQ_ENABLED=${ROCKETMQ_ENABLED:-false}
+      - JAVA_OPTS=${JAVA_OPTS:-}
+    ports:
+      - "${RIGHT_HAND_HTTP_PORT:-8080}:8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+    volumes:
+      - right-hand-data:/data
+
+volumes:
+  right-hand-data:
