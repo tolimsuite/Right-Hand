@@ -99,7 +99,7 @@ interface PendingRead {
   promise: Promise<ApiResponse<unknown>>;
 }
 
-const API_PREFIX = '/aid/notification';
+const API_PREFIX = '/notification';
 const READ_CACHE_MS = 1000;
 const pendingReads = new Map<string, PendingRead>();
 const queuedRefreshes = new Map<string, Promise<ApiResponse<unknown>>>();

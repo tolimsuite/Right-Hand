@@ -2,7 +2,7 @@ import { request } from '@/utils/request';
 import { getToken } from '@/utils/auth';
 
 export type StorageState = 'UNCONFIGURED' | 'UNSYNCED' | 'READY';
-export const STORAGE_STATUS_CHANGED = 'aid:storage-status-changed';
+export const STORAGE_STATUS_CHANGED = 'right-hand:storage-status-changed';
 let cache: { token: string; state: StorageState; time: number } | undefined;
 const pending = new Map<string, Promise<StorageState>>();
 

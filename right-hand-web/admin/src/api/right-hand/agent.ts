@@ -13,7 +13,7 @@ export interface AgentItem {
   introduction?: string;
   promptContent?: string;
   modelCode?: string;
-  /** 业务分类编码（与 aid_ai_model_func_config.func_code 联动） */
+  /** 业务分类编码（与 right_hand_ai_model_func_config.func_code 联动） */
   bizCategoryCode?: string;
   status: number;
   delFlag?: string;
@@ -65,7 +65,7 @@ export interface AgentQuery {
 /** 后台：分页查询智能体列表（支持 bizCategoryCode / name / agentCode / status 过滤） */
 export function listAgent(query: AgentQuery) {
   return request({
-    url: '/aid/agent/list',
+    url: '/agent/list',
     method: 'get',
     params: query
   });
@@ -73,12 +73,12 @@ export function listAgent(query: AgentQuery) {
 
 /**
  * v2.59+：后台 12 模型管理页面专用 —— 按 bizCategoryCode 查启用智能体（不分页）
- * 走后台 GET /aid/agent/listByBizCategory，不经过 C 端加密链路。
- * 注意：与 C 端 `listAgentByBizCategory`（POST /aid/agent/list）区分，避免命名冲突。
+ * 走后台 GET /agent/listByBizCategory，不经过 C 端加密链路。
+ * 注意：与 C 端 `listAgentByBizCategory`（POST /agent/list）区分，避免命名冲突。
  */
 export function listAgentByBizCategoryAdmin(bizCategoryCode: string) {
   return request<AgentItem[]>({
-    url: '/aid/agent/listByBizCategory',
+    url: '/agent/listByBizCategory',
     method: 'get',
     params: { bizCategoryCode }
   });
@@ -87,7 +87,7 @@ export function listAgentByBizCategoryAdmin(bizCategoryCode: string) {
 /** 后台：根据 ID 查询智能体详情（含 promptContent） */
 export function getAgent(id: number | string) {
   return request({
-    url: `/aid/agent/${id}`,
+    url: `/agent/${id}`,
     method: 'get'
   });
 }
@@ -95,7 +95,7 @@ export function getAgent(id: number | string) {
 /** 后台：新增智能体 */
 export function createAgent(data: Partial<AgentItem>) {
   return request({
-    url: '/aid/agent',
+    url: '/agent',
     method: 'post',
     data
   });
@@ -104,7 +104,7 @@ export function createAgent(data: Partial<AgentItem>) {
 /** 后台：修改智能体 */
 export function updateAgent(data: Partial<AgentItem>) {
   return request({
-    url: '/aid/agent',
+    url: '/agent',
     method: 'put',
     data
   });
@@ -113,7 +113,7 @@ export function updateAgent(data: Partial<AgentItem>) {
 /** 后台：删除智能体 */
 export function deleteAgent(id: number | string) {
   return request({
-    url: `/aid/agent/${id}`,
+    url: `/agent/${id}`,
     method: 'delete'
   });
 }
@@ -123,7 +123,7 @@ export function deleteAgent(id: number | string) {
 /** C 端：根据 agentCode 查询智能体信息（不含 promptContent） */
 export function getAgentInfo(agentCode: string) {
   return request<AgentInfoVO>({
-    url: '/aid/agent/info',
+    url: '/agent/info',
     method: 'post',
     data: { agentCode }
   });
@@ -132,7 +132,7 @@ export function getAgentInfo(agentCode: string) {
 /** C 端：按 bizCategoryCodes 查询启用智能体列表，按业务分类分组返回（不含 promptContent） */
 export function listAgentByBizCategory(params: { bizCategoryCodes?: string[] }) {
   return request<AgentListGroupVO[]>({
-    url: '/aid/agent/list',
+    url: '/agent/list',
     method: 'post',
     data: params || {}
   });

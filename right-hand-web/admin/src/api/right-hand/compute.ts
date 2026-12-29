@@ -21,16 +21,16 @@ export interface ComputeProbeResult {proofId:string;workerId:string;checkedAt:st
 export interface ComputeCertificateBundle {pem:string|null;certificates:{subject:string;issuer:string;sha256:string;notBefore:string;notAfter:string}[]}
 export function inspectComputeCertificate(pem:string):Promise<{data:ComputeCertificateBundle}>{
   const key=JSON.stringify([getToken(),'certificate',pem]);const pending=writes.get(key);if(pending)return pending;
-  const promise=request<ComputeCertificateBundle>({url:'/aid/compute/node/certificate/inspect',method:'post',data:{pem},errorFeedback:'caller',headers:{repeatSubmit:false}}).finally(()=>writes.delete(key));
+  const promise=request<ComputeCertificateBundle>({url:'/compute/node/certificate/inspect',method:'post',data:{pem},errorFeedback:'caller',headers:{repeatSubmit:false}}).finally(()=>writes.delete(key));
   writes.set(key,promise);return promise;
 }
 export function probeComputeNode(data:{endpoint:string;workerId:string;secret?:string;nodeKey?:string;tlsCaPem?:string}){
   const key=JSON.stringify([getToken(),'probe',data]);const pending=writes.get(key);if(pending)return pending;
-  const promise=request<ComputeProbeResult>({url:'/aid/compute/node/probe',method:'post',data,errorFeedback:'caller',headers:{repeatSubmit:false}}).finally(()=>writes.delete(key));
+  const promise=request<ComputeProbeResult>({url:'/compute/node/probe',method:'post',data,errorFeedback:'caller',headers:{repeatSubmit:false}}).finally(()=>writes.delete(key));
   writes.set(key,promise);return promise;
 }
-export const listComputeNodes = (query: Record<string, unknown>, force = false) => sharedReadRequest('/aid/compute/node/list', query, force);
-export const readComputeNode = (key: string) => sharedReadRequest('/aid/compute/node/' + encodeURIComponent(key), undefined, true);
+export const listComputeNodes = (query: Record<string, unknown>, force = false) => sharedReadRequest('/compute/node/list', query, force);
+export const readComputeNode = (key: string) => sharedReadRequest('/compute/node/' + encodeURIComponent(key), undefined, true);
 const writes = new Map<string, Promise<any>>();
 
 export interface SceneAssistantSettingView {
@@ -41,7 +41,7 @@ export interface SceneAssistantSettingView {
   message: string;
 }
 
-const sceneAssistantUrl = '/aid/compute/scene-assistant';
+const sceneAssistantUrl = '/compute/scene-assistant';
 export const getSceneAssistantSetting = (): Promise<{ data: SceneAssistantSettingView }> =>
   sharedReadRequest(sceneAssistantUrl, undefined, true);
 
@@ -62,20 +62,20 @@ function updateSceneAssistantSettingRequest(enabled: boolean) {
 }
 export function changeComputeHealth(operation:'health'|'maintenance',data:{nodeKey:string;enabled?:boolean}){
   const key=JSON.stringify([getToken(),operation,data]);const pending=writes.get(key);if(pending)return pending;
-  const promise=request({url:'/aid/compute/node/'+operation,method:'post',data,headers:{repeatSubmit:false}})
-    .then(result=>{invalidateSharedReads('/aid/compute/node');return result;}).finally(()=>writes.delete(key));
+  const promise=request({url:'/compute/node/'+operation,method:'post',data,headers:{repeatSubmit:false}})
+    .then(result=>{invalidateSharedReads('/compute/node');return result;}).finally(()=>writes.delete(key));
   writes.set(key,promise);return promise;
 }
 export function activateComputeNode(data:{nodeKey:string;expectedRevision:string}) {
   const key=JSON.stringify([getToken(),'activate',data]);const pending=writes.get(key);if(pending)return pending;
-  const promise=request({url:'/aid/compute/node/activate',method:'post',data,errorFeedback:'caller',headers:{repeatSubmit:false}})
-    .then(result=>{invalidateSharedReads('/aid/compute/node');return result;}).finally(()=>writes.delete(key));
+  const promise=request({url:'/compute/node/activate',method:'post',data,errorFeedback:'caller',headers:{repeatSubmit:false}})
+    .then(result=>{invalidateSharedReads('/compute/node');return result;}).finally(()=>writes.delete(key));
   writes.set(key,promise);return promise;
 }
 export function saveComputeNode(data: {nodeKey: string | null; expectedRevision: string | null; clientRequestId: string; configuration: ComputeConfiguration;probeId?:string}) {
   const key = JSON.stringify([getToken(), data]);
   const pending = writes.get(key); if (pending) return pending;
-  const promise = request({url: '/aid/compute/node', method: 'post', data})
-    .then(result => { invalidateSharedReads('/aid/compute/node'); return result; }).finally(() => writes.delete(key));
+  const promise = request({url: '/compute/node', method: 'post', data})
+    .then(result => { invalidateSharedReads('/compute/node'); return result; }).finally(() => writes.delete(key));
   writes.set(key, promise); return promise;
 }

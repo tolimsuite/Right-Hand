@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询C端公告列表
 export function listNotice(query) {
   return request({
-    url: '/aid/notice/list',
+    url: '/notice/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listNotice(query) {
 // 查询C端公告详细
 export function getNotice(id) {
   return request({
-    url: '/aid/notice/' + id,
+    url: '/notice/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getNotice(id) {
 // 新增C端公告
 export function addNotice(data) {
   return request({
-    url: '/aid/notice',
+    url: '/notice',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addNotice(data) {
 // 修改C端公告
 export function updateNotice(data) {
   return request({
-    url: '/aid/notice',
+    url: '/notice',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateNotice(data) {
 // 删除C端公告
 export function delNotice(id) {
   return request({
-    url: '/aid/notice/' + id,
+    url: '/notice/' + id,
     method: 'delete'
   })
 }

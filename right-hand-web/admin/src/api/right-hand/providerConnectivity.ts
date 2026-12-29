@@ -5,7 +5,7 @@ import type { ConfigTestResult } from '@/api/system/configTest';
 /** Read-only provider reachability check: gateway probe only, never generates content or charges credits. */
 export function testProviderConnectivity(providerId: number): Promise<ApiResponse<ConfigTestResult>> {
   return request({
-    url: `/aid/aidprovider/${providerId}/connectivity-test`,
+    url: `/provider/${providerId}/connectivity-test`,
     method: 'post',
     errorFeedback: 'caller',
   });
@@ -38,7 +38,7 @@ export interface ProviderModelVerification {
 /** Verifies enabled models: text runs a minimal real request; HEART media stays pending for explicit per-model testing. */
 export function verifyProviderModels(providerId: number): Promise<ApiResponse<ProviderModelVerification>> {
   return request({
-    url: `/aid/aidprovider/${providerId}/verify-models`,
+    url: `/provider/${providerId}/verify-models`,
     method: 'post',
     timeout: 300000,
     errorFeedback: 'caller',

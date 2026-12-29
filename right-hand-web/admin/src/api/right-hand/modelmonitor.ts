@@ -126,7 +126,7 @@ export interface ModelQueueSnapshot {
  */
 export function getModelQueueSnapshot() {
   return request<ModelQueueSnapshot>({
-    url: '/aid/modelmonitor/snapshot',
+    url: '/modelmonitor/snapshot',
     method: 'get'
   })
 }
@@ -147,7 +147,7 @@ export function getModelRouteHealth(modelCode: string) {
   const pending = routeHealthPending.get(modelCode)
   if (pending) return pending
   const loading = request<ModelRouteHealth>({
-    url: '/aid/modelmonitor/route-health',
+    url: '/modelmonitor/route-health',
     method: 'get',
     params: { modelCode }
   }).then(response => {

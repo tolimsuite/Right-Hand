@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询余额变动记录列表
 export function listBalancelog(query) {
   return request({
-    url: '/aid/balancelog/list',
+    url: '/balancelog/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listBalancelog(query) {
 // 查询余额变动记录详细
 export function getBalancelog(id) {
   return request({
-    url: '/aid/balancelog/' + id,
+    url: '/balancelog/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getBalancelog(id) {
 // 新增余额变动记录
 export function addBalancelog(data) {
   return request({
-    url: '/aid/balancelog',
+    url: '/balancelog',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addBalancelog(data) {
 // 修改余额变动记录
 export function updateBalancelog(data) {
   return request({
-    url: '/aid/balancelog',
+    url: '/balancelog',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateBalancelog(data) {
 // 删除余额变动记录
 export function delBalancelog(id) {
   return request({
-    url: '/aid/balancelog/' + id,
+    url: '/balancelog/' + id,
     method: 'delete'
   })
 }

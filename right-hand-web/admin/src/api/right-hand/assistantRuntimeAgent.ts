@@ -16,11 +16,11 @@ export const BUILTIN_RUNTIME_AGENTS = [
 ] as const;
 
 export const RUNTIME_AGENT_PERMISSIONS = Object.freeze({
-  list: 'aid:assistant:agent:list',
-  query: 'aid:assistant:agent:query',
-  edit: 'aid:assistant:agent:edit',
-  publish: 'aid:assistant:agent:publish',
-  activate: 'aid:assistant:agent:activate'
+  list: 'right-hand:assistant:agent:list',
+  query: 'right-hand:assistant:agent:query',
+  edit: 'right-hand:assistant:agent:edit',
+  publish: 'right-hand:assistant:agent:publish',
+  activate: 'right-hand:assistant:agent:activate'
 });
 
 export interface RuntimeAgentSummary {
@@ -267,29 +267,29 @@ export function listRuntimeAgents(data: {
   status?: '0' | '1';
   includeDeleted?: boolean;
 }, force = false) {
-  return read<RuntimeAgentSummary[]>('agents', '/aid/runtime-agent/list', data, force);
+  return read<RuntimeAgentSummary[]>('agents', '/runtime-agent/list', data, force);
 }
 
 export function createRuntimeAgent(data: { agentCode: string; name: string; description?: string; visibility: 'PUBLIC' | 'PRIVATE' }) {
-  return mutate<RuntimeAgentSummary>('agent:create', '/aid/runtime-agent/create', data);
+  return mutate<RuntimeAgentSummary>('agent:create', '/runtime-agent/create', data);
 }
 
 export function importBuiltinRuntimeAgent(data: RuntimeAgentBuiltinImportRequest) {
-  return mutate<RuntimeAgentBuiltinImport>(`builtin:${data.agentCode}`, '/aid/runtime-agent/builtin/import', data);
+  return mutate<RuntimeAgentBuiltinImport>(`builtin:${data.agentCode}`, '/runtime-agent/builtin/import', data);
 }
 
 export function getRuntimeAgentBuiltinSkillDependencies(force = false) {
   return read<RuntimeAgentBuiltinSkillStatus>('builtin-skill-dependencies',
-    '/aid/runtime-agent/builtin/skill-dependencies', {}, force);
+    '/runtime-agent/builtin/skill-dependencies', {}, force);
 }
 
 export function prepareRuntimeAgentBuiltinSkillDependencies() {
   return mutate<RuntimeAgentBuiltinSkillStatus>('builtin-skill-dependencies:prepare',
-    '/aid/runtime-agent/builtin/skill-dependencies/prepare', {});
+    '/runtime-agent/builtin/skill-dependencies/prepare', {});
 }
 
 export function listRuntimeAgentModuleBindings(force = false) {
-  return read<RuntimeAgentModuleBinding[]>('module-bindings', '/aid/runtime-agent/module-binding/list', {}, force);
+  return read<RuntimeAgentModuleBinding[]>('module-bindings', '/runtime-agent/module-binding/list', {}, force);
 }
 
 export function activateRuntimeAgentModuleBinding(data: {
@@ -299,61 +299,61 @@ export function activateRuntimeAgentModuleBinding(data: {
   expectedBindingRevision: number;
 }) {
   return mutate<RuntimeAgentModuleBinding>(`module:${data.moduleCode}:activate`,
-    '/aid/runtime-agent/module-binding/activate', data);
+    '/runtime-agent/module-binding/activate', data);
 }
 
 export function editRuntimeAgentIdentity(data: Pick<RuntimeAgentSummary, 'id' | 'name' | 'description' | 'iconUrl' | 'visibility'>) {
-  return mutate<void>(`agent:${data.id}:identity`, '/aid/runtime-agent/identity/edit', data);
+  return mutate<void>(`agent:${data.id}:identity`, '/runtime-agent/identity/edit', data);
 }
 
 export function setRuntimeAgentStatus(id: RuntimeId, status: '0' | '1') {
-  return mutate<RuntimeAgentStatusView>(`agent:${id}:status`, '/aid/runtime-agent/status', { id, status });
+  return mutate<RuntimeAgentStatusView>(`agent:${id}:status`, '/runtime-agent/status', { id, status });
 }
 
 export function removeRuntimeAgent(id: RuntimeId) {
-  return mutate<RuntimeAgentIdentityStateView>(`agent:${id}:remove`, '/aid/runtime-agent/remove', { id });
+  return mutate<RuntimeAgentIdentityStateView>(`agent:${id}:remove`, '/runtime-agent/remove', { id });
 }
 
 export function restoreRuntimeAgent(id: RuntimeId) {
-  return mutate<RuntimeAgentIdentityStateView>(`agent:${id}:restore`, '/aid/runtime-agent/restore', { id });
+  return mutate<RuntimeAgentIdentityStateView>(`agent:${id}:restore`, '/runtime-agent/restore', { id });
 }
 
 export function getRuntimeAgentDraft(agentId: RuntimeId, baseVersionId?: RuntimeId, force = false) {
-  return read<RuntimeAgentDraft>(`agent:${agentId}:draft`, '/aid/runtime-agent/draft/detail', { agentId, baseVersionId }, force);
+  return read<RuntimeAgentDraft>(`agent:${agentId}:draft`, '/runtime-agent/draft/detail', { agentId, baseVersionId }, force);
 }
 
 export function saveRuntimeAgentDraft(data: RuntimeAgentDraftPayload & { draftId?: RuntimeId | null; draftDigest?: string }) {
-  return mutate<RuntimeAgentDraft>(`agent:${data.agentId}:draft`, '/aid/runtime-agent/draft/save', data);
+  return mutate<RuntimeAgentDraft>(`agent:${data.agentId}:draft`, '/runtime-agent/draft/save', data);
 }
 
 export function validateRuntimeAgentDraft(data: RuntimeAgentDraftPayload) {
-  return read<RuntimeAgentValidation>(`agent:${data.agentId}:validate`, '/aid/runtime-agent/draft/validate', data, true);
+  return read<RuntimeAgentValidation>(`agent:${data.agentId}:validate`, '/runtime-agent/draft/validate', data, true);
 }
 
 export function publishRuntimeAgentDraft(draftId: RuntimeId, draftDigest: string, versionCode: string) {
-  return mutate<RuntimeAgentVersion>(`draft:${draftId}:publish`, '/aid/runtime-agent/draft/publish', { draftId, draftDigest, versionCode });
+  return mutate<RuntimeAgentVersion>(`draft:${draftId}:publish`, '/runtime-agent/draft/publish', { draftId, draftDigest, versionCode });
 }
 
 export function listRuntimeAgentVersions(agentId: RuntimeId, pageNum: number, pageSize: number, force = false) {
-  return read<RuntimeAgentVersion[]>(`agent:${agentId}:versions`, '/aid/runtime-agent/version/list', { agentId, pageNum, pageSize }, force);
+  return read<RuntimeAgentVersion[]>(`agent:${agentId}:versions`, '/runtime-agent/version/list', { agentId, pageNum, pageSize }, force);
 }
 
 export function getRuntimeAgentVersion(id: RuntimeId, force = false) {
-  return read<RuntimeAgentVersion>(`version:${id}`, '/aid/runtime-agent/version/detail', { id }, force);
+  return read<RuntimeAgentVersion>(`version:${id}`, '/runtime-agent/version/detail', { id }, force);
 }
 
 export function activateRuntimeAgentVersion(agentId: RuntimeId, versionId: RuntimeId, expectedCurrentVersionId?: RuntimeId | null) {
-  return mutate<void>(`agent:${agentId}:activate`, '/aid/runtime-agent/version/activate', { agentId, versionId, expectedCurrentVersionId });
+  return mutate<void>(`agent:${agentId}:activate`, '/runtime-agent/version/activate', { agentId, versionId, expectedCurrentVersionId });
 }
 
 export function listRuntimeAgentModels() {
-  return read<SkillTextModelOption[]>('models', '/aid/runtime-agent/model/options', {});
+  return read<SkillTextModelOption[]>('models', '/runtime-agent/model/options', {});
 }
 
 export function listRuntimeAgentSkills() {
-  return read<RuntimeAgentSkillOption[]>('skills', '/aid/runtime-agent/skill/options', {});
+  return read<RuntimeAgentSkillOption[]>('skills', '/runtime-agent/skill/options', {});
 }
 
 export function listRuntimeAgentTools() {
-  return read<RuntimeAgentToolOption[]>('tools', '/aid/runtime-agent/tool/options', {});
+  return read<RuntimeAgentToolOption[]>('tools', '/runtime-agent/tool/options', {});
 }

@@ -65,7 +65,7 @@ function call<T>(operation: string, data: object, payload: object = data): Promi
   const active = pending.get(key);
   if (active) return active as Promise<T>;
   const task = request<T>({
-    url: `/aid/canvas/model/${operation}`,
+    url: `/canvas/model/${operation}`,
     method: 'post',
     data: payload,
     errorFeedback: 'caller',

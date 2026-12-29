@@ -32,19 +32,19 @@ export interface ErrorLogConvertRequest {
 }
 
 export function listErrorLog(params: ErrorLogQueryParams) {
-  return request({ url: '/aid/errorlog/list', method: 'get', params })
+  return request({ url: '/errorlog/list', method: 'get', params })
 }
 
 export function getErrorLog(id: number) {
-  return request<ErrorLog>({ url: `/aid/errorlog/${id}`, method: 'get' })
+  return request<ErrorLog>({ url: `/errorlog/${id}`, method: 'get' })
 }
 
 /** 根据未识别错误样本生成可编辑的规则草稿。 */
 export function getErrorRuleDraft(id: number) {
-  return request<ProviderErrorRule>({ url: `/aid/errorlog/${id}/rule-draft`, method: 'get' })
+  return request<ProviderErrorRule>({ url: `/errorlog/${id}/rule-draft`, method: 'get' })
 }
 
 /** 创建规则并同步把来源样本标记为已处理。 */
 export function convertErrorLogToRule(data: ErrorLogConvertRequest) {
-  return request<number>({ url: '/aid/errorlog/convert', method: 'post', data })
+  return request<number>({ url: '/errorlog/convert', method: 'post', data })
 }

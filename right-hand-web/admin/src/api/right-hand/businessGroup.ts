@@ -68,32 +68,32 @@ function mutate<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 export function listBusinessGroups(data: GroupPageQuery, force = false) {
   return read(`group:list:${JSON.stringify(data)}`,
-    () => request<BusinessGroup[]>({ url: '/aid/business-group/list', method: 'post', data }), force);
+    () => request<BusinessGroup[]>({ url: '/business-group/list', method: 'post', data }), force);
 }
 
 export function saveBusinessGroup(data: GroupSave) {
   return mutate(`group:save:${JSON.stringify(data)}`,
-    () => request<BusinessGroup>({ url: '/aid/business-group/save', method: 'post', data }));
+    () => request<BusinessGroup>({ url: '/business-group/save', method: 'post', data }));
 }
 
 export function removeBusinessGroup(id: BusinessGroupId) {
   return mutate(`group:remove:${id}`,
-    () => request({ url: '/aid/business-group/remove', method: 'post', data: { id },
+    () => request({ url: '/business-group/remove', method: 'post', data: { id },
       suppressConflictToast: true }));
 }
 
 export function listBusinessGroupMembers(groupId: BusinessGroupId, pageNum: number, pageSize: number, force = false) {
   const data = { groupId, pageNum, pageSize };
   return read(`group:members:${JSON.stringify(data)}`,
-    () => request<BusinessGroupMember[]>({ url: '/aid/business-group/member/list', method: 'post', data }), force);
+    () => request<BusinessGroupMember[]>({ url: '/business-group/member/list', method: 'post', data }), force);
 }
 
 export function saveBusinessGroupMember(data: Pick<BusinessGroupMember, 'groupId' | 'memberType' | 'memberId' | 'sortOrder'>) {
   return mutate(`group:member:save:${JSON.stringify(data)}`,
-    () => request<BusinessGroupMember>({ url: '/aid/business-group/member/save', method: 'post', data }));
+    () => request<BusinessGroupMember>({ url: '/business-group/member/save', method: 'post', data }));
 }
 
 export function removeBusinessGroupMember(data: Pick<BusinessGroupMember, 'groupId' | 'memberType' | 'memberId'>) {
   return mutate(`group:member:remove:${data.groupId}:${data.memberType}:${data.memberId}`,
-    () => request({ url: '/aid/business-group/member/remove', method: 'post', data }));
+    () => request({ url: '/business-group/member/remove', method: 'post', data }));
 }

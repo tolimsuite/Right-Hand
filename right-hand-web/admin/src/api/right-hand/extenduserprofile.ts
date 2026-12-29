@@ -1,6 +1,6 @@
 import { request } from '@/utils/request';
 
-/** 用户聚合信息（aid_user_profile + sys_user 联表） */
+/** 用户聚合信息（right_hand_user_profile + sys_user 联表） */
 export interface UserProfileVo {
   /** 扩展信息主键ID */
   id: number;
@@ -98,7 +98,7 @@ export interface AdminUserCreateResult {
 // 查询用户扩展信息列表（联表 sys_user）
 export function listExtenduserprofile(query: UserProfileQuery) {
   return request({
-    url: '/aid/extenduserprofile/list',
+    url: '/extenduserprofile/list',
     method: 'get',
     params: query
   });
@@ -107,7 +107,7 @@ export function listExtenduserprofile(query: UserProfileQuery) {
 // 查询用户扩展信息详细
 export function getExtenduserprofile(id: number | string) {
   return request({
-    url: '/aid/extenduserprofile/' + id,
+    url: '/extenduserprofile/' + id,
     method: 'get'
   });
 }
@@ -115,7 +115,7 @@ export function getExtenduserprofile(id: number | string) {
 // 新增 C 端用户（自动初始化用户扩展信息和账户余额）
 export function createExtenduserprofile(data: AdminUserCreateParams) {
   return request<AdminUserCreateResult>({
-    url: '/aid/extenduserprofile',
+    url: '/extenduserprofile',
     method: 'post',
     data
   });
@@ -124,7 +124,7 @@ export function createExtenduserprofile(data: AdminUserCreateParams) {
 // 修改用户扩展信息（后端仅允许改备注等非敏感字段）
 export function updateExtenduserprofile(data: { id: number; remark?: string }) {
   return request({
-    url: '/aid/extenduserprofile',
+    url: '/extenduserprofile',
     method: 'put',
     data
   });
@@ -133,7 +133,7 @@ export function updateExtenduserprofile(data: { id: number; remark?: string }) {
 // 管理员调整用户余额（增加/扣减，自动写余额流水）
 export function adjustBalance(data: BalanceAdjustParams) {
   return request({
-    url: '/aid/extenduserprofile/adjustBalance',
+    url: '/extenduserprofile/adjustBalance',
     method: 'post',
     data
   });
@@ -142,7 +142,7 @@ export function adjustBalance(data: BalanceAdjustParams) {
 // 封禁/解封用户（status: '0' 正常 / '1' 封禁；封禁会立即踢下线并阻止下次登录）
 export function changeUserBanStatus(userId: number | string, status: '0' | '1') {
   return request({
-    url: '/aid/extenduserprofile/changeStatus',
+    url: '/extenduserprofile/changeStatus',
     method: 'put',
     data: { userId, status }
   });
@@ -151,7 +151,7 @@ export function changeUserBanStatus(userId: number | string, status: '0' | '1') 
 // 删除用户（逻辑删除 + 立即踢下线，历史数据保留）
 export function deleteUser(userId: number | string) {
   return request({
-    url: '/aid/extenduserprofile/user/' + userId,
+    url: '/extenduserprofile/user/' + userId,
     method: 'delete'
   });
 }

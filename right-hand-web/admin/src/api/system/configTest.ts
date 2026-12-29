@@ -98,7 +98,7 @@ export function runConfigTest(
 /**
  * 图片内容安全审查测试（multipart：file 可选 + payloadJson 文本）。
  *
- * 端点：POST /aidconfig/imgmoderation/test （沿用 aidconfig:aidconfig:edit 权限，
+ * 端点：POST /config/imgmoderation/test （沿用 right-hand-config:right-hand-config:edit 权限，
  * 作为 /manager/aidconfig 页面内嵌「图片审查」区块的连通性测试入口）。
  */
 export function testImageModeration(
@@ -109,7 +109,7 @@ export function testImageModeration(
   if (file) formData.append('file', file, file.name);
   formData.append('payloadJson', JSON.stringify(payload));
   return request({
-    url: '/aidconfig/imgmoderation/test',
+    url: '/config/imgmoderation/test',
     method: 'post',
     headers: { 'Content-Type': 'multipart/form-data' },
     data: formData
@@ -119,11 +119,11 @@ export function testImageModeration(
 /**
  * 读取图片审查配置（密钥脱敏）。
  *
- * 端点：GET /aidconfig/imgmoderation/config
+ * 端点：GET /config/imgmoderation/config
  */
 export function getImageModerationConfig(): Promise<ApiResponse<ImageModerationConfig>> {
   return request({
-    url: '/aidconfig/imgmoderation/config',
+    url: '/config/imgmoderation/config',
     method: 'get'
   });
 }
@@ -131,14 +131,14 @@ export function getImageModerationConfig(): Promise<ApiResponse<ImageModerationC
 /**
  * 整组保存图片审查配置。
  *
- * 端点：POST /aidconfig/imgmoderation/config
+ * 端点：POST /config/imgmoderation/config
  * 密钥字段提交脱敏串（含 ****）视为未修改，后端会保留原值。
  */
 export function saveImageModerationConfig(
   body: ImageModerationConfig
 ): Promise<ApiResponse<any>> {
   return request({
-    url: '/aidconfig/imgmoderation/config',
+    url: '/config/imgmoderation/config',
     method: 'post',
     data: body
   });

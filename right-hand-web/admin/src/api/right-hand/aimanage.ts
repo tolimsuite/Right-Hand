@@ -13,7 +13,7 @@ function providerOperationQuery(id: number, kind: 'balance' | 'tasks', values: R
   if (!force && cached && Date.now() - cached.at < 1500) return Promise.resolve(cached.value)
   const query = Object.fromEntries(entries)
   const run = request({
-    url: `/aid/aidprovider/${id}/operations/${kind}`,
+    url: `/provider/${id}/operations/${kind}`,
     method: kind === 'balance' ? 'get' : 'post',
     ...(kind === 'balance' ? { params: query } : { data: query, headers: { repeatSubmit: false } })
   }).then((value) => {
@@ -29,33 +29,33 @@ function providerOperationQuery(id: number, kind: 'balance' | 'tasks', values: R
 // ==================== 服务商接口 ====================
 
 export function listProvider(query) {
-  return request({ url: '/aid/aidprovider/list', method: 'get', params: query })
+  return request({ url: '/provider/list', method: 'get', params: query })
 }
 
 export function getProvider(id) {
-  return request({ url: '/aid/aidprovider/' + id, method: 'get' })
+  return request({ url: '/provider/' + id, method: 'get' })
 }
 
 export function addProvider(data) {
-  return request({ url: '/aid/aidprovider', method: 'post', data })
+  return request({ url: '/provider', method: 'post', data })
 }
 
 export function updateProvider(data) {
-  return request({ url: '/aid/aidprovider', method: 'put', data })
+  return request({ url: '/provider', method: 'put', data })
 }
 
 /** 只切换服务商启停状态，避免触发完整配置编辑校验。 */
 export function updateProviderStatus(data: { id: number; status: '0' | '1' }) {
-  return request({ url: '/aid/aidprovider/status', method: 'put', data })
+  return request({ url: '/provider/status', method: 'put', data })
 }
 
 export function delProvider(id) {
-  return request({ url: '/aid/aidprovider/' + id, method: 'delete' })
+  return request({ url: '/provider/' + id, method: 'delete' })
 }
 
 /** 服务端动态声明供应商支持的后台扩展能力。 */
 export function getProviderOperationCapabilities(id: number) {
-  return request({ url: `/aid/aidprovider/${id}/operations/capabilities`, method: 'get' })
+  return request({ url: `/provider/${id}/operations/capabilities`, method: 'get' })
 }
 
 export function getProviderBalance(id: number, params?: Record<string, any>, force = false) {
@@ -117,47 +117,47 @@ export interface TokenDancePaymentView {
 
 export function getTokenDanceCredential(providerId: number) {
   return request<TokenDanceCredentialView>({
-    url: `/aid/tokendance/providers/${providerId}/credential`, method: 'get'
+    url: `/tokendance/providers/${providerId}/credential`, method: 'get'
   })
 }
 
 export function startTokenDanceAuthorization(providerId: number, data: { mode: 'CALLBACK' | 'HEADLESS'; keyName?: string; callbackUrl?: string }) {
   return request<TokenDanceAuthorizationView>({
-    url: `/aid/tokendance/providers/${providerId}/oauth/authorizations`, method: 'post', data
+    url: `/tokendance/providers/${providerId}/oauth/authorizations`, method: 'post', data
   })
 }
 
 export function completeTokenDanceAuthorization(providerId: number, data: { authorizationRef: string; code: string }) {
   return request<TokenDanceAuthorizationView>({
-    url: `/aid/tokendance/providers/${providerId}/oauth/authorizations/complete`, method: 'post', data
+    url: `/tokendance/providers/${providerId}/oauth/authorizations/complete`, method: 'post', data
   })
 }
 
 export function getTokenDanceAuthorization(providerId: number, authorizationRef: string) {
   return request<TokenDanceAuthorizationView>({
-    url: `/aid/tokendance/providers/${providerId}/oauth/authorizations/${authorizationRef}`, method: 'get'
+    url: `/tokendance/providers/${providerId}/oauth/authorizations/${authorizationRef}`, method: 'get'
   })
 }
 
 export function revokeTokenDanceCredential(providerId: number) {
-  return request({ url: `/aid/tokendance/providers/${providerId}/credential/revoke`, method: 'post' })
+  return request({ url: `/tokendance/providers/${providerId}/credential/revoke`, method: 'post' })
 }
 
 export function getTokenDanceBalance(providerId: number, force = false) {
   return request<TokenDanceBalanceView>({
-    url: `/aid/tokendance/providers/${providerId}/balance`, method: 'get', params: { force }
+    url: `/tokendance/providers/${providerId}/balance`, method: 'get', params: { force }
   })
 }
 
 export function createTokenDancePayment(providerId: number, data: { amount: number; userConfirmed: true; requestId: string }) {
   return request<TokenDancePaymentView>({
-    url: `/aid/tokendance/providers/${providerId}/payments`, method: 'post', data
+    url: `/tokendance/providers/${providerId}/payments`, method: 'post', data
   })
 }
 
 export function getTokenDancePaymentStatus(providerId: number, paymentId: number) {
   return request<TokenDancePaymentView>({
-    url: `/aid/tokendance/providers/${providerId}/payments/${paymentId}/status`, method: 'post'
+    url: `/tokendance/providers/${providerId}/payments/${paymentId}/status`, method: 'post'
   })
 }
 
@@ -181,26 +181,26 @@ export interface ManagementPoolListing {
 
 export function listManagementProviders() {
   return request<Array<import('@/views/right-hand/aimanage/types').Provider & { modelCount: number }>>({
-    url: '/aid/aidprovider/management-summary', method: 'get', errorFeedback: 'caller'
+    url: '/provider/management-summary', method: 'get', errorFeedback: 'caller'
   });
 }
 
 export function listManagementModels(providerId: number, page: number, query: ManagementModelQuery) {
   return request<{ rows: import('@/views/right-hand/aimanage/types').Model[]; total: number }>({
-    url: '/aid/aidmodel/management-page', method: 'get', errorFeedback: 'caller',
+    url: '/model/management-page', method: 'get', errorFeedback: 'caller',
     params: { ...query, providerId, page, pageSize: 20 }
   });
 }
 
 export function listManagementPools(modelIds: number[]) {
   return request<ManagementPoolListing>({
-    url: '/aid/aidmodel/management-pools', method: 'get', errorFeedback: 'caller',
+    url: '/model/management-pools', method: 'get', errorFeedback: 'caller',
     params: modelIds.length ? { modelIds: modelIds.join(',') } : undefined
   });
 }
 
 export function listModel(query) {
-  return request({ url: '/aid/aidmodel/list', method: 'get', params: query })
+  return request({ url: '/model/list', method: 'get', params: query })
 }
 
 /** Heart/TokenHub 模型目录：只读，实际调用由 HEART 模式按 heartRouteKey 转发。 */
@@ -235,7 +235,7 @@ export interface HeartRouteCatalog {
 }
 
 export function listHeartRoutes() {
-  return request<HeartRouteCatalog>({ url: '/aid/aidmodel/heart-routes', method: 'get', errorFeedback: 'caller' })
+  return request<HeartRouteCatalog>({ url: '/model/heart-routes', method: 'get', errorFeedback: 'caller' })
 }
 
 export interface HeartRegistrySyncCounts {
@@ -297,12 +297,12 @@ export interface HeartRegistrySyncStatus {
 
 /** 只读：Heart registry 版本对比与最近一次同步基线的新增/变更/缺失。 */
 export function getHeartRegistrySync() {
-  return request<HeartRegistrySyncStatus>({ url: '/aid/aidmodel/heart-registry-sync', method: 'get', errorFeedback: 'caller' })
+  return request<HeartRegistrySyncStatus>({ url: '/model/heart-registry-sync', method: 'get', errorFeedback: 'caller' })
 }
 
 /** 仅记录 Heart registry 版本与路由摘要基线，不修改任何 RightHand 模型或业务字段。 */
 export function confirmHeartRegistrySync() {
-  return request<HeartRegistrySyncStatus>({ url: '/aid/aidmodel/heart-registry-sync/confirm', method: 'post' })
+  return request<HeartRegistrySyncStatus>({ url: '/model/heart-registry-sync/confirm', method: 'post' })
 }
 
 export interface ProviderUpstreamModelCandidate {
@@ -322,7 +322,7 @@ export interface ProviderUpstreamModelList {
 /** Reads an OpenAI-compatible upstream model list with the provider's saved credentials (read-only). */
 export function discoverUpstreamModels(providerId: number) {
   return request<ProviderUpstreamModelList>({
-    url: `/aid/aidprovider/${providerId}/upstream-models`, method: 'get', errorFeedback: 'caller', timeout: 30000
+    url: `/provider/${providerId}/upstream-models`, method: 'get', errorFeedback: 'caller', timeout: 30000
   });
 }
 
@@ -401,7 +401,7 @@ export function getModelPoolBindings(modelIds: number[] = []) {
   const normalized = normalizeRequestIds(modelIds);
   const key = `query:${normalized.join(',') || 'all'}`;
   return mergePoolBindingRequest(key, () => request<ModelPoolBindingSnapshot>({
-    url: '/aid/aidmodel/pool-bindings/query', method: 'post', data: { modelIds: normalized, summary: normalized.length > 0 }
+    url: '/model/pool-bindings/query', method: 'post', data: { modelIds: normalized, summary: normalized.length > 0 }
   }));
 }
 
@@ -423,7 +423,7 @@ function changeModelPoolBindings(
   const replacements = Object.fromEntries(Object.entries(poolReplacementCodes).sort(([a], [b]) => Number(a) - Number(b)));
   const key = `${operation}:${normalizedModels.join(',')}:${normalizedPools.join(',')}:${JSON.stringify(normalizedSelections)}:${JSON.stringify(replacements)}`;
   return mergePoolBindingRequest(key, () => request<ModelPoolBindingChangeResult>({
-    url: `/aid/aidmodel/pool-bindings/${operation}`,
+    url: `/model/pool-bindings/${operation}`,
     method: 'post',
     data: { modelIds: normalizedModels, poolIds: normalizedPools, capabilitySelections: normalizedSelections, poolReplacementCodes: replacements }
   }));
@@ -444,17 +444,17 @@ export function unbindModelsFromPools(modelIds: number[], poolIds: number[], poo
 }
 
 export function getModel(id) {
-  return request({ url: '/aid/aidmodel/' + id, method: 'get' })
+  return request({ url: '/model/' + id, method: 'get' })
 }
 
 export function addModel(data) {
   const newApiGeneration = data?.protocol === 'newapi-image'
     || (data?.protocol === 'openai-compatible-text' && String(data?.modelCode || '').startsWith('newapi_'))
-  return request({ url: '/aid/aidmodel', method: 'post', data, ...(newApiGeneration ? { timeout: 360000 } : {}) })
+  return request({ url: '/model', method: 'post', data, ...(newApiGeneration ? { timeout: 360000 } : {}) })
 }
 
 export function updateModel(data, suppressConflictToast = false) {
-  return request({ url: '/aid/aidmodel', method: 'put', data, suppressConflictToast })
+  return request({ url: '/model', method: 'put', data, suppressConflictToast })
 }
 
 export type ModelSkuCoverageStatus =
@@ -474,28 +474,28 @@ export interface ModelSkuCoverageReport {
 
 /** 只读检查模型草稿的有限SKU覆盖，不创建任务、价格或计费记录。 */
 export function checkModelSkuCoverage(data: Record<string, unknown>) {
-  return request<ModelSkuCoverageReport>({ url: '/aid/aidmodel/sku-coverage', method: 'post', data })
+  return request<ModelSkuCoverageReport>({ url: '/model/sku-coverage', method: 'post', data })
 }
 
 export function delModel(id) {
-  return request({ url: '/aid/aidmodel/' + id, method: 'delete' })
+  return request({ url: '/model/' + id, method: 'delete' })
 }
 
 /** 查看当前仍会阻止模型或能力删除的有效绑定，不执行解绑。 */
 export function listModelReferences(data: { modelIds: number[]; capabilityCode?: string;
   page: number; pageSize: number }) {
   return request<{ totalReferences: number; references: import('@/utils/apiErrorDetails').ApiReference[] }>({
-    url: '/aid/aidmodel/references', method: 'post', data
+    url: '/model/references', method: 'post', data
   });
 }
 
 /**
  * v2.59+：后台 12 模型管理页面专用 —— 按 funcCode 查可用模型池
- * 走后台 GET /aid/aidmodel/listByFunc，不经过 C 端加密链路
+ * 走后台 GET /model/listByFunc，不经过 C 端加密链路
  */
 export function listModelByFunc(funcCode: string) {
   return request({
-    url: '/aid/aidmodel/listByFunc',
+    url: '/model/listByFunc',
     method: 'get',
     params: { funcCode }
   })
@@ -530,7 +530,7 @@ export interface RealModelGroup {
 /** 真实模型总览：按真实上游模型名聚合，支持关键字搜索 */
 export function realModelOverview(keyword?: string) {
   return request<RealModelGroup[]>({
-    url: '/aid/aidmodel/realModelOverview',
+    url: '/model/realModelOverview',
     method: 'get',
     params: keyword ? { keyword } : {}
   })
@@ -539,5 +539,5 @@ export function realModelOverview(keyword?: string) {
 // ==================== 计费试算接口 ====================
 
 export function billingPreview(data) {
-  return request({ url: '/aid/billing/preview', method: 'post', data })
+  return request({ url: '/billing/preview', method: 'post', data })
 }

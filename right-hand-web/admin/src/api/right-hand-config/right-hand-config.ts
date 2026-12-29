@@ -10,7 +10,7 @@ export function getRealtimeOrigins() {
   const key = configKey('realtime-origins')
   const existing = currentPending.get(key)
   if (existing) return existing
-  const pending = request({ url: '/right-hand-config/right-hand-config/realtime-origins', method: 'get' })
+  const pending = request({ url: '/config/config/realtime-origins', method: 'get' })
     .finally(() => { if (currentPending.get(key) === pending) currentPending.delete(key) })
   currentPending.set(key, pending)
   return pending
@@ -19,7 +19,7 @@ export function getRealtimeOrigins() {
 // 查询配置信息列表
 export function listAidconfig(query) {
   return request({
-    url: '/right-hand-config/right-hand-config/list',
+    url: '/config/config/list',
     method: 'get',
     params: query
   })
@@ -28,7 +28,7 @@ export function listAidconfig(query) {
 // 查询配置信息详细
 export function getAidconfig(id) {
   return request({
-    url: '/right-hand-config/right-hand-config/' + id,
+    url: '/config/config/' + id,
     method: 'get'
   })
 }
@@ -36,7 +36,7 @@ export function getAidconfig(id) {
 // 新增配置信息
 export function addAidconfig(data) {
   return request({
-    url: '/right-hand-config/right-hand-config',
+    url: '/config/config',
     method: 'post',
     data: data
   })
@@ -45,7 +45,7 @@ export function addAidconfig(data) {
 // 修改配置信息
 export function updateAidconfig(data) {
   return request({
-    url: '/right-hand-config/right-hand-config',
+    url: '/config/config',
     method: 'put',
     data: data
   })
@@ -54,7 +54,7 @@ export function updateAidconfig(data) {
 // 删除配置信息
 export function delAidconfig(id) {
   return request({
-    url: '/right-hand-config/right-hand-config/' + id,
+    url: '/config/config/' + id,
     method: 'delete'
   })
 }
@@ -117,7 +117,7 @@ export function testSmsSend(data: { phone: string; code?: string }) {
 /** 读取媒体处理(MPS)配置（密钥脱敏） */
 export function getMediaProcessConfig() {
   return request({
-    url: '/aidconfig/mps/config',
+    url: '/config/mps/config',
     method: 'get'
   })
 }
@@ -125,7 +125,7 @@ export function getMediaProcessConfig() {
 /** 整组保存媒体处理(MPS)配置 */
 export function saveMediaProcessConfig(data) {
   return request({
-    url: '/aidconfig/mps/config',
+    url: '/config/mps/config',
     method: 'post',
     data
   })
@@ -134,7 +134,7 @@ export function saveMediaProcessConfig(data) {
 /** 整组保存文件存储配置，并在服务端校验媒体处理方式、存储厂商和地域归属。 */
 export function saveStorageConfig(data) {
   return request({
-    url: '/aidconfig/storage/config',
+    url: '/config/storage/config',
     method: 'post',
     data
   })
@@ -143,7 +143,7 @@ export function saveStorageConfig(data) {
 /** 读取文件存储配置（密钥由服务端脱敏）。 */
 export function getStorageConfig() {
   return request({
-    url: '/aidconfig/storage/config',
+    url: '/config/storage/config',
     method: 'get'
   })
 }
@@ -151,7 +151,7 @@ export function getStorageConfig() {
 /** 读取腾讯云语音识别配置（密钥脱敏） */
 export function getTencentAsrConfig() {
   return request({
-    url: '/aidconfig/tencent-asr/config',
+    url: '/config/tencent-asr/config',
     method: 'get'
   })
 }
@@ -159,7 +159,7 @@ export function getTencentAsrConfig() {
 /** 整组保存腾讯云语音识别配置 */
 export function saveTencentAsrConfig(data) {
   return request({
-    url: '/aidconfig/tencent-asr/config',
+    url: '/config/tencent-asr/config',
     method: 'post',
     data
   })
@@ -189,7 +189,7 @@ export function testTencentAsr(file: File) {
   const formData = new FormData()
   formData.append('file', file, file.name)
   return request<TencentAsrTestResult>({
-    url: '/aidconfig/tencent-asr/test',
+    url: '/config/tencent-asr/test',
     method: 'post',
     headers: { 'Content-Type': 'multipart/form-data' },
     data: formData,

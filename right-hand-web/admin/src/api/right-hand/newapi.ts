@@ -9,7 +9,7 @@ function query(providerId: number, resource: string, params: Record<string, unkn
   if (running) return running;
   const cached = results.get(key);
   if (!force && cached && Date.now() - cached.at < 1500) return Promise.resolve(cached.result);
-  const run = request({ url: `/aid/newapi/${providerId}/${resource}`, method: 'get', params })
+  const run = request({ url: `/newapi/${providerId}/${resource}`, method: 'get', params })
     .then((result) => {
       for (const [oldKey, value] of results) if (Date.now() - value.at >= 1500) results.delete(oldKey);
       if (results.size >= 100) results.clear();
@@ -24,13 +24,13 @@ export const getNewApiAccount = (id: number, force = false) => query(id, 'accoun
 export const getNewApiTokens = (id: number, page = 1, force = false) => query(id, 'tokens', { page }, force);
 export const getNewApiCatalog = (id: number, group: string, force = false) => query(id, 'catalog', { group }, force);
 export function bindNewApiToken(id: number, tokenId: number, group: string) {
-  return request({ url: `/aid/newapi/${id}/bind-token`, method: 'post', data: { tokenId, group } });
+  return request({ url: `/newapi/${id}/bind-token`, method: 'post', data: { tokenId, group } });
 }
 export function createNewApiToken(id: number, group: string) {
-  return request({ url: `/aid/newapi/${id}/create-token`, method: 'post', data: { group } });
+  return request({ url: `/newapi/${id}/create-token`, method: 'post', data: { group } });
 }
 export function importNewApiModels(id: number, group: string, selections: { modelId: string; fingerprint: string }[]) {
-  return request({ url: `/aid/newapi/${id}/import`, method: 'post', data: { group, selections }, timeout: 360000 });
+  return request({ url: `/newapi/${id}/import`, method: 'post', data: { group, selections }, timeout: 360000 });
 }
 
 export interface NewApiGroup { name: string; description: string; ratio: number | null }

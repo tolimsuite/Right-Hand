@@ -1,6 +1,8 @@
 import { request } from '@/utils/request';
 import { getToken } from '@/utils/auth';
 
+const RIGHT_HAND_API_PREFIX = '/apis/right-hand.tolim.cn/v1';
+
 export type AuditId = string | number;
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type ReviewAction = 'APPROVE' | 'REJECT' | 'OFFLINE';
@@ -82,7 +84,7 @@ function read<T>(operation: string, data: object, force = false): Promise<T> {
   if (!force && cached && cached.until > Date.now()) return Promise.resolve(cached.value);
   const current = generation;
   for (const [expiredKey, value] of recent) if (value.until <= Date.now()) recent.delete(expiredKey);
-  const promise = request<T>({ url: `/aid/audit/canvas/${operation}`, method: 'post', data, errorFeedback: 'caller' })
+  const promise = request<T>({ url: `/audit/canvas/${operation}`, method: 'post', data, errorFeedback: 'caller' })
     .then((res) => {
       if (token !== getToken()) throw new Error('登录身份已变化，请重新查询');
       if (current === generation) recent.set(key, { value: res.data, until: Date.now() + 800 });
@@ -107,7 +109,7 @@ export function actCanvasAudit(data: {
   if (pending.has(key)) return pending.get(key)!;
   const token = getToken();
   const promise = request({
-    url: `/aid/audit/canvas/${data.action === 'OFFLINE' ? 'offline' : 'review'}`,
+    url: `/audit/canvas/${data.action === 'OFFLINE' ? 'offline' : 'review'}`,
     method: 'post',
     data,
     errorFeedback: 'caller'
@@ -127,16 +129,20 @@ export function actCanvasAudit(data: {
 
 /** Only the authenticated audit gateway can receive the login token. */
 export function auditMediaPath(publicationId: AuditId, resourceId: AuditId) {
-  return `/aid/audit/canvas/media?${new URLSearchParams({ publicationId: String(publicationId), resourceId: String(resourceId) })}`;
+  return `/audit/canvas/media?${new URLSearchParams({ publicationId: String(publicationId), resourceId: String(resourceId) })}`;
 }
 const mediaPending = new Map<string, Promise<Blob>>();
+const AUDIT_MEDIA_PATH = '/audit/canvas/media';
 export function fetchAuditMedia(path: string): Promise<Blob> {
   const base = new URL(import.meta.env.VITE_APP_BASE_API || '/', window.location.origin);
   const raw = new URL(path, window.location.origin);
-  if (raw.origin !== window.location.origin || !/^\/(?:[^?#]*\/)?aid\/audit\/canvas\/media$/.test(raw.pathname))
+  if (raw.origin !== window.location.origin || !raw.pathname.endsWith(AUDIT_MEDIA_PATH))
     return Promise.reject(new Error('资源地址不属于审核网关'));
-  const gateway = raw.pathname.slice(raw.pathname.indexOf('/aid/audit/canvas/media'));
-  const url = new URL(`${base.pathname.replace(/\/$/, '')}${gateway}${raw.search}`, base.origin);
+  const gateway = raw.pathname.slice(raw.pathname.length - AUDIT_MEDIA_PATH.length);
+  const url = new URL(
+    `${base.pathname.replace(/\/$/, '')}${RIGHT_HAND_API_PREFIX}${gateway}${raw.search}`,
+    base.origin
+  );
   if (url.origin !== window.location.origin) return Promise.reject(new Error('审核网关必须与后台同源'));
   const token = getToken();
   if (!token) return Promise.reject(new Error('登录已失效'));

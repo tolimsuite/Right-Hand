@@ -136,42 +136,42 @@ function mutateOnce<T>(key: string, factory: () => Promise<T>): Promise<T> {
 }
 
 export const getSeoOverview = (force = false) =>
-  once('seo:overview', () => request<SeoOverview>({ url: '/aid/seo/overview', method: 'get' }), force)
+  once('seo:overview', () => request<SeoOverview>({ url: '/seo/overview', method: 'get' }), force)
 
 export const getSeoSettings = (force = false) =>
-  once('seo:settings', () => request<SeoSettings>({ url: '/aid/seo/settings', method: 'get' }), force)
+  once('seo:settings', () => request<SeoSettings>({ url: '/seo/settings', method: 'get' }), force)
 
 export const listSeoPages = (params: SeoPageQuery, force = false) =>
   once(`seo:pages:${JSON.stringify(params)}`, () => request<SeoPageResult>({
-    url: '/aid/seo/pages', method: 'get', params
+    url: '/seo/pages', method: 'get', params
   }), force)
 
 export const listSeoLogs = (pageId?: number, limit = 50, force = false) =>
   once(`seo:logs:${pageId || 'all'}:${limit}`, () => request<SeoLog[]>({
-    url: '/aid/seo/logs', method: 'get', params: { pageId, limit }
+    url: '/seo/logs', method: 'get', params: { pageId, limit }
   }), force)
 
 export const saveSeoSettings = (data: SeoSettingsSave) =>
-  mutateOnce('settings', () => request({ url: '/aid/seo/settings', method: 'put', data }))
+  mutateOnce('settings', () => request({ url: '/seo/settings', method: 'put', data }))
 
 export const addSeoPage = (data: SeoPageSave) =>
-  mutateOnce(`page:add:${data.pagePath}`, () => request<SeoPage>({ url: '/aid/seo/pages', method: 'post', data }))
+  mutateOnce(`page:add:${data.pagePath}`, () => request<SeoPage>({ url: '/seo/pages', method: 'post', data }))
 
 export const updateSeoPage = (data: SeoPageSave) =>
-  mutateOnce(`page:update:${data.id}`, () => request<SeoPage>({ url: '/aid/seo/pages', method: 'put', data }))
+  mutateOnce(`page:update:${data.id}`, () => request<SeoPage>({ url: '/seo/pages', method: 'put', data }))
 
 export const archiveSeoPage = (pageId: number) =>
-  mutateOnce(`page:archive:${pageId}`, () => request({ url: `/aid/seo/pages/${pageId}`, method: 'delete' }))
+  mutateOnce(`page:archive:${pageId}`, () => request({ url: `/seo/pages/${pageId}`, method: 'delete' }))
 
 export const scanSeoPages = () =>
-  mutateOnce('scan', () => request<number>({ url: '/aid/seo/scan', method: 'post' }))
+  mutateOnce('scan', () => request<number>({ url: '/seo/scan', method: 'post' }))
 
 export const submitSeoPages = (pageIds: number[]) =>
   mutateOnce(`baidu:${[...pageIds].sort((a, b) => a - b).join(',') || 'queue'}`, () => request<SeoDispatchResult>({
-    url: '/aid/seo/submit/baidu', method: 'post', data: { pageIds }
+    url: '/seo/submit/baidu', method: 'post', data: { pageIds }
   }))
 
 export const confirmManualSeoPages = (pageIds: number[]) =>
   mutateOnce(`manual:${[...pageIds].sort((a, b) => a - b).join(',')}`, () => request<number>({
-    url: '/aid/seo/submit/manual-confirm', method: 'post', data: { pageIds }
+    url: '/seo/submit/manual-confirm', method: 'post', data: { pageIds }
   }))
