@@ -25,13 +25,17 @@ export interface ChannelCapability {
 
 export interface BalanceOverview {
   settings: BalanceSettings
-  channels: Record<'EMAIL' | 'SMS' | 'WECHAT', ChannelCapability>
+  channels?: Partial<Record<'EMAIL' | 'SMS' | 'WECHAT', ChannelCapability>>
   providerCount: number
   monitoredCount: number
   warningCount: number
   criticalCount: number
   openIncidentCount: number
   recipientCount: number
+}
+
+export function channelEnabled(channels: BalanceOverview['channels'], key: 'EMAIL' | 'SMS' | 'WECHAT'): boolean {
+  return channels?.[key]?.enabled === true
 }
 
 export interface BalanceProvider {
@@ -101,87 +105,87 @@ function readOnce<T>(key: string, factory: () => Promise<T>, force = false, ttl 
 
 export const getBalanceOverview = (force = false) =>
   readOnce('provider-balance:overview', () => request<BalanceOverview>({
-    url: '/aid/provider-balance/overview', method: 'get'
+    url: '/provider-balance/overview', method: 'get'
   }), force)
 
 export const listBalanceProviders = (force = false) =>
   readOnce('provider-balance:providers', () => request<BalanceProvider[]>({
-    url: '/aid/provider-balance/providers', method: 'get'
+    url: '/provider-balance/providers', method: 'get'
   }), force)
 
 export const listBalanceRecipients = (force = false) =>
   readOnce('provider-balance:recipients', () => request<BalanceRecipient[]>({
-    url: '/aid/provider-balance/recipients', method: 'get'
+    url: '/provider-balance/recipients', method: 'get'
   }), force)
 
 export const saveBalanceSettings = (data: BalanceSettings) =>
-  request({ url: '/aid/provider-balance/settings', method: 'put', data })
+  request({ url: '/provider-balance/settings', method: 'put', data })
 
 export const saveBalanceProvider = (providerId: number, data: any) =>
-  request({ url: `/aid/provider-balance/providers/${providerId}`, method: 'put', data })
+  request({ url: `/provider-balance/providers/${providerId}`, method: 'put', data })
 
 export const setBalanceProviderNotifications = (providerId: number, enabled: boolean) =>
-  request({ url: `/aid/provider-balance/providers/${providerId}/notifications`, method: 'put', data: { enabled } })
+  request({ url: `/provider-balance/providers/${providerId}/notifications`, method: 'put', data: { enabled } })
 
 export const resumeOfficialBalance = (providerId: number) =>
-  request({ url: `/aid/provider-balance/providers/${providerId}/resume-official`, method: 'put' })
+  request({ url: `/provider-balance/providers/${providerId}/resume-official`, method: 'put' })
 
 export const checkBalanceProvider = (providerId: number) =>
-  request({ url: `/aid/provider-balance/providers/${providerId}/check`, method: 'post' })
+  request({ url: `/provider-balance/providers/${providerId}/check`, method: 'post' })
 
 export const addBalanceRecipient = (data: any) =>
-  request({ url: '/aid/provider-balance/recipients', method: 'post', data })
+  request({ url: '/provider-balance/recipients', method: 'post', data })
 
 export const updateBalanceRecipient = (data: any) =>
-  request({ url: '/aid/provider-balance/recipients', method: 'put', data })
+  request({ url: '/provider-balance/recipients', method: 'put', data })
 
 export const deleteBalanceRecipient = (ids: number | number[]) =>
   request({
-    url: `/aid/provider-balance/recipients/${Array.isArray(ids) ? ids.join(',') : ids}`,
+    url: `/provider-balance/recipients/${Array.isArray(ids) ? ids.join(',') : ids}`,
     method: 'delete'
   })
 
 export const testBalanceRecipient = (id: number) =>
-  request({ url: `/aid/provider-balance/recipients/${id}/test`, method: 'post' })
+  request({ url: `/provider-balance/recipients/${id}/test`, method: 'post' })
 
 export const createWechatRecipientQr = (data: { recipientName?: string; providerIds: number[] }) =>
   request<{ sceneStr: string; qrCodeUrl: string; expireSeconds: number }>({
-    url: '/aid/provider-balance/recipients/wechat/qrcode', method: 'post', data
+    url: '/provider-balance/recipients/wechat/qrcode', method: 'post', data
   })
 
 export const getWechatRecipientQrStatus = (sceneStr: string) =>
   readOnce(`provider-balance:qr:${sceneStr}`, () => request<any>({
-    url: '/aid/provider-balance/recipients/wechat/qrcode/status', method: 'get', params: { sceneStr }
+    url: '/provider-balance/recipients/wechat/qrcode/status', method: 'get', params: { sceneStr }
   }), true, 0)
 
 export const listBalanceIncidents = (params: any) =>
   readOnce(`provider-balance:incidents:${JSON.stringify(params)}`, () => request({
-    url: '/aid/provider-balance/incidents', method: 'get', params
+    url: '/provider-balance/incidents', method: 'get', params
   }), true, 0)
 
 export const listBalanceDeliveries = (params: any) =>
   readOnce(`provider-balance:deliveries:${JSON.stringify(params)}`, () => request({
-    url: '/aid/provider-balance/deliveries', method: 'get', params
+    url: '/provider-balance/deliveries', method: 'get', params
   }), true, 0)
 
 export const listBalanceRules = (params: any) =>
   readOnce(`provider-balance:rules:${JSON.stringify(params)}`, () => request({
-    url: '/aid/provider-balance/balance-rules', method: 'get', params
+    url: '/provider-balance/balance-rules', method: 'get', params
   }), true, 0)
 
 export const addBalanceRule = (data: any) =>
-  request({ url: '/aid/provider-balance/balance-rules', method: 'post', data })
+  request({ url: '/provider-balance/balance-rules', method: 'post', data })
 
 export const updateBalanceRule = (data: any) =>
-  request({ url: '/aid/provider-balance/balance-rules', method: 'put', data })
+  request({ url: '/provider-balance/balance-rules', method: 'put', data })
 
 export const toggleBalanceRule = (id: number, enabled: number) =>
-  request({ url: `/aid/provider-balance/balance-rules/${id}/toggle`, method: 'post', data: { enabled } })
+  request({ url: `/provider-balance/balance-rules/${id}/toggle`, method: 'post', data: { enabled } })
 
 export const deleteBalanceRule = (id: number) =>
-  request({ url: `/aid/provider-balance/balance-rules/${id}`, method: 'delete' })
+  request({ url: `/provider-balance/balance-rules/${id}`, method: 'delete' })
 
 export const acknowledgeBalanceIncident = (id: number, silenceMinutes?: number) =>
   request({
-    url: `/aid/provider-balance/incidents/${id}/acknowledge`, method: 'post', data: { silenceMinutes }
+    url: `/provider-balance/incidents/${id}/acknowledge`, method: 'post', data: { silenceMinutes }
   })
