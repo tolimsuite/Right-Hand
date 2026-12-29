@@ -307,8 +307,8 @@
   color: var(--studio-ui-text, #eef2f7);
 }
 
-.studio-topbar .ant-btn:not(.ant-btn-primary):not(.ant-switch):hover,
-.studio-topbar .ant-btn:not(.ant-btn-primary):not(.ant-switch):focus-visible {
+.studio-topbar .ant-btn:not(.ant-btn-primary):not(.ant-switch):not(:disabled):not(.ant-btn-disabled):hover,
+.studio-topbar .ant-btn:not(.ant-btn-primary):not(.ant-switch):not(:disabled):not(.ant-btn-disabled):focus-visible {
   color: var(--studio-text) !important;
   background: var(--studio-ui-hover, rgba(255, 255, 255, 0.05)) !important;
 }
