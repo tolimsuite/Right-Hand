@@ -298,8 +298,8 @@ export type ProjectGenFieldOverrides = {
 }
 
 /**
- * 与「生成配置」弹窗一致：优先已保存 modelCode，否则智能体默认模型，再否则模型池最高优先级。
- * 避免 gen-config/get 未持久化时 UI 显示 Agnes 但提交仍走 aid 兜底 gpt-5.4。
+ * 与「生成配置」弹窗一致：已保存的 modelCode 且与 availableModels 兼容时优先，否则使用智能体默认模型
+ * （同样需与 availableModels 兼容），最后按 availableModels 优先级取最高项；避免 UI 展示与提交模型不一致。
  */
 export function pickProjectGenModelCodeFromVo(
   vo: Pick<ProjectGenConfigVO, 'modelCode' | 'agentCode' | 'availableModels'> | null | undefined,
