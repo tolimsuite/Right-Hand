@@ -1,7 +1,23 @@
 import type { PrevizBuildOperation } from './buildAdoption'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
 
-export const previzBuildToolCodes = ['aid.previz.build', 'aid.previz.build-scoped']
+export const previzBuildToolCodes = ['right-hand.previz.build', 'right-hand.previz.build-scoped']
+
+export function isPrevizBuildToolCode(toolCode?: string | null): boolean {
+  return previzBuildToolCodes.includes(toolCode || '')
+}
+
+export function isPrevizSceneEditToolCode(toolCode?: string | null): boolean {
+  return toolCode === 'right-hand.previz.scene-edit'
+}
+
+export function isPrevizMutationToolCode(toolCode?: string | null): boolean {
+  return isPrevizBuildToolCode(toolCode) || isPrevizSceneEditToolCode(toolCode)
+}
+
+export function isPrevizPreviewToolCode(toolCode?: string | null): boolean {
+  return toolCode === 'right-hand.previz.preview'
+}
 
 /** Session detail only projects steps for the active run. Archived results survive a new turn. */
 export function previzArchivedBuildSteps(snapshot: AssistantSessionSnapshot): string[] {

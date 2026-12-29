@@ -7,21 +7,21 @@ import { assistantBudgetUnits } from './assistantBudget'
 import { assistantOperationFailedPause } from './assistantPausedResume'
 import { assistantArtifactIsDeliverable } from './assistantArtifactPresentation'
 import { assistantExecutionStatus, assistantOperationTitle } from './assistantExecution'
+import { assistantToolLabel } from './assistantToolCodes'
 
 export const assistantConversationTerminal = (status: string): boolean => ['COMPLETED', 'SUCCEEDED', 'FAILED', 'STOPPED', 'CANCELLED', 'FAILED_PRETASK', 'CANCELLED_PRETASK', 'SKIPPED'].includes(status)
 
 export const assistantConversationReconciling = (status?: string, providerAcceptanceState?: string): boolean => status === 'RECONCILING' || providerAcceptanceState === 'UNKNOWN'
 
 const reconciliationSubjects: Record<string, string> = {
-  'aid.model.query': '可用模型',
-  'aid.skill.resolve-version': '创作方法版本',
-  'aid.skill.read-resource': '创作方法文件',
-  'aid.agent.resolve-version': '助手指引版本',
-  'aid.agent.read-resource': '助手指引文件',
-  'aid.previz.preview': '三维预览',
-  'aid.previz.render-preview': '三维预览',
-  'aid.previz.build': '三维构建',
-  'aid.previz.build-scoped': '三维构建',
+  'right-hand.model.query': '可用模型',
+  'right-hand.skill.resolve-version': '创作方法版本',
+  'right-hand.skill.read-resource': '创作方法文件',
+  'right-hand.agent.read-resource': '助手指引文件',
+  'right-hand.previz.preview': '三维预览',
+  'right-hand.previz.render-preview': '三维预览',
+  'right-hand.previz.build': '三维构建',
+  'right-hand.previz.build-scoped': '三维构建',
   'canvas.node.read': '画布内容',
   'canvas.project.read': '项目信息',
   'canvas.story.project.inspect': '故事工程',
@@ -33,7 +33,7 @@ const reconciliationSubjects: Record<string, string> = {
 export function assistantConversationReconciliationLabel(step?: AssistantRunStep): string {
   const resourceStatus = computeResourceStatusMessage(step)
   if (resourceStatus) return resourceStatus
-  const subject = reconciliationSubjects[step?.toolCode || '']
+  const subject = assistantToolLabel(reconciliationSubjects, step?.toolCode)
   return `正在核实${subject || '任务'}状态`
 }
 
@@ -275,16 +275,16 @@ export function assistantConversationStepTitle(step: AssistantRunStep, tasks: As
     return '正在整理回复'
   }
   if (step.stepKind === 'SKILL' || step.operationKind === 'ASSISTANT_SKILL') return `${assistantConversationTerminal(step.status) ? '创作方法' : '正在应用创作方法'}${assistantConversationTerminal(step.status) ? ' · ' + assistantExecutionStatus(step.status) : ''}`
-  const read = ({ 'aid.skill.read-resource': '创作方法', 'aid.agent.read-resource': '助手指引', 'canvas.node.read': '画布内容', 'canvas.project.read': '项目内容', 'aid.model.query': '可用模型' } as Record<string, string>)[step.toolCode || '']
+  const read = assistantToolLabel({ 'right-hand.skill.read-resource': '创作方法', 'right-hand.agent.read-resource': '助手指引', 'canvas.node.read': '画布内容', 'canvas.project.read': '项目内容', 'right-hand.model.query': '可用模型' }, step.toolCode)
   if (read) return ['SUCCEEDED', 'COMPLETED'].includes(step.status) ? `已读取${read}` : assistantConversationTerminal(step.status) ? `读取${read} · ${assistantExecutionStatus(step.status)}` : `正在读取${read}`
-  const action = ({ 'canvas.node.read': '阅读画布内容', 'canvas.node.patch': '更新画布内容', 'canvas.artifact.candidates': '查看已有素材', 'canvas.artifact.adopt': '将内容放入画布',
+  const action = assistantToolLabel({ 'canvas.node.read': '阅读画布内容', 'canvas.node.patch': '更新画布内容', 'canvas.artifact.candidates': '查看已有素材', 'canvas.artifact.adopt': '将内容放入画布',
     'canvas.media.generate_image': '生成图片', 'canvas.media.generate_image_with_parameters': '生成图片', 'canvas.media.generate_video': '生成视频', 'canvas.media.generate_audio': '生成语音', 'canvas.media.generate_music': '生成音乐', 'creative.text.submit': '生成文本',
-    'aid.previz.source-inspect': '查询工程目录', 'aid.previz.source-read': '读取工程源码',
-    'aid.previz.source-write': '保存工程源码', 'aid.previz.source-edit': '精确修改工程源码',
-    'aid.previz.source-read-page': '分页读取工程源码', 'aid.previz.source-list': '列出工程目录',
-    'aid.previz.source-glob': '查找工程文件', 'aid.previz.source-grep': '搜索工程源码',
-    'aid.previz.progress-list': '整理搭建进度', 'aid.previz.preview': '预览三维场景',
-    'aid.previz.render-preview': '生成并保存场景预览', 'aid.previz.build': '构建三维场景' } as Record<string, string>)[step.toolCode || '']
+    'right-hand.previz.source-inspect': '查询工程目录', 'right-hand.previz.source-read': '读取工程源码',
+    'right-hand.previz.source-write': '保存工程源码', 'right-hand.previz.source-edit': '精确修改工程源码',
+    'right-hand.previz.source-read-page': '分页读取工程源码', 'right-hand.previz.source-list': '列出工程目录',
+    'right-hand.previz.source-glob': '查找工程文件', 'right-hand.previz.source-grep': '搜索工程源码',
+    'right-hand.previz.progress-list': '整理搭建进度', 'right-hand.previz.preview': '预览三维场景',
+    'right-hand.previz.render-preview': '生成并保存场景预览', 'right-hand.previz.build': '构建三维场景' }, step.toolCode)
   if (action) return action + ' · ' + assistantExecutionStatus(step.status)
   return assistantOperationTitle(step.operationKind) + ' · ' + assistantExecutionStatus(step.status)
 }

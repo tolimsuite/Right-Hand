@@ -5,6 +5,7 @@ import type { AssistantActivityBlock } from './assistantConversationActivities'
 import { assistantConversationRunStage, assistantConversationStepDisplay, assistantConversationTerminal } from './assistantConversationPresentation'
 import { assistantConversationArtifactGroups } from './assistantConversationPresentation'
 import { assistantExecutionStatus } from './assistantExecution'
+import { assistantToolLabel } from './assistantToolCodes'
 
 function canvasStepDisplay(step: AssistantRunStep, tasks: AssistantTask[], run?: AssistantSessionSnapshot['activeRun']) {
   if (step.stepKind === 'MAIN_AGENT' && step.errorCode === 'NATIVE_DECISION_CORRECTION_SLOT_CLAIMED') {
@@ -17,7 +18,7 @@ function canvasStepDisplay(step: AssistantRunStep, tasks: AssistantTask[], run?:
   }
   const projected = aliases[step.toolCode || ''] ? { ...step, toolCode: aliases[step.toolCode!] } : step
   const display = assistantConversationStepDisplay(projected, tasks, run)
-  const name = ({ 'aid.model.query-target': '模型能力查询', 'aid.skill.directory': 'Skill目录查询', 'aid.skill.resolve-version': 'Skill版本核对' } as Record<string, string>)[step.toolCode || '']
+  const name = assistantToolLabel({ 'right-hand.model.query-target': '模型能力查询', 'right-hand.skill.directory': 'Skill目录查询', 'right-hand.skill.resolve-version': 'Skill版本核对' }, step.toolCode)
   return name && (display.state === 'complete' || display.state === 'failed' || display.spinning)
     ? { ...display, label: `${name} · ${display.state === 'failed' ? '执行失败' : assistantExecutionStatus(step.status)}` } : display
 }
@@ -135,7 +136,7 @@ export function assistantConversationSegments(snapshot: AssistantSessionSnapshot
     const label = event?.interactionKind === 'PLAN' ? approved ? '处理方案已确认' : stopped(status) ? '处理方案已取消' : '等待确认处理方案'
       : event?.interactionKind === 'OPERATION_APPROVAL' ? approved ? '已确认本次生成' : stopped(status) ? '本次生成确认已取消' : failed(status) ? '本次操作未执行' : '等待确认本次生成'
       : main ? state === 'failed' ? mainFailureLabel : stopped(step?.status || status) ? stoppedAnalysisLabel(step?.status || status, step?.errorCode || execution?.executionErrorCode) : live ? '思考中…' : state === 'complete' ? '思考过程' : display?.label || event?.safeSummary || '等待处理'
-      : ['aid.skill.read-resource', 'aid.agent.read-resource'].includes(step?.toolCode || execution?.toolCode || '') && state === 'complete' && execution?.executionSummary ? execution.executionSummary
+      : ['right-hand.skill.read-resource', 'right-hand.agent.read-resource'].includes(step?.toolCode || execution?.toolCode || '') && state === 'complete' && execution?.executionSummary ? execution.executionSummary
       : display?.label || execution?.executionSummary || event?.safeSummary || (ownRun ? assistantConversationRunStage(snapshot, false, false) : '处理记录')
     const times = [...events.map(item => time(item.occurredAt)), ...group.summaries.map(item => time(item.startedAt))].filter(Number.isFinite)
     const occurred = times.length ? Math.min(...times) : restoreChronology ? time(step?.createdAt) : NaN

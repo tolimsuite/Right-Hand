@@ -34,7 +34,7 @@ export function previzAssistantWebsocketUrl(path: string, env: PrevizRealtimeEnv
     url.search = route.search;
     url.hash = '';
   } else {
-    // Production uses exactly the HTTP API origin and deployment prefix, including /aid.
+    // Production uses exactly the HTTP API origin and RightHand API prefix.
     url = new URL(resolveClientApiUrl(path), href);
   }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('三维实时连接配置无效');

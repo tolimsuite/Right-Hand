@@ -23,7 +23,7 @@ import type {
   PrevizScene,
 } from "@/types/previz";
 import type { CanvasSceneAdoption } from "@/types/canvas-api";
-import { previzArchivedBuildSteps, previzAutomaticAdoptionSteps, previzBuildToolCodes, type PrevizAutomaticAdoptionCandidate } from "@/utils/previz/automaticBuildAdoption";
+import { isPrevizBuildToolCode, isPrevizMutationToolCode, isPrevizPreviewToolCode, isPrevizSceneEditToolCode, previzArchivedBuildSteps, previzAutomaticAdoptionSteps, type PrevizAutomaticAdoptionCandidate } from "@/utils/previz/automaticBuildAdoption";
 import {
   copy,
   applyCommands,
@@ -1294,14 +1294,14 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
           const sessionScope = `${adoptionScope.current}:${snapshot.sessionId}`;
           const restored = observedSession.current !== sessionScope;
           observedSession.current = sessionScope;
-          const previews=snapshot.steps.filter(step=>step.toolCode==='aid.previz.preview'&&step.status==='SUCCEEDED').map(step=>step.stepId).slice(-4);
+          const previews=snapshot.steps.filter(step=>isPrevizPreviewToolCode(step.toolCode)&&step.status==='SUCCEEDED').map(step=>step.stepId).slice(-4);
           setPreviewSteps(previous=>previous.join(',')===previews.join(',')?previous:previews);
-          const liveBuilds = snapshot.steps.filter(step => previzBuildToolCodes.includes(step.toolCode || '') && step.status === "SUCCEEDED").map(step => step.stepId);
+          const liveBuilds = snapshot.steps.filter(step => isPrevizBuildToolCode(step.toolCode) && step.status === "SUCCEEDED").map(step => step.stepId);
           const archivedBuilds = previzArchivedBuildSteps(snapshot);
           const completedBuilds = [...archivedBuilds, ...liveBuilds];
           if (completedBuilds.length) setBuildFileSteps(previous => completedBuilds.every(id => previous.includes(id)) ? previous : [...new Set([...previous, ...completedBuilds])]);
           if (remote?.role === 'VIEWER') return;
-          const mutations = snapshot.steps.filter(step => [...previzBuildToolCodes, "aid.previz.scene-edit"].includes(step.toolCode||'') && step.status === "SUCCEEDED")
+          const mutations = snapshot.steps.filter(step => isPrevizMutationToolCode(step.toolCode) && step.status === "SUCCEEDED")
             .sort((a,b)=>BigInt(a.stepId)<BigInt(b.stepId)?-1:1);
           // Recover the preceding run even if the current turn is still checking a preview or reading context.
           const recoverable = mutations.length ? [] : archivedBuilds.filter(stepId =>
@@ -1339,7 +1339,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
             for (const step of mutations) {
               if (!selected.includes(step.stepId) || seenBuilds.current.has(step.stepId) || latestAdopter.current.isAdopted?.(step.stepId)) continue;
               seenBuilds.current.add(step.stepId);
-              queueAdoption(remoteId, step.stepId, !restored,step.toolCode==='aid.previz.scene-edit'?'edit':'build');
+              queueAdoption(remoteId, step.stepId, !restored,isPrevizSceneEditToolCode(step.toolCode)?'edit':'build');
             }
           };
           if (snapshot.activeRun?.executionPreference !== 'AUTO') schedule(mutations.map(step=>step.stepId));
@@ -1350,7 +1350,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
             if (automaticAdoptionSignature.current===signature) return;
             automaticAdoptionSignature.current=signature;
             void Promise.all(mutations.map(async (step):Promise<PrevizAutomaticAdoptionCandidate>=>{
-              if(step.toolCode==='aid.previz.scene-edit')return {stepId:step.stepId,kind:'edit'};
+              if(isPrevizSceneEditToolCode(step.toolCode))return {stepId:step.stepId,kind:'edit'};
               const manifest=await readBuildManifest(remoteId,step.stepId);
               return {stepId:step.stepId,kind:'build',operation:manifest.operation};
             })).then(candidates=>{
@@ -1361,7 +1361,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
             }).catch(error=>{
               if(scope!==adoptionScope.current||signature!==automaticAdoptionSignature.current)return;
               setAdoptionMessage(assistantErrorMessage(error));
-              const latest=mutations.filter(step=>step.toolCode!=='aid.previz.scene-edit').at(-1);
+              const latest=mutations.filter(step=>!isPrevizSceneEditToolCode(step.toolCode)).at(-1);
               if(latest)setFailedAdoption({projectId:remoteId,stepId:latest.stepId,kind:'build'});
             });
           }

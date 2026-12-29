@@ -20,9 +20,10 @@ export function previzRunFeedback(snapshot?: AssistantSessionSnapshot | null, gu
   if (["WAITING_APPROVAL", "WAITING_USER", "WAITING_INPUT", "PAUSED"].includes(run.status)) return { busy: false, label: run.status === "PAUSED" ? "已暂停，等待继续" : "等待你的确认" };
   const step = snapshot?.steps.findLast(item => ["RUNNING", "EXECUTING", "SUBMITTING", "QUEUED", "WAITING_PROVIDER"].includes(item.status));
   if (step?.status === "QUEUED") return { busy: true, label: "场景任务排队中…" };
-  const label = step?.toolCode === "aid.previz.build" ? "正在构建三维场景…"
-    : step?.toolCode?.includes("preview") ? "正在生成场景预览…"
-    : step?.toolCode?.startsWith("aid.previz.source") ? "正在编排场景与模型…"
+  const toolCode = step?.toolCode || "";
+  const label = toolCode === "right-hand.previz.build" ? "正在构建三维场景…"
+    : toolCode.includes("preview") ? "正在生成场景预览…"
+    : toolCode.startsWith("right-hand.previz.source") ? "正在编排场景与模型…"
     : guidanceOnly ? "正在整理空间方案…" : "正在处理场景需求…";
   return { busy: true, label };
 }
