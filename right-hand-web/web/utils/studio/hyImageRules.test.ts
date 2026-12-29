@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { UserModelListItem } from '~/types/business-api'
-import { canvasModelParameterErrors, canvasModelParameterFields, canvasModelParameterValues } from './modelParameterSchema'
+import { canvasModelEffectiveParameterValues, canvasModelParameterErrors, canvasModelParameterFields, canvasModelParameterValues } from './modelParameterSchema'
 
 const model = {
   modelCode: 'generic-hy-image', modelType: 'image',
@@ -64,5 +64,30 @@ describe('Hy image field rules', () => {
     expect(canvasModelParameterErrors(model, { footnote: '一二三四五六七八九十一二三四五六七' }).footnote).toBe('水印文字最多 16 个 Unicode 字符')
     expect(canvasModelParameterErrors(model, { footnote: '😀'.repeat(16) })).toEqual({})
     expect(canvasModelParameterErrors(model, { footnote: '😀'.repeat(17) }).footnote).toBe('水印文字最多 16 个 Unicode 字符')
+  })
+  it('hides Hunyuan image technical limits while keeping the backend schema default', () => {
+    const hiddenTechnicalModel = {
+      modelCode: 'hy-image-v3.5-preview', modelType: 'image',
+      parameterSchema: [
+        { name: 'messages', label: '消息', type: 'array', widget: 'image' },
+        { name: 'size', label: '尺寸', type: 'string' },
+        { name: 'seed', label: '随机种子', type: 'number', widget: 'hidden' },
+        { name: 'generate_max_pixels', label: '面积档位', type: 'number', choices: [1048576, 2359296, 4194304], defaultValue: 2359296, widget: 'quality-tiles' },
+        { name: 'resize_max_pixels', label: '参考图缩放上限', type: 'number', defaultValue: 1048576, widget: 'hidden' },
+        { name: 'session', label: '会话 ID', type: 'string' },
+      ],
+    } as unknown as UserModelListItem
+    const fields = canvasModelParameterFields(hiddenTechnicalModel)
+    expect(fields.find(field => field.name === 'seed')).toMatchObject({ hidden: true })
+    expect(fields.find(field => field.name === 'resize_max_pixels')).toMatchObject({ hidden: true })
+    expect(fields.find(field => field.name === 'generate_max_pixels')?.hidden).not.toBe(true)
+    // Hidden controls never stay in editable UI state, even when an old node carries stale values.
+    expect(canvasModelParameterValues(hiddenTechnicalModel, { size: '1024x1024', seed: 42, resize_max_pixels: 2048, session: 's1' }))
+      .toEqual({ size: '1024x1024', session: 's1' })
+    // The hidden resize limit still transmits its schema default; the hidden seed stays omitted (random).
+    const effective = canvasModelEffectiveParameterValues(hiddenTechnicalModel, { size: '1024x1024', seed: 42, resize_max_pixels: 2048 })
+    expect(effective).toMatchObject({ size: '1024x1024', generate_max_pixels: 2359296, resize_max_pixels: 1048576 })
+    expect(effective).not.toHaveProperty('seed')
+    expect(canvasModelParameterErrors(hiddenTechnicalModel, { seed: 42, resize_max_pixels: 2048 })).toEqual({})
   })
 })
