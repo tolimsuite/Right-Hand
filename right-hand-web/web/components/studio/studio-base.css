@@ -31,12 +31,14 @@
   --studio-edge-base: color-mix(in srgb, var(--studio-edge-ink) 55%, var(--studio-edge-flow));
   --studio-edge-flow-core: var(--studio-edge-ink);
   --studio-edge-flow-glow: color-mix(in srgb, var(--studio-edge-flow) 22%, transparent);
+  --studio-edge-glow: color-mix(in srgb, #56c9ff 16%, transparent);
   --studio-edge-pulse: color-mix(in srgb, var(--studio-edge-ink) 55%, #56c9ff);
   --studio-edge-pulse-core: var(--studio-edge-ink);
   --studio-edge-pulse-track: color-mix(in srgb, var(--studio-edge-ink) 60%, #56c9ff);
-  --studio-edge-halo: color-mix(in srgb, var(--studio-edge-ink) 15%, transparent);
+  --studio-edge-halo: color-mix(in srgb, #56c9ff 30%, transparent);
   --studio-edge-label-fill: var(--studio-edge-ink);
   --studio-edge-label-bg: color-mix(in srgb, var(--studio-edge-ink) 12%, var(--studio-theme-canvas, var(--studio-bg)));
+  --studio-alignment-guide: #f5f7fb;
   --studio-motion-fast: 140ms;
   --studio-motion-normal: 220ms;
   --studio-right-overlay-inset: 0px;
@@ -165,7 +167,7 @@
   pointer-events: none;
 }
 
-.studio-topbar__aid-trigger {
+.studio-topbar__menu-trigger {
   display: grid;
   place-items: center;
   width: 44px;

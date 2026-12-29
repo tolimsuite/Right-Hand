@@ -444,7 +444,7 @@ function StudioCanvasInner({
     const focusedIds = highlightRefNodeId
       ? [...new Set([...selectedNodeIds, highlightRefNodeId])]
       : selectedNodeIds
-    return prepareStudioVisibleEdges(edges, visibleNodeIds, focusedIds)
+    return prepareStudioVisibleEdges(edges, visibleNodeIds, focusedIds, studioMode === 'free')
   }, [edges, highlightRefNodeId, selectedNodeIds, studioMode, visibleNodeIds])
   const recommendationEdges = useMemo(() => createStudioRecommendationEdges({
     sourceId: studioMode === 'flow' ? hoveredNodeId : null,
@@ -2381,7 +2381,8 @@ function sameAlignmentGuides(
 export function prepareStudioVisibleEdges(
   edges: StudioFlowEdge[],
   visibleNodeIds: ReadonlySet<string>,
-  selectedNodeIds: string[]
+  selectedNodeIds: string[],
+  ambientEnergy = false
 ): StudioFlowEdge[] {
   const focusedIds = new Set(selectedNodeIds)
 
@@ -2392,7 +2393,7 @@ export function prepareStudioVisibleEdges(
       const color = edgeColor(kind)
       const related = focusedIds.has(edge.source) || focusedIds.has(edge.target)
       const muted = focusedIds.size > 0 && !related
-      const energized = Boolean(edge.animated) || related
+      const energized = Boolean(edge.animated) || related || (ambientEnergy && !muted)
       const markerEnd = typeof edge.markerEnd === 'object' && edge.markerEnd
         ? { ...edge.markerEnd, color }
         : edge.markerEnd

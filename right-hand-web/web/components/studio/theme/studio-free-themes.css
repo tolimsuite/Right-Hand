@@ -35,12 +35,14 @@
   --studio-edge-sequence: color-mix(in srgb, var(--studio-edge-ink) 58%, #99621a);
   --studio-edge-base: color-mix(in srgb, var(--studio-edge-ink) 55%, var(--studio-edge-flow));
   --studio-edge-flow-glow: color-mix(in srgb, var(--studio-edge-flow) 16%, transparent);
+  --studio-edge-glow: color-mix(in srgb, #0c6d9d 16%, transparent);
   --studio-edge-pulse: color-mix(in srgb, var(--studio-edge-ink) 52%, #0c6d9d);
   --studio-edge-pulse-core: color-mix(in srgb, var(--studio-edge-ink) 58%, #0c6d9d);
   --studio-edge-pulse-track: color-mix(in srgb, var(--studio-edge-ink) 54%, #0c6d9d);
-  --studio-edge-halo: color-mix(in srgb, var(--studio-edge-ink) 15%, transparent);
+  --studio-edge-halo: color-mix(in srgb, #0c6d9d 28%, transparent);
   --studio-edge-label-fill: var(--studio-edge-ink);
   --studio-edge-label-bg: color-mix(in srgb, var(--studio-edge-ink) 10%, var(--studio-theme-canvas));
+  --studio-alignment-guide: #152033;
   --studio-theme-canvas: #e9edf4;
   --studio-theme-grid: rgba(67, 85, 125, 0.22);
   --studio-theme-panel: rgba(248, 250, 255, 0.60);
@@ -181,13 +183,15 @@
   --studio-edge-sequence: color-mix(in srgb, var(--studio-edge-ink) 50%, #ffc267);
   --studio-edge-base: color-mix(in srgb, var(--studio-edge-ink) 55%, var(--studio-edge-flow));
   --studio-edge-flow-glow: color-mix(in srgb, var(--studio-edge-flow) 16%, transparent);
+  --studio-edge-glow: color-mix(in srgb, #56c9ff 16%, transparent);
   --studio-edge-pulse: color-mix(in srgb, var(--studio-edge-ink) 55%, #56c9ff);
   --studio-edge-pulse-core: var(--studio-edge-ink);
   --studio-edge-pulse-track: color-mix(in srgb, var(--studio-edge-ink) 60%, #56c9ff);
-  --studio-edge-halo: color-mix(in srgb, var(--studio-edge-ink) 15%, transparent);
+  --studio-edge-halo: color-mix(in srgb, #56c9ff 30%, transparent);
   --studio-edge-label-fill: var(--studio-edge-ink);
   --studio-edge-label-bg: color-mix(in srgb, var(--studio-edge-ink) 12%, var(--studio-graph-background, var(--studio-theme-canvas)));
   --studio-theme-canvas: #0c0c0c;
+  --studio-alignment-guide: #f5f7fb;
   --studio-theme-grid: var(--studio-matte-grid);
   --studio-theme-panel: var(--studio-matte-popover);
   --studio-theme-panel-solid: var(--studio-matte-popover);
@@ -653,7 +657,7 @@ html[data-studio-free-theme] .studio-topbar__tools .studio-canvas-toolbar {
   -webkit-backdrop-filter: blur(var(--studio-theme-header-blur));
 }
 
-:is(html[data-studio-free-theme], [data-studio-free-theme-scope]) .studio-workspace--free .studio-topbar__aid-trigger {
+:is(html[data-studio-free-theme], [data-studio-free-theme-scope]) .studio-workspace--free .studio-topbar__menu-trigger {
   width: auto;
   height: 34px;
   display: inline-flex;
