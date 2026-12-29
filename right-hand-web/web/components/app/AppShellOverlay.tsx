@@ -7,6 +7,7 @@ import { useAuthPublicConfig } from '~/composables/useAuthPublicConfig'
 import { useEnterCreateFlowOverlay } from '~/composables/useEnterCreateFlowOverlay'
 import { usePublicSiteHead } from '~/composables/usePublicSiteHead'
 import { endCreateFlowNavTransition, isCreateFlowNavPath } from '~/utils/createFlowNavSerialize'
+import { resolveHomeCreateWorksPath } from '~/utils/homeCreateFlow'
 import { AppLoadingIndicator } from '~/components/common/AppLoadingIndicator'
 
 import { RouteLoadingScreen } from '~/components/common/PageLoadingOverlay'
@@ -44,6 +45,9 @@ const MIN_LOADING_MS = 320
 const MIN_ROUTE_OVERLAY_MS = 420
 /** 极端兜底：避免 chunk 失败导致遮罩永久卡住 */
 const MAX_ROUTE_OVERLAY_MS = 20000
+/** 首页新建项目：开发态首次编译可能较慢，允许等待更久，同时提供慢提示与「查看我的作品」出口 */
+const HOME_CREATE_ROUTE_OVERLAY_FAILSAFE_MS = 300000
+const HOME_CREATE_SLOW_HINT_MS = 6000
 
 /** 首页壳层路由：侧栏 /、/works、/assets 之间切换不显示全屏 loading */
 function isHomeShellPath(fullPath: string): boolean {
@@ -95,28 +99,39 @@ export function AppShellOverlay() {
    */
   const brandDisplayName = siteName || '右手 AI'
   const brandShortName = siteName || '右手 AI'
-  const { enterCreateFlowOverlayPending, endEnterCreateFlowOverlay } = useEnterCreateFlowOverlay()
+  const {
+    enterCreateFlowOverlayPending,
+    enterCreateFlowOverlayOrigin,
+    enterCreateFlowOverlayProjectType,
+    endEnterCreateFlowOverlay
+  } = useEnterCreateFlowOverlay()
 
   // 全局 loading 仅作为遮罩，不再通过 v-if 卸载 NuxtLayout（避免路由切换时空 vnode 报错）
   const [showGlobalLoading, setShowGlobalLoading] = useState(
     () => !isCreateFlowNavPath(pathname)
   )
   const [routeOverlayVisible, setRouteOverlayVisible] = useState(false)
+  const [routeOverlaySlow, setRouteOverlaySlow] = useState(false)
   /** 本次跨壳层遮罩是否仍在等待页面真正就绪 */
   const routeOverlayAwaitingPageRef = useRef(false)
   /** routeOverlayVisible 的 ref 镜像：状态机回调需要读到最新值（原 Vue ref 的 .value 语义） */
   const routeOverlayVisibleRef = useRef(false)
 
-  /** 当前路径 / pending 的 ref 镜像，供 setTimeout / rAF 回调读取最新值 */
+  /** 当前路径 / pending / 入口来源的 ref 镜像，供 setTimeout / rAF 回调读取最新值 */
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
   const pendingRef = useRef(enterCreateFlowOverlayPending)
   pendingRef.current = enterCreateFlowOverlayPending
+  const overlayOriginRef = useRef(enterCreateFlowOverlayOrigin)
+  overlayOriginRef.current = enterCreateFlowOverlayOrigin
+  const overlayProjectTypeRef = useRef(enterCreateFlowOverlayProjectType)
+  overlayProjectTypeRef.current = enterCreateFlowOverlayProjectType
 
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const navTokenRef = useRef(0)
   const routeOverlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const routeOverlayFailSafeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const routeOverlaySlowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const routeOverlayStartAtRef = useRef(0)
   const routeOverlayHideTokenRef = useRef(0)
 
@@ -141,6 +156,12 @@ export function AppShellOverlay() {
     if (!routeOverlayFailSafeTimerRef.current) return
     clearTimeout(routeOverlayFailSafeTimerRef.current)
     routeOverlayFailSafeTimerRef.current = null
+  }, [])
+
+  const clearRouteOverlaySlowTimer = useCallback(() => {
+    if (!routeOverlaySlowTimerRef.current) return
+    clearTimeout(routeOverlaySlowTimerRef.current)
+    routeOverlaySlowTimerRef.current = null
   }, [])
 
   const enterLoading = useCallback(() => {
@@ -171,6 +192,8 @@ export function AppShellOverlay() {
    */
   const hideRouteOverlayWhenReady = useCallback(() => {
     if (!routeOverlayVisibleRef.current && !routeOverlayAwaitingPageRef.current) {
+      clearRouteOverlaySlowTimer()
+      setRouteOverlaySlow(false)
       endEnterCreateFlowOverlay()
       return
     }
@@ -181,12 +204,15 @@ export function AppShellOverlay() {
     routeOverlayTimerRef.current = setTimeout(() => {
       if (token !== routeOverlayHideTokenRef.current) return
       routeOverlayAwaitingPageRef.current = false
+      clearRouteOverlaySlowTimer()
+      setRouteOverlaySlow(false)
       setRouteOverlayVisibleWithRef(false)
       endEnterCreateFlowOverlay()
       clearRouteOverlayFailSafeTimer()
     }, wait)
   }, [
     clearRouteOverlayTimer,
+    clearRouteOverlaySlowTimer,
     clearRouteOverlayFailSafeTimer,
     endEnterCreateFlowOverlay,
     setRouteOverlayVisibleWithRef
@@ -194,19 +220,37 @@ export function AppShellOverlay() {
 
   const armRouteOverlayFailSafe = useCallback(() => {
     clearRouteOverlayFailSafeTimer()
+    const failSafeMs =
+      overlayOriginRef.current === 'home-create'
+        ? HOME_CREATE_ROUTE_OVERLAY_FAILSAFE_MS
+        : MAX_ROUTE_OVERLAY_MS
     routeOverlayFailSafeTimerRef.current = setTimeout(() => {
       hideRouteOverlayWhenReady()
-    }, MAX_ROUTE_OVERLAY_MS)
+    }, failSafeMs)
   }, [clearRouteOverlayFailSafeTimer, hideRouteOverlayWhenReady])
 
   const showRouteOverlay = useCallback(() => {
     clearRouteOverlayTimer()
+    clearRouteOverlaySlowTimer()
+    setRouteOverlaySlow(false)
     routeOverlayHideTokenRef.current += 1
     routeOverlayStartAtRef.current = Date.now()
     routeOverlayAwaitingPageRef.current = true
     setRouteOverlayVisibleWithRef(true)
     armRouteOverlayFailSafe()
-  }, [clearRouteOverlayTimer, setRouteOverlayVisibleWithRef, armRouteOverlayFailSafe])
+    if (overlayOriginRef.current === 'home-create') {
+      const hideToken = routeOverlayHideTokenRef.current
+      routeOverlaySlowTimerRef.current = setTimeout(() => {
+        if (hideToken !== routeOverlayHideTokenRef.current) return
+        setRouteOverlaySlow(true)
+      }, HOME_CREATE_SLOW_HINT_MS)
+    }
+  }, [
+    clearRouteOverlayTimer,
+    clearRouteOverlaySlowTimer,
+    setRouteOverlayVisibleWithRef,
+    armRouteOverlayFailSafe
+  ])
 
   // 以 Nuxt 页面就绪为准，而不是 afterEach（afterEach 往往早于 chunk 渲染完成）
   const tryHideRouteOverlayAfterPageReady = useCallback(() => {
@@ -223,8 +267,15 @@ export function AppShellOverlay() {
       clearLoadingTimer()
       clearRouteOverlayTimer()
       clearRouteOverlayFailSafeTimer()
+      clearRouteOverlaySlowTimer()
     }
-  }, [leaveLoadingWithDelay, clearLoadingTimer, clearRouteOverlayTimer, clearRouteOverlayFailSafeTimer])
+  }, [
+    leaveLoadingWithDelay,
+    clearLoadingTimer,
+    clearRouteOverlayTimer,
+    clearRouteOverlayFailSafeTimer,
+    clearRouteOverlaySlowTimer
+  ])
 
   /**
    * 路径变化 = 导航发生。前半段对应原 router.beforeEach（跨壳层遮罩），
@@ -277,6 +328,8 @@ export function AppShellOverlay() {
     if (!routeOverlayVisibleRef.current && !routeOverlayAwaitingPageRef.current) return
     clearRouteOverlayTimer()
     clearRouteOverlayFailSafeTimer()
+    clearRouteOverlaySlowTimer()
+    setRouteOverlaySlow(false)
     routeOverlayHideTokenRef.current += 1
     routeOverlayAwaitingPageRef.current = false
     setRouteOverlayVisibleWithRef(false)
@@ -285,8 +338,22 @@ export function AppShellOverlay() {
     showRouteOverlay,
     clearRouteOverlayTimer,
     clearRouteOverlayFailSafeTimer,
+    clearRouteOverlaySlowTimer,
     setRouteOverlayVisibleWithRef
   ])
+
+  const handleOpenCreatedProjectFallback = useCallback(() => {
+    const projectType = overlayProjectTypeRef.current === 'series' ? 'series' : 'movie'
+    endEnterCreateFlowOverlay()
+    window.location.assign(resolveHomeCreateWorksPath(projectType))
+  }, [endEnterCreateFlowOverlay])
+
+  const isHomeCreateOverlay = enterCreateFlowOverlayOrigin === 'home-create'
+  const routeOverlayDescription = isHomeCreateOverlay
+    ? routeOverlaySlow
+      ? '项目已创建，首次打开创作页面可能需要预编译，请稍候；也可以先前往「我的作品」查看。'
+      : '项目已创建，正在打开创作页面…'
+    : undefined
 
   return (
     <>
@@ -306,7 +373,15 @@ export function AppShellOverlay() {
       {/* OnboardingProvider 已由 app/layout.tsx 挂载（原 app.vue 在此处挂载），不重复挂载 */}
 
       {routeOverlayVisible && (
-        <RouteLoadingScreen label="正在进入创作流程…" brand={brandShortName} />
+        <RouteLoadingScreen
+          label="正在进入创作流程…"
+          brand={brandShortName}
+          description={routeOverlayDescription}
+          actionLabel={isHomeCreateOverlay && routeOverlaySlow ? '查看我的作品' : undefined}
+          onAction={
+            isHomeCreateOverlay && routeOverlaySlow ? handleOpenCreatedProjectFallback : undefined
+          }
+        />
       )}
     </>
   )

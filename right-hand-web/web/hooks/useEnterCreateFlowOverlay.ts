@@ -1,6 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
+import type { HomeCreateProjectType } from '~/utils/homeCreateFlow'
 
 /**
  * 跨壳层进入创作流程时的全屏遮罩开关。
@@ -10,23 +11,50 @@ import { create } from 'zustand'
  *
  * 原 Nuxt useState('enter-create-flow-overlay') 全局单例 → zustand store。
  */
-const useEnterCreateFlowOverlayStore = create<{ pending: boolean }>(() => ({
-  pending: false
+export type EnterCreateFlowOverlayOrigin = 'default' | 'home-create'
+
+export interface EnterCreateFlowOverlayState {
+  pending: boolean
+  origin: EnterCreateFlowOverlayOrigin
+  projectType: HomeCreateProjectType | null
+}
+
+const INITIAL_STATE: EnterCreateFlowOverlayState = {
+  pending: false,
+  origin: 'default',
+  projectType: null
+}
+
+export interface BeginEnterCreateFlowOverlayOptions {
+  origin?: EnterCreateFlowOverlayOrigin
+  projectType?: HomeCreateProjectType | null
+}
+
+const useEnterCreateFlowOverlayStore = create<EnterCreateFlowOverlayState>(() => ({
+  ...INITIAL_STATE
 }))
 
-export function beginEnterCreateFlowOverlay() {
-  useEnterCreateFlowOverlayStore.setState({ pending: true })
+export function beginEnterCreateFlowOverlay(options?: BeginEnterCreateFlowOverlayOptions) {
+  useEnterCreateFlowOverlayStore.setState({
+    pending: true,
+    origin: options?.origin ?? 'default',
+    projectType: options?.projectType ?? null
+  })
 }
 
 export function endEnterCreateFlowOverlay() {
-  useEnterCreateFlowOverlayStore.setState({ pending: false })
+  useEnterCreateFlowOverlayStore.setState({ ...INITIAL_STATE })
 }
 
 export function useEnterCreateFlowOverlay() {
   const pending = useEnterCreateFlowOverlayStore((s) => s.pending)
+  const origin = useEnterCreateFlowOverlayStore((s) => s.origin)
+  const projectType = useEnterCreateFlowOverlayStore((s) => s.projectType)
 
   return {
     enterCreateFlowOverlayPending: pending,
+    enterCreateFlowOverlayOrigin: origin,
+    enterCreateFlowOverlayProjectType: projectType,
     beginEnterCreateFlowOverlay,
     endEnterCreateFlowOverlay
   }

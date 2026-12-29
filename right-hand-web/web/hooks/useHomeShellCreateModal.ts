@@ -4,16 +4,26 @@ import { create } from 'zustand'
 import { useCreationStore } from '~/stores/creation'
 import type { GlobalSettingData } from '~/types'
 import { CREATE_FIRST_STEP_DEFAULTS } from '~/utils/createFirstStepDefaults'
-import { CREATE_SERIES_EPISODE_LIST_PATH, CREATE_SERIES_SCRIPT_UPLOAD_PATH, creationStepToRoutePath } from '~/utils/createFlowRoutes'
 import { storeHomeScreenplayRequest, type HomeScreenplayInput } from '~/utils/homeComposerScreenplay'
 import { creationStepAdvance, userScriptSave, userScriptSplitConfirm, userScriptSplitPreview } from '~/utils/businessApi'
 import { apiErrorMessage } from '~/utils/apiError'
 import {
+  normalizeHomeCreateTitle,
+  prefetchHomeCreateFlowRoutes,
+  resolveHomeComposerEntryPath,
+  resolveHomeCreateEntryPath,
+  resolveHomeCreateEpisodeListPath
+} from '~/utils/homeCreateFlow'
+import {
   createStudioFlowProject,
   StudioFlowProjectValidationError
 } from '~/utils/studio/studioFlowProjectCreate'
+import {
+  beginEnterCreateFlowOverlay,
+  endEnterCreateFlowOverlay
+} from '~/composables/useEnterCreateFlowOverlay'
 
-interface HomeShellCreateModalState {
+export interface HomeShellCreateModalState {
   showCreateFirstStepModal: boolean
   createConfirmLoading: boolean
   /** 为 true 时弹窗左侧作品类型跟随父级（我的作品页按 tab）；首页我要创作为 false，固定默认剧集 */
@@ -33,7 +43,7 @@ function cloneStoreGlobalSetting(): GlobalSettingData {
 }
 
 /** 首页壳层（案例广场 / 我的作品 / 资产库）共用的「创建作品第一步」弹窗状态（原 Vue 模块级单例） */
-const useHomeShellCreateModalStore = create<HomeShellCreateModalState>(() => ({
+export const useHomeShellCreateModalStore = create<HomeShellCreateModalState>(() => ({
   showCreateFirstStepModal: false,
   createConfirmLoading: false,
   syncProjectTypeFromParent: false,
@@ -135,31 +145,51 @@ function openCreateModal(options?: {
   useHomeShellCreateModalStore.setState(next)
 }
 
-async function runCreateConfirm(
-  router: { push: (href: string) => void },
+export interface HomeShellCreateRouter {
+  push: (href: string) => void
+  prefetch: (href: string) => void
+}
+
+export async function runCreateConfirm(
+  router: HomeShellCreateRouter,
   options?: {
-    navigateDelayMs?: number
     input?: HomeScreenplayInput
   }
 ) {
   const state = useHomeShellCreateModalStore.getState()
   if (state.createConfirmLoading) return
   useHomeShellCreateModalStore.setState({ createConfirmLoading: true })
+  prefetchHomeCreateFlowRoutes(router, state.creationProjectTypeDraft)
+
+  let created: Awaited<ReturnType<typeof createStudioFlowProject>>
   try {
-    const finalTitle = (state.creationTitleDraft || '').trim() || '未命名作品'
-    const created = await createStudioFlowProject({
-      title: finalTitle,
+    created = await createStudioFlowProject({
+      title: normalizeHomeCreateTitle(state.creationTitleDraft),
       projectType: state.creationProjectTypeDraft,
       globalSetting: state.creationGlobalSettingDraft
     })
+  } catch (error: unknown) {
+    useHomeShellCreateModalStore.setState({ createConfirmLoading: false })
+    if (error instanceof StudioFlowProjectValidationError) {
+      message.warning(error.message)
+      return
+    }
+    const backendMsg =
+      error && typeof error === 'object' && 'msg' in error
+        ? String((error as { msg?: string }).msg)
+        : error instanceof Error
+          ? error.message
+          : ''
+    message.error(backendMsg || '创建项目失败，请稍后重试')
+    return
+  }
+
+  try {
     useCreationStore.getState().setCurrentStepIndex(1)
-    const pid = String(created.projectId)
-    const createQuery = `projectId=${pid}&id=${pid}`
     const input = options?.input
+    let destination: string
     if (input) {
-      let destination = input.kind === 'series-script'
-        ? `${CREATE_SERIES_SCRIPT_UPLOAD_PATH}?${createQuery}`
-        : `${creationStepToRoutePath('story-script')}?${createQuery}&stepInitAdvance=1`
+      destination = resolveHomeComposerEntryPath(input.kind, created.projectId)
       try {
         if (input.kind === 'request') {
           storeHomeScreenplayRequest(created.projectId, input.text)
@@ -175,7 +205,7 @@ async function runCreateConfirm(
           const result = await userScriptSplitConfirm({ ...request, firstEpisodeNo: preview.firstEpisodeNo })
           const firstEpisodeId = result.episodes[0]?.episodeId
           if (!firstEpisodeId) throw new Error('未取得分集结果，请在项目内确认')
-          destination = `${CREATE_SERIES_EPISODE_LIST_PATH}?${createQuery}&episodeId=${firstEpisodeId}`
+          destination = resolveHomeCreateEpisodeListPath(created.projectId, firstEpisodeId)
           const store = useCreationStore.getState()
           store.setCurrentProjectContext({ projectId: created.projectId, episodeId: firstEpisodeId })
           store.setSeriesFlowEnteredStoryScript(true)
@@ -187,43 +217,27 @@ async function runCreateConfirm(
         const operation = input.kind === 'request' ? '需求交接失败' : '剧本导入失败'
         void message.error(apiErrorMessage(error, operation) + '。项目已创建，可在项目内继续。')
       }
-      router.push(destination)
-      useHomeShellCreateModalStore.setState({ createConfirmLoading: false, showCreateFirstStepModal: false })
-      return
+    } else {
+      destination = resolveHomeCreateEntryPath(state.creationProjectTypeDraft, created.projectId)
+      void message.success('项目已创建，正在进入创作流程')
     }
-    message.success(created.message || '项目创建成功')
-    const navigateToSteps = () => {
-      if (state.creationProjectTypeDraft === 'series') {
-        router.push(`${CREATE_SERIES_SCRIPT_UPLOAD_PATH}?${createQuery}`)
-      } else {
-        router.push(`/create?${createQuery}&stepInitAdvance=1`)
-      }
-    }
-    const delay = options?.navigateDelayMs ?? (state.postCreateDestination === 'choose' ? 250 : 2000)
-    setTimeout(() => {
-      useHomeShellCreateModalStore.setState({
-        createConfirmLoading: false,
-        showCreateFirstStepModal: false
-      })
-      if (state.postCreateDestination !== 'choose') {
-        navigateToSteps()
-        return
-      }
-      navigateToSteps()
-    }, delay)
-  } catch (error: unknown) {
-    useHomeShellCreateModalStore.setState({ createConfirmLoading: false })
-    if (error instanceof StudioFlowProjectValidationError) {
-      message.warning(error.message)
-      return
-    }
-    const backendMsg =
-      error && typeof error === 'object' && 'msg' in error
-        ? String((error as { msg?: string }).msg)
-        : error instanceof Error
-          ? error.message
-          : ''
-    message.error(backendMsg || '创建项目失败，请稍后重试')
+
+    beginEnterCreateFlowOverlay({
+      origin: 'home-create',
+      projectType: state.creationProjectTypeDraft
+    })
+    useHomeShellCreateModalStore.setState({
+      createConfirmLoading: false,
+      showCreateFirstStepModal: false
+    })
+    router.push(destination)
+  } catch {
+    endEnterCreateFlowOverlay()
+    useHomeShellCreateModalStore.setState({
+      createConfirmLoading: false,
+      showCreateFirstStepModal: false
+    })
+    void message.error('项目已创建，但进入创作流程失败，请前往「我的作品」查看项目并重试')
   }
 }
 
@@ -266,7 +280,12 @@ export function useHomeShellCreateModal() {
     updateGlobalSettingDraft,
     patchGlobalSettingDraftStyle,
     updateGlobalSettingDraftField,
-    openCreateModal,
+    openCreateModal: (options?: Parameters<typeof openCreateModal>[0]) => {
+      const target =
+        options?.worksTab === 'series' ? 'series' : options?.worksTab === 'film' ? 'movie' : 'all'
+      prefetchHomeCreateFlowRoutes(router, target)
+      openCreateModal(options)
+    },
     handleCreateConfirm: () => runCreateConfirm(router),
     createFromComposer: (payload: {
       input: HomeScreenplayInput
