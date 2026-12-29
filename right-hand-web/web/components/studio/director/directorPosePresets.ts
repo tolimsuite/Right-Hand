@@ -1,5 +1,5 @@
 /**
- * Maps storyai-3d-director-desk pose control keys to aid-pc flat joint keys.
+ * Maps storyai-3d-director-desk pose control keys to RightHand flat joint keys.
  */
 export function mapStoryaiControlsToDirectorPose(controls: Record<string, number>): Record<string, number> {
   const value = (key: string) => controls[key] ?? 0

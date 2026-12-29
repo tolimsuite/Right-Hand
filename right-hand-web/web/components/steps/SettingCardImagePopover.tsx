@@ -10,7 +10,7 @@ import { BillingQuoteHint } from '~/components/common/BillingQuoteHint'
 import { useBillingQuote } from '~/hooks/useBillingQuote'
 import type { BillingQuoteRequest } from '~/types/business-api'
 import type { AgentOption } from '~/types/modelAgentOptions'
-import { aidAgentList } from '~/utils/businessApi'
+import { rightHandAgentList } from '~/utils/businessApi'
 import { useCreationStore } from '~/stores/creation'
 import { buildRightHandAgentListScopeParams } from '~/utils/createFlowProjectContext'
 import {
@@ -109,7 +109,7 @@ export function SettingCardImagePopover({
   async function loadOptions() {
     setLoading(true)
     try {
-      const groups = await aidAgentList({
+      const groups = await rightHandAgentList({
         bizCategoryCodes: [CHARACTER_CARD_IMAGE_AGENT_BIZ_CATEGORY],
         ...buildRightHandAgentListScopeParams(useCreationStore.getState())
       })

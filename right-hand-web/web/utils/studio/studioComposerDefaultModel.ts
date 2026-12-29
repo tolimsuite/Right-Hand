@@ -80,7 +80,7 @@ export function isStudioComposerModelInOptions(
   return options.some((item) => String(item.modelCode || '').trim() === code)
 }
 
-/** 自由画布 URL/本地残留的 projectId 属于 canvas 工作区，不是 aid_project。 */
+/** 自由画布 URL/本地残留的 projectId 属于 canvas 工作区，不是 right_hand_comic_project。 */
 export function shouldResolveStudioPreferredModelFromProject(options: {
   studioMode?: string | null
   projectId?: number | null

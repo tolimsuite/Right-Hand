@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import type { AgentInfoVO, UserModelListItem } from '@/types/business-api'
 import type { StudioMediaKind } from '@/types/studio'
 import type { UserSkillDefinition } from '@/types/user-skill'
-import { aidAgentList, canvasUserModelList, canvasUserModelListByFuncCodes, userModelList } from '@/utils/business/model'
+import { rightHandAgentList, canvasUserModelList, canvasUserModelListByFuncCodes, userModelList } from '@/utils/business/model'
 import { userSkillRuntimeCatalog } from '@/utils/business/skill'
 import { canvasQuoteIdentity } from '@/utils/canvas/canvasQuote'
 import { useCanvasGatewayIdentity } from './useCanvasGatewayIdentity'
@@ -122,7 +122,7 @@ function loadAgents(): Promise<AgentInfoVO[]> {
   if (process.env.NODE_ENV === 'test') return Promise.resolve([])
   if (agentCache) return Promise.resolve(agentCache)
   if (agentInflight) return agentInflight
-  agentInflight = aidAgentList()
+  agentInflight = rightHandAgentList()
     .then((groups) => {
       agentCache = groups.flatMap((group) => group.agents ?? [])
         .filter((agent) => agent.agentCode && agent.name)

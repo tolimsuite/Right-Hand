@@ -25,7 +25,7 @@ export type VoiceTimbreItem = {
   previewUrl: string
   /** 音色库记录ID，用于 TTS 接口 voiceLibraryId */
   voiceLibraryId?: number
-  /** TTS 模型 ID（aid_ai_model.id） */
+  /** TTS 模型 ID（right_hand_ai_model.id） */
   voiceModelId?: number
   /** 厂商侧音色编码 */
   timbreCode?: string

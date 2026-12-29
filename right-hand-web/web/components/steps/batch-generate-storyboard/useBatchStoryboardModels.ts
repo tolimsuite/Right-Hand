@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { message } from 'antd'
 import type { ModelOption } from '~/types/modelAgentOptions'
-import { aidAgentList, userModelList, userModelListByFuncCodes } from '~/utils/businessApi'
+import { rightHandAgentList, userModelList, userModelListByFuncCodes } from '~/utils/businessApi'
 import { modelsFromListByFuncGroups, pickFirstNonEmptyModelPool } from '~/utils/modelListByFuncBatch'
 import { waitForCreationStoreHydrated } from '~/composables/useCreationStoreHydration'
 import { useCreationStore } from '~/stores/creation'
@@ -175,7 +175,7 @@ export function useBatchStoryboardModels(options: {
     setAgentsLoading(true)
     try {
       const bizCategoryCode = STORYBOARD_IMAGE_AGENT_BIZ_CATEGORY
-      const groups = await aidAgentList({
+      const groups = await rightHandAgentList({
         bizCategoryCodes: [bizCategoryCode],
         ...modelListScope()
       })
@@ -328,7 +328,7 @@ export function useBatchStoryboardModels(options: {
     let agentDefaultCodes: string[] = []
     if (agentBizCodes.length) {
       try {
-        const groups = await aidAgentList({
+        const groups = await rightHandAgentList({
           bizCategoryCodes: agentBizCodes,
           ...modelListScope()
         })

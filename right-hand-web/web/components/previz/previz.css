@@ -1621,7 +1621,7 @@
   }
 }
 
-/* 3D-HUB shares AID canvas materials and progressive disclosure. */
+/* 3D-HUB shares RightHand canvas materials and progressive disclosure. */
 .pv-stage {
   color: var(--pv-text);
 }

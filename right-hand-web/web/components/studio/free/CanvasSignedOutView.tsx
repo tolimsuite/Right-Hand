@@ -19,7 +19,7 @@ export function CanvasSignedOutView() {
             className: 'studio-toolbar-more-menu studio-toolbar-more-menu--canvas',
             items: [{ key: 'home', label: '返回首页', icon: <HomeOutlined />, onClick: () => router.push('/') }]
           }}>
-            <button type="button" className="studio-topbar__aid-trigger canvas-signed-out__home" aria-label="作品菜单">
+            <button type="button" className="studio-topbar__menu-trigger canvas-signed-out__home" aria-label="作品菜单">
               <RightHandHoverLogo className="studio-topbar__right-hand-logo" alt="右手 AI" />
               <DownOutlined className="studio-topbar__project-chevron" aria-hidden />
             </button>

@@ -6,7 +6,7 @@ function requestWorkerLock<T>(name: string, options: LockOptions, callback: Writ
   return new Promise((resolve, reject) => {
     const signal = options.signal
     if (signal?.aborted) { reject(signal.reason); return }
-    const worker = new SharedWorker('/assistant-write-lock.js', { name: 'aid-assistant-write-lock' })
+    const worker = new SharedWorker('/assistant-write-lock.js', { name: 'right-hand-assistant-write-lock' })
     const port = worker.port
     const ownership = new AbortController()
     let finished = false

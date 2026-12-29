@@ -2,7 +2,7 @@ import http from 'node:http'
 import https from 'node:https'
 
 const DEFAULT_PORT = 3015
-export const CANVAS_PROXY_BANNER = 'aid-pc canvas websocket dev proxy'
+export const CANVAS_PROXY_BANNER = 'right-hand-web canvas websocket dev proxy'
 const DIRECTOR_SIGNAL_PATH = '/api/user/studio/director/virtual-camera/ws'
 const RIGHT_HAND_API_PREFIX = '/apis/right-hand.tolim.cn/v1'
 const CANONICAL_DIRECTOR_SIGNAL_PATH = RIGHT_HAND_API_PREFIX + '/user/studio/director/virtual-camera/ws'
@@ -138,7 +138,7 @@ export function createCanvasWsDevProxy({
     server.once('error', reject)
     server.listen(listenPort, () => {
       const port = server.address()?.port
-      console.info(`[aid-pc] canvas websocket proxy ws://127.0.0.1:${port} -> ${canvasUrl.origin}`)
+      console.info(`[right-hand-web] canvas websocket proxy ws://127.0.0.1:${port} -> ${canvasUrl.origin}`)
       resolve(server)
     })
   })

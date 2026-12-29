@@ -151,7 +151,7 @@ export async function followStoryboardImageUpscaleTask(payload: {
 
 /**
  * 分镜图高清：POST /api/user/storyboard/generate/upscale
- * 结果落 aid_gen_record 新行，不覆盖原记录。
+ * 结果落 right_hand_gen_record 新行，不覆盖原记录。
  */
 export async function runStoryboardImageUpscaleTask(payload: {
   genRecordId: number

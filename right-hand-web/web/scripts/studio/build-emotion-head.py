@@ -64,7 +64,7 @@ def nose_occlusion(position, normal, faces, radius=0.024, reach=0.03, samples=96
 
 def build():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='aid-emotion-model-') as directory:
+    with tempfile.TemporaryDirectory(prefix='right-hand-emotion-model-') as directory:
         cache = Path(directory)
         def download(name):
             urllib.request.urlretrieve(BASE + 'FaceXModel/' + name + '.obj', cache / (name + '.obj'))

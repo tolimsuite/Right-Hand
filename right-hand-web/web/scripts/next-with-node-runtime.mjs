@@ -12,7 +12,7 @@ try { env = prepareNodeRuntime(root) } catch (error) {
 const child = spawn(process.execPath, [resolve(root, 'node_modules/next/dist/bin/next'), ...process.argv.slice(2)], {
   cwd: root, env, stdio: 'inherit'
 })
-child.on('error', error => { console.error(`[aid-pc] Next 启动失败：${error.message}`); process.exitCode = 1 })
+child.on('error', error => { console.error(`[right-hand-web] Next 启动失败：${error.message}`); process.exitCode = 1 })
 child.on('exit', (code, signal) => {
   process.exitCode = signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : code === null ? 1 : code
 })

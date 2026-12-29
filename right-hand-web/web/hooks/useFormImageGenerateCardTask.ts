@@ -168,7 +168,7 @@ export async function runFormImageGenerateCardTask(payload: {
   imageId: number
   imageIds?: number[]
   projectId?: number | null
-  /** 手动选择智能体；未传则走项目配置 → aid_config */
+  /** 手动选择智能体；未传则走项目配置 → right_hand_config */
   agentCode?: string
   /** 手动选择模型；未传走后端 3 级兜底 */
   modelCode?: string

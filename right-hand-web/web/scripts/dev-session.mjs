@@ -120,7 +120,7 @@ export async function releasePreviousDevSession({ proxyPort, nextPort, selfPid =
     const chain = await processChain(pid)
     const owner = devProcessToStop(chain, selfPid)
     if (!owner) continue
-    console.info(`[aid-pc] 端口 ${proxyPort} 仍由上次开发服务占用，已结束该进程并重新启动。`)
+    console.info(`[right-hand-web] 端口 ${proxyPort} 仍由上次开发服务占用，已结束该进程并重新启动。`)
     await stopProcessTree(owner)
     stopped = true
   }

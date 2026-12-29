@@ -235,7 +235,7 @@ export function parseTaskPartialFailedData(data: unknown, fallbackMessage?: stri
   }
 }
 
-/** 从 PARTIAL_FAILED 明细提取 aid_scene_plot.id，供 /generate/script 选择性重试 */
+/** 从 PARTIAL_FAILED 明细提取 right_hand_scene_plot.id，供 /generate/script 选择性重试 */
 export function extractSceneIdsFromPartialFailed(data?: TaskPartialFailedData | null): number[] {
   if (!data?.failedItems?.length) return []
   const ids = new Set<number>()
