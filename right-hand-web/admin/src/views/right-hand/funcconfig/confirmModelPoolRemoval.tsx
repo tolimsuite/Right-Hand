@@ -20,7 +20,7 @@ export async function confirmModelPoolRemoval(modelIds: number[], poolIds: numbe
   const key = `${getToken()}:${JSON.stringify(data)}`;
   let running = pending.get(key);
   if (!running) {
-    running = request({ url: '/aid/aidmodel/pool-bindings/removal-preview', method: 'post', data }).finally(() => pending.delete(key));
+    running = request({ url: '/model/pool-bindings/removal-preview', method: 'post', data }).finally(() => pending.delete(key));
     pending.set(key, running);
   }
   const response: any = await running;

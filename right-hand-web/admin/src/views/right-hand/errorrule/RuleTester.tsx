@@ -21,7 +21,7 @@ interface Props {
 
 /**
  * 规则测试器：贴一段原始错误，看会命中哪条规则、最终的 errorCode。
- * 走 dryRun 路径，不写 aid_error_log。
+ * 走 dryRun 路径，不写 right_hand_error_log。
  */
 export default function RuleTester({ providers, models }: Props) {
   const [form] = Form.useForm()

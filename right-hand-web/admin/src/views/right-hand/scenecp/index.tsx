@@ -12,7 +12,7 @@ const ASSET_TYPE_SHORT = [
 
 const config: CrudConfig = {
   title: '角色道具场景',
-  permPrefix: 'aid:scenecp',
+  permPrefix: 'right-hand:scenecp',
   rowKey: 'id',
   viewable: true,
   api: {
@@ -21,7 +21,7 @@ const config: CrudConfig = {
     add: addScenecp,
     update: updateScenecp,
     remove: delScenecp,
-    exportUrl: '/aid/scenecp/export'
+    exportUrl: '/scenecp/export'
   },
   searchFields: [
     { name: 'name', label: '名称', type: 'input' },

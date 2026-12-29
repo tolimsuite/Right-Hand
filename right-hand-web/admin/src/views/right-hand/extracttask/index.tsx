@@ -8,7 +8,7 @@ import { TASK_STATUS_OPTIONS, getAntdTagColor, getLabelByValue } from '@/utils/e
 
 const config: CrudConfig = {
   title: '资产提取任务',
-  permPrefix: 'aid:extracttask',
+  permPrefix: 'right-hand:extracttask',
   rowKey: 'id',
   viewable: true,
   modalWidth: 720,
@@ -18,7 +18,7 @@ const config: CrudConfig = {
   api: {
     list: listExtracttask,
     get: getExtracttask,
-    exportUrl: '/aid/extracttask/export'
+    exportUrl: '/extracttask/export'
   },
   searchFields: [
     {

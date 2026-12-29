@@ -43,8 +43,8 @@ async function allGroups(force = false) {
 
 export default function BusinessGroupPage() {
   const { hasPermi } = useAuth();
-  const canRead = hasPermi('aid:businessGroup:query');
-  const canEdit = hasPermi('aid:businessGroup:edit');
+  const canRead = hasPermi('right-hand:businessGroup:query');
+  const canEdit = hasPermi('right-hand:businessGroup:edit');
   const [form] = Form.useForm<GroupValues>();
   const [groups, setGroups] = useState<BusinessGroup[]>([]);
   const [loading, setLoading] = useState(false);

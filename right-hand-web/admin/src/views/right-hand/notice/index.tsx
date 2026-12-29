@@ -77,7 +77,7 @@ function NoticeMediaCell({ image, video, isVideo, large }: { image?: string; vid
 export default function NoticePage() {
   const config: CrudConfig = {
     title: 'C端公告',
-    permPrefix: 'aid:notice',
+    permPrefix: 'right-hand:notice',
     rowKey: 'id',
     modalWidth: 820,
     viewable: true,
@@ -87,7 +87,7 @@ export default function NoticePage() {
       add: addNotice,
       update: updateNotice,
       remove: delNotice,
-      exportUrl: '/aid/notice/export'
+      exportUrl: '/notice/export'
     },
     searchFields: [
       { name: 'title', label: '标题', type: 'input' },

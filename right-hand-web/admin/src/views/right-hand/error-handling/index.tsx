@@ -74,8 +74,8 @@ function handlingTag(row: DiagnosticEvent) {
 
 export default function ErrorHandlingPage() {
   const { hasPermi } = useAuth();
-  const manage = hasPermi('aid:diagnostics:manage');
-  const canSend = hasPermi('aid:diagnostics:send');
+  const manage = hasPermi('right-hand:diagnostics:manage');
+  const canSend = hasPermi('right-hand:diagnostics:send');
   const [settings, setSettings] = useState<DiagnosticSettings>();
   const [access, setAccess] = useState<DiagnosticApplication>({ status: 'unknown', canOperate: false, canApply: false });
   const [accessLoading, setAccessLoading] = useState(true);

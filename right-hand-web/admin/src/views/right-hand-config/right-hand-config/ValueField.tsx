@@ -168,7 +168,7 @@ export default function ValueField({ name, value, onChange, models, category, sa
       </div>
     );
   }
-  // 0.1 captcha 背景图：走后台管理上传接口（按 aid_config oss.uploadMode 动态分发 local/oss），
+  // 0.1 captcha 背景图：走后台管理上传接口（按 right_hand_config oss.uploadMode 动态分发 local/oss），
   //     自动回填地址（本地模式回填 /profile/... ，OSS 模式回填远程 URL），逗号分隔多图
   if (category === 'captcha' && name === 'background_urls') {
     return (

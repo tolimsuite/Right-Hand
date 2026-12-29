@@ -9,14 +9,14 @@ type View={sceneCode:string;revision:string;supported:boolean;fields:{definition
 const flights=new Map<string,Promise<any>>();
 function save(data:{sceneCode:string;expectedRevision:string;values:Record<string,number|null>}){
  const key=JSON.stringify([getToken(),data]),active=flights.get(key);if(active)return active;
- const pending=request({url:'/aid/funcconfig/entrypoints/storage-policy',method:'post',data,headers:{repeatSubmit:false}})
-  .then(value=>{invalidateSharedReads('/aid/funcconfig/entrypoints');return value;}).finally(()=>flights.delete(key));flights.set(key,pending);return pending;
+ const pending=request({url:'/funcconfig/entrypoints/storage-policy',method:'post',data,headers:{repeatSubmit:false}})
+  .then(value=>{invalidateSharedReads('/funcconfig/entrypoints');return value;}).finally(()=>flights.delete(key));flights.set(key,pending);return pending;
 }
 export default function BusinessStoragePolicyPanel({sceneCode,onBusyChange}:{sceneCode:string;onBusyChange:(busy:boolean)=>void}){
  const [view,setView]=useState<View|null>(null),[values,setValues]=useState<Record<string,number|null>>({}),[busy,setBusy]=useState(false),[failure,setFailure]=useState('');
  const pending=useRef(false),generation=useRef(0);
  useEffect(()=>{const current=++generation.current;setView(null);setFailure('');
-  sharedReadRequest('/aid/funcconfig/entrypoints/'+encodeURIComponent(sceneCode)+'/storage-policy',undefined,true)
+  sharedReadRequest('/funcconfig/entrypoints/'+encodeURIComponent(sceneCode)+'/storage-policy',undefined,true)
    .then((result:any)=>{if(current===generation.current){setView(result.data);setValues(Object.fromEntries(result.data.fields.map((f:any)=>[f.definition.key,f.value??null])));}})
    .catch((error:any)=>{if(current===generation.current)setFailure(error?.msg||error?.message||'工作区存储配置读取失败');});
   return()=>{generation.current++;};
@@ -40,6 +40,6 @@ export default function BusinessStoragePolicyPanel({sceneCode,onBusyChange}:{sce
     <span style={{color:'var(--ant-color-text-secondary)',fontSize:12}}>范围 {f.minimum.toLocaleString()}–{f.maximum.toLocaleString()}</span>
    </Space>
   </div>)}
-  <Auth permission="aid:funcconfig:edit"><Button loading={busy} disabled={!view} onClick={()=>void commit()}>保存存储配置</Button></Auth>
+  <Auth permission="right-hand:funcconfig:edit"><Button loading={busy} disabled={!view} onClick={()=>void commit()}>保存存储配置</Button></Auth>
  </Space>}]} />;
 }

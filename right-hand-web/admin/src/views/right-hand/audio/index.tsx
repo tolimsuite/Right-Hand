@@ -8,7 +8,7 @@ import { AUDIO_SOURCE_OPTIONS, YES_NO_OPTIONS, getLabelByValue, getAntdTagColor 
 
 const config: CrudConfig = {
   title: '分镜配音业务记录',
-  permPrefix: 'aid:audiorecord',
+  permPrefix: 'right-hand:audiorecord',
   rowKey: 'id',
   modalWidth: 720,
   hideAdd: true,
@@ -17,7 +17,7 @@ const config: CrudConfig = {
   api: {
     list: listAudioRecord,
     get: getAudioRecord,
-    exportUrl: '/aid/audiorecord/export'
+    exportUrl: '/audiorecord/export'
   },
   searchFields: [
     { name: 'userId', label: '用户ID', type: 'input' },

@@ -18,7 +18,7 @@ interface CfgItem {
 }
 
 /**
- * 默认头像配置：管理员上传最多 5 张默认头像（aid_config: default_avatar/urls，逗号分隔）。
+ * 默认头像配置：管理员上传最多 5 张默认头像（right_hand_config: default_avatar/urls，逗号分隔）。
  * C 端用户首次注册时从中随机选一张作为头像；管理员一张都不传时，用户头像可为空。
  */
 export default function DefaultAvatarSection() {

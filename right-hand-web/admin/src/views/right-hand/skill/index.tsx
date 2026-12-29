@@ -79,10 +79,10 @@ function statusTag(status: string, delFlag?: string) {
 /** Skill 稳定身份、不可变版本包和运行审计入口。 */
 export default function CommercialSkillPage({ authoringPath, editor: Editor, initialSkillId }: { authoringPath?: string; editor?: React.ComponentType<any>; initialSkillId?: string }) {
   const { hasPermi } = useAuth();
-  const canList = hasPermi('aid:skill:list');
-  const canQuery = hasPermi('aid:skill:query');
-  const canEdit = hasPermi('aid:skill:edit');
-  const canEditGroups = hasPermi('aid:businessGroup:query') && hasPermi('aid:businessGroup:edit');
+  const canList = hasPermi('right-hand:skill:list');
+  const canQuery = hasPermi('right-hand:skill:query');
+  const canEdit = hasPermi('right-hand:skill:edit');
+  const canEditGroups = hasPermi('right-hand:businessGroup:query') && hasPermi('right-hand:businessGroup:edit');
   const [identityForm] = Form.useForm<IdentityFormValues>();
   const [createForm] = Form.useForm();
   const [queryForm] = Form.useForm();
@@ -471,7 +471,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
     { title: '状态', dataIndex: 'status', width: 90, render: (_, row) => statusTag(row.status, row.delFlag) },
     { title: '更新时间', dataIndex: 'updateTime', width: 170, render: (value) => value || '--' },
     { title: '操作', key: 'action', width: 485, fixed: 'right', render: (_, row) => <Space size={4}>
-      {hasPermi('aid:skill:run:list') && <Button type="link" icon={<EyeOutlined />}
+      {hasPermi('right-hand:skill:run:list') && <Button type="link" icon={<EyeOutlined />}
         onClick={() => openRuns(row.id)}>运行</Button>}
       {authoringPath && canList && canQuery && row.delFlag === '0' && (
         <Link to={authoringPath + '&skillId=' + encodeURIComponent(String(row.id))}>编制</Link>
@@ -484,12 +484,12 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
         loading={actionKeys.some((key) => key.startsWith(`status:${row.id}:`))}
         checkedChildren="启" unCheckedChildren="停"
         onChange={(checked) => changeStatus(row, checked ? '0' : '1')} />}
-      {row.delFlag === '0' && hasPermi('aid:skill:remove') && <Popconfirm
+      {row.delFlag === '0' && hasPermi('right-hand:skill:remove') && <Popconfirm
         title="删除后不能发起新运行，历史仍可审计。确认删除？" onConfirm={() => deleteSkill(row)}>
         <Button danger type="link" loading={actionKeys.includes(`remove:${row.id}`)}
           icon={<DeleteOutlined />}>删除</Button>
       </Popconfirm>}
-      {row.delFlag === '1' && hasPermi('aid:skill:restore') && <Popconfirm
+      {row.delFlag === '1' && hasPermi('right-hand:skill:restore') && <Popconfirm
         title="恢复后保持停用，确认恢复？" onConfirm={() => recoverSkill(row)}>
         <Button type="link" loading={actionKeys.includes(`restore:${row.id}`)}
           icon={<UndoOutlined />}>恢复</Button>
@@ -499,7 +499,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
 
   return <div>
     {Editor ? <Editor scope="skill" initialSkillId={initialSkillId}
-      onRuns={hasPermi('aid:skill:run:list') ? openRuns : undefined}
+      onRuns={hasPermi('right-hand:skill:run:list') ? openRuns : undefined}
       onCreateSkill={canEdit ? () => {
         createForm.setFieldsValue({ visibility: 'PRIVATE', invocationScope: 'ENTRYPOINT' });
         setCreateMode('blank'); setCreateOpen(true);
@@ -513,7 +513,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
             if (canEditGroups) void loadCreateGroups(); }}>
           新建 Skill
         </Button>}
-        {hasPermi('aid:skill:run:list') && <Button icon={<EyeOutlined />}
+        {hasPermi('right-hand:skill:run:list') && <Button icon={<EyeOutlined />}
           onClick={() => openRuns(undefined)}>全部运行审计</Button>}
         <Form form={queryForm} layout="inline" onFinish={(values) => {
           setQuery({ keyword: values.keyword?.trim(), status: values.status });
@@ -613,7 +613,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
               : '私有 Skill 可选；上传完成会立即绑定当前 Skill。'}
             rules={[{ validator: (_, value) => getFieldValue('visibility') === 'PUBLIC' && !value
               ? Promise.reject(new Error('公开 Skill 必须上传封面')) : Promise.resolve() }]}>
-            <ImageUpload action={`${import.meta.env.VITE_APP_BASE_API || ''}/aid/skill/cover/upload`}
+            <ImageUpload action={`${import.meta.env.VITE_APP_BASE_API || ''}/apis/right-hand.tolim.cn/v1/skill/cover/upload`}
               extraData={{ skillId: String(editing?.id || '') }} name="file" maxCount={1} maxSize={5} accept="image/*"
               disabled={identityBusy}
               onUploadingChange={(uploading) => {
@@ -666,10 +666,10 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
 
     <SkillPackageManager open={!!packageSkill} skill={packageSkill} canEdit={canEdit}
       onClose={() => setPackageSkill(undefined)} onChanged={async () => { await load(true); }}
-      onOpenRunRecords={hasPermi('aid:skill:run:list') ? (runId) => {
+      onOpenRunRecords={hasPermi('right-hand:skill:run:list') ? (runId) => {
         const skillId = packageSkill?.id;
         setPackageSkill(undefined);
-        void openRuns(skillId, hasPermi('aid:skill:run:query') ? runId : undefined);
+        void openRuns(skillId, hasPermi('right-hand:skill:run:query') ? runId : undefined);
       } : undefined} />
 
     <Drawer width="min(1120px, 100vw)" title="Skill 运行记录" open={runOpen}
@@ -702,7 +702,7 @@ export default function CommercialSkillPage({ authoringPath, editor: Editor, ini
             render: (value?: number) => value == null ? '--' : `${value} ms` },
           { title: '开始', dataIndex: 'startedAt', width: 170 },
           { title: '操作', width: 90, fixed: 'right', render: (_: unknown, row: SkillRunSummary) =>
-            hasPermi('aid:skill:run:query') ? <Button type="link"
+            hasPermi('right-hand:skill:run:query') ? <Button type="link"
               loading={String(runDetailLoadingId) === String(row.id)} onClick={() => showRunDetail(row.id)}>详情</Button> : null }
         ]} />)}
       <Modal width={780} title="Run 详情" open={!!runDetail} footer={null}

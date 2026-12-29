@@ -10,7 +10,7 @@ import {
 
 const config: CrudConfig = {
   title: '剧本',
-  permPrefix: 'aid:aidscript',
+  permPrefix: 'right-hand:right-hand-script',
   rowKey: 'id',
   viewable: true,
   modalWidth: 820,
@@ -20,7 +20,7 @@ const config: CrudConfig = {
     add: addAidscript,
     update: updateAidscript,
     remove: delAidscript,
-    exportUrl: '/aid/aidscript/export'
+    exportUrl: '/script/export'
   },
   searchFields: [
     { name: 'isExtracted', label: '资产提取', type: 'select', options: YES_NO_OPTIONS },

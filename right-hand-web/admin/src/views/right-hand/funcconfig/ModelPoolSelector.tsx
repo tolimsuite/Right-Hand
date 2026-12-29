@@ -9,7 +9,7 @@ import {
   getLabelByValue, getAntdTagColor
 } from '@/utils/enums';
 
-/** 模型池行数据（来自 /aid/aidmodel/list，含后端推导的 inputRequirement） */
+/** 模型池行数据（来自 /model/list，含后端推导的 inputRequirement） */
 export interface PoolModel {
   id: number;
   modelCode: string;

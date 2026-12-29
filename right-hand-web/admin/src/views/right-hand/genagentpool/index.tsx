@@ -130,8 +130,8 @@ function deriveStoryboardBiz(step: string, creationMode: string): string {
 
 export default function GenAgentMatrix() {
   const { hasPermi } = useAuth();
-  const canEdit = hasPermi('aid:genagentpool:edit');
-  const canRemove = hasPermi('aid:genagentpool:remove');
+  const canEdit = hasPermi('right-hand:genagentpool:edit');
+  const canRemove = hasPermi('right-hand:genagentpool:remove');
 
   const [activeStep, setActiveStep] = useState('script');
   const [loading, setLoading] = useState(false);

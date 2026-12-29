@@ -39,7 +39,7 @@ interface Props {
 export default function NginxPanel({ config, ready, busy, loading, lastTask, onSubmitted, onRefresh }: Props) {
   const [form] = Form.useForm<NginxConfigParams>();
   const permissions = useUserStore((state) => state.permissions);
-  const canManage = permissions.includes('*:*:*') || permissions.includes('aidconfig:upgrade:nginx');
+  const canManage = permissions.includes('*:*:*') || permissions.includes('right-hand-config:upgrade:nginx');
   const [dirty, setDirty] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [taskId, setTaskId] = useState<string>();

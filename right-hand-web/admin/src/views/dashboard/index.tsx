@@ -261,7 +261,7 @@ export default function Dashboard() {
       </Auth>
 
       {/* 算力调度看板：实时（自带轮询/刷新），放在首页底部作为重点观测区 */}
-      <Auth permission="aid:modelmonitor:list">
+      <Auth permission="right-hand:modelmonitor:list">
         <div className="dashboard__board" style={{ marginTop: 6 }}>
           <ModelMonitor />
         </div>

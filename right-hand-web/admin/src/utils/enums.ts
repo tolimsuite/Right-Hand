@@ -1,7 +1,7 @@
 /**
  * 业务枚举常量定义
  * 与后端 com.ruoyi.enums 包下的枚举对应
- * 来自原 aid-manager/src/utils/enums.js
+ * 来自原 right-hand-web/admin/src/utils/enums.ts
  */
 
 export interface EnumOption<V = string | number> {
@@ -192,7 +192,7 @@ export const DISPATCH_MODE_OPTIONS: EnumOption<string>[] = [
 // ==================== 任务状态（v2.59 任务排队 + 多维并发调度） ====================
 
 /**
- * aid_extract_task.status 取值。
+ * right_hand_extract_task.status 取值。
  * v2.59 新增 QUEUED（排队中）：已预冻结、等待并发名额。
  */
 export const TASK_STATUS_OPTIONS: EnumOption<string>[] = [

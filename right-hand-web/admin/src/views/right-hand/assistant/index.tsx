@@ -420,7 +420,7 @@ export default function AssistantGovernancePage() {
   const { hasPermi } = useAuth();
   const firstAllowed = useMemo(() => {
     if (hasPermi(ASSISTANT_ADMIN_PERMISSIONS.runList)) return 'runs';
-    if (hasPermi('aid:assistant:agent:list')) return 'agents';
+    if (hasPermi('right-hand:assistant:agent:list')) return 'agents';
     if (hasPermi(ASSISTANT_ADMIN_PERMISSIONS.toolQuery)) return 'tools';
     if (hasPermi(ASSISTANT_ADMIN_PERMISSIONS.budgetList)) return 'budgets';
     if (hasPermi(ASSISTANT_ADMIN_PERMISSIONS.inputList)) return 'inputs';

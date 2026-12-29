@@ -150,10 +150,10 @@ function Comparison({ title, value }: { title: string; value?: Record<string, an
 }
 export default function CanvasAudit() {
   const { hasPermi } = useAuth();
-  const canList = hasPermi('aid:canvasAudit:list'),
-    canQuery = hasPermi('aid:canvasAudit:query');
-  const canReview = hasPermi('aid:canvasAudit:review'),
-    canOffline = hasPermi('aid:canvasAudit:offline');
+  const canList = hasPermi('right-hand:canvasAudit:list'),
+    canQuery = hasPermi('right-hand:canvasAudit:query');
+  const canReview = hasPermi('right-hand:canvasAudit:review'),
+    canOffline = hasPermi('right-hand:canvasAudit:offline');
   const [form] = Form.useForm();
   const [query, setQuery] = useState<CanvasAuditQuery>({ pageNum: 1, pageSize: 20, reviewStatus: 'PENDING' });
   const [rows, setRows] = useState<CanvasAuditRow[]>([]),
@@ -193,7 +193,7 @@ export default function CanvasAudit() {
   }, []);
   const load = useCallback(
     async (force = false) => {
-      if (!hasPermi('aid:canvasAudit:list')) return;
+      if (!hasPermi('right-hand:canvasAudit:list')) return;
       const epoch = ++listEpoch.current;
       const token = getToken();
       setLoading(true);
@@ -204,7 +204,7 @@ export default function CanvasAudit() {
           mounted.current &&
           epoch === listEpoch.current &&
           token === getToken() &&
-          hasPermi('aid:canvasAudit:list')
+          hasPermi('right-hand:canvasAudit:list')
         ) {
           setRows(data?.items || []);
           setTotal(data?.total || 0);
@@ -245,7 +245,7 @@ export default function CanvasAudit() {
     }
   }, [canQuery, session]);
   const showDetail = async (publicationId: string | number, force = false) => {
-    if (!hasPermi('aid:canvasAudit:query') || writeLock.current) return;
+    if (!hasPermi('right-hand:canvasAudit:query') || writeLock.current) return;
     const epoch = ++detailEpoch.current;
     const token = getToken();
     activeId.current = String(publicationId);
@@ -262,7 +262,7 @@ export default function CanvasAudit() {
     setAction(undefined);
     try {
       const data = await getCanvasAudit(publicationId, force);
-      if (mounted.current && epoch === detailEpoch.current && token === getToken() && hasPermi('aid:canvasAudit:query'))
+      if (mounted.current && epoch === detailEpoch.current && token === getToken() && hasPermi('right-hand:canvasAudit:query'))
         setDetail(data);
     } catch (e) {
       if (mounted.current && epoch === detailEpoch.current) setDetailError(describeError(e));
@@ -287,7 +287,7 @@ export default function CanvasAudit() {
         mounted.current &&
         epoch === detailEpoch.current &&
         token === getToken() &&
-        hasPermi('aid:canvasAudit:query')
+        hasPermi('right-hand:canvasAudit:query')
       ) {
         setSourceDetail(source);
         setPublishedDetail(published);
@@ -301,8 +301,8 @@ export default function CanvasAudit() {
   const submit = async () => {
     if (!detail || !action || writeLock.current) return;
     if (
-      !hasPermi(action === 'OFFLINE' ? 'aid:canvasAudit:offline' : 'aid:canvasAudit:review') ||
-      !hasPermi('aid:canvasAudit:query')
+      !hasPermi(action === 'OFFLINE' ? 'right-hand:canvasAudit:offline' : 'right-hand:canvasAudit:review') ||
+      !hasPermi('right-hand:canvasAudit:query')
     )
       return;
     if ((action === 'REJECT' || action === 'OFFLINE') && !reason.trim()) {

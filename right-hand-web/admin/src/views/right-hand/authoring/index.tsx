@@ -128,7 +128,7 @@ import './style.less';
 
 const { Text, Paragraph } = Typography;
 const SEMVER = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:[-+][A-Za-z0-9.-]+)?$/;
-const COVER_UPLOAD = `${import.meta.env.VITE_APP_BASE_API || ''}/aid/skill/cover/upload`;
+const COVER_UPLOAD = `${import.meta.env.VITE_APP_BASE_API || ''}/apis/right-hand.tolim.cn/v1/skill/cover/upload`;
 const VERSION_PAGE_SIZE = 100;
 
 type AssetKind = 'agent' | 'skill';
@@ -360,11 +360,11 @@ export default function SkillAuthoringPage({ scope, initialSkillId, onRuns, onCr
 }) {
   const { token } = theme.useToken();
   const { hasPermi } = useAuth();
-  const canSkillList = scope !== 'agent' && hasPermi('aid:skill:list');
-  const canSkillQuery = scope !== 'agent' && hasPermi('aid:skill:query');
-  const canSkillEdit = scope !== 'agent' && hasPermi('aid:skill:edit');
-  const canSkillRemove = hasPermi('aid:skill:remove');
-  const canSkillRestore = hasPermi('aid:skill:restore');
+  const canSkillList = scope !== 'agent' && hasPermi('right-hand:skill:list');
+  const canSkillQuery = scope !== 'agent' && hasPermi('right-hand:skill:query');
+  const canSkillEdit = scope !== 'agent' && hasPermi('right-hand:skill:edit');
+  const canSkillRemove = hasPermi('right-hand:skill:remove');
+  const canSkillRestore = hasPermi('right-hand:skill:restore');
   const canAgentList = scope !== 'skill' && hasPermi(RUNTIME_AGENT_PERMISSIONS.list);
   const canAgentQuery = scope !== 'skill' && hasPermi(RUNTIME_AGENT_PERMISSIONS.query);
   const canAgentEdit = scope !== 'skill' && hasPermi(RUNTIME_AGENT_PERMISSIONS.edit);

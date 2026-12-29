@@ -93,8 +93,8 @@ interface SearchField {
 
 export default function ComicAudit() {
   const { hasPermi } = useAuth();
-  const canAudit = hasPermi('aid:audit:audit');
-  const canQuery = hasPermi('aid:audit:query');
+  const canAudit = hasPermi('right-hand:audit:audit');
+  const canQuery = hasPermi('right-hand:audit:query');
 
   const [activeTab, setActiveTab] = useState<string>('project');
 

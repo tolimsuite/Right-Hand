@@ -14,9 +14,9 @@ export default function AudioAssetPage({ scope }: { scope?: EmbeddedScope } = {}
   const config: CrudConfig = {
     title: '音频资产',
     perms: {
-      remove: 'aid:audio-asset:remove',
-      export: 'aid:audio-asset:export',
-      query: 'aid:audio-asset:query'
+      remove: 'right-hand:audio-asset:remove',
+      export: 'right-hand:audio-asset:export',
+      query: 'right-hand:audio-asset:query'
     },
     rowKey: 'id',
     hideAdd: true,
@@ -63,7 +63,7 @@ export default function AudioAssetPage({ scope }: { scope?: EmbeddedScope } = {}
       {
         label: '详情',
         icon: <EyeOutlined />,
-        perm: 'aid:audio-asset:query',
+        perm: 'right-hand:audio-asset:query',
         onClick: async (row) => {
           const res: any = await getAudioAsset(row.id);
           setDetail(res.data || res);

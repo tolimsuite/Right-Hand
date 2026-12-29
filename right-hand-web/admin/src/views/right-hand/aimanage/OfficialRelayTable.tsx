@@ -75,11 +75,11 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onLoca
   const { hasPermi } = useAuth();
   const canTest = hasPermi('system:config:test');
   const modelTest = useModelGenerationTest();
-  const canManage = hasPermi('aid:aidprovider:edit');
-  const canReadUsage = hasPermi('aid:aidprovider:query');
-  const canActivate = canManage && hasPermi('aid:aidmodel:edit');
-  const canEdit = hasPermi('aid:aidmodel:query') && hasPermi('aid:aidmodel:edit');
-  const canEditPools = hasPermi('aid:aidmodel:query') && hasPermi('aid:funcconfig:edit');
+  const canManage = hasPermi('right-hand:right-hand-provider:edit');
+  const canReadUsage = hasPermi('right-hand:right-hand-provider:query');
+  const canActivate = canManage && hasPermi('right-hand:right-hand-model:edit');
+  const canEdit = hasPermi('right-hand:right-hand-model:query') && hasPermi('right-hand:right-hand-model:edit');
+  const canEditPools = hasPermi('right-hand:right-hand-model:query') && hasPermi('right-hand:funcconfig:edit');
   const [catalog, setCatalog] = useState<Catalog>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -94,7 +94,7 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onLoca
   const activeOperation = useRef(false);
   const focusKey = useRef<string>();
   const readSequence = useRef(0);
-  const endpoint = '/aid/official-relay/' + provider.id;
+  const endpoint = '/official-relay/' + provider.id;
 
   const read = useCallback(async () => {
     const sequence = ++readSequence.current;
@@ -294,7 +294,7 @@ export default function OfficialRelayTable({ provider, visible, onToggle, onLoca
           }}>同步目录</Button>
           <Button disabled={!canReadUsage || !catalog?.keyHint || !!busy}
             onClick={() => setUsageOpen(true)}>额度与用量</Button>
-          {canManage && hasPermi('aid:aidprovider:query') && <Button icon={<SettingOutlined />} disabled={!!busy}
+          {canManage && hasPermi('right-hand:right-hand-provider:query') && <Button icon={<SettingOutlined />} disabled={!!busy}
             loading={busy === 'editProvider'} onClick={() => void run('editProvider', onEditProvider)}>
             编辑供应商
           </Button>}

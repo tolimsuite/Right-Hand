@@ -17,7 +17,7 @@ import type { Model, SkuEditData } from './types';
 import { summarizeCapabilityBilling, summarizeRouteBilling } from './billingSummary';
 import { hasDeferredImagePrompt, withInjectedPreviewPrompt, withoutInjectedPreviewPrompt } from './modelParameterPreviewRules';
 
-const loadProtocols = (type: string) => sharedReadRequest('/aid/aidmodel/protocol-options', { modelType: type })
+const loadProtocols = (type: string) => sharedReadRequest('/model/protocol-options', { modelType: type })
   .then((response) => response.data || []);
 
 const newBinding = (index: number): ModelProtocolBinding => ({ code: `route_${index}`, protocol: '', enabled: true, defaultBinding: index === 1, billingMode: 'FIXED', capability: {}, fixedParameters: {}, mappings: [] });
@@ -114,7 +114,7 @@ export default function ModelCapabilitiesEditor({ value, modelType, upstreamMode
       const deferredPrompt = hasDeferredImagePrompt(modelType, definition.parameters || []);
       const injectPreviewPrompt = deferredPrompt && preview.prompt == null;
       const parameters = withInjectedPreviewPrompt(preview, injectPreviewPrompt);
-      const result = await request({ url: '/aid/aidmodel/parameter-preview', method: 'post', data: { definition, parameters } });
+      const result = await request({ url: '/model/parameter-preview', method: 'post', data: { definition, parameters } });
       if (JSON.stringify(valueRef.current[index]) !== definitionSnapshot) return;
       const nextPreview = withoutInjectedPreviewPrompt(result.data || {}, injectPreviewPrompt);
       setPreview(nextPreview); setPreviewResult('参数校验通过');

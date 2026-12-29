@@ -50,7 +50,7 @@ function readEntitlementItems(response: any): CanvasEntitlementItem[] {
 
 export default function CanvasEntitlementPage() {
   const { hasPermi } = useAuth();
-  const canEdit = hasPermi('aid:canvas:entitlement:edit');
+  const canEdit = hasPermi('right-hand:canvas:entitlement:edit');
   const [overrideForm] = Form.useForm();
   const [revokeForm] = Form.useForm();
   const [searchForm] = Form.useForm();
@@ -298,7 +298,7 @@ export default function CanvasEntitlementPage() {
     {
       title: '操作', key: 'actions', fixed: 'right' as const, width: 100,
       render: (_: unknown, row: CanvasEntitlementOverrideRow) => (
-        <Auth permission="aid:canvas:entitlement:edit">
+        <Auth permission="right-hand:canvas:entitlement:edit">
           <Button
             type="link"
             danger
@@ -323,7 +323,7 @@ export default function CanvasEntitlementPage() {
         <div className="canvas-toolbar__hint">默认权益适用于未命中特殊授权的用户，具体项目操作仍需通过项目角色校验。</div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => loadDefaults(true)} loading={defaultLoading}>刷新</Button>
-          <Auth permission="aid:canvas:entitlement:edit">
+          <Auth permission="right-hand:canvas:entitlement:edit">
             <Button
               type="primary"
               icon={<SaveOutlined />}
@@ -380,7 +380,7 @@ export default function CanvasEntitlementPage() {
           <div className="canvas-toolbar__hint">特殊授权支持追加、覆盖和禁止；撤销后保留完整审计记录。</div>
           <Space>
             <Button icon={<ReloadOutlined />} onClick={() => loadOverrides(true)} loading={overrideLoading}>刷新</Button>
-            <Auth permission="aid:canvas:entitlement:edit">
+            <Auth permission="right-hand:canvas:entitlement:edit">
               <Button
                 type="primary"
                 icon={<PlusOutlined />}

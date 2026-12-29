@@ -79,8 +79,8 @@ export default function VoiceTagPage() {
     { title: '更新时间', dataIndex: 'updateTime', width: 160 },
     { title: '操作', key: 'ops', width: 140, fixed: 'right' as const, render: (_: any, r: any) => (
       <Space size={0}>
-        <Auth permission="aid:voice-tag:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(r)}>修改</Button></Auth>
-        <Auth permission="aid:voice-tag:remove"><Popconfirm title="确认删除？" onConfirm={() => handleDelete(r.id)}><Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button></Popconfirm></Auth>
+        <Auth permission="right-hand:voice-tag:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(r)}>修改</Button></Auth>
+        <Auth permission="right-hand:voice-tag:remove"><Popconfirm title="确认删除？" onConfirm={() => handleDelete(r.id)}><Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button></Popconfirm></Auth>
       </Space>
     ) }
   ];
@@ -103,8 +103,8 @@ export default function VoiceTagPage() {
       </Card>
       <Card className="page-card" variant="borderless">
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <Auth permission="aid:voice-tag:add"><Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button></Auth>
-          <Auth permission="aid:voice-tag:remove"><Button danger disabled={!selectedKeys.length} icon={<DeleteOutlined />} onClick={() => handleDelete(selectedKeys.join(','))}>批量删除</Button></Auth>
+          <Auth permission="right-hand:voice-tag:add"><Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新增</Button></Auth>
+          <Auth permission="right-hand:voice-tag:remove"><Button danger disabled={!selectedKeys.length} icon={<DeleteOutlined />} onClick={() => handleDelete(selectedKeys.join(','))}>批量删除</Button></Auth>
         </div>
         <Table rowKey="id" size="small" loading={loading} dataSource={list} columns={columns} scroll={{ x: 1000 }}
           rowSelection={{ selectedRowKeys: selectedKeys, onChange: setSelectedKeys }}

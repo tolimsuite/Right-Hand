@@ -48,9 +48,9 @@ export default function ErrorRulePage() {
   const [query, setQuery] = useState<any>({ pageNum: 1, pageSize: 20 })
   const [searchForm] = Form.useForm()
   const [errorCodes, setErrorCodes] = useState<TaskErrorCodeOption[]>([])
-  /** 厂商列表（来自 /aid/aidprovider/list） */
+  /** 厂商列表（来自 /provider/list） */
   const [providers, setProviders] = useState<{ providerCode: string; providerName: string }[]>([])
-  /** 模型列表（来自 /aid/aidmodel/list） */
+  /** 模型列表（来自 /model/list） */
   const [models, setModels] = useState<{ modelCode: string; modelName: string; providerId?: number; providerCode?: string }[]>([])
 
   const [dlgOpen, setDlgOpen] = useState(false)

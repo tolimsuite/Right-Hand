@@ -76,9 +76,9 @@ function AuthorCell({ row }: { row: PublishItem | WhitelistItem }) {
 
 export default function PublishManage() {
   const { hasPermi } = useAuth();
-  const canEdit = hasPermi('aid:publish:edit');
-  const canWhitelist = hasPermi('aid:publish:whitelist');
-  const canQuery = hasPermi('aid:publish:query');
+  const canEdit = hasPermi('right-hand:publish:edit');
+  const canWhitelist = hasPermi('right-hand:publish:whitelist');
+  const canQuery = hasPermi('right-hand:publish:query');
 
   const [activeTab, setActiveTab] = useState('publish');
   const publish = usePageList(listPublish, activeTab === 'publish');

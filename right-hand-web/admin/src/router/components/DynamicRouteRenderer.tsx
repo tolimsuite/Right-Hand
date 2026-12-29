@@ -76,12 +76,12 @@ export default function DynamicRouteRenderer() {
   // 尝试按精确 path 命中
   const matched = findRoute(routes, path);
   const legacyTarget = !matched && loaded
-    ? resolveLegacyAuditRoute(routes,path,!!getToken(),hasPermi('aid:audit:list')) : undefined;
+    ? resolveLegacyAuditRoute(routes,path,!!getToken(),hasPermi('right-hand:audit:list')) : undefined;
 
   useEffect(() => {
     if (!loaded) return;
     if (matched) return;
-    if (legacyTarget && getToken() && hasPermi('aid:audit:list')) {
+    if (legacyTarget && getToken() && hasPermi('right-hand:audit:list')) {
       navigate({ pathname:legacyTarget, search:location.search, hash:location.hash }, { replace:true });
       return;
     }

@@ -59,7 +59,7 @@ export function BusinessDefaults({ definition, value, onChange }: { definition?:
     <ModelParameterPreview showMaterialStatistics={false} fields={defaultFields} rules={definition.rules || []} value={defaults}
     onChange={(next) => onChange(JSON.stringify(mergeProtocol(next)))} /><Button onClick={() => onChange(protocolBinding ? JSON.stringify(mergeProtocol({})) : null)}>恢复使用模型默认值</Button></>;
 }
-const loadFunctions = (): Promise<FunctionOption[]> => sharedReadRequest('/aid/funcconfig/list', { pageNum: 1, pageSize: 1000 })
+const loadFunctions = (): Promise<FunctionOption[]> => sharedReadRequest('/funcconfig/list', { pageNum: 1, pageSize: 1000 })
   .then((result) => result.rows || result.data || []);
 
 export default function ModelBusinessBindingEditor({ value, capabilities, modelType, onChange }: { value: BusinessModelBinding[]; capabilities: ModelCapabilityDefinition[]; modelType: string; onChange: (value: BusinessModelBinding[]) => void }) {

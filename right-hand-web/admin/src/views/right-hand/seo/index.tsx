@@ -162,9 +162,9 @@ export default function SeoManagementPage() {
       title: '操作', width: 180, fixed: 'right',
       render: (_: unknown, row: SeoPage) => (
         <Space size={2}>
-          <Auth permission="aid:seo:edit"><Button type="link" icon={<EditOutlined />} onClick={() => setEditor(row)}>编辑</Button></Auth>
-          <Auth permission="aid:seo:query"><Button type="link" icon={<HistoryOutlined />} onClick={() => setLogPage(row)}>记录</Button></Auth>
-          <Auth permission="aid:seo:edit">
+          <Auth permission="right-hand:seo:edit"><Button type="link" icon={<EditOutlined />} onClick={() => setEditor(row)}>编辑</Button></Auth>
+          <Auth permission="right-hand:seo:query"><Button type="link" icon={<HistoryOutlined />} onClick={() => setLogPage(row)}>记录</Button></Auth>
+          <Auth permission="right-hand:seo:edit">
             <Popconfirm title="停用这个页面？" description="停用后不再进入 Sitemap 或提交队列。" onConfirm={async () => { await archiveSeoPage(row.id); message.success('页面已停用'); refresh(true) }}>
               <Button type="link" danger icon={<DeleteOutlined />}>停用</Button>
             </Popconfirm>
@@ -183,8 +183,8 @@ export default function SeoManagementPage() {
         desc="集中管理搜索引擎可发现页面、抓取规则、站点地图和提交记录"
         extra={<Space wrap>
           <Button icon={<ReloadOutlined />} loading={loading} onClick={() => refresh(true)}>刷新</Button>
-          <Auth permission="aid:seo:edit"><Button icon={<SyncOutlined />} loading={loading} onClick={runScan}>立即扫描</Button></Auth>
-          <Auth permission="aid:seo:submit"><Button type="primary" icon={<CloudUploadOutlined />} loading={loading} onClick={() => submit([])}>提交待处理队列</Button></Auth>
+          <Auth permission="right-hand:seo:edit"><Button icon={<SyncOutlined />} loading={loading} onClick={runScan}>立即扫描</Button></Auth>
+          <Auth permission="right-hand:seo:submit"><Button type="primary" icon={<CloudUploadOutlined />} loading={loading} onClick={() => submit([])}>提交待处理队列</Button></Auth>
         </Space>}
       />
 
@@ -223,8 +223,8 @@ export default function SeoManagementPage() {
                 </Space>
                 <Space wrap>
                   {!!selected.length && <Text type="secondary">已选 {selected.length} 条</Text>}
-                  <Auth permission="aid:seo:submit"><Button disabled={!selected.length} icon={<CloudUploadOutlined />} onClick={() => submit()}>重试所选</Button></Auth>
-                  <Auth permission="aid:seo:edit"><Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor('new')}>添加页面</Button></Auth>
+                  <Auth permission="right-hand:seo:submit"><Button disabled={!selected.length} icon={<CloudUploadOutlined />} onClick={() => submit()}>重试所选</Button></Auth>
+                  <Auth permission="right-hand:seo:edit"><Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor('new')}>添加页面</Button></Auth>
                 </Space>
               </div>
               <Table
@@ -303,7 +303,7 @@ function ManualSubmissionPanel({ initialRows, onChanged }: { initialRows: SeoPag
           <Button icon={<DownloadOutlined />} disabled={!urls.length} onClick={() => downloadUrls(urls)}>下载 urls.txt</Button>
           <Button type="primary" icon={<ExportOutlined />} onClick={() => openExternal(BAIDU_MANUAL_URL)}>打开百度手动提交</Button>
         </Space>
-        <Auth permission="aid:seo:submit"><Button icon={<CheckCircleOutlined />} disabled={!selected.length} onClick={confirm}>确认已手动提交</Button></Auth>
+        <Auth permission="right-hand:seo:submit"><Button icon={<CheckCircleOutlined />} disabled={!selected.length} onClick={confirm}>确认已手动提交</Button></Auth>
       </div>
       <List
         bordered loading={loading} dataSource={rows}
@@ -393,7 +393,7 @@ function SettingsPanel({ settings, onSaved }: { settings: SeoSettings; onSaved: 
           </Card>
         </Col>
       </Row>
-      <div className="settings-save-bar"><Auth permission="aid:seo:edit"><Button size="large" type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving}>保存全部 SEO 配置</Button></Auth></div>
+      <div className="settings-save-bar"><Auth permission="right-hand:seo:edit"><Button size="large" type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving}>保存全部 SEO 配置</Button></Auth></div>
     </Form>
   )
 }

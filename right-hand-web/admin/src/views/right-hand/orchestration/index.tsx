@@ -53,9 +53,9 @@ function NoPermission({ label }: { label: string }) {
 export default function AiOrchestrationPage() {
   const { hasPermi, hasPermiOr } = useAuth();
   const available = [
-    { key: 'models', allowed: hasPermiOr(['aid:funcconfig:query', 'aid:funcconfig:list']) },
-    { key: 'agents', allowed: hasPermi('aid:agent:list') },
-    { key: 'matrix', allowed: hasPermi('aid:genagentpool:list') }
+    { key: 'models', allowed: hasPermiOr(['right-hand:funcconfig:query', 'right-hand:funcconfig:list']) },
+    { key: 'agents', allowed: hasPermi('right-hand:agent:list') },
+    { key: 'matrix', allowed: hasPermi('right-hand:genagentpool:list') }
   ];
   const firstAllowed = available.find((item) => item.allowed)?.key || 'models';
   const [activeKey, setActiveKey] = useState(firstAllowed);

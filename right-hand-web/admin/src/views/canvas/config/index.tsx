@@ -16,7 +16,7 @@ const positiveRule = { required: true, type: 'number' as const, min: 1, message:
 
 export default function CanvasConfigPage() {
   const { hasPermi } = useAuth();
-  const canEdit = hasPermi('aid:canvas:config:edit');
+  const canEdit = hasPermi('right-hand:canvas:config:edit');
   const [form] = Form.useForm<CanvasCollaborationConfig>();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -62,7 +62,7 @@ export default function CanvasConfigPage() {
         extra={(
           <Space>
             <Button icon={<ReloadOutlined />} onClick={() => load(true)} loading={loading}>刷新</Button>
-            <Auth permission="aid:canvas:config:edit">
+            <Auth permission="right-hand:canvas:config:edit">
               <Button type="primary" icon={<SaveOutlined />} onClick={submit} loading={saving}>保存配置</Button>
             </Auth>
           </Space>
