@@ -22,7 +22,7 @@ function call<T>(method: 'get' | 'post' | 'put', path: string, data?: unknown, s
   const key = `${method}:${path}:${JSON.stringify(data ?? null)}`;
   const existing = inFlight.get(key);
   if (existing) return existing as Promise<T>;
-  const pending = request<T>({ url: `/aid/diagnostics${path}`, method, data, signal, timeout,
+  const pending = request<T>({ url: `/diagnostics${path}`, method, data, signal, timeout,
     headers: { repeatSubmit: false } }).then((result) => result.data as T)
     .finally(() => { if (inFlight.get(key) === pending) inFlight.delete(key); });
   inFlight.set(key, pending);

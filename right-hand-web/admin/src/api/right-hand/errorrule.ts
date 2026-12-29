@@ -69,38 +69,38 @@ export interface TaskErrorCodeOption {
 // ==================== API ====================
 
 export function listErrorRule(params: ErrorRuleQueryParams) {
-  return request({ url: '/aid/errorrule/list', method: 'get', params })
+  return request({ url: '/errorrule/list', method: 'get', params })
 }
 
 export function getErrorRule(id: number) {
-  return request({ url: `/aid/errorrule/${id}`, method: 'get' })
+  return request({ url: `/errorrule/${id}`, method: 'get' })
 }
 
 export function addErrorRule(data: ProviderErrorRule) {
-  return request({ url: '/aid/errorrule', method: 'post', data })
+  return request({ url: '/errorrule', method: 'post', data })
 }
 
 export function updateErrorRule(data: ProviderErrorRule) {
-  return request({ url: '/aid/errorrule', method: 'put', data })
+  return request({ url: '/errorrule', method: 'put', data })
 }
 
 export function delErrorRule(ids: number | number[]) {
   const arr = Array.isArray(ids) ? ids.join(',') : ids
-  return request({ url: `/aid/errorrule/${arr}`, method: 'delete' })
+  return request({ url: `/errorrule/${arr}`, method: 'delete' })
 }
 
 export function toggleErrorRule(id: number, enabled: number) {
-  return request({ url: '/aid/errorrule/toggle', method: 'post', data: { id, enabled } })
+  return request({ url: '/errorrule/toggle', method: 'post', data: { id, enabled } })
 }
 
 export function testErrorRule(data: ErrorRuleTestRequest) {
-  return request<ErrorRuleTestResult>({ url: '/aid/errorrule/test', method: 'post', data })
+  return request<ErrorRuleTestResult>({ url: '/errorrule/test', method: 'post', data })
 }
 
 export function rebuildErrorRuleCache() {
-  return request({ url: '/aid/errorrule/cache/rebuild', method: 'post' })
+  return request({ url: '/errorrule/cache/rebuild', method: 'post' })
 }
 
 export function listTaskErrorCodes() {
-  return request<TaskErrorCodeOption[]>({ url: '/aid/errorrule/error-codes', method: 'get' })
+  return request<TaskErrorCodeOption[]>({ url: '/errorrule/error-codes', method: 'get' })
 }

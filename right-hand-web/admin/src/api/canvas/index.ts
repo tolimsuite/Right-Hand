@@ -110,7 +110,7 @@ export interface CanvasAuditRow {
   createTime?: string | null;
 }
 
-const API_PREFIX = '/aid/canvas';
+const API_PREFIX = '/canvas';
 const runCanvasMutation = createSingleFlight<string>();
 const mutationKey = (businessKey: string) => `${getToken() || 'anonymous'}:${businessKey}`;
 

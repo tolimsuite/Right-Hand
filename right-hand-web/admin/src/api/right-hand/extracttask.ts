@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询资产提取任务列表
 export function listExtracttask(query) {
   return request({
-    url: '/aid/extracttask/list',
+    url: '/extracttask/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listExtracttask(query) {
 // 查询资产提取任务详细
 export function getExtracttask(id) {
   return request({
-    url: '/aid/extracttask/' + id,
+    url: '/extracttask/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getExtracttask(id) {
 // 新增资产提取任务
 export function addExtracttask(data) {
   return request({
-    url: '/aid/extracttask',
+    url: '/extracttask',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addExtracttask(data) {
 // 修改资产提取任务
 export function updateExtracttask(data) {
   return request({
-    url: '/aid/extracttask',
+    url: '/extracttask',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateExtracttask(data) {
 // 删除资产提取任务
 export function delExtracttask(id) {
   return request({
-    url: '/aid/extracttask/' + id,
+    url: '/extracttask/' + id,
     method: 'delete'
   })
 }

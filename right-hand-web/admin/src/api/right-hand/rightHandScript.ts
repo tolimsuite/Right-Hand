@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询剧本原文与简化版列表
 export function listAidscript(query) {
   return request({
-    url: '/aid/aidscript/list',
+    url: '/script/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listAidscript(query) {
 // 查询剧本原文与简化版详细
 export function getAidscript(id) {
   return request({
-    url: '/aid/aidscript/' + id,
+    url: '/script/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getAidscript(id) {
 // 新增剧本原文与简化版
 export function addAidscript(data) {
   return request({
-    url: '/aid/aidscript',
+    url: '/script',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addAidscript(data) {
 // 修改剧本原文与简化版
 export function updateAidscript(data) {
   return request({
-    url: '/aid/aidscript',
+    url: '/script',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateAidscript(data) {
 // 删除剧本原文与简化版
 export function delAidscript(id) {
   return request({
-    url: '/aid/aidscript/' + id,
+    url: '/script/' + id,
     method: 'delete'
   })
 }

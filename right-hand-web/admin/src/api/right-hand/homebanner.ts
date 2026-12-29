@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询首页Banner配置列表
 export function listHomebanner(query) {
   return request({
-    url: '/aid/homebanner/list',
+    url: '/homebanner/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listHomebanner(query) {
 // 查询首页Banner配置详细
 export function getHomebanner(id) {
   return request({
-    url: '/aid/homebanner/' + id,
+    url: '/homebanner/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getHomebanner(id) {
 // 新增首页Banner配置
 export function addHomebanner(data) {
   return request({
-    url: '/aid/homebanner',
+    url: '/homebanner',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addHomebanner(data) {
 // 修改首页Banner配置
 export function updateHomebanner(data) {
   return request({
-    url: '/aid/homebanner',
+    url: '/homebanner',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateHomebanner(data) {
 // 删除首页Banner配置
 export function delHomebanner(id) {
   return request({
-    url: '/aid/homebanner/' + id,
+    url: '/homebanner/' + id,
     method: 'delete'
   })
 }

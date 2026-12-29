@@ -8,7 +8,7 @@ export interface AidProjectDetail {
 // 查询漫剧项目主列表
 export function listAidproject(query) {
   return request({
-    url: '/aid/aidproject/list',
+    url: '/project/list',
     method: 'get',
     params: query
   })
@@ -17,7 +17,7 @@ export function listAidproject(query) {
 // 查询漫剧项目主详细
 export function getAidproject(id: number | string) {
   return request<AidProjectDetail>({
-    url: '/aid/aidproject/' + id,
+    url: '/project/' + id,
     method: 'get'
   })
 }
@@ -25,7 +25,7 @@ export function getAidproject(id: number | string) {
 // 新增漫剧项目主
 export function addAidproject(data) {
   return request({
-    url: '/aid/aidproject',
+    url: '/project',
     method: 'post',
     data: data
   })
@@ -34,7 +34,7 @@ export function addAidproject(data) {
 // 修改漫剧项目主
 export function updateAidproject(data) {
   return request({
-    url: '/aid/aidproject',
+    url: '/project',
     method: 'put',
     data: data
   })
@@ -43,7 +43,7 @@ export function updateAidproject(data) {
 // 删除漫剧项目主
 export function delAidproject(id) {
   return request({
-    url: '/aid/aidproject/' + id,
+    url: '/project/' + id,
     method: 'delete'
   })
 }

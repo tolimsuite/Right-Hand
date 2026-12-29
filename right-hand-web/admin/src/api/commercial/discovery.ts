@@ -101,26 +101,26 @@ export function listDiscovery(data: DiscoveryListQuery) {
     data.reviewStatus || ''
   ]);
   return runDiscoveryListRequest(requestKey, () =>
-    request<DiscoveryContent[]>({ url: '/aid/discovery/list', method: 'post', data })
+    request<DiscoveryContent[]>({ url: '/discovery/list', method: 'post', data })
   );
 }
 
 export function getDiscoveryDetail(id: number) {
-  return request<DiscoveryDetail>({ url: '/aid/discovery/detail', method: 'post', data: { id } });
+  return request<DiscoveryDetail>({ url: '/discovery/detail', method: 'post', data: { id } });
 }
 
 export function addDiscovery(data: DiscoverySavePayload) {
-  return request({ url: '/aid/discovery/add', method: 'post', data });
+  return request({ url: '/discovery/add', method: 'post', data });
 }
 
 export function editDiscovery(data: DiscoveryEditPayload) {
-  return request({ url: '/aid/discovery/edit', method: 'post', data });
+  return request({ url: '/discovery/edit', method: 'post', data });
 }
 
 export function reviewDiscovery(data: DiscoveryReviewPayload) {
-  return request({ url: '/aid/discovery/review', method: 'post', data });
+  return request({ url: '/discovery/review', method: 'post', data });
 }
 
 export function removeDiscovery(id: number) {
-  return request({ url: '/aid/discovery/remove', method: 'post', data: { id } });
+  return request({ url: '/discovery/remove', method: 'post', data: { id } });
 }

@@ -17,7 +17,7 @@ export interface StyleCategoryOption {
 // 查询项目提取资产列表
 export function listAidcomicasset(query) {
   return request({
-    url: '/aid/aidcomicasset/list',
+    url: '/comicasset/list',
     method: 'get',
     params: query
   })
@@ -26,7 +26,7 @@ export function listAidcomicasset(query) {
 // 查询项目提取资产详细
 export function getAidcomicasset(id: number | string) {
   return request<AidComicAssetDetail>({
-    url: '/aid/aidcomicasset/' + id,
+    url: '/comicasset/' + id,
     method: 'get'
   })
 }
@@ -34,7 +34,7 @@ export function getAidcomicasset(id: number | string) {
 // 新增项目提取资产
 export function addAidcomicasset(data) {
   return request({
-    url: '/aid/aidcomicasset',
+    url: '/comicasset',
     method: 'post',
     data: data
   })
@@ -43,7 +43,7 @@ export function addAidcomicasset(data) {
 // 修改项目提取资产
 export function updateAidcomicasset(data) {
   return request({
-    url: '/aid/aidcomicasset',
+    url: '/comicasset',
     method: 'put',
     data: data
   })
@@ -52,7 +52,7 @@ export function updateAidcomicasset(data) {
 // 删除项目提取资产
 export function delAidcomicasset(id) {
   return request({
-    url: '/aid/aidcomicasset/' + id,
+    url: '/comicasset/' + id,
     method: 'delete'
   })
 }
@@ -60,7 +60,7 @@ export function delAidcomicasset(id) {
 // 查询官方风格分类选项
 export function listStyleCategories() {
   return request<StyleCategoryOption[]>({
-    url: '/aid/aidcomicasset/style/categories',
+    url: '/comicasset/style/categories',
     method: 'get'
   })
 }
@@ -78,7 +78,7 @@ export interface OfficialComicAssetImportResult {
 // 导入 RightHand 官方漫画素材与内置风格分类（重复执行不产生重复数据）
 export function importOfficialComicAssets() {
   return request<OfficialComicAssetImportResult>({
-    url: '/aid/aidcomicasset/official/import',
+    url: '/comicasset/official/import',
     method: 'post'
   })
 }

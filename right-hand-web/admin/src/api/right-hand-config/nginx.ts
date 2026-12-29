@@ -24,7 +24,7 @@ export function submitNginxTask(action: NginxAction, params: NginxConfigParams) 
   const cached = recent.get(key);
   if (cached) return Promise.resolve(cached.result);
   const endpoint = { NGINX_VALIDATE: 'validate', NGINX_APPLY: 'apply', NGINX_ROLLBACK: 'rollback' }[action];
-  const promise = request<string>({ url: `/right-hand-config/upgrade/nginx/${endpoint}`, method: 'post', data })
+  const promise = request<string>({ url: `/config/upgrade/nginx/${endpoint}`, method: 'post', data })
     .then((result) => {
       recent.set(key, { until: Date.now() + 1500, result });
       return result;

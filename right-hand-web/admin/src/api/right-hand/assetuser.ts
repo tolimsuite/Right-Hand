@@ -8,7 +8,7 @@ export interface AssetUserDetail {
 // 查询用户自定义漫画参考资产列表
 export function listAssetuser(query) {
   return request({
-    url: '/aid/assetuser/list',
+    url: '/assetuser/list',
     method: 'get',
     params: query
   })
@@ -17,7 +17,7 @@ export function listAssetuser(query) {
 // 查询用户自定义漫画参考资产详细
 export function getAssetuser(id: number | string) {
   return request<AssetUserDetail>({
-    url: '/aid/assetuser/' + id,
+    url: '/assetuser/' + id,
     method: 'get'
   })
 }
@@ -25,7 +25,7 @@ export function getAssetuser(id: number | string) {
 // 新增用户自定义漫画参考资产
 export function addAssetuser(data) {
   return request({
-    url: '/aid/assetuser',
+    url: '/assetuser',
     method: 'post',
     data: data
   })
@@ -34,7 +34,7 @@ export function addAssetuser(data) {
 // 修改用户自定义漫画参考资产
 export function updateAssetuser(data) {
   return request({
-    url: '/aid/assetuser',
+    url: '/assetuser',
     method: 'put',
     data: data
   })
@@ -43,7 +43,7 @@ export function updateAssetuser(data) {
 // 删除用户自定义漫画参考资产
 export function delAssetuser(id) {
   return request({
-    url: '/aid/assetuser/' + id,
+    url: '/assetuser/' + id,
     method: 'delete'
   })
 }

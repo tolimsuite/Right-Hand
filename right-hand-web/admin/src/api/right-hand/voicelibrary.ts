@@ -8,7 +8,7 @@ const READ_HEADERS = { repeatSubmit: false } as any
 // 查询 AI 音色库分页列表（POST）
 export function listVoiceLibrary(data) {
   return request({
-    url: '/aid/voice-library/list',
+    url: '/voice-library/list',
     method: 'post',
     data: data,
     headers: READ_HEADERS
@@ -18,7 +18,7 @@ export function listVoiceLibrary(data) {
 // 查询音色详情
 export function getVoiceLibrary(id) {
   return request({
-    url: '/aid/voice-library/' + id,
+    url: '/voice-library/' + id,
     method: 'get'
   })
 }
@@ -26,7 +26,7 @@ export function getVoiceLibrary(id) {
 // 新增音色
 export function addVoiceLibrary(data) {
   return request({
-    url: '/aid/voice-library/add',
+    url: '/voice-library/add',
     method: 'post',
     data: data
   })
@@ -35,7 +35,7 @@ export function addVoiceLibrary(data) {
 // 修改音色
 export function updateVoiceLibrary(data) {
   return request({
-    url: '/aid/voice-library',
+    url: '/voice-library',
     method: 'put',
     data: data
   })
@@ -44,7 +44,7 @@ export function updateVoiceLibrary(data) {
 // 启用 / 停用
 export function updateVoiceLibraryStatus(data) {
   return request({
-    url: '/aid/voice-library/status',
+    url: '/voice-library/status',
     method: 'put',
     data: data
   })
@@ -53,7 +53,7 @@ export function updateVoiceLibraryStatus(data) {
 // 批量软删除
 export function delVoiceLibrary(ids) {
   return request({
-    url: '/aid/voice-library/' + ids,
+    url: '/voice-library/' + ids,
     method: 'delete'
   })
 }
@@ -63,7 +63,7 @@ export function delVoiceLibrary(ids) {
 // 查询音色标签列表（POST）
 export function listVoiceTag(data) {
   return request({
-    url: '/aid/voice-tag/list',
+    url: '/voice-tag/list',
     method: 'post',
     data: data,
     headers: READ_HEADERS
@@ -73,7 +73,7 @@ export function listVoiceTag(data) {
 // 查询音色标签详情
 export function getVoiceTag(id) {
   return request({
-    url: '/aid/voice-tag/' + id,
+    url: '/voice-tag/' + id,
     method: 'get'
   })
 }
@@ -81,7 +81,7 @@ export function getVoiceTag(id) {
 // 新增音色标签
 export function addVoiceTag(data) {
   return request({
-    url: '/aid/voice-tag/add',
+    url: '/voice-tag/add',
     method: 'post',
     data: data
   })
@@ -90,7 +90,7 @@ export function addVoiceTag(data) {
 // 修改音色标签
 export function updateVoiceTag(data) {
   return request({
-    url: '/aid/voice-tag',
+    url: '/voice-tag',
     method: 'put',
     data: data
   })
@@ -99,7 +99,7 @@ export function updateVoiceTag(data) {
 // 批量软删除音色标签
 export function delVoiceTag(ids) {
   return request({
-    url: '/aid/voice-tag/' + ids,
+    url: '/voice-tag/' + ids,
     method: 'delete'
   })
 }
@@ -109,7 +109,7 @@ export function delVoiceTag(ids) {
 // 复用后台服务商下拉
 export function listProviderOptions(query) {
   return request({
-    url: '/aid/aidprovider/list',
+    url: '/provider/list',
     method: 'get',
     params: query || {}
   })
@@ -118,7 +118,7 @@ export function listProviderOptions(query) {
 // 复用后台模型下拉（默认按 modelType=audio 过滤）
 export function listAudioModels(query) {
   return request({
-    url: '/aid/aidmodel/list',
+    url: '/model/list',
     method: 'get',
     params: Object.assign({ modelType: 'audio', pageSize: 500 }, query || {})
   })
@@ -254,7 +254,7 @@ export interface VoiceWorkbenchPublishResult {
 
 export function getVoiceWorkbenchCapabilities(modelId: number) {
   return request<VoiceWorkbenchCapabilities>({
-    url: '/aid/voice-workbench/capabilities', method: 'get', params: { modelId }
+    url: '/voice-workbench/capabilities', method: 'get', params: { modelId }
   })
 }
 
@@ -264,13 +264,13 @@ export function uploadVoiceWorkbenchSample(modelId: number, file: File, rightsCo
   data.append('rightsConfirmed', String(rightsConfirmed))
   data.append('file', file)
   return request<VoiceWorkbenchSample>({
-    url: '/aid/voice-workbench/samples', method: 'post', data,
+    url: '/voice-workbench/samples', method: 'post', data,
     headers: { 'Content-Type': 'multipart/form-data' }
   })
 }
 
 export function quoteVoiceWorkbench(data: VoiceWorkbenchRequestFields) {
-  return request<VoiceWorkbenchQuote>({ url: '/aid/voice-workbench/quote', method: 'post', data })
+  return request<VoiceWorkbenchQuote>({ url: '/voice-workbench/quote', method: 'post', data })
 }
 
 export function createVoiceWorkbenchTask(data: VoiceWorkbenchRequestFields & {
@@ -278,13 +278,13 @@ export function createVoiceWorkbenchTask(data: VoiceWorkbenchRequestFields & {
   chargeConfirmed: true;
   idempotencyKey: string;
 }) {
-  return request<VoiceWorkbenchTask>({ url: '/aid/voice-workbench/create', method: 'post', data })
+  return request<VoiceWorkbenchTask>({ url: '/voice-workbench/create', method: 'post', data })
 }
 
 export function getVoiceWorkbenchTask(taskId: number) {
-  return request<VoiceWorkbenchTask>({ url: `/aid/voice-workbench/tasks/${taskId}`, method: 'get' })
+  return request<VoiceWorkbenchTask>({ url: `/voice-workbench/tasks/${taskId}`, method: 'get' })
 }
 
 export function publishVoiceWorkbenchResult(data: VoiceWorkbenchPublishRequest) {
-  return request<VoiceWorkbenchPublishResult>({ url: '/aid/voice-workbench/publish', method: 'post', data })
+  return request<VoiceWorkbenchPublishResult>({ url: '/voice-workbench/publish', method: 'post', data })
 }

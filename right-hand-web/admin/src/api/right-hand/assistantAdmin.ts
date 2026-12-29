@@ -5,13 +5,13 @@ import type { ApiResponse } from '@/types/common';
 export type EntityId = string | number;
 
 export const ASSISTANT_ADMIN_PERMISSIONS = Object.freeze({
-  runList: 'aid:assistant:run:list',
-  runQuery: 'aid:assistant:run:query',
-  toolQuery: 'aid:assistant:tool:query',
-  budgetList: 'aid:assistant:budget:list',
-  budgetQuery: 'aid:assistant:budget:query',
-  inputList: 'aid:assistant:input:list',
-  inputQuery: 'aid:assistant:input:query'
+  runList: 'right-hand:assistant:run:list',
+  runQuery: 'right-hand:assistant:run:query',
+  toolQuery: 'right-hand:assistant:tool:query',
+  budgetList: 'right-hand:assistant:budget:list',
+  budgetQuery: 'right-hand:assistant:budget:query',
+  inputList: 'right-hand:assistant:input:list',
+  inputQuery: 'right-hand:assistant:input:query'
 });
 
 export interface AssistantPage<T> {
@@ -229,7 +229,7 @@ function read<T>(path: string, data: unknown, force = false): Promise<ApiRespons
   if (!force && cached && cached.expiresAt > Date.now()) {
     return Promise.resolve(cached.value as ApiResponse<T>);
   }
-  const task = request<T>({ url: `/aid/assistant/admin${path}`, method: 'post', data })
+  const task = request<T>({ url: `/assistant/admin${path}`, method: 'post', data })
     .then((response) => {
       if (token === getToken()) recent.set(key, { expiresAt: Date.now() + 800, value: response });
       return response;

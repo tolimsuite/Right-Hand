@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询常见问题列表
 export function listFaq(query) {
   return request({
-    url: '/aid/faq/list',
+    url: '/faq/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listFaq(query) {
 // 查询常见问题详细
 export function getFaq(id) {
   return request({
-    url: '/aid/faq/' + id,
+    url: '/faq/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getFaq(id) {
 // 新增常见问题
 export function addFaq(data) {
   return request({
-    url: '/aid/faq',
+    url: '/faq',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addFaq(data) {
 // 修改常见问题
 export function updateFaq(data) {
   return request({
-    url: '/aid/faq',
+    url: '/faq',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateFaq(data) {
 // 删除常见问题
 export function delFaq(id) {
   return request({
-    url: '/aid/faq/' + id,
+    url: '/faq/' + id,
     method: 'delete'
   })
 }

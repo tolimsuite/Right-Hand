@@ -38,7 +38,7 @@ export interface ModelLogStatus {
   failed: number;
 }
 
-const url = '/aid/model-request-log';
+const url = '/model-request-log';
 
 export function listModelLogs(params: ModelLogQuery): Promise<ApiResponse<{ records: ModelLogRecord[]; nextCursor?: string }>> {
   return request({ url, params });

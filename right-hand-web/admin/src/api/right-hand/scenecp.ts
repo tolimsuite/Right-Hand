@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询角色道具场景列表
 export function listScenecp(query) {
   return request({
-    url: '/aid/scenecp/list',
+    url: '/scenecp/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listScenecp(query) {
 // 查询角色道具场景详细
 export function getScenecp(id) {
   return request({
-    url: '/aid/scenecp/' + id,
+    url: '/scenecp/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getScenecp(id) {
 // 新增角色道具场景
 export function addScenecp(data) {
   return request({
-    url: '/aid/scenecp',
+    url: '/scenecp',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addScenecp(data) {
 // 修改角色道具场景
 export function updateScenecp(data) {
   return request({
-    url: '/aid/scenecp',
+    url: '/scenecp',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateScenecp(data) {
 // 删除角色道具场景
 export function delScenecp(id) {
   return request({
-    url: '/aid/scenecp/' + id,
+    url: '/scenecp/' + id,
     method: 'delete'
   })
 }

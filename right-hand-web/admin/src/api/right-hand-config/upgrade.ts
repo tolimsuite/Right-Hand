@@ -232,7 +232,7 @@ export interface DocLinks {
 /** 查询官方教程文档地址（后端读缓存，不回源更新清单） */
 export function getDocLinks() {
   return request<DocLinks>({
-    url: '/right-hand-config/upgrade/doc-links',
+    url: '/config/upgrade/doc-links',
     method: 'get'
   });
 }
@@ -262,7 +262,7 @@ export interface OfficialAssetsStatus {
 /** 查询官方资源包初始化状态 */
 export function getOfficialAssetsStatus() {
   return request<OfficialAssetsStatus>({
-    url: '/right-hand-config/upgrade/official-assets/status',
+    url: '/config/upgrade/official-assets/status',
     method: 'get'
   });
 }
@@ -272,7 +272,7 @@ export function installOfficialAssets(file: File, onProgress?: (percent: number)
   const formData = new FormData();
   formData.append('file', file, file.name);
   return request<OfficialAssetsStatus>({
-    url: '/right-hand-config/upgrade/official-assets/install',
+    url: '/config/upgrade/official-assets/install',
     method: 'post',
     data: formData,
     headers: {
@@ -291,7 +291,7 @@ export function installOfficialAssets(file: File, onProgress?: (percent: number)
 /** 查询升级器最近运行日志 */
 export function getUpdaterLogs() {
   return request<UpdaterLog>({
-    url: '/right-hand-config/upgrade/updater/logs',
+    url: '/config/upgrade/updater/logs',
     method: 'get'
   });
 }
@@ -299,7 +299,7 @@ export function getUpdaterLogs() {
 /** 查询升级器当前实际加载的部署运行配置 */
 export function getDeploymentConfig() {
   return request<DeploymentConfig>({
-    url: '/right-hand-config/upgrade/deployment-config',
+    url: '/config/upgrade/deployment-config',
     method: 'get'
   });
 }
@@ -307,7 +307,7 @@ export function getDeploymentConfig() {
 /** 只校验部署配置，不写入、不重启 */
 export function validateDeploymentConfig(data: DeploymentConfigSaveParams) {
   return request<void>({
-    url: '/right-hand-config/upgrade/deployment-config/validate',
+    url: '/config/upgrade/deployment-config/validate',
     method: 'post',
     data
   });
@@ -316,7 +316,7 @@ export function validateDeploymentConfig(data: DeploymentConfigSaveParams) {
 /** 备份、应用部署配置并由升级器重启服务 */
 export function applyDeploymentConfig(data: DeploymentConfigSaveParams) {
   return request<void>({
-    url: '/right-hand-config/upgrade/deployment-config/apply',
+    url: '/config/upgrade/deployment-config/apply',
     method: 'post',
     data
   });
@@ -325,7 +325,7 @@ export function applyDeploymentConfig(data: DeploymentConfigSaveParams) {
 /** 恢复上一份部署配置并重启服务 */
 export function rollbackDeploymentConfig() {
   return request<void>({
-    url: '/right-hand-config/upgrade/deployment-config/rollback',
+    url: '/config/upgrade/deployment-config/rollback',
     method: 'post'
   });
 }
@@ -333,7 +333,7 @@ export function rollbackDeploymentConfig() {
 /** 由升级器在服务器侧执行部署配置分项诊断；不会写配置或重启。 */
 export function testDeploymentConfig(data: DeploymentConfigTestParams) {
   return request<void>({
-    url: '/right-hand-config/upgrade/deployment-config/test',
+    url: '/config/upgrade/deployment-config/test',
     method: 'post',
     data
   });
@@ -353,7 +353,7 @@ export function installHttpsCertificate(
   if (options.httpsPublicDomain) formData.append('httpsPublicDomain', options.httpsPublicDomain);
   if (options.httpsAdminDomain) formData.append('httpsAdminDomain', options.httpsAdminDomain);
   return request<void>({
-    url: '/right-hand-config/upgrade/deployment-config/certificate',
+    url: '/config/upgrade/deployment-config/certificate',
     method: 'post',
     data: formData,
     headers: { 'Content-Type': 'multipart/form-data', repeatSubmit: false },
@@ -367,7 +367,7 @@ export function installHttpsCertificate(
 /** 查询系统版本与升级状态（走后端缓存） */
 export function getUpgradeStatus() {
   return request<UpgradeStatus>({
-    url: '/right-hand-config/upgrade/status',
+    url: '/config/upgrade/status',
     method: 'get'
   });
 }
@@ -375,7 +375,7 @@ export function getUpgradeStatus() {
 /** 手动检查更新（强制回源更新清单） */
 export function checkUpgrade() {
   return request<UpgradeStatus>({
-    url: '/right-hand-config/upgrade/check',
+    url: '/config/upgrade/check',
     method: 'post'
   });
 }
@@ -383,7 +383,7 @@ export function checkUpgrade() {
 /** 提交一键升级任务 */
 export function startUpgrade() {
   return request<void>({
-    url: '/right-hand-config/upgrade/start',
+    url: '/config/upgrade/start',
     method: 'post'
   });
 }
@@ -391,7 +391,7 @@ export function startUpgrade() {
 /** 安全取消当前系统升级或版本回退任务 */
 export function cancelUpgrade() {
   return request<void>({
-    url: '/right-hand-config/upgrade/cancel',
+    url: '/config/upgrade/cancel',
     method: 'post'
   });
 }
@@ -399,7 +399,7 @@ export function cancelUpgrade() {
 /** 提交升级器在线升级任务（升级器下载新版并自替换重启） */
 export function startUpdaterUpgrade() {
   return request<void>({
-    url: '/right-hand-config/upgrade/updater/upgrade',
+    url: '/config/upgrade/updater/upgrade',
     method: 'post'
   });
 }
@@ -407,7 +407,7 @@ export function startUpdaterUpgrade() {
 /** 提交版本回退任务 */
 export function rollbackSystem(targetVersion: string, backupId?: string) {
   return request<void>({
-    url: '/right-hand-config/upgrade/rollback',
+    url: '/config/upgrade/rollback',
     method: 'post',
     data: { targetVersion, backupId }
   });
@@ -428,17 +428,17 @@ export interface VersionBackupSettings {
 }
 
 export function getVersionBackups() {
-  return request<Partial<VersionBackupSettings>>({ url: '/right-hand-config/upgrade/backups', method: 'get' });
+  return request<Partial<VersionBackupSettings>>({ url: '/config/upgrade/backups', method: 'get' });
 }
 
 export function saveVersionBackupSettings(backupDir: string, keepBackups: number) {
-  return request<void>({ url: '/right-hand-config/upgrade/backups/settings', method: 'post', data: { backupDir, keepBackups } });
+  return request<void>({ url: '/config/upgrade/backups/settings', method: 'post', data: { backupDir, keepBackups } });
 }
 
 /** 查询升级源配置 */
 export function getUpgradeSource() {
   return request<UpgradeSourceSetting>({
-    url: '/right-hand-config/upgrade/source',
+    url: '/config/upgrade/source',
     method: 'get'
   });
 }
@@ -446,7 +446,7 @@ export function getUpgradeSource() {
 /** 保存升级源配置（修改后立即生效） */
 export function saveUpgradeSource(data: UpgradeSourceSetting) {
   return request<void>({
-    url: '/right-hand-config/upgrade/source',
+    url: '/config/upgrade/source',
     method: 'post',
     data
   });
@@ -455,7 +455,7 @@ export function saveUpgradeSource(data: UpgradeSourceSetting) {
 /** 查询官方统一网关设置 */
 export function getOfficialGateway() {
   return request<OfficialGatewaySetting>({
-    url: '/right-hand-config/upgrade/official-gateway',
+    url: '/config/upgrade/official-gateway',
     method: 'get'
   });
 }
@@ -463,7 +463,7 @@ export function getOfficialGateway() {
 /** 保存官方统一网关设置 */
 export function saveOfficialGateway(data: OfficialGatewaySaveParams) {
   return request<void>({
-    url: '/right-hand-config/upgrade/official-gateway',
+    url: '/config/upgrade/official-gateway',
     method: 'post',
     data
   });
@@ -472,7 +472,7 @@ export function saveOfficialGateway(data: OfficialGatewaySaveParams) {
 /** 手动获取更新清单中的官方API地址（只比对，不写入） */
 export function fetchOfficialApi() {
   return request<OfficialApiStatus>({
-    url: '/right-hand-config/upgrade/official-api/fetch',
+    url: '/config/upgrade/official-api/fetch',
     method: 'post'
   });
 }
@@ -480,7 +480,7 @@ export function fetchOfficialApi() {
 /** 将更新清单中的官方API地址应用到本地配置 */
 export function applyOfficialApi() {
   return request<OfficialApiStatus>({
-    url: '/right-hand-config/upgrade/official-api/apply',
+    url: '/config/upgrade/official-api/apply',
     method: 'post'
   });
 }

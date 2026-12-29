@@ -3,7 +3,7 @@ import { request } from '@/utils/request'
 // 查询提示词素材库(官方预设与用户自定义)列表
 export function listPromptlib(query) {
   return request({
-    url: '/aid/promptlib/list',
+    url: '/promptlib/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listPromptlib(query) {
 // 查询提示词素材库(官方预设与用户自定义)详细
 export function getPromptlib(id) {
   return request({
-    url: '/aid/promptlib/' + id,
+    url: '/promptlib/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getPromptlib(id) {
 // 新增提示词素材库(官方预设与用户自定义)
 export function addPromptlib(data) {
   return request({
-    url: '/aid/promptlib',
+    url: '/promptlib',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addPromptlib(data) {
 // 修改提示词素材库(官方预设与用户自定义)
 export function updatePromptlib(data) {
   return request({
-    url: '/aid/promptlib',
+    url: '/promptlib',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updatePromptlib(data) {
 // 删除提示词素材库(官方预设与用户自定义)
 export function delPromptlib(id) {
   return request({
-    url: '/aid/promptlib/' + id,
+    url: '/promptlib/' + id,
     method: 'delete'
   })
 }
@@ -46,7 +46,7 @@ export function delPromptlib(id) {
 // 从上游官方初始化 SQL 幂等导入官方提示词预设
 export function importOfficialPromptPresets() {
   return request({
-    url: '/aid/promptlib/official/import',
+    url: '/promptlib/official/import',
     method: 'post'
   })
 }

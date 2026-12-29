@@ -431,12 +431,12 @@ export function listSkills(data: SkillListQuery, options?: SkillRequestOptions) 
     data.ownerUserId == null ? '' : String(data.ownerUserId)
   ])}`;
   return readRequests.run(requestKey,
-    () => request<AdminSkillSummary[]>({ url: '/aid/skill/list', method: 'post', data }), options);
+    () => request<AdminSkillSummary[]>({ url: '/skill/list', method: 'post', data }), options);
 }
 
 export function editSkillIdentity(data: SkillIdentitySavePayload) {
   return coordinatedMutation(`skill:${data.id}`, `identity-edit:${normalizedJson(data)}`,
-    () => request({ url: '/aid/skill/identity/edit', method: 'post', data }), data.id);
+    () => request({ url: '/skill/identity/edit', method: 'post', data }), data.id);
 }
 
 export interface RegisteredToolOption {
@@ -453,53 +453,53 @@ export interface SkillPublicationSettings {
 
 export function createSkill(data: SkillCreatePayload) {
   return coordinatedMutation('skill:create', `create:${normalizedJson(data)}`,
-    () => request<AdminSkillSummary>({ url: '/aid/skill/create', method: 'post', data }));
+    () => request<AdminSkillSummary>({ url: '/skill/create', method: 'post', data }));
 }
 
 export function getSkillPublicationSettings(options?: SkillRequestOptions) {
   return readRequests.run('skill:publication:settings',
     () => request<SkillPublicationSettings>({
-      url: '/aid/skill/publication/settings', method: 'post', data: {}
+      url: '/skill/publication/settings', method: 'post', data: {}
     }), options);
 }
 
 export function saveSkillPublicationSettings(data: SkillPublicationSettings) {
   return coordinatedMutation('skill:publication:settings', `settings:${normalizedJson(data)}`,
     () => request<void>({
-      url: '/aid/skill/publication/settings/save', method: 'post', data
+      url: '/skill/publication/settings/save', method: 'post', data
     }));
 }
 
 export function unpublishUserSkill(id: SkillId, reason: string) {
   const data = { id, reason };
   return coordinatedMutation(`skill:${id}`, `moderation-unpublish:${normalizedJson(data)}`,
-    () => request({ url: '/aid/skill/moderation/unpublish', method: 'post', data }), id);
+    () => request({ url: '/skill/moderation/unpublish', method: 'post', data }), id);
 }
 
 export function updateSkillStatus(id: SkillId, status: '0' | '1') {
   return coordinatedMutation(`skill:${id}`, `status:${status}`,
-    () => request({ url: '/aid/skill/status', method: 'post', data: { id, status } }), id);
+    () => request({ url: '/skill/status', method: 'post', data: { id, status } }), id);
 }
 
 export function removeSkill(id: SkillId) {
   return coordinatedMutation(`skill:${id}`, 'remove',
-    () => request({ url: '/aid/skill/remove', method: 'post', data: { id },
+    () => request({ url: '/skill/remove', method: 'post', data: { id },
       suppressConflictToast: true }), id);
 }
 
 export function restoreSkill(id: SkillId) {
   return coordinatedMutation(`skill:${id}`, 'restore',
-    () => request({ url: '/aid/skill/restore', method: 'post', data: { id } }), id);
+    () => request({ url: '/skill/restore', method: 'post', data: { id } }), id);
 }
 
 export function listSkillTextModels(options?: SkillRequestOptions) {
   return readRequests.run('models',
-    () => request<SkillTextModelOption[]>({ url: '/aid/skill/model/options', method: 'post', data: {} }), options);
+    () => request<SkillTextModelOption[]>({ url: '/skill/model/options', method: 'post', data: {} }), options);
 }
 
 export function listRegisteredToolOptions(options?: SkillRequestOptions) {
   return readRequests.run('skill:tool:options',
-    () => request<RegisteredToolOption[]>({ url: '/aid/runtime-plan-agent/tool/options', method: 'post', data: {},
+    () => request<RegisteredToolOption[]>({ url: '/runtime-plan-agent/tool/options', method: 'post', data: {},
       headers: { 'X-RightHand-Runtime-Agent-Family': 'LEGACY_PLAN' } }), options);
 }
 
@@ -508,32 +508,32 @@ export function listSkillRuns(data: SkillRunQuery, options?: SkillRequestOptions
     data.pageNum, data.pageSize, data.userId ?? '', data.status || ''
   ])}`;
   return readRequests.run(requestKey,
-    () => request<SkillRunSummary[]>({ url: '/aid/skill/run/list', method: 'post', data }), options);
+    () => request<SkillRunSummary[]>({ url: '/skill/run/list', method: 'post', data }), options);
 }
 
 export function getSkillRun(id: SkillId, options?: SkillRequestOptions) {
   return readRequests.run(`run:${id}`,
-    () => request<SkillRunItem>({ url: '/aid/skill/run/detail', method: 'post', data: { id } }), options);
+    () => request<SkillRunItem>({ url: '/skill/run/detail', method: 'post', data: { id } }), options);
 }
 
 export function listSkillRuntimeRuns(data: { skillId?: SkillId; userId?: SkillId; status?: string;
   pageNum: number; pageSize: number }, options?: SkillRequestOptions) {
   return readRequests.run(`runtime-runs:skill:${normalizedJson(data)}`,
     () => request<import('./legacyRuntimePlanAgent').RuntimeAgentRun[]>({
-      url: '/aid/skill/runtime-run/list', method: 'post', data }), options);
+      url: '/skill/runtime-run/list', method: 'post', data }), options);
 }
 
 export function getSkillRuntimeRun(runId: SkillId, options?: SkillRequestOptions) {
   return readRequests.run(`runtime-run:${runId}`,
     () => request<import('./legacyRuntimePlanAgent').RuntimeAgentRun>({
-      url: '/aid/skill/runtime-run/detail', method: 'post', data: { runId } }), options);
+      url: '/skill/runtime-run/detail', method: 'post', data: { runId } }), options);
 }
 
 export function listSkillVersions(data: SkillVersionListQuery, options?: SkillRequestOptions) {
   const requestKey = `versions:skill:${data.skillId}:page:${data.pageNum}:size:${data.pageSize}`;
   return readRequests.run(requestKey,
     () => request<SkillVersionSummary[]>({
-      url: '/aid/skill/version/list', method: 'post', data
+      url: '/skill/version/list', method: 'post', data
     }).then((response) => response as ApiResponse<SkillVersionSummary[]> & {
       currentVersionId: SkillId | null;
     }), options);
@@ -542,14 +542,14 @@ export function listSkillVersions(data: SkillVersionListQuery, options?: SkillRe
 export function getSkillVersion(id: SkillId, options?: SkillRequestOptions) {
   return readRequests.run(`version:${id}`,
     () => request<SkillVersionDetail>({
-      url: '/aid/skill/version/detail', method: 'post', data: { id }
+      url: '/skill/version/detail', method: 'post', data: { id }
     }), options);
 }
 
 export function getSkillDraft(skillId: SkillId, baseVersionId?: SkillId, options?: SkillRequestOptions) {
   return readRequests.run(`draft:skill:${skillId}:base:${baseVersionId ?? 'current'}`,
     () => request<SkillDraftDetail>({
-      url: '/aid/skill/draft/detail', method: 'post', data: { skillId, baseVersionId }
+      url: '/skill/draft/detail', method: 'post', data: { skillId, baseVersionId }
     }), options);
 }
 
@@ -559,7 +559,7 @@ export function listSkillDependencyOptions(data: SkillDependencyListQuery, optio
   const requestKey = `dependencies:skills:${normalizedJson(normalized)}`;
   return readRequests.run(requestKey,
     () => request<SkillDependencyOption[]>({
-      url: '/aid/skill/dependency/options', method: 'post', data: normalized
+      url: '/skill/dependency/options', method: 'post', data: normalized
     }), options);
 }
 
@@ -571,7 +571,7 @@ export function listSkillDependencyVersionOptions(
   const requestKey = `dependencies:versions:${normalizedJson(normalized)}`;
   return readRequests.run(requestKey,
     () => request<SkillDependencyVersionOption[]>({
-      url: '/aid/skill/dependency/version/options', method: 'post',
+      url: '/skill/dependency/version/options', method: 'post',
       data: normalized
     }), options);
 }
@@ -584,33 +584,33 @@ export function getSkillDependencyLabels(
   const data = { parentSkillId, versionIds: normalizedIds };
   return readRequests.run(`dependencies:labels:${normalizedJson(data)}`,
     () => request<SkillDependencyLabel[]>({
-      url: '/aid/skill/dependency/labels', method: 'post', data
+      url: '/skill/dependency/labels', method: 'post', data
     }), options);
 }
 
 export function saveSkillDraft(data: SkillDraftSavePayload) {
   const resourceKey = data.draftId ? `draft:${data.draftId}` : `skill:${data.skillId}`;
   return coordinatedMutation(resourceKey, `draft-save:${normalizedJson(data)}`,
-    () => request<SkillDraftDetail>({ url: '/aid/skill/draft/save', method: 'post', data }), data.skillId);
+    () => request<SkillDraftDetail>({ url: '/skill/draft/save', method: 'post', data }), data.skillId);
 }
 
 export function discardSkillDraft(skillId: SkillId, draftId: SkillId, draftDigest: string) {
   const data = { draftId, draftDigest };
   return coordinatedMutation(`draft:${draftId}`, `draft-discard:${draftDigest}`,
-    () => request({ url: '/aid/skill/draft/discard', method: 'post', data }), skillId);
+    () => request({ url: '/skill/draft/discard', method: 'post', data }), skillId);
 }
 
 export function validateSkillDraft(data: SkillPackagePayload, options?: SkillRequestOptions) {
   return readRequests.run(`draft-validate:skill:${data.skillId}:${normalizedJson(data)}`,
     () => request<SkillValidationResult>({
-      url: '/aid/skill/draft/validate', method: 'post', data
+      url: '/skill/draft/validate', method: 'post', data
     }), options);
 }
 
 export function publishSkillDraft(draftId: SkillId, draftDigest: string, versionCode: string) {
   const data = { draftId, draftDigest, versionCode };
   return coordinatedMutation(`draft:${draftId}`, `draft-publish:${draftDigest}:${versionCode}`,
-    () => request<SkillVersionDetail>({ url: '/aid/skill/draft/publish', method: 'post', data }));
+    () => request<SkillVersionDetail>({ url: '/skill/draft/publish', method: 'post', data }));
 }
 
 export function activateSkillVersion(
@@ -619,6 +619,6 @@ export function activateSkillVersion(
   const data = { skillId, versionId, expectedCurrentVersionId };
   return coordinatedMutation(`skill:${skillId}`, `version-activate:${normalizedJson(data)}`,
     () => request({
-      url: '/aid/skill/version/activate', method: 'post', data
+      url: '/skill/version/activate', method: 'post', data
     }), skillId);
 }

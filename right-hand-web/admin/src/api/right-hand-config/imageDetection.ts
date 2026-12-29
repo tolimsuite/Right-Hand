@@ -24,8 +24,8 @@ export type ImageDetectionTestResult = {
   providerRequestId: string | null;
 };
 
-export const getImageDetectionConfig = () => request({ url: '/aidconfig/image-detection/config', method: 'get' });
+export const getImageDetectionConfig = () => request({ url: '/config/image-detection/config', method: 'get' });
 export const saveImageDetectionConfig = (data: Partial<ImageDetectionConfig>) =>
-  request({ url: '/aidconfig/image-detection/config', method: 'post', data });
+  request({ url: '/config/image-detection/config', method: 'post', data });
 export const testImageDetection = (data: { sourceType: 'COS_OBJECT' | 'VERIFIED_URL'; objectKey?: string; imageUrl?: string }) =>
-  request({ url: '/aidconfig/image-detection/test', method: 'post', data, headers: { repeatSubmit: false }, timeout: 150000 });
+  request({ url: '/config/image-detection/test', method: 'post', data, headers: { repeatSubmit: false }, timeout: 150000 });
