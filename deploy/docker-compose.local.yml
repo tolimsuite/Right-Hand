@@ -1,0 +1,27 @@
+name: right-hand-local-middleware
+
+# Local middleware template only. Do not run this file while the existing
+# right-hand-postgres-local / right-hand-redis-local containers are in use.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${RIGHT_HAND_LOCAL_DB_NAME:-right_hand}
+      POSTGRES_USER: ${RIGHT_HAND_LOCAL_DB_USERNAME:-right_hand}
+      POSTGRES_PASSWORD: ${RIGHT_HAND_LOCAL_DB_PASSWORD:-right_hand}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - right-hand-local-pg:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - right-hand-local-redis:/data
+volumes:
+  right-hand-local-pg:
+  right-hand-local-redis:

@@ -1,0 +1,18 @@
+// Optional Gradle mirror configuration for image builds on networks where the
+// Gradle Plugin Portal is unreliable. Aliyun mirrors both the plugin portal and
+// Maven Central; Maven Central remains the fallback in settings.gradle.
+def pluginMirrors = [
+    'https://maven.aliyun.com/repository/gradle-plugin',
+    'https://maven.aliyun.com/repository/public'
+]
+def dependencyMirrors = [
+    'https://maven.aliyun.com/repository/public',
+    'https://maven.aliyun.com/repository/central'
+]
+
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.clear()
+    pluginMirrors.each { mirror -> settings.pluginManagement.repositories.maven { url = uri(mirror) } }
+    settings.dependencyResolutionManagement.repositories.clear()
+    dependencyMirrors.each { mirror -> settings.dependencyResolutionManagement.repositories.maven { url = uri(mirror) } }
+}

@@ -1,5 +1,10 @@
 plugins {
     id 'java-library'
+    alias(libs.plugins.spring.boot)
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'right-hand-apps.jar'
 }
 
 // The repository root VERSIONS file is the single source of product version.

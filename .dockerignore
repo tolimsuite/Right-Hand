@@ -1,0 +1,32 @@
+# Version control and local tooling
+.git
+.gitignore
+.agents
+.claude
+.box-agent
+.codegraph
+.idea
+.vscode
+.pytest_cache
+
+# Build output and caches
+.gradle
+**/build
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/tsconfig.tsbuildinfo
+log-archive
+
+# Local-only runtime data and secrets
+.right-hand-local
+.right-hand-data
+**/.env.*.local
+deploy/.env
+deploy/certs
+
+# Documentation and non-runtime assets
+/docs
+/assets
+*.log
