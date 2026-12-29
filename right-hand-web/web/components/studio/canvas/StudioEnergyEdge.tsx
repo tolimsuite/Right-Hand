@@ -8,6 +8,7 @@ import { useStudioEdgeAnimation } from './StudioEdgeAnimationLayer'
 import {
   BaseEdge,
   EdgeLabelRenderer,
+  EdgeText,
   getBezierPath,
   useStore,
   type ConnectionLineComponentProps,
@@ -27,6 +28,18 @@ import {
 
 const CUT_HOVER_DELAY_MS = 1000
 const CUT_HIDE_DELAY_MS = 180
+
+function edgeGlowStyle(kind: string, baseColor: string, opacity = 1): CSSProperties {
+  return {
+    opacity,
+    ...(kind === 'flow'
+      ? {}
+      : {
+          '--edge-glow-color': `color-mix(in srgb, ${baseColor} 18%, transparent)`,
+          '--edge-halo-color': `color-mix(in srgb, ${baseColor} 30%, transparent)`
+        })
+  } as CSSProperties
+}
 
 function washStyle(from: number, time: number, zoom: number, duration = WASH_DURATION) {
   // React Flow scales an HTML ancestor of the SVG. vector-effect alone does not
@@ -165,6 +178,11 @@ export function StudioEnergyEdge({
   markerEnd,
   style,
   data,
+  label,
+  labelStyle,
+  labelBgStyle,
+  labelBgPadding,
+  labelBgBorderRadius,
   deletable = true
 }: EdgeProps<StudioFlowEdge>) {
   const [path, labelX, labelY] = getBezierPath({
@@ -178,8 +196,11 @@ export function StudioEnergyEdge({
   const studioMode = useStudioUiStore((state) => state.studioMode)
   const edgeKind = data?.kind ?? 'flow'
   const baseColor = typeof style?.stroke === 'string' ? style.stroke : edgeColor(edgeKind)
-  // 底线按 kind 取主题 token；流光层用主题的 edge-pulse，与底线拉开对比
-  const flowColor = studioMode === 'free' ? 'var(--studio-edge-pulse, var(--studio-edge-flow))' : baseColor
+  // 线条按 kind 取主题 token；flow 流光使用 edge-pulse，其余 kind 保持各自色彩语义
+  const flowColor = studioMode === 'free' && edgeKind === 'flow'
+    ? 'var(--studio-edge-pulse, var(--studio-edge-flow))'
+    : baseColor
+  const glowStyle = edgeGlowStyle(edgeKind, baseColor, typeof style?.opacity === 'number' ? style.opacity : 1)
   // React Flow puts edge.className on the wrapper <g>, not on Edge props — use data.energy.
   const showEnergy = Boolean(data?.energy)
   const deleteEdges = useStudioUiStore((state) => state.deleteEdges)
@@ -205,14 +226,24 @@ export function StudioEnergyEdge({
   return (
     <>
       <path
-        className="studio-energy-edge__halo"
+        className="studio-energy-edge__glow"
         d={path}
         fill="none"
-        stroke="var(--studio-edge-halo)"
-        strokeWidth={5}
+        strokeWidth={10}
         vectorEffect="non-scaling-stroke"
         pointerEvents="none"
         aria-hidden="true"
+        style={glowStyle}
+      />
+      <path
+        className="studio-energy-edge__halo"
+        d={path}
+        fill="none"
+        strokeWidth={4}
+        vectorEffect="non-scaling-stroke"
+        pointerEvents="none"
+        aria-hidden="true"
+        style={glowStyle}
       />
       <BaseEdge
         id={id}
@@ -222,6 +253,17 @@ export function StudioEnergyEdge({
         interactionWidth={0}
         style={{ ...style, strokeWidth: style?.strokeWidth ?? 2, vectorEffect: 'non-scaling-stroke' }}
       />
+      {label ? (
+        <EdgeText
+          x={labelX}
+          y={labelY}
+          label={label}
+          labelStyle={labelStyle}
+          labelBgStyle={labelBgStyle}
+          labelBgPadding={labelBgPadding}
+          labelBgBorderRadius={labelBgBorderRadius}
+        />
+      ) : null}
       {showEnergy ? (
         <StudioSavedEdgeMotion path={path} color={flowColor} targetX={targetX} targetY={targetY} />
       ) : null}
@@ -291,14 +333,24 @@ export function StudioEnergyConnectionLine({
   return (
     <g className="studio-energy-connection">
       <path
-        className="studio-energy-edge__halo"
+        className="studio-energy-edge__glow"
         d={path}
         fill="none"
-        stroke="var(--studio-edge-halo)"
-        strokeWidth={5}
+        strokeWidth={10}
         vectorEffect="non-scaling-stroke"
         pointerEvents="none"
         aria-hidden="true"
+        style={edgeGlowStyle('flow', baseColor)}
+      />
+      <path
+        className="studio-energy-edge__halo"
+        d={path}
+        fill="none"
+        strokeWidth={4}
+        vectorEffect="non-scaling-stroke"
+        pointerEvents="none"
+        aria-hidden="true"
+        style={edgeGlowStyle('flow', baseColor)}
       />
       <path
         className="studio-energy-edge__base"
@@ -308,7 +360,7 @@ export function StudioEnergyConnectionLine({
         stroke={baseColor}
         vectorEffect="non-scaling-stroke"
       />
-      <StudioEnergyFlowOverlays path={path} color={flowColor} zoom={zoom} />
+      <StudioEnergyFlowOverlays path={path} color={flowColor} target={{ x: toX, y: toY }} zoom={zoom} />
     </g>
   )
 }
