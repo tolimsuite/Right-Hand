@@ -16,7 +16,7 @@ import Auth from '@/components/Auth'
 import { useAuth } from '@/hooks/useAuth'
 import {
   acknowledgeBalanceIncident, addBalanceRecipient, addBalanceRule, BalanceOverview,
-  BalanceProvider, BalanceRecipient, BalanceSettings, checkBalanceProvider,
+  BalanceProvider, BalanceRecipient, BalanceSettings, channelEnabled, checkBalanceProvider,
   createWechatRecipientQr, deleteBalanceRecipient, deleteBalanceRule, getBalanceOverview,
   getWechatRecipientQrStatus, listBalanceDeliveries, listBalanceIncidents,
   listBalanceProviders, listBalanceRecipients, listBalanceRules, resumeOfficialBalance, saveBalanceProvider, saveBalanceSettings,
@@ -60,8 +60,10 @@ function statusTag(status?: string) {
 
 export default function ProviderBalancePage() {
   const { hasPermiOr } = useAuth()
-  const canEdit = hasPermiOr(['aid:providerbalance:edit'])
+  const canEdit = hasPermiOr(['right-hand:providerbalance:edit'])
   const [overview, setOverview] = useState<BalanceOverview>()
+  const channels = overview?.channels
+  const wechatChannelAvailable = channelEnabled(channels, 'WECHAT')
   const [providers, setProviders] = useState<BalanceProvider[]>([])
   const [recipients, setRecipients] = useState<BalanceRecipient[]>([])
   const [loading, setLoading] = useState(false)
@@ -142,6 +144,16 @@ export default function ProviderBalancePage() {
         />
       )}
 
+      {overview && !wechatChannelAvailable && (
+        <Alert
+          className="balance-master-alert"
+          type="warning"
+          showIcon
+          message="微信通道暂不可用"
+          description="当前后端未提供微信通道能力（channels.WECHAT 缺失），微信相关配置暂不可用。"
+        />
+      )}
+
       <Row gutter={[14, 14]} className="balance-stats">
         <Col xs={12} lg={6}><Card variant="borderless"><Statistic title="监控供应商" value={overview?.monitoredCount ?? "—"} suffix={overview ? "/ " + overview.providerCount : undefined} prefix={<WalletOutlined />} /></Card></Col>
         <Col xs={12} lg={6}><Card variant="borderless"><Statistic title="余额风险" value={overview ? overview.warningCount + overview.criticalCount : "—"} prefix={<ExclamationCircleOutlined />} valueStyle={{ color: (overview?.criticalCount || 0) > 0 ? '#f53f3f' : '#ff7d00' }} /></Card></Col>
@@ -153,7 +165,7 @@ export default function ProviderBalancePage() {
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}
-          tabBarExtraContent={overview && <Auth permission="aid:providerbalance:edit"><GlobalSettingsButton overview={overview} onSaved={() => refreshAll(true)} /></Auth>}
+          tabBarExtraContent={overview && <Auth permission="right-hand:providerbalance:edit"><GlobalSettingsButton overview={overview} onSaved={() => refreshAll(true)} /></Auth>}
           items={[
             {
               key: 'providers', label: <span><WalletOutlined />供应商监控</span>,
@@ -195,6 +207,10 @@ function GlobalSettingsButton({ overview, onSaved }: { overview: BalanceOverview
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm<BalanceSettings>()
   const settings = overview.settings
+  const channels = overview?.channels
+  const emailEnabled = channelEnabled(channels, 'EMAIL')
+  const smsEnabled = channelEnabled(channels, 'SMS')
+  const wechatEnabled = channelEnabled(channels, 'WECHAT')
 
   const show = () => {
     form.setFieldsValue(settings)
@@ -202,10 +218,19 @@ function GlobalSettingsButton({ overview, onSaved }: { overview: BalanceOverview
   }
   const save = async () => {
     const values = await form.validateFields()
+    const payload: BalanceSettings = { ...values }
+    if (!wechatEnabled) {
+      delete payload.wechatTemplateId
+      delete payload.wechatJumpUrl
+      delete payload.wechatProviderField
+      delete payload.wechatBalanceField
+      delete payload.wechatStatusField
+      delete payload.wechatTimeField
+    }
     setSaving(true)
     try {
-      await saveBalanceSettings(values)
-      message.success(values.enabled ? '余额监控已启用' : '配置已保存，余额监控保持关闭')
+      await saveBalanceSettings(payload)
+      message.success(payload.enabled ? '余额监控已启用' : '配置已保存，余额监控保持关闭')
       setOpen(false)
       onSaved()
     } finally { setSaving(false) }
@@ -229,24 +254,28 @@ function GlobalSettingsButton({ overview, onSaved }: { overview: BalanceOverview
           </Row>
           <Card size="small" title={<><MailOutlined /> 邮件余额日报</>} className="settings-section">
             <Row gutter={18}>
-              <Col span={12}><Form.Item name="dailyReportEnabled" label="发送每日余额详情" valuePropName="checked"><Switch disabled={!overview.channels.EMAIL.enabled} /></Form.Item></Col>
+              <Col span={12}><Form.Item name="dailyReportEnabled" label="发送每日余额详情" valuePropName="checked"><Switch disabled={!emailEnabled} /></Form.Item></Col>
               <Col span={12}><Form.Item name="dailyReportTime" label="每日发送时间" rules={[{ required: true }, { pattern: /^([01]\d|2[0-3]):[0-5]\d$/, message: '格式应为 HH:mm' }]}><Input placeholder="09:00" /></Form.Item></Col>
             </Row>
-            {!overview.channels.EMAIL.enabled && <Text type="secondary">邮箱服务未开启，不能启用余额详情日报。</Text>}
+            {!emailEnabled && <Text type="secondary">邮箱服务未开启，不能启用余额详情日报。</Text>}
           </Card>
           <Card size="small" title={<><MobileOutlined /> 短信余额提醒</>} className="settings-section">
             <Form.Item name="smsTemplateId" label="余额提醒模板 ID / 短信宝内容模板" extra="阿里云、腾讯云填写审核通过的模板 ID；短信宝填写含 {provider}、{balance}、{status} 占位符的完整内容。">
-              <Input disabled={!overview.channels.SMS.enabled} placeholder="例如 SMS_123456；短信宝可填：【右手 AI】{provider}余额{balance}" />
+              <Input disabled={!smsEnabled} placeholder="例如 SMS_123456；短信宝可填：【右手 AI】{provider}余额{balance}" />
             </Form.Item>
           </Card>
           <Card size="small" title={<><WechatOutlined /> 微信模板消息</>} className="settings-section">
+            {!wechatEnabled && (
+              <Alert type="info" showIcon message="微信通道暂不可用"
+                description="当前后端未提供微信通道能力（channels.WECHAT 缺失），微信相关配置暂不可用。" className="form-alert" />
+            )}
             <Row gutter={18}>
-              <Col span={12}><Form.Item name="wechatTemplateId" label="模板 ID"><Input disabled={!overview.channels.WECHAT.enabled} placeholder="稍后可补充" /></Form.Item></Col>
-              <Col span={12}><Form.Item name="wechatJumpUrl" label="点击跳转地址"><Input disabled={!overview.channels.WECHAT.enabled} placeholder="https://...（可选）" /></Form.Item></Col>
-              <Col span={6}><Form.Item name="wechatProviderField" label="供应商字段"><Input /></Form.Item></Col>
-              <Col span={6}><Form.Item name="wechatBalanceField" label="余额字段"><Input /></Form.Item></Col>
-              <Col span={6}><Form.Item name="wechatStatusField" label="状态字段"><Input /></Form.Item></Col>
-              <Col span={6}><Form.Item name="wechatTimeField" label="时间字段"><Input /></Form.Item></Col>
+              <Col span={12}><Form.Item name="wechatTemplateId" label="模板 ID"><Input disabled={!wechatEnabled} placeholder="稍后可补充" /></Form.Item></Col>
+              <Col span={12}><Form.Item name="wechatJumpUrl" label="点击跳转地址"><Input disabled={!wechatEnabled} placeholder="https://...（可选）" /></Form.Item></Col>
+              <Col span={6}><Form.Item name="wechatProviderField" label="供应商字段"><Input disabled={!wechatEnabled} /></Form.Item></Col>
+              <Col span={6}><Form.Item name="wechatBalanceField" label="余额字段"><Input disabled={!wechatEnabled} /></Form.Item></Col>
+              <Col span={6}><Form.Item name="wechatStatusField" label="状态字段"><Input disabled={!wechatEnabled} /></Form.Item></Col>
+              <Col span={6}><Form.Item name="wechatTimeField" label="时间字段"><Input disabled={!wechatEnabled} /></Form.Item></Col>
             </Row>
           </Card>
         </Form>
@@ -368,14 +397,14 @@ function ProviderPanel({ providers, loading, moduleEnabled, notificationSwitch, 
     {
       title: '操作', width: 135, fixed: 'right',
       render: (_: any, row: BalanceProvider) => <Space size={2}>
-        <Auth permission="aid:providerbalance:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEditor(row)}>配置</Button></Auth>
+        <Auth permission="right-hand:providerbalance:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEditor(row)}>配置</Button></Auth>
         {row.officialPaused
-          ? <Auth permission="aid:providerbalance:edit">
+          ? <Auth permission="right-hand:providerbalance:edit">
               <Popconfirm title="恢复官方余额查询？" description="请先检查供应商凭证及接口配置。" okText="恢复" onConfirm={() => resume(row)}>
                 <Button type="link" size="small" loading={resuming === row.providerId}>恢复查询</Button>
               </Popconfirm>
             </Auth>
-          : <Auth permission="aid:providerbalance:query">
+          : <Auth permission="right-hand:providerbalance:query">
               <Button type="link" size="small" disabled={!moduleEnabled || !row.enabled || row.notificationEnabled === false}
                 loading={checking === row.providerId} onClick={() => check(row)}>检查</Button>
             </Auth>}
@@ -448,6 +477,9 @@ function RecipientPanel({ providers, recipients, overview, onChanged }: { provid
   const [form] = Form.useForm()
   const [qrForm] = Form.useForm()
   const channels = overview?.channels
+  const emailEnabled = channelEnabled(channels, 'EMAIL')
+  const smsEnabled = channelEnabled(channels, 'SMS')
+  const wechatEnabled = channelEnabled(channels, 'WECHAT')
 
   useEffect(() => {
     if (!qrOpen || !qr?.sceneStr) return
@@ -511,12 +543,12 @@ function RecipientPanel({ providers, recipients, overview, onChanged }: { provid
     { title: '状态', width: 90, render: (_: any, row: BalanceRecipient) => <Tag color={row.enabled ? 'success' : 'default'}>{row.enabled ? '有效' : '停用'}</Tag> },
     {
       title: '操作', width: 180, fixed: 'right', render: (_: any, row: BalanceRecipient) => <Space size={2}>
-        {row.channel !== 'WECHAT' && <Auth permission="aid:providerbalance:edit"><Button size="small" type="link" icon={<EditOutlined />} onClick={() => openEdit(row)}>编辑</Button></Auth>}
-        <Auth permission="aid:providerbalance:test"><Button size="small" type="link" icon={<SendOutlined />} loading={testing === row.id} disabled={testing != null && testing !== row.id} onClick={async () => {
+        {row.channel !== 'WECHAT' && <Auth permission="right-hand:providerbalance:edit"><Button size="small" type="link" icon={<EditOutlined />} onClick={() => openEdit(row)}>编辑</Button></Auth>}
+        <Auth permission="right-hand:providerbalance:test"><Button size="small" type="link" icon={<SendOutlined />} loading={testing === row.id} disabled={testing != null && testing !== row.id} onClick={async () => {
           setTesting(row.id)
           try { await testBalanceRecipient(row.id); message.success('测试消息发送成功') } finally { setTesting(undefined) }
         }}>测试</Button></Auth>
-        <Auth permission="aid:providerbalance:edit"><Popconfirm title="确认删除该提醒人？" onConfirm={async () => { await deleteBalanceRecipient(row.id); message.success('已删除'); onChanged() }}><Button size="small" type="link" danger icon={<DeleteOutlined />} /></Popconfirm></Auth>
+        <Auth permission="right-hand:providerbalance:edit"><Popconfirm title="确认删除该提醒人？" onConfirm={async () => { await deleteBalanceRecipient(row.id); message.success('已删除'); onChanged() }}><Button size="small" type="link" danger icon={<DeleteOutlined />} /></Popconfirm></Auth>
       </Space>
     }
   ]
@@ -525,21 +557,27 @@ function RecipientPanel({ providers, recipients, overview, onChanged }: { provid
     <>
       <div className="channel-grid">
         {Object.entries(CHANNEL_META).map(([key, meta]) => {
-          const cap = channels?.[key as 'EMAIL' | 'SMS' | 'WECHAT']
-          return <div className={`channel-card ${cap?.enabled && cap.templateReady ? 'is-ready' : 'is-disabled'}`} key={key}><span className="channel-icon" style={{ color: meta.color }}>{meta.icon}</span><div><strong>{meta.label}</strong><div><Text type={cap?.enabled && cap.templateReady ? 'success' : 'secondary'}>{cap?.enabled ? (cap.templateReady ? '通道与模板已就绪' : '通道已开启，模板待配置') : cap?.disabledReason || '未开启'}</Text></div></div></div>
+          const channelKey = key as 'EMAIL' | 'SMS' | 'WECHAT'
+          const enabled = channelEnabled(channels, channelKey)
+          const cap = channels ? channels[channelKey] : undefined
+          const ready = enabled && !!cap?.templateReady
+          const statusText = enabled
+            ? (cap?.templateReady ? '通道与模板已就绪' : '通道已开启，模板待配置')
+            : (cap?.disabledReason || (channelKey === 'WECHAT' ? '后端未提供微信通道能力' : '未开启'))
+          return <div className={`channel-card ${ready ? 'is-ready' : 'is-disabled'}`} key={key}><span className="channel-icon" style={{ color: meta.color }}>{meta.icon}</span><div><strong>{meta.label}</strong><div><Text type={ready ? 'success' : 'secondary'}>{statusText}</Text></div></div></div>
         })}
       </div>
       <div className="panel-intro">
         <div><Title level={5}>提醒人按渠道独立配置</Title><Text type="secondary">同一供应商可配置多个提醒人；组合渠道会逐个发送，单个失败不会影响其他渠道。</Text></div>
-        <Auth permission="aid:providerbalance:edit"><Space><Button icon={<WechatOutlined />} disabled={!channels?.WECHAT.enabled || providers.length === 0} onClick={() => { setQrOpen(true); setQr(undefined); qrForm.resetFields() }}>微信扫码添加</Button><Button type="primary" icon={<PlusOutlined />} disabled={providers.length === 0 || (!channels?.EMAIL.enabled && !channels?.SMS.enabled)} onClick={openAdd}>添加邮箱/手机</Button></Space></Auth>
+        <Auth permission="right-hand:providerbalance:edit"><Space><Button icon={<WechatOutlined />} title={!wechatEnabled ? '当前后端未提供微信通道能力' : undefined} disabled={!wechatEnabled || providers.length === 0} onClick={() => { setQrOpen(true); setQr(undefined); qrForm.resetFields() }}>微信扫码添加</Button><Button type="primary" icon={<PlusOutlined />} disabled={providers.length === 0 || (!emailEnabled && !smsEnabled)} onClick={openAdd}>添加邮箱/手机</Button></Space></Auth>
       </div>
       <Table rowKey="id" dataSource={recipients} columns={columns} scroll={{ x: 1150 }} pagination={false} locale={{ emptyText: <Empty description="还没有提醒人" /> }} />
       <Modal title={editing ? '编辑提醒人' : '添加提醒人'} open={open} confirmLoading={saving} onCancel={() => setOpen(false)} onOk={save}>
         <Form form={form} layout="vertical">
           <Form.Item name="recipientName" label="提醒人名称" rules={[{ required: true }]}><Input maxLength={64} /></Form.Item>
           <Form.Item name="channel" label="通知方式" rules={[{ required: true }]}><Select disabled={!!editing} options={[
-            { value: 'EMAIL', label: '邮箱', disabled: !channels?.EMAIL.enabled },
-            { value: 'SMS', label: '短信', disabled: !channels?.SMS.enabled }
+            { value: 'EMAIL', label: '邮箱', disabled: !emailEnabled },
+            { value: 'SMS', label: '短信', disabled: !smsEnabled }
           ]} /></Form.Item>
           <Form.Item noStyle shouldUpdate={(a, b) => a.channel !== b.channel}>{({ getFieldValue }) => <Form.Item name="targetValue" label={getFieldValue('channel') === 'SMS' ? '手机号' : '邮箱地址'} extra={editing ? '留空表示保留原接收地址' : undefined} rules={editing ? [] : [{ required: true }]}><Input /></Form.Item>}</Form.Item>
           <Form.Item name="providerIds" label="接收哪些供应商的提醒" rules={[{ required: true, type: 'array', min: 1 }]}><Select mode="multiple" options={providerOptions} /></Form.Item>
@@ -584,7 +622,7 @@ function IncidentPanel({ providers }: { providers: BalanceProvider[] }) {
       { title: '状态', dataIndex: 'status', render: (v: string) => <Tag color={v === 'RESOLVED' ? 'success' : v === 'ACKED' ? 'processing' : 'error'}>{v}</Tag> },
       { title: '首次发生', dataIndex: 'openedAt', width: 170 },
       { title: '下次提醒', dataIndex: 'nextNotifyAt', width: 170, render: (v: string) => v || '-' },
-      { title: '操作', width: 120, render: (_: any, row: any) => row.status !== 'RESOLVED' && <Auth permission="aid:providerbalance:edit"><Button type="link" size="small" onClick={() => Modal.confirm({ title: '确认并静默告警', content: '确认后静默 60 分钟，余额恢复后事件仍会自动关闭。', onOk: async () => { await acknowledgeBalanceIncident(row.id, 60); message.success('已确认并静默 60 分钟'); load() } })}>确认/静默</Button></Auth> }
+      { title: '操作', width: 120, render: (_: any, row: any) => row.status !== 'RESOLVED' && <Auth permission="right-hand:providerbalance:edit"><Button type="link" size="small" onClick={() => Modal.confirm({ title: '确认并静默告警', content: '确认后静默 60 分钟，余额恢复后事件仍会自动关闭。', onOk: async () => { await acknowledgeBalanceIncident(row.id, 60); message.success('已确认并静默 60 分钟'); load() } })}>确认/静默</Button></Auth> }
     ] as any} /> },
     { key: 'deliveries', label: '发送记录', children: <Table rowKey="id" loading={loading} dataSource={deliveries} pagination={false} columns={[
       { title: '供应商', dataIndex: 'providerId', render: (v: number) => v ? providerName(v) : '余额日报/测试' },
@@ -632,15 +670,15 @@ function BalanceRulePanel({ providers }: { providers: BalanceProvider[] }) {
   }
   return <>
     <Alert type="info" showIcon message="只有映射到 PROVIDER_BALANCE_INSUFFICIENT 的明确余额不足错误才触发提醒。限流、并发额度和通用 quota 错误不会误报。" className="form-alert" />
-    <div className="panel-intro"><div><Title level={5}>供应商余额不足错误匹配</Title><Text type="secondary">不同供应商的错误码与文案可在这里独立维护。</Text></div><Auth permission="aid:providerbalance:edit"><Button type="primary" icon={<PlusOutlined />} onClick={() => edit()}>新增余额规则</Button></Auth></div>
+    <div className="panel-intro"><div><Title level={5}>供应商余额不足错误匹配</Title><Text type="secondary">不同供应商的错误码与文案可在这里独立维护。</Text></div><Auth permission="right-hand:providerbalance:edit"><Button type="primary" icon={<PlusOutlined />} onClick={() => edit()}>新增余额规则</Button></Auth></div>
     <Table rowKey="id" loading={loading} dataSource={rules} pagination={false} columns={[
       { title: '规则名称', dataIndex: 'ruleName' },
       { title: '供应商', dataIndex: 'providerCode', render: (v: string) => providers.find((p) => p.providerCode === v)?.providerName || v || '全局' },
       { title: '匹配方式', dataIndex: 'matchType', width: 130 },
       { title: '匹配内容', dataIndex: 'matchPattern', ellipsis: true },
       { title: '优先级', dataIndex: 'priority', width: 90 },
-      { title: '启用', dataIndex: 'enabled', width: 80, render: (v: number, row: ProviderErrorRule) => <Auth permission="aid:providerbalance:edit"><Switch size="small" checked={v === 1} loading={toggling === row.id} disabled={toggling != null && toggling !== row.id} onChange={async (checked) => { setToggling(row.id); try { await toggleBalanceRule(row.id!, checked ? 1 : 0); load() } finally { setToggling(undefined) } }} /></Auth> },
-      { title: '操作', width: 140, render: (_: any, row: ProviderErrorRule) => <Auth permission="aid:providerbalance:edit"><Space><Button type="link" size="small" onClick={() => edit(row)}>编辑</Button><Popconfirm title="确认删除？" disabled={row.isBuiltin === 1} onConfirm={async () => { await deleteBalanceRule(row.id!); load() }}><Button type="link" size="small" danger disabled={row.isBuiltin === 1}>删除</Button></Popconfirm></Space></Auth> }
+      { title: '启用', dataIndex: 'enabled', width: 80, render: (v: number, row: ProviderErrorRule) => <Auth permission="right-hand:providerbalance:edit"><Switch size="small" checked={v === 1} loading={toggling === row.id} disabled={toggling != null && toggling !== row.id} onChange={async (checked) => { setToggling(row.id); try { await toggleBalanceRule(row.id!, checked ? 1 : 0); load() } finally { setToggling(undefined) } }} /></Auth> },
+      { title: '操作', width: 140, render: (_: any, row: ProviderErrorRule) => <Auth permission="right-hand:providerbalance:edit"><Space><Button type="link" size="small" onClick={() => edit(row)}>编辑</Button><Popconfirm title="确认删除？" disabled={row.isBuiltin === 1} onConfirm={async () => { await deleteBalanceRule(row.id!); load() }}><Button type="link" size="small" danger disabled={row.isBuiltin === 1}>删除</Button></Popconfirm></Space></Auth> }
     ] as any} />
     <Modal title={editing?.id ? '编辑余额不足规则' : '新增余额不足规则'} open={open} confirmLoading={saving} onCancel={() => setOpen(false)} onOk={save}>
       <Form form={form} layout="vertical">
