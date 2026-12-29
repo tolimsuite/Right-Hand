@@ -17,6 +17,7 @@ import {
 } from '@/utils/studio/studioComposerDefaultModel'
 import { getStudioComposerPopupContainer } from '@/utils/studio/studioComposerPopupContainer'
 import { StudioComposerChip } from './StudioComposerChip'
+import { StudioModelChipTooltipTitle } from './StudioModelChipTooltip'
 import { StudioModelProviderIcon } from './StudioModelProviderIcon'
 import { StudioPanelSelectTrigger, type StudioPanelSelectSize } from './StudioPanelSelectTrigger'
 import './studio-canvas-dropdown.css'
@@ -90,8 +91,10 @@ export function StudioModelPicker({
   const invalidSelection = preserveInvalidSelection && Boolean(value) && !matched
   const selected = matched ?? (invalidSelection || !syncDefaults ? undefined : fallback)
   const selectedValue = selected?.modelCode
+  const selectedDescription = selected?.description
   const label = (selected?.modelName || selected?.modelCode)
     ?? (loading ? '加载模型' : error ? '模型加载失败' : invalidSelection ? (invalidLabel || '所选模型已不可用') : options.length ? '选择模型' : '暂无模型')
+  const chipTooltipTitle = <StudioModelChipTooltipTitle label={label} description={selectedDescription} />
   const onChangeRef = useRef(onChange)
   const providerIcon = (
     <StudioModelProviderIcon
@@ -140,7 +143,7 @@ export function StudioModelPicker({
         if (!disabled && item) onChange(code, item)
       }}
       trigger={(
-        <StudioCanvasTooltip title={disabled ? '正在优化提示词，暂不可切换模型' : label} open={open ? false : undefined}>
+        <StudioCanvasTooltip title={disabled ? '正在优化提示词，暂不可切换模型' : chipTooltipTitle} open={open ? false : undefined}>
           <StudioComposerChip className="studio-composer-chip--model" icon={providerIcon} label={label}
             aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={!disabled && open}
             disabled={disabled || loading || !options.length} />
@@ -186,7 +189,7 @@ export function StudioModelPicker({
           />
         </span>
       ) : (
-        <StudioCanvasTooltip title={label} open={open ? false : undefined}>
+        <StudioCanvasTooltip title={chipTooltipTitle} open={open ? false : undefined}>
           <StudioComposerChip
             className="studio-composer-chip--model"
             icon={providerIcon}
