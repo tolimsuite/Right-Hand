@@ -199,7 +199,7 @@ export async function diagnosticFetch(url: string, init?: RequestInit): Promise<
   const headers = new Headers(init?.headers)
   if (typeof window !== 'undefined') {
     const resolved = new URL(url, window.location.href)
-    if (resolved.origin === window.location.origin && /\/(?:aid\/|url\/)?api\/user\//.test(resolved.pathname)) {
+    if (resolved.origin === window.location.origin && /\/(?:apis\/right-hand\.tolim\.cn\/v1|api)\/user\//.test(resolved.pathname)) {
       headers.set(RIGHT_HAND_REQUEST_ID_HEADER, context.requestId)
     }
   }
