@@ -22,8 +22,8 @@ import StatCard from '@/components/StatCard';
 import { parseTime } from '@/utils/ruoyi';
 import './style.less';
 
-const PERM_EDIT = 'aid:extenduserprofile:edit';
-const PERM_REMOVE = 'aid:extenduserprofile:remove';
+const PERM_EDIT = 'right-hand:extenduserprofile:edit';
+const PERM_REMOVE = 'right-hand:extenduserprofile:remove';
 
 /** 余额变动类型中文映射（与后端 changeType 对齐） */
 const CHANGE_TYPE_MAP: Record<string, { label: string; color: string }> = {

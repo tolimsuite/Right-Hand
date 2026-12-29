@@ -260,8 +260,8 @@ function ModelCodeSelect({
 export default function AgentPage() {
   const navigate = useNavigate();
   const { hasPermi } = useAuth();
-  const canViewFuncConfig = hasPermi('aid:funcconfig:list');
-  const canViewModelConfig = hasPermi('aid:aidmodel:list');
+  const canViewFuncConfig = hasPermi('right-hand:funcconfig:list');
+  const canViewModelConfig = hasPermi('right-hand:right-hand-model:list');
   // 字典数据
   const [models, setModels] = useState<ModelOption[]>([]);
   const [modelLoading, setModelLoading] = useState(false);
@@ -745,14 +745,14 @@ export default function AgentPage() {
       align: 'center',
       render: (_: any, r: AgentItem) => (
         <Space size={0}>
-          <Auth permission="aid:agent:query">
+          <Auth permission="right-hand:agent:query">
             <Tooltip title="查看"><Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleView(r)} /></Tooltip>
           </Auth>
-          <Auth permission="aid:agent:edit">
+          <Auth permission="right-hand:agent:edit">
             <Tooltip title="编辑"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(r)} /></Tooltip>
           </Auth>
           <Tooltip title="复制编码"><Button type="link" size="small" icon={<CopyOutlined />} onClick={() => handleCopy(r.agentCode)} /></Tooltip>
-          <Auth permission="aid:agent:remove">
+          <Auth permission="right-hand:agent:remove">
             <Tooltip title="受控下线"><Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(r)} /></Tooltip>
           </Auth>
         </Space>
@@ -790,7 +790,7 @@ export default function AgentPage() {
           desc="管理业务智能体（system prompt + 默认模型 + 业务分类联动），后续将支持远程模板拉取与版本回退"
           extra={(
             <Space wrap>
-              <Auth permission="aid:agent:add">
+              <Auth permission="right-hand:agent:add">
                 <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增智能体</Button>
               </Auth>
               {promptDocsUrl && (

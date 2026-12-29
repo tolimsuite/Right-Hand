@@ -110,10 +110,10 @@ function StepFields({ name, form, skillOptions, toolOptions, remove, move, index
 
 export default function RuntimeAgentPage() {
   const { hasPermi } = useAuth();
-  const canList = hasPermi('aid:runtimeAgent:query');
-  const canQuery = hasPermi('aid:runtimeAgent:query');
-  const canEdit = hasPermi('aid:runtimeAgent:edit');
-  const canEditGroups = hasPermi('aid:businessGroup:query') && hasPermi('aid:businessGroup:edit');
+  const canList = hasPermi('right-hand:runtimeAgent:query');
+  const canQuery = hasPermi('right-hand:runtimeAgent:query');
+  const canEdit = hasPermi('right-hand:runtimeAgent:edit');
+  const canEditGroups = hasPermi('right-hand:businessGroup:query') && hasPermi('right-hand:businessGroup:edit');
   const [form] = Form.useForm<RuntimeAgentDraftPayload>();
   const [createForm] = Form.useForm();
   const [identityForm] = Form.useForm();
@@ -451,7 +451,7 @@ export default function RuntimeAgentPage() {
   };
   const openTryRunRecords = (target: RuntimeTryRunRecordTarget) => {
     if (target.kind === 'SKILL_ORCHESTRATOR') {
-      if (!hasPermi('aid:skill:run:query')) {
+      if (!hasPermi('right-hand:skill:run:query')) {
         message.warning('没有 Skill Run 详情权限，已保留可复制的 Legacy Run ID');
         return;
       }
@@ -463,8 +463,8 @@ export default function RuntimeAgentPage() {
       message.error('Agent 草稿返回了不匹配的通用运行记录类型');
       return;
     }
-    const canListRuns = hasPermi('aid:runtimeAgent:run:list');
-    const canQueryRun = hasPermi('aid:runtimeAgent:run:query');
+    const canListRuns = hasPermi('right-hand:runtimeAgent:run:list');
+    const canQueryRun = hasPermi('right-hand:runtimeAgent:run:query');
     if (!canListRuns && !canQueryRun) {
       message.warning('没有 Runtime Agent 运行记录权限');
       return;
@@ -519,7 +519,7 @@ export default function RuntimeAgentPage() {
         <Button type="link" icon={<EyeOutlined />} onClick={() => openIdentity(row)}>信息</Button></>}
       {canEdit && row.delFlag !== '1' && <Switch aria-label={`${row.name}启用状态`}
         checked={row.status === '0'} onChange={(checked) => void changeStatus(row, checked ? '0' : '1')} />}
-      {hasPermi('aid:runtimeAgent:remove') && row.delFlag !== '1' && <Popconfirm
+      {hasPermi('right-hand:runtimeAgent:remove') && row.delFlag !== '1' && <Popconfirm
         title="删除 Agent？" description="有效引用存在时服务端会拒绝。"
         onConfirm={() => remove(row)}><Button danger type="link" icon={<DeleteOutlined />}>删除</Button></Popconfirm>}
     </Space> }
@@ -602,7 +602,7 @@ export default function RuntimeAgentPage() {
       <Space wrap style={{ marginBottom: 16 }}>
         <Button type={activeTab === 'draft' ? 'primary' : 'default'} onClick={() => setActiveTab('draft')}>编辑草稿</Button>
         <Button type={activeTab === 'versions' ? 'primary' : 'default'} onClick={() => setActiveTab('versions')}>版本（{versionTotal}）</Button>
-        {hasPermi('aid:runtimeAgent:run:list') && <Button type={activeTab === 'runs' ? 'primary' : 'default'}
+        {hasPermi('right-hand:runtimeAgent:run:list') && <Button type={activeTab === 'runs' ? 'primary' : 'default'}
           onClick={() => { setActiveTab('runs'); if (selected) void loadRuns(selected.id); }}>运行记录</Button>}
       </Space>
       {activeTab === 'draft' && (draftLoading ? <Card loading /> : draft ? <>
@@ -757,7 +757,7 @@ export default function RuntimeAgentPage() {
           { title: '媒体任务', dataIndex: 'mediaTaskId', render: (value: RuntimeId) => value || '--' },
           { title: '开始时间', dataIndex: 'createTime' },
           { title: '操作', width: 90, render: (_: unknown, row: RuntimeAgentRun) =>
-            hasPermi('aid:runtimeAgent:run:query') && <Button type="link"
+            hasPermi('right-hand:runtimeAgent:run:query') && <Button type="link"
               onClick={() => showRun(row.id)}>详情</Button> }
         ]} locale={{ emptyText: <Empty description="暂无运行记录" /> }} />}
     </Drawer>

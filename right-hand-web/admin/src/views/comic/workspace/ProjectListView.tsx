@@ -20,7 +20,7 @@ interface Props {
 export default function ProjectListView({ onEnter }: Props) {
   const config: CrudConfig = {
     title: '漫剧项目',
-    permPrefix: 'aid:aidproject',
+    permPrefix: 'right-hand:right-hand-project',
     rowKey: 'id',
     viewable: true,
     modalWidth: 760,
@@ -30,7 +30,7 @@ export default function ProjectListView({ onEnter }: Props) {
       add: addAidproject,
       update: updateAidproject,
       remove: delAidproject,
-      exportUrl: '/aid/aidproject/export'
+      exportUrl: '/project/export'
     },
     searchFields: [
       { name: 'userId', label: '用户ID', type: 'input' },

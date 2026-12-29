@@ -32,7 +32,7 @@ interface Props {
 export default function ModelDialog({ open, title, provider, data, onCancel, onOk }: Props) {
   const [form] = Form.useForm();
   const { hasPermi } = useAuth();
-  const canEditBindings = hasPermi('aid:funcconfig:edit');
+  const canEditBindings = hasPermi('right-hand:funcconfig:edit');
   const [model, setModel] = useState<Model>({} as Model);
   const [definitions, setDefinitions] = useState<ModelCapabilityDefinition[]>([]);
   const [tab, setTab] = useState('basic');

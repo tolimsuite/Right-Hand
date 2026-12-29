@@ -5,7 +5,7 @@ import { getSceneAssistantSetting, updateSceneAssistantSetting, type SceneAssist
 
 export default function SceneAssistantSetting({ refreshKey }: { refreshKey: number }) {
   const { message } = App.useApp();
-  const canEdit = useUserStore(state => state.permissions.includes('*:*:*') || state.permissions.includes('aid:compute:edit'));
+  const canEdit = useUserStore(state => state.permissions.includes('*:*:*') || state.permissions.includes('right-hand:compute:edit'));
   const [setting, setSetting] = useState<SceneAssistantSettingView>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

@@ -59,11 +59,11 @@ const editInput = (row: CanvasLibraryModel): CanvasModelEdit => ({
 export default function CanvasModelsPage() {
   const { hasPermi } = useAuth(),
     token = getToken();
-  const canList = hasPermi('aid:canvasModel:list'),
-    canQuery = hasPermi('aid:canvasModel:query');
-  const canAdd = hasPermi('aid:canvasModel:add'),
-    canEdit = hasPermi('aid:canvasModel:edit'),
-    canRemove = hasPermi('aid:canvasModel:remove');
+  const canList = hasPermi('right-hand:canvasModel:list'),
+    canQuery = hasPermi('right-hand:canvasModel:query');
+  const canAdd = hasPermi('right-hand:canvasModel:add'),
+    canEdit = hasPermi('right-hand:canvasModel:edit'),
+    canRemove = hasPermi('right-hand:canvasModel:remove');
   const [rows, setRows] = useState<CanvasLibraryModel[]>([]),
     [categories, setCategories] = useState<CanvasModelCategory[]>([]);
   const [query, setQuery] = useState<CanvasModelQuery>({ pageNum: 1, pageSize: 20 });
@@ -114,7 +114,7 @@ export default function CanvasModelsPage() {
           mounted.current &&
           epoch === listEpoch.current &&
           token === getToken() &&
-          hasPermi('aid:canvasModel:list')
+          hasPermi('right-hand:canvasModel:list')
         ) {
           setRows(models);
           setCategories(groups.filter((category) => category.status !== 'DELETED'));
@@ -165,7 +165,7 @@ export default function CanvasModelsPage() {
     }
   };
   const openUpload = (row?: CanvasLibraryModel) => {
-    if (!hasPermi('aid:canvasModel:add') || writeLock.current) return;
+    if (!hasPermi('right-hand:canvasModel:add') || writeLock.current) return;
     setUploading(row ? { modelId: row.modelId, name: row.name, categoryId: row.categoryId } : {});
     setFile(null);
     setPrepared(null);
@@ -173,7 +173,7 @@ export default function CanvasModelsPage() {
     uploadForm.setFieldsValue({ name: row?.name ?? '', categoryId: row?.categoryId });
   };
   const openPreview = async (row: CanvasLibraryModel) => {
-    if (!hasPermi('aid:canvasModel:query')) return;
+    if (!hasPermi('right-hand:canvasModel:query')) return;
     const epoch = ++previewEpoch.current,
       identity = getToken();
     previewRequest.current?.abort();
@@ -186,7 +186,7 @@ export default function CanvasModelsPage() {
         controller.signal.aborted ||
         epoch !== previewEpoch.current ||
         identity !== getToken() ||
-        !hasPermi('aid:canvasModel:query')
+        !hasPermi('right-hand:canvasModel:query')
       )
         return;
       if (descriptor.id !== row.id) throw new Error('模型版本已变化，请重新打开');
@@ -203,7 +203,7 @@ export default function CanvasModelsPage() {
         mounted.current &&
         epoch === previewEpoch.current &&
         identity === getToken() &&
-        hasPermi('aid:canvasModel:query')
+        hasPermi('right-hand:canvasModel:query')
       )
         setPreview({ row, file: content });
     } catch (reason) {
@@ -360,7 +360,7 @@ export default function CanvasModelsPage() {
                         okText: '删除',
                         okButtonProps: { danger: true },
                         cancelText: '取消',
-                        onOk: () => perform('aid:canvasModel:remove', () => removeCanvasModel(editInput(row)))
+                        onOk: () => perform('right-hand:canvasModel:remove', () => removeCanvasModel(editInput(row)))
                       })
                     }
                   >
@@ -398,7 +398,7 @@ export default function CanvasModelsPage() {
         }}
         destroyOnHidden
         onOk={() =>
-          void perform('aid:canvasModel:edit', async (guard) => {
+          void perform('right-hand:canvasModel:edit', async (guard) => {
             const values = await editForm.validateFields();
             if (!editing) return;
             guard();
@@ -448,7 +448,7 @@ export default function CanvasModelsPage() {
         }}
         destroyOnHidden
         onOk={() =>
-          void perform('aid:canvasModel:add', async (guard) => {
+          void perform('right-hand:canvasModel:add', async (guard) => {
             const values = await uploadForm.validateFields();
             if (!file || !prepared || !uploading) throw new Error('请等待模型预览和缩略图生成完成');
             guard();
@@ -598,7 +598,7 @@ export default function CanvasModelsPage() {
             layout="vertical"
             style={{ marginTop: 16 }}
             onFinish={(values) =>
-              void perform('aid:canvasModel:edit', async (guard) => {
+              void perform('right-hand:canvasModel:edit', async (guard) => {
                 guard();
                 await saveCanvasModelCategory({ ...values, ...(categoryEditing.id ? { id: categoryEditing.id } : {}) });
                 guard();

@@ -69,7 +69,7 @@ export default function ErrorLogPage() {
         providerCode: p.providerCode,
         providerName: p.providerName
       })))
-      if (!checkPermi('aid:errorlog:convert')) {
+      if (!checkPermi('right-hand:errorlog:convert')) {
         return
       }
       const [modelRes, errorCodeRes]: any[] = await Promise.all([
@@ -208,7 +208,7 @@ export default function ErrorLogPage() {
             详情
           </Button>
           {!r.matchedRuleId && (
-            <Auth permission="aid:errorlog:convert">
+            <Auth permission="right-hand:errorlog:convert">
               <Button
                 type="link"
                 size="small"
@@ -312,7 +312,7 @@ export default function ErrorLogPage() {
               )}
             </p>
             {!detail.matchedRuleId && (
-              <Auth permission="aid:errorlog:convert">
+              <Auth permission="right-hand:errorlog:convert">
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}

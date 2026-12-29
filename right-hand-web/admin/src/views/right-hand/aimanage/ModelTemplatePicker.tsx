@@ -51,7 +51,7 @@ export default function ModelTemplatePicker({ modelId, modelType, upstreamModel,
     {modelType === 'audio' && <OfficialAudioTemplatePicker model={upstreamModel} current={current} onChange={onChange} />}
     <Button disabled={!modelType} onClick={async () => {
       setOpen(true); setLoading(true); setError(''); setSelected(undefined);
-      try { const result = await sharedReadRequest('/aid/aidmodel/list', { modelType, pageNum: 1, pageSize: 1000 }); setModels((result.rows || []).filter((model: Model) => model.capabilities?.length)); }
+      try { const result = await sharedReadRequest('/model/list', { modelType, pageNum: 1, pageSize: 1000 }); setModels((result.rows || []).filter((model: Model) => model.capabilities?.length)); }
       catch { setError('模型模板读取失败，请重试'); }
       finally { setLoading(false); }
     }}>选择已有模型模板</Button>

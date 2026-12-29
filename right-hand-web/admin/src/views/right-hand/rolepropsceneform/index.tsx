@@ -7,7 +7,7 @@ import {
 
 const config: CrudConfig = {
   title: '场景形态图',
-  permPrefix: 'aid:rolepropsceneform',
+  permPrefix: 'right-hand:rolepropsceneform',
   rowKey: 'id',
   viewable: true,
   modalWidth: 720,
@@ -17,7 +17,7 @@ const config: CrudConfig = {
     add: addRolepropsceneform,
     update: updateRolepropsceneform,
     remove: delRolepropsceneform,
-    exportUrl: '/aid/rolepropsceneform/export'
+    exportUrl: '/rolepropsceneform/export'
   },
   searchFields: [
     { name: 'name', label: '形态名称', type: 'input' },

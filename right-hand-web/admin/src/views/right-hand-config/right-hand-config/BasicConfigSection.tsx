@@ -148,7 +148,7 @@ const GROUPS = [
   }
 ];
 
-/** 基础配置专用的分组化表单，保持原 aid_config 保存流程不变。 */
+/** 基础配置专用的分组化表单，保持原 right_hand_config 保存流程不变。 */
 export default function BasicConfigSection({ items, onChange }: Props) {
   const itemMap = new Map(items.map((item) => [item.configName, item]));
   const groupedNames = new Set(GROUPS.flatMap((group) => group.fields));

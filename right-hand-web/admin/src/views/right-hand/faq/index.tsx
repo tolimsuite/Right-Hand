@@ -34,7 +34,7 @@ function stripHtml(html: any): string {
 export default function FaqPage() {
   const config: CrudConfig = {
     title: '常见问题',
-    permPrefix: 'aid:faq',
+    permPrefix: 'right-hand:faq',
     rowKey: 'id',
     modalWidth: 820,
     viewable: true,
@@ -44,7 +44,7 @@ export default function FaqPage() {
       add: addFaq,
       update: updateFaq,
       remove: delFaq,
-      exportUrl: '/aid/faq/export'
+      exportUrl: '/faq/export'
     },
     searchFields: [
       { name: 'title', label: '问题标题', type: 'input' },

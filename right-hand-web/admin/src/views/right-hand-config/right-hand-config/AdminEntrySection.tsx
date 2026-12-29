@@ -34,7 +34,7 @@ function genCode(): string {
 
 /**
  * 后台登录入口安全配置（需求：可配置的随机登录路径）。
- * 开启后只有 {@code 站点/<访问码>} 能进入登录页，其它页面登录后正常访问；与后端 aid_config(admin_entry) 联动。
+ * 开启后只有 {@code 站点/<访问码>} 能进入登录页，其它页面登录后正常访问；与后端 right_hand_config(admin_entry) 联动。
  */
 export default function AdminEntrySection() {
   const [loading, setLoading] = useState(false);
@@ -202,7 +202,7 @@ export default function AdminEntrySection() {
             type="warning"
             showIcon
             style={{ marginTop: 16 }}
-            message="请妥善保存上面的登录地址；若遗忘，可在数据库 aid_config(category=admin_entry, config_name=access_code) 中查回，或在此重新生成并保存。"
+            message="请妥善保存上面的登录地址；若遗忘，可在数据库 right_hand_config(category=admin_entry, config_name=access_code) 中查回，或在此重新生成并保存。"
           />
         )}
       </Card>

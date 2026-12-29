@@ -101,7 +101,7 @@ function OfficialPromptImportButton({ refresh }: { refresh: () => void }) {
 
 const config: CrudConfig = {
   title: '提示词素材库',
-  permPrefix: 'aid:promptlib',
+  permPrefix: 'right-hand:promptlib',
   rowKey: 'id',
   modalWidth: 760,
   viewable: true,
@@ -112,7 +112,7 @@ const config: CrudConfig = {
     add: addPromptlib,
     update: updatePromptlib,
     remove: delPromptlib,
-    exportUrl: '/aid/promptlib/export'
+    exportUrl: '/promptlib/export'
   },
   searchFields: [
     { name: 'userId', label: '用户ID', type: 'input', placeholder: '0为官方预设' },

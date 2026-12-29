@@ -25,34 +25,13 @@ interface ApiRequestConfig extends AppRequestConfig {
 const reportedRequestErrors = new WeakSet<object>();
 const RIGHT_HAND_API_PREFIX = '/apis/right-hand.tolim.cn/v1';
 
-/**
- * 管理端仍保留旧 AID 路径常量；请求出口统一归一到 RightHand 新契约。
- * 旧 `/aid/aidX` 资源在前端继续可读，但真正发出时映射到后端的新资源名。
- */
+/** 将管理端规范 API 路径统一拼接到 RightHand 统一 API 前缀。 */
 function normalizeAdminApiPath(url?: string): string {
   const raw = String(url || '');
   if (!raw || /^https?:\/\//i.test(raw)) return raw;
-  let path = raw.startsWith('/') ? raw : `/${raw}`;
+  const path = raw.startsWith('/') ? raw : `/${raw}`;
   if (path === RIGHT_HAND_API_PREFIX) return '/';
   if (path.startsWith(`${RIGHT_HAND_API_PREFIX}/`)) return raw;
-  const resourceRenames: Array<[string, string]> = [
-    ['/aid/aidmodel', '/model'],
-    ['/aid/aidprovider', '/provider'],
-    ['/aid/aidcomicasset', '/comicasset'],
-    ['/aid/aidcomicepisode', '/comicepisode'],
-    ['/aid/aidproject', '/project'],
-    ['/aid/aidscript', '/script'],
-    ['/right-hand-config/upgrade', '/config/upgrade'],
-    ['/right-hand-config/right-hand-config', '/config/config']
-  ];
-  for (const [legacy, current] of resourceRenames) {
-    if (path === legacy || path.startsWith(`${legacy}/`)) {
-      path = `${current}${path.slice(legacy.length)}`;
-      break;
-    }
-  }
-  if (path.startsWith('/aidconfig/')) path = `/config${path.slice('/aidconfig'.length)}`;
-  else if (path.startsWith('/aid/')) path = path.slice('/aid'.length);
   return `${RIGHT_HAND_API_PREFIX}${path === '/' ? '' : path}`;
 }
 
@@ -105,7 +84,7 @@ service.interceptors.request.use(
       config.headers.set('Authorization', 'Bearer ' + token);
     }
 
-    // get 请求 params 拼接（保持与原 aid-manager 一致）
+    // get 请求 params 拼接（保持与管理端请求约定一致）
     if (config.method === 'get' && config.params) {
       let url = config.url + '?' + tansParams(config.params);
       url = url.slice(0, -1);
@@ -263,7 +242,7 @@ service.interceptors.response.use(
   }
 );
 
-/** 通用下载方法（与 aid-manager 保持一致） */
+/** 通用下载方法（保持与管理端请求约定一致） */
 export function download(
   url: string,
   params: Record<string, any>,

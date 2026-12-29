@@ -1118,7 +1118,7 @@ export default function AgentVersionPanel({ active }: { active: boolean }) {
 
   if (!canList) return <Alert type="warning" showIcon message="没有Runtime Agent列表权限" />;
   return <div className="assistant-admin__panel">
-    <Alert type="info" showIcon message="Runtime Agent与运营 aid_agent 相互独立。发布仅冻结配置；运行可用性由执行器、模型和固定绑定共同决定。" />
+    <Alert type="info" showIcon message="Runtime Agent与运营 right_hand_agent 相互独立。发布仅冻结配置；运行可用性由执行器、模型和固定绑定共同决定。" />
     <Card size="small" title="内置模板依赖">
       {canQuery && <Space direction="vertical" size={8} style={{ width: '100%', marginBottom: 12 }}>
         <Space wrap>

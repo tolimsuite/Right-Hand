@@ -191,7 +191,7 @@ export default function TryRunModal({ open, memberType, memberId, draftId, draft
     setSubmissionError('');
     try {
       const response = await request<RuntimeTryRunReceipt>({
-        url: memberType === 'SKILL' ? '/aid/skill/draft/try-run' : '/aid/runtime-plan-agent/draft/try-run',
+        url: memberType === 'SKILL' ? '/skill/draft/try-run' : '/runtime-plan-agent/draft/try-run',
         method: 'post',
         timeout: TRY_RUN_TIMEOUT_MS,
         headers: memberType === 'AGENT' ? { 'X-RightHand-Runtime-Agent-Family': 'LEGACY_PLAN' } : undefined,

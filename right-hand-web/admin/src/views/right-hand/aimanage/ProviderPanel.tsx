@@ -35,7 +35,7 @@ interface Props {
 export default function ProviderPanel(props: Props) {
   const { list, loading, active, modelCounts, onSelect, onAdd, onEdit, onDelete, onToggleStatus, onTokenDanceAction } = props;
   const [kw, setKw] = useState('');
-  const [expandedCategory, setExpandedCategory] = useState<ProviderCategory | null>('AID');
+  const [expandedCategory, setExpandedCategory] = useState<ProviderCategory | null>('RIGHT_HAND');
   const listRef = useRef<HTMLDivElement>(null);
   // 正在切换启停的服务商 id（用于对应行 Switch 的 loading 态）
   const [togglingId, setTogglingId] = useState<number | null>(null);
@@ -146,7 +146,7 @@ export default function ProviderPanel(props: Props) {
         <Input size="small" prefix={<SearchOutlined />} placeholder="搜索服务商..." value={kw} onChange={(e) => handleSearch(e.target.value)} allowClear />
       </div>
       <div className="aimanage-sidebar__list" ref={listRef}>
-        {PROVIDER_CATEGORIES.filter((category) => category.value !== 'AID' || list.some(isOfficialRelay)).map((category) => {
+        {PROVIDER_CATEGORIES.filter((category) => category.value !== 'RIGHT_HAND' || list.some(isOfficialRelay)).map((category) => {
           const providers = filtered.filter((p) => providerCategory(p) === category.value);
           const expanded = expandedCategory === category.value;
           return <section key={category.value} className={`provider-group ${expanded ? 'provider-group--expanded' : ''}`} aria-label={category.label}>

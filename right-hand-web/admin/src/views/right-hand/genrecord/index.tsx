@@ -9,7 +9,7 @@ import { GEN_TYPE_OPTIONS, YES_NO_OPTIONS, getLabelByValue, getAntdTagColor } fr
 
 const config: CrudConfig = {
   title: '生图/生视频记录',
-  permPrefix: 'aid:genrecord',
+  permPrefix: 'right-hand:genrecord',
   rowKey: 'id',
   viewable: true,
   modalWidth: 720,
@@ -19,7 +19,7 @@ const config: CrudConfig = {
   api: {
     list: listGenrecord,
     get: getGenrecord,
-    exportUrl: '/aid/genrecord/export'
+    exportUrl: '/genrecord/export'
   },
   searchFields: [
     { name: 'genType', label: '生成类型', type: 'select', options: GEN_TYPE_OPTIONS },

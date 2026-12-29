@@ -25,7 +25,7 @@ const SOURCE_TYPE = [
 
 const config: CrudConfig = {
   title: '用户参考资产',
-  permPrefix: 'aid:assetuser',
+  permPrefix: 'right-hand:assetuser',
   rowKey: 'id',
   viewable: true,
   modalWidth: 720,
@@ -35,7 +35,7 @@ const config: CrudConfig = {
     add: addAssetuser,
     update: updateAssetuser,
     remove: delAssetuser,
-    exportUrl: '/aid/assetuser/export'
+    exportUrl: '/assetuser/export'
   },
   searchFields: [
     { name: 'assetName', label: '资产名称', type: 'input' },

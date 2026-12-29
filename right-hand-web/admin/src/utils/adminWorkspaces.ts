@@ -36,9 +36,9 @@ export const adminWorkspaces: AdminWorkspace[] = [
 
 export function getAuthoringAccess(hasPermission: (permission: string) => boolean): AuthoringAccess {
   return {
-    skill: hasPermission('aid:skill:list') || hasPermission('aid:skill:query') || hasPermission('aid:skill:edit'),
-    agent: hasPermission('aid:assistant:agent:list') || hasPermission('aid:assistant:agent:query') ||
-      hasPermission('aid:assistant:agent:edit')
+    skill: hasPermission('right-hand:skill:list') || hasPermission('right-hand:skill:query') || hasPermission('right-hand:skill:edit'),
+    agent: hasPermission('right-hand:assistant:agent:list') || hasPermission('right-hand:assistant:agent:query') ||
+      hasPermission('right-hand:assistant:agent:edit')
   };
 }
 

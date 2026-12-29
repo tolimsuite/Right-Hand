@@ -9,7 +9,7 @@ const reads = new Map<string, Promise<any>>();
 function readRoot() {
   const key = getToken() || '';
   const running = reads.get(key); if (running) return running;
-  const promise = request({ url: '/aidconfig/local-storage', method: 'get' }).finally(() => { if (reads.get(key) === promise) reads.delete(key); });
+  const promise = request({ url: '/config/local-storage', method: 'get' }).finally(() => { if (reads.get(key) === promise) reads.delete(key); });
   reads.set(key, promise); return promise;
 }
 export default function LocalStorageRootSection() {
@@ -22,11 +22,11 @@ export default function LocalStorageRootSection() {
   };
   useEffect(() => { let current = true; void readRoot().then(response => { if (current) { setState(response.data); setRoot(response.data.configuredRoot || ''); } }).catch(() => { if (current) setError('本地存储目录读取失败，请重试。'); }); return () => { current = false; }; }, []);
   const save = () => {
-    if (!state || flight.current || !auth.hasPermi('aidconfig:aidconfig:edit')) return;
+    if (!state || flight.current || !auth.hasPermi('right-hand-config:right-hand-config:edit')) return;
     const selectedRoot = root.trim(), digest = state.configurationDigest;
     Modal.confirm({ title: '保存统一本地数据目录？', content: '保存前会校验目录。下次重启时先迁移并逐文件校验，成功后才启用新目录；原文件会保留。请在任务空闲时受控重启服务。', okText: '校验并保存', cancelText: '取消', onOk: async () => {
       if (flight.current) return; flight.current = true; setLoading(true);
-      try { const response = await request({ url: '/aidconfig/local-storage', method: 'post', data: { root: selectedRoot, expectedDigest: digest } }); setState(response.data); message.success('目录已保存，重启迁移成功后全局生效。'); }
+      try { const response = await request({ url: '/config/local-storage', method: 'post', data: { root: selectedRoot, expectedDigest: digest } }); setState(response.data); message.success('目录已保存，重启迁移成功后全局生效。'); }
       finally { flight.current = false; setLoading(false); }
     } });
   };
@@ -36,7 +36,7 @@ export default function LocalStorageRootSection() {
     {error && <Alert type="error" message={error} action={<Button onClick={() => void load()}>重试</Button>} />}
     {state && <><Typography.Paragraph>当前公开目录：<Typography.Text code>{state.publicRoot}</Typography.Text><br />当前私有目录：<Typography.Text code>{state.privateRoot}</Typography.Text></Typography.Paragraph>
       {state.restartRequired && <Alert type="warning" showIcon message="新目录尚未生效" description="请在任务空闲时重启服务；迁移与校验成功后启用新目录，原文件保留。" />}
-      <Space.Compact style={{ width: '100%', marginTop: 12 }}><Input aria-label="统一本地数据目录" value={root} onChange={event => setRoot(event.target.value)} placeholder="请输入统一本地数据目录的绝对路径" disabled={loading || !auth.hasPermi('aidconfig:aidconfig:edit')} /><Button type="primary" onClick={save} loading={loading} disabled={!root.trim() || !auth.hasPermi('aidconfig:aidconfig:edit')}>校验并保存目录</Button></Space.Compact>
+      <Space.Compact style={{ width: '100%', marginTop: 12 }}><Input aria-label="统一本地数据目录" value={root} onChange={event => setRoot(event.target.value)} placeholder="请输入统一本地数据目录的绝对路径" disabled={loading || !auth.hasPermi('right-hand-config:right-hand-config:edit')} /><Button type="primary" onClick={save} loading={loading} disabled={!root.trim() || !auth.hasPermi('right-hand-config:right-hand-config:edit')}>校验并保存目录</Button></Space.Compact>
     </>}
   </section>;
 }

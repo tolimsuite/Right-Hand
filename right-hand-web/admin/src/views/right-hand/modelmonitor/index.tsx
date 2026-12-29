@@ -250,7 +250,7 @@ function StatText({
 
 /**
  * AI 模型监控页：上游请求并发/排队 + 运行健康度。
- * <p>轮询 /aid/modelmonitor/snapshot（在途请求实时 + 健康总览30秒缓存），
+ * <p>轮询 /modelmonitor/snapshot（在途请求实时 + 健康总览30秒缓存），
  * 并发口径与真正执行限流的媒体层一致：running=在途上游请求数，waiting=等待名额的请求数。</p>
  * <p>
  * 顶部异常概览可悬浮查看并点击定位到具体模型；服务商以 Tab 分组，

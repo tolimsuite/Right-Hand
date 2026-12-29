@@ -32,8 +32,8 @@ import {
 /**
  * 图片内容安全审查 - 内嵌区块。
  *
- * 路径迁移说明：图片审查作为「配置信息」(/manager/aidconfig) 页面的内嵌区块统一管理，
- * 不再单独建 C 菜单；所有读写/测试接口均在 /aidconfig/imgmoderation/* 下，沿用 aidconfig:aidconfig:edit 权限。
+ * 路径迁移说明：图片审查作为「配置信息」(right-hand-config) 页面的内嵌区块统一管理，
+ * 不再单独建 C 菜单；所有读写/测试接口均在 /config/imgmoderation/* 下，沿用 right-hand-config:right-hand-config:edit 权限。
  *
  * 注：moderationStage 为预留配置项，当前审查时机由各上传入口按场景固定
  * （本地写盘走上传前审、云存储走上传后审），暂不在 UI 暴露，避免管理员误以为可全局切换。

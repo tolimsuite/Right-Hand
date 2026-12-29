@@ -2,15 +2,15 @@ import type { Provider } from './types';
 
 export const isOfficialRelay = (provider?: Partial<Provider> | null) => provider?.providerCode === 'visual_aid_official';
 
-export type ProviderCategory = 'AID' | 'AGGREGATOR' | 'OFFICIAL';
+export type ProviderCategory = 'RIGHT_HAND' | 'AGGREGATOR' | 'OFFICIAL';
 export const PROVIDER_CATEGORIES: { value: ProviderCategory; label: string; description: string }[] = [
-  { value: 'AID', label: 'AID 官方服务', description: '使用 Relay 中转站' },
+  { value: 'RIGHT_HAND', label: '右手 AI 官方服务', description: '使用 Relay 中转站' },
   { value: 'AGGREGATOR', label: '三方聚合', description: '通过聚合服务商接入模型' },
   { value: 'OFFICIAL', label: '官方厂商', description: '直接对接模型原厂' }
 ];
 
 export function providerCategory(provider?: Partial<Provider> | null): ProviderCategory {
-  if (isOfficialRelay(provider)) return 'AID';
+  if (isOfficialRelay(provider)) return 'RIGHT_HAND';
   return provider?.providerCategory === 'OFFICIAL' ? 'OFFICIAL' : 'AGGREGATOR';
 }
 

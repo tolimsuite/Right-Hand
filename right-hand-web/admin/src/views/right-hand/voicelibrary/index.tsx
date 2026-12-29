@@ -122,8 +122,8 @@ export default function VoiceLibraryPage() {
     { title: '排序', dataIndex: 'sortOrder', width: 60 },
     { title: '操作', key: 'ops', width: 140, fixed: 'right' as const, render: (_: any, r: any) => (
       <Space size={0}>
-        <Auth permission="aid:voice-library:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={async () => { const res: any = await getVoiceLibrary(r.id); setDlg({ open: true, title: '修改音色', data: res.data || res }); }}>修改</Button></Auth>
-        <Auth permission="aid:voice-library:remove"><Popconfirm title="确认删除？" onConfirm={async () => { await delVoiceLibrary(r.id); message.success('删除成功'); loadList(); }}><Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button></Popconfirm></Auth>
+        <Auth permission="right-hand:voice-library:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={async () => { const res: any = await getVoiceLibrary(r.id); setDlg({ open: true, title: '修改音色', data: res.data || res }); }}>修改</Button></Auth>
+        <Auth permission="right-hand:voice-library:remove"><Popconfirm title="确认删除？" onConfirm={async () => { await delVoiceLibrary(r.id); message.success('删除成功'); loadList(); }}><Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button></Popconfirm></Auth>
       </Space>
     ) }
   ];
@@ -145,9 +145,9 @@ export default function VoiceLibraryPage() {
       <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
-            <Auth permission="aid:voice-library:add"><Button type="primary" icon={<PlusOutlined />} onClick={() => setDlg({ open: true, title: '新增音色' })}>新增音色</Button></Auth>
-            <Auth permission="aid:voice-library:add"><Button icon={<AudioOutlined />} onClick={() => setWorkbenchOpen(true)}>音色工作台</Button></Auth>
-            <Auth permission="aid:voice-library:remove">
+            <Auth permission="right-hand:voice-library:add"><Button type="primary" icon={<PlusOutlined />} onClick={() => setDlg({ open: true, title: '新增音色' })}>新增音色</Button></Auth>
+            <Auth permission="right-hand:voice-library:add"><Button icon={<AudioOutlined />} onClick={() => setWorkbenchOpen(true)}>音色工作台</Button></Auth>
+            <Auth permission="right-hand:voice-library:remove">
               <Popconfirm
                 title={`确认删除选中的 ${selectedKeys.length} 条音色吗？`}
                 onConfirm={() => { delVoiceLibrary(selectedKeys.join(',')).then(() => { message.success('删除成功'); loadList(); }); }}

@@ -14,18 +14,18 @@ type ComputeView={sceneCode:string;poolCode:string;revision:string;pools:{code:s
 const flights=new Map<string,Promise<any>>(),keyOf=(provider:string,r:Ref)=>JSON.stringify([provider,r.kind,r.code,r.versionId]);
 function saveBinding(data:{sceneCode:string;expectedRevision:string;bindings:Binding[]}){
  const key=JSON.stringify([getToken(),data]),active=flights.get(key);if(active)return active;
- const promise=request({url:'/aid/funcconfig/entrypoints',method:'post',data,headers:{repeatSubmit:false}}).then(result=>{invalidateSharedReads('/aid/funcconfig/entrypoints');return result;}).finally(()=>flights.delete(key));flights.set(key,promise);return promise;
+ const promise=request({url:'/funcconfig/entrypoints',method:'post',data,headers:{repeatSubmit:false}}).then(result=>{invalidateSharedReads('/funcconfig/entrypoints');return result;}).finally(()=>flights.delete(key));flights.set(key,promise);return promise;
 }
 function saveComputePool(data:{sceneCode:string;poolCode:string;expectedRevision:string}){
  const key=JSON.stringify(['compute-pool',getToken(),data]),active=flights.get(key);if(active)return active;
- const promise=request({url:'/aid/funcconfig/entrypoints/compute-pool',method:'post',data,headers:{repeatSubmit:false}}).then(result=>{invalidateSharedReads('/aid/funcconfig/entrypoints');return result;}).finally(()=>flights.delete(key));flights.set(key,promise);return promise;
+ const promise=request({url:'/funcconfig/entrypoints/compute-pool',method:'post',data,headers:{repeatSubmit:false}}).then(result=>{invalidateSharedReads('/funcconfig/entrypoints');return result;}).finally(()=>flights.delete(key));flights.set(key,promise);return promise;
 }
 export default function BusinessEntrypointDrawer({scene,onClose}:{scene:{funcCode:string;funcName:string}|null;onClose:()=>void}){
  const [view,setView]=useState<View|null>(null),[options,setOptions]=useState<Option[]>([]),[bindings,setBindings]=useState<Binding[]>([]);
  const [compute,setCompute]=useState<ComputeView|null>(null),[pool,setPool]=useState(''),[poolBusy,setPoolBusy]=useState(false),[storageBusy,setStorageBusy]=useState(false);const poolPending=useRef(false);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[failure,setFailure]=useState('');const pending=useRef(false);
  useEffect(()=>{let live=true;setView(null);setCompute(null);setPool('');setFailure('');if(!scene)return;setLoading(true);
-  const base='/aid/funcconfig/entrypoints/'+encodeURIComponent(scene.funcCode);
+  const base='/funcconfig/entrypoints/'+encodeURIComponent(scene.funcCode);
   Promise.all([sharedReadRequest(base,undefined,true),sharedReadRequest(base+'/options',undefined,true),sharedReadRequest(base+'/compute-pool',undefined,true)]).then(([data,choices,resources]:any[])=>{if(live){setView(data.data);setBindings(data.data.bindings.map((item:any)=>item.binding));setOptions(choices.data||[]);setCompute(resources.data);setPool(resources.data.poolCode||'');}})
    .catch((error:any)=>{if(live)setFailure(error?.msg||error?.message||'场景入口读取失败');}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};
  },[scene?.funcCode]);
@@ -38,7 +38,7 @@ export default function BusinessEntrypointDrawer({scene,onClose}:{scene:{funcCod
   catch(error:any){setFailure(error?.msg||error?.message||'资源池保存未确认，已保留当前选择');}finally{poolPending.current=false;setPoolBusy(false);}};
  for(const item of view?.bindings||[])if(item.entrypoint)known.set(keyOf(item.binding.providerCode,item.entrypoint.reference),{providerCode:item.binding.providerCode,entrypoint:item.entrypoint});
  return <Drawer title={`${scene?.funcName||''} · Agent / Skill 绑定`} width={1000} open={!!scene} onClose={()=>{if(!busy&&!poolBusy&&!storageBusy)onClose();}}
-  extra={<Auth permission="aid:funcconfig:edit"><Button type="primary" loading={busy} disabled={!view||loading} onClick={()=>void save()}>保存绑定</Button></Auth>}>
+  extra={<Auth permission="right-hand:funcconfig:edit"><Button type="primary" loading={busy} disabled={!view||loading} onClick={()=>void save()}>保存绑定</Button></Auth>}>
   <Space direction="vertical" size="middle" style={{width:'100%'}}>
    {failure&&<Alert type="error" showIcon message={failure}/>}
    <Alert type="info" showIcon message="绑定现有固定版本，运行中任务保留原版本。模型能力、参数及SKU沿用此业务的模型配置。"/>
@@ -48,7 +48,7 @@ export default function BusinessEntrypointDrawer({scene,onClose}:{scene:{funcCod
     <Space.Compact style={{width:'100%'}}>
      <Select id="business-compute-pool" aria-describedby="business-compute-pool-help" aria-label="计算资源池" style={{flex:1}} value={pool} disabled={poolBusy||loading||!compute} onChange={setPool}
       options={[{value:'',label:'未绑定计算资源池'},...(compute?.pools||[]).map(item=>({value:item.code,label:`${item.code} · ${item.enabledNodes} 台已启用 · ${item.engines.join(' / ')}`})),...(pool&&!compute?.pools.some(item=>item.code===pool)?[{value:pool,label:`${pool} · 当前不可用`}]:[])]}/>
-     <Auth permission="aid:funcconfig:edit"><Button loading={poolBusy} disabled={!compute||loading||busy} onClick={()=>void savePool()}>保存资源池</Button></Auth>
+     <Auth permission="right-hand:funcconfig:edit"><Button loading={poolBusy} disabled={!compute||loading||busy} onClick={()=>void savePool()}>保存资源池</Button></Auth>
     </Space.Compact>
     <div id="business-compute-pool-help">新任务从此池中选择健康机器并原子预留槽位；预览和恢复使用原机器。并发、单槽资源及维护状态在计算资源管理中配置。</div>
    </Space>

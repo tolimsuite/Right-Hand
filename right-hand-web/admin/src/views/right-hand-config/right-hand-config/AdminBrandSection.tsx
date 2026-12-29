@@ -21,7 +21,7 @@ interface CfgItem {
 
 /**
  * 后台品牌图片配置：平台 LOGO / 浏览器页签图标。
- * 写入 aid_config(category=admin_brand)，图片使用后台管理上传接口。
+ * 写入 right_hand_config(category=admin_brand)，图片使用后台管理上传接口。
  */
 export default function AdminBrandSection() {
   const refreshBrand = useAdminBrandStore((state) => state.load);

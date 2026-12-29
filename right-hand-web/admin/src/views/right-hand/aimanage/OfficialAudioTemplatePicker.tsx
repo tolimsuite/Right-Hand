@@ -14,7 +14,7 @@ export default function OfficialAudioTemplatePicker({ model, current, onChange }
   return <><Button disabled={!model} onClick={async () => {
     if (flight.current) return;
     flight.current = true; setOpen(true); setBusy(true); setError(''); setItems([]);
-    try { const result = await sharedReadRequest('/aid/officialAudio/template', { model }); setItems(result.data?.capabilities || []); }
+    try { const result = await sharedReadRequest('/officialAudio/template', { model }); setItems(result.data?.capabilities || []); }
     catch { setError('官方音频模板读取失败，请核对真实模型标识'); }
     finally { flight.current = false; setBusy(false); }
   }}>补齐官方音频能力</Button>

@@ -12,7 +12,7 @@ import '../style.less';
 const config: CrudConfig<CanvasProjectRow> = {
   title: '自由画布项目',
   rowKey: 'projectId',
-  perms: { query: 'aid:canvas:project:query' },
+  perms: { query: 'right-hand:canvas:project:query' },
   api: {
     list: listCanvasProjects,
     get: getCanvasProject

@@ -71,7 +71,7 @@ function BannerResourceCell({ value, bannerType, cover, large }: { value?: strin
 export default function HomebannerPage() {
   const config: CrudConfig = {
     title: '首页Banner',
-    permPrefix: 'aid:homebanner',
+    permPrefix: 'right-hand:homebanner',
     rowKey: 'id',
     modalWidth: 760,
     viewable: true,
@@ -81,7 +81,7 @@ export default function HomebannerPage() {
       add: addHomebanner,
       update: updateHomebanner,
       remove: delHomebanner,
-      exportUrl: '/aid/homebanner/export'
+      exportUrl: '/homebanner/export'
     },
     searchFields: [
       { name: 'title', label: '标题', type: 'input' },

@@ -35,7 +35,7 @@ export default function SkillRuntimeRunPanel({ skillId, initialRunId }: {
   initialRunId?: SkillId;
 }) {
   const { hasPermi } = useAuth();
-  const canQueryRun = hasPermi('aid:skill:run:query');
+  const canQueryRun = hasPermi('right-hand:skill:run:query');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [total, setTotal] = useState(0);

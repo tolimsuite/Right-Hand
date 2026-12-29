@@ -12,7 +12,7 @@ import {
 
 const config: CrudConfig = {
   title: '漫剧项目',
-  permPrefix: 'aid:aidproject',
+  permPrefix: 'right-hand:right-hand-project',
   rowKey: 'id',
   modalWidth: 760,
   viewable: true,
@@ -23,7 +23,7 @@ const config: CrudConfig = {
     add: addAidproject,
     update: updateAidproject,
     remove: delAidproject,
-    exportUrl: '/aid/aidproject/export'
+    exportUrl: '/project/export'
   },
   searchFields: [
     { name: 'userId', label: '用户ID', type: 'input' },

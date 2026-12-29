@@ -2,7 +2,7 @@ import type { CapabilityModel, ScheduleStrategy } from './types';
 
 // ==================== 文本协议下拉选项 ====================
 
-/** 模型协议下拉选项（aid_ai_model.protocol） */
+/** 模型协议下拉选项（right_hand_ai_model.protocol） */
 export const TEXT_PROTOCOL_OPTIONS = [
   {
     value: 'openai-responses',

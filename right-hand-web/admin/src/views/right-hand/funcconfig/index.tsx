@@ -47,7 +47,7 @@ export default function FuncconfigPage() {
   const [editingData, setEditingData] = useState<any>(null);
 
   const loadPool = async () => {
-    if(!hasPermi('aid:aidmodel:list'))return [];
+    if(!hasPermi('right-hand:right-hand-model:list'))return [];
     try {
       // 全量加载（含停用模型）：停用模型需在列表/已选中标识展示而非变成“未知”，
       // 且编辑保存时不能丢失停用模型的原有配置，模型恢复后配置原样生效
@@ -59,7 +59,7 @@ export default function FuncconfigPage() {
 
   /** 服务商 id→名称映射（模型池标签展示用，加载失败不阻断） */
   const loadProviders = async () => {
-    if(!hasPermi('aid:aidprovider:list'))return;
+    if(!hasPermi('right-hand:right-hand-provider:list'))return;
     try {
       const res: any = await listProvider({ pageNum: 1, pageSize: 999 });
       const map: Record<number, string> = {};
@@ -133,7 +133,7 @@ export default function FuncconfigPage() {
   };
 
   const handleExport = () => {
-    download('/aid/funcconfig/export', query, `funcconfig_${Date.now()}.xlsx`);
+    download('/funcconfig/export', query, `funcconfig_${Date.now()}.xlsx`);
   };
 
   const handleSave = async () => {
@@ -223,9 +223,9 @@ export default function FuncconfigPage() {
     { title: '备注', dataIndex: 'remark', ellipsis: true, width: 180 },
     { title: '操作', key: 'ops', width: 240, fixed: 'right' as const, render: (_: any, r: any) => (
       <Space size={0}>
-        <Auth permission="aid:funcconfig:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(r)}>修改</Button></Auth>
-        <Auth permission="aid:funcconfig:query"><Button type="link" size="small" onClick={()=>setEntryScene(r)}>Agent / Skill</Button></Auth>
-        <Auth permission="aid:funcconfig:remove"><Popconfirm title="确认删除？" onConfirm={() => handleDelete(r)}><Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button></Popconfirm></Auth>
+        <Auth permission="right-hand:funcconfig:edit"><Button type="link" size="small" icon={<EditOutlined />} onClick={() => openEdit(r)}>修改</Button></Auth>
+        <Auth permission="right-hand:funcconfig:query"><Button type="link" size="small" onClick={()=>setEntryScene(r)}>Agent / Skill</Button></Auth>
+        <Auth permission="right-hand:funcconfig:remove"><Popconfirm title="确认删除？" onConfirm={() => handleDelete(r)}><Button type="link" size="small" danger icon={<DeleteOutlined />}>删除</Button></Popconfirm></Auth>
       </Space>
     ) }
   ];
@@ -252,8 +252,8 @@ export default function FuncconfigPage() {
       <Card className="page-card" variant="borderless">
         <div className="crud-page__toolbar">
           <Space>
-            <Auth permission="aid:funcconfig:add"><Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增</Button></Auth>
-            <Auth permission="aid:funcconfig:export"><Button icon={<DownloadOutlined />} onClick={handleExport}>导出</Button></Auth>
+            <Auth permission="right-hand:funcconfig:add"><Button type="primary" icon={<PlusOutlined />} onClick={openAdd}>新增</Button></Auth>
+            <Auth permission="right-hand:funcconfig:export"><Button icon={<DownloadOutlined />} onClick={handleExport}>导出</Button></Auth>
           </Space>
           <div className="crud-page__stats">
             <span>共 {total} 条</span>

@@ -111,7 +111,7 @@ export default function CanvasSessionPage() {
     {
       title: '操作', key: 'actions', fixed: 'right' as const, width: 110,
       render: (_: unknown, row: CanvasSessionRow) => (
-        <Auth permission="aid:canvas:session:terminate">
+        <Auth permission="right-hand:canvas:session:terminate">
           <Button
             type="link"
             danger

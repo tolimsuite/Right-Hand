@@ -14,7 +14,7 @@ const EXPORT_STATUS = [
 
 const config: CrudConfig = {
   title: '视频剪辑成片',
-  permPrefix: 'aid:pisodeeditor',
+  permPrefix: 'right-hand:pisodeeditor',
   rowKey: 'id',
   viewable: true,
   modalWidth: 760,
@@ -24,7 +24,7 @@ const config: CrudConfig = {
     add: addPisodeeditor,
     update: updatePisodeeditor,
     remove: delPisodeeditor,
-    exportUrl: '/aid/pisodeeditor/export'
+    exportUrl: '/pisodeeditor/export'
   },
   searchFields: [
     { name: 'exportStatus', label: '导出状态', type: 'select', options: EXPORT_STATUS.map((o) => ({ label: o.label, value: o.value })) }

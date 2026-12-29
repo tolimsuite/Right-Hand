@@ -196,7 +196,7 @@ export default function ModelRequestLogPage() {
             </Form.Item>
             {customStorage && <Form.Item label="服务器目录" name="storageDirectory"
               rules={[{ required: true, whitespace: true, message: '请填写服务器上的绝对目录' }]}>
-              <Input maxLength={512} placeholder="/var/lib/aid/private" />
+              <Input maxLength={512} placeholder="/var/lib/private" />
             </Form.Item>}
             <Descriptions size="small" column={1} items={[
               { key: 'directory', label: '当前写入目录', children: <Typography.Text style={{ overflowWrap: 'anywhere' }}>{settingsStatus.effectiveDirectory}</Typography.Text> },

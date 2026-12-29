@@ -55,7 +55,7 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
   const [scrollContainer, setScrollContainer] = React.useState<HTMLDivElement | null>(null);
   const toggling = React.useRef(false);
   const { hasPermi } = useAuth();
-  const canEditPools = hasPermi('aid:funcconfig:edit');
+  const canEditPools = hasPermi('right-hand:funcconfig:edit');
   const poolActionDisabledReason = loading ? '模型列表加载中，请稍候' : undefined;
   const poolMap = React.useMemo(() => new Map(poolListing?.pools.map(pool => [String(pool.id), pool]) ?? []), [poolListing]);
   const isHeartRouteRemoved = (row: Model) => Boolean(
@@ -128,7 +128,7 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
         const enabled = r.status === '0';
         return (
           <Space size={0}>
-            {hasPermi('aid:aidmodel:edit') && <Tooltip title={r.relayed ? '当前通过 Relay 调用，停用将关闭该模型' : enabled ? '点击停用' : '点击启用'}>
+            {hasPermi('right-hand:right-hand-model:edit') && <Tooltip title={r.relayed ? '当前通过 Relay 调用，停用将关闭该模型' : enabled ? '点击停用' : '点击启用'}>
               <Switch
                 size="small"
                 checked={enabled}
@@ -138,13 +138,13 @@ export default function ModelTable({ provider, list, loading, failed, onRetry, p
                 onChange={(checked) => handleToggleStatus(r, checked)}
               />
             </Tooltip>}
-            {hasPermi('aid:aidmodel:edit') && <Button type="link" size="small" icon={<EditOutlined />} onClick={() => onEdit(r)}>修改</Button>}
+            {hasPermi('right-hand:right-hand-model:edit') && <Button type="link" size="small" icon={<EditOutlined />} onClick={() => onEdit(r)}>修改</Button>}
             <Tooltip title={provider?.integrationType === 'NEW_API' && r.protocol === 'openai-compatible-text' ? '向上游实际生成一条短文本，会消耗少量额度' : undefined}>
               <Button type="link" size="small" icon={<ExperimentOutlined />} loading={testingId === r.id} onClick={() => handleTestModel(r)}>
                 {provider?.integrationType === 'NEW_API' && ['openai-compatible-text', 'newapi-image'].includes(r.protocol || '') ? '实际测试' : '测试'}
               </Button>
             </Tooltip>
-            {hasPermi('aid:aidmodel:remove') && <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => onDelete(r)}>下线</Button>}
+            {hasPermi('right-hand:right-hand-model:remove') && <Button type="link" size="small" danger icon={<DeleteOutlined />} onClick={() => onDelete(r)}>下线</Button>}
           </Space>
         );
       }

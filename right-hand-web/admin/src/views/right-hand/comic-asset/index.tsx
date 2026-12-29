@@ -160,7 +160,7 @@ function createConfig(styleCategoryOptions: SelectOption[]): CrudConfig {
   const searchCategoryOptions = [{ value: 'all', label: '全部' }, ...styleCategoryOptions];
   return {
   title: '项目提取资产',
-  permPrefix: 'aid:aidcomicasset',
+  permPrefix: 'right-hand:right-hand-comicasset',
   rowKey: 'id',
   viewable: true,
   toolbarExtra: ({ refresh }) => <OfficialComicImportButton refresh={refresh} />,
@@ -172,7 +172,7 @@ function createConfig(styleCategoryOptions: SelectOption[]): CrudConfig {
     add: addAidcomicasset,
     update: updateAidcomicasset,
     remove: delAidcomicasset,
-    exportUrl: '/aid/aidcomicasset/export'
+    exportUrl: '/comicasset/export'
   },
   searchFields: [
     { name: 'assetName', label: '资产名称', type: 'input' },

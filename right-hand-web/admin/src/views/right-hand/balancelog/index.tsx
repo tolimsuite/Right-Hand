@@ -7,7 +7,7 @@ import {
 
 const config: CrudConfig = {
   title: '余额变动记录',
-  permPrefix: 'aid:balancelog',
+  permPrefix: 'right-hand:balancelog',
   rowKey: 'id',
   viewable: true,
   hideAdd: true,
@@ -16,7 +16,7 @@ const config: CrudConfig = {
   api: {
     list: listBalancelog,
     get: getBalancelog,
-    exportUrl: '/aid/balancelog/export'
+    exportUrl: '/balancelog/export'
   },
   searchFields: [
     { name: 'userId', label: '用户ID', type: 'input' },

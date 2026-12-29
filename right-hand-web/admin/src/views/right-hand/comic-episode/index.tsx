@@ -12,7 +12,7 @@ import {
 
 const config: CrudConfig = {
   title: '剧集',
-  permPrefix: 'aid:aidcomicepisode',
+  permPrefix: 'right-hand:right-hand-comicepisode',
   rowKey: 'id',
   viewable: true,
   modalWidth: 720,
@@ -22,7 +22,7 @@ const config: CrudConfig = {
     add: addAidcomicepisode,
     update: updateAidcomicepisode,
     remove: delAidcomicepisode,
-    exportUrl: '/aid/aidcomicepisode/export'
+    exportUrl: '/comicepisode/export'
   },
   searchFields: [
     { name: 'episodeNo', label: '第几集', type: 'input' },

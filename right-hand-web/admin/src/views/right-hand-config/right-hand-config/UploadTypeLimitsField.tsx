@@ -6,7 +6,7 @@ import InputNumberAddon from '@/components/InputNumberAddon';
 /**
  * oss.uploadTypeLimits 分类型上传限制编辑器（表单 → JSON，运营无需手写 JSON）。
  *
- * 值是一段 JSON 数组字符串，落库到 aid_config(category=oss, config_name=uploadTypeLimits)，
+ * 值是一段 JSON 数组字符串，落库到 right_hand_config(category=oss, config_name=uploadTypeLimits)，
  * 与本地、OSS、COS、七牛云存储模式共用（公共字段）。每个元素：
  *   { "name": "图片", "maxSizeMb": 10, "extensions": ["jpg","jpeg","png"] }
  * 后端 OssConfigManager 解析后按文件后缀命中类型校验单文件大小，单位 MB。

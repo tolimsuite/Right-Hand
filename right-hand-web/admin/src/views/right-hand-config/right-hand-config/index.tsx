@@ -84,8 +84,8 @@ import './style.less';
 
 /**
  * 图片审查分类（image_moderation）的渲染走专用 `ImageModerationSection`，
- * 它使用专用的 /aidconfig/imgmoderation/* 接口（含密钥脱敏回写保护和 multipart 测试），
- * 比 aid_config 通用 CRUD 更安全易用。
+ * 它使用专用的 /config/imgmoderation/* 接口（含密钥脱敏回写保护和 multipart 测试），
+ * 比 right_hand_config 通用 CRUD 更安全易用。
  */
 const IMAGE_MODERATION_CATEGORY = 'image_moderation';
 

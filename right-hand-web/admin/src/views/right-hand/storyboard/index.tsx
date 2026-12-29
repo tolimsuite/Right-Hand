@@ -6,7 +6,7 @@ import {
 
 const config: CrudConfig = {
   title: '分镜时间轴',
-  permPrefix: 'aid:storyboard',
+  permPrefix: 'right-hand:storyboard',
   rowKey: 'id',
   viewable: true,
   modalWidth: 900,
@@ -16,7 +16,7 @@ const config: CrudConfig = {
     add: addStoryboard,
     update: updateStoryboard,
     remove: delStoryboard,
-    exportUrl: '/aid/storyboard/export'
+    exportUrl: '/storyboard/export'
   },
   searchFields: [
     { name: 'title', label: '分镜标题', type: 'input' }
