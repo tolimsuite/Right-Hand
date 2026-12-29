@@ -43,6 +43,7 @@ import { createAssistantApi } from '@/utils/business/assistant'
 import { assistantErrorCode, assistantErrorMessage, assistantErrorState, type AssistantErrorPresentation } from '@/utils/assistant/assistantRequestCoordinator'
 import { assistantCapabilitiesForModule } from '@/utils/assistant/assistantModuleCapabilities'
 import { restoredAssistantSessionSkill } from '@/utils/assistant/assistantSessionSkillSelection'
+import { isSkillDraftProposalToolCode } from '@/utils/assistant/assistantToolCodes'
 import { captureCanvasAssistantContext, canvasAssistantSnapshotSignature, locateCanvasAssistantTarget, prepareCanvasAssistantContextRefresh, resolveCanvasAssistantContext } from '@/utils/studio/canvasAssistantContext'
 import { useStudioUiStore } from '@/stores/studioUi'
 import type { StudioFreeAgentPanelRenderProps } from './StudioFreeAgentPanel'
@@ -271,7 +272,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
     const restoredSkill = restoredAssistantSessionSkill(previous?.sessionId, snapshot)
     if (restoredSkill !== undefined) selectSkillCode(restoredSkill)
     if (previous?.sessionId !== snapshot.sessionId || previous?.activeRun?.runId !== snapshot.activeRun?.runId) selectModels(snapshot.activeRun?.selectedModels || [])
-    const creatorSteps = snapshot.steps?.filter(step => step.toolCode === 'aid.skill.propose-draft' && ['COMPLETED', 'SUCCEEDED'].includes(step.status)
+    const creatorSteps = snapshot.steps?.filter(step => isSkillDraftProposalToolCode(step.toolCode) && ['COMPLETED', 'SUCCEEDED'].includes(step.status)
       && !observedAuthoring.current.has(identity.identity + ':' + snapshot.sessionId + ':' + step.stepId)) || []
     if (creatorSteps.length) {
       for (const step of creatorSteps) observedAuthoring.current.add(identity.identity + ':' + snapshot.sessionId + ':' + step.stepId)
