@@ -35,14 +35,29 @@ export function startBrainIdLogin(returnTo?: string) {
   window.location.assign(resolveClientApiUrl('/auth/brainid/login'))
 }
 
-/** 本地部署提供 BrainID 登出页时，先清 SSO 会话再展示登录页；未配置时沿用原站内登出。 */
+function defaultLogoutReturnTo(): string {
+  if (typeof window === 'undefined') return '/create/studio?studioMode=free'
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  const safe = sanitizeReturnTo(current)
+  if (safe && safe.startsWith('/create/')) return safe
+  if (safe && safe !== '/' && !safe.startsWith('/login') && !safe.startsWith('/mobile')) return safe
+  return '/create/studio?studioMode=free'
+}
+
+/** 退出后回到 RightHand 的 BrainID OIDC 登录入口：SSO 会话有效时回到画布，无会话时显示 BrainID 登录后回到画布。 */
+export function resolveBrainIdLogoutUrl(returnTo?: string): string {
+  const target = sanitizeReturnTo(returnTo) || defaultLogoutReturnTo()
+  return resolveClientApiUrl(`/auth/brainid/login?returnTo=${encodeURIComponent(target)}`)
+}
+
+/** 退出后直接走 RightHand OIDC 登录入口（不再跳裸 sso /login 导致进入 UC 账户页）。 */
 export function startBrainIdLogout(): boolean {
   if (typeof window === 'undefined') return false
-  const officialLogoutUrl = String(process.env.NEXT_PUBLIC_BRAINID_LOGOUT_URL || '').trim()
-  if (!officialLogoutUrl) return false
+  const logoutUrl = resolveBrainIdLogoutUrl()
+  if (!logoutUrl) return false
   brainIdLogoutRedirectPending = true
   document.cookie = 'RightHand-Sso-Target=web; path=/; SameSite=Lax'
-  window.location.assign(officialLogoutUrl)
+  window.location.assign(logoutUrl)
   return true
 }
 
@@ -52,6 +67,7 @@ export function consumeBrainIdCallbackToken(): { token: string; returnTo: string
   const current = new URL(window.location.href)
   const token = String(current.searchParams.get('token') || '').trim()
   if (!token) return null
+  clearRightHandLoggedOut()
   current.searchParams.delete('token')
   window.history.replaceState(window.history.state, '', `${current.pathname}${current.search}${current.hash}`)
   let returnTo: string | null = null
