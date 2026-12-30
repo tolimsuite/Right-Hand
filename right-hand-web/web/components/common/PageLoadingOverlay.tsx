@@ -13,7 +13,7 @@ export function PageLoadingOverlay({
   description,
   actionLabel,
   onAction
-}: RouteLoadingScreenProps) {
+}: PageLoadingOverlayProps) {
   const { siteName } = useAuthPublicConfig()
   const [mounted, setMounted] = useState(false)
 
@@ -36,6 +36,10 @@ export function PageLoadingOverlay({
     />,
     portalRoot
   )
+}
+
+export type PageLoadingOverlayProps = Omit<RouteLoadingScreenProps, 'label'> & {
+  label?: string
 }
 
 export interface RouteLoadingScreenProps {
