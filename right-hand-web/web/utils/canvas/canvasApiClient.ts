@@ -5,6 +5,7 @@ import { toApiError } from '@/utils/apiError'
 import { parseCanvasApiJson } from '@/utils/canvas/parseCanvasApiJson'
 import { assertCanvasApiEnvelope, parseCanvasApiResponseBody } from '@/utils/canvas/canvasApiResponse'
 import { runStudioReadSingleFlight } from '@/utils/studio/studioRequestSingleFlight'
+import { normalizeRightHandApiPath } from '@/utils/rightHandRealtimePath'
 
 type PublicConfig = { crypto?: AuthCryptoPublicConfig | null; serverTime?: number }
 type ConfigSnapshot = { value: PublicConfig; offsetMs: number; expiresAt: number }
@@ -59,8 +60,10 @@ export function canvasApiBaseUrl(): string {
 }
 
 export function resolveCanvasApiUrl(path: string): string {
-  const raw = String(path || '')
-  const normalized = (raw.startsWith('/') ? raw : `/${raw}`).replace(/^\/api(?=\/)/, '')
+  const raw = String(path || '').trim()
+  if (!raw) return canvasApiBaseUrl()
+  const normalized = normalizeRightHandApiPath(raw)
+  if (!normalized) throw new Error('无效的接口路径')
   return `${canvasApiBaseUrl()}${normalized}`
 }
 

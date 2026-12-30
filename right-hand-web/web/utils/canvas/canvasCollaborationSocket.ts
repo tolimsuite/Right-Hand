@@ -1,4 +1,5 @@
 import { resolveCanvasApiUrl } from '@/utils/canvas/canvasApiClient'
+import { normalizeRelativeWebsocketPath, normalizeRightHandApiPath } from '@/utils/rightHandRealtimePath'
 
 export interface CanvasCollaborationSocketEnv {
   nodeEnv?: string
@@ -55,19 +56,20 @@ export function canvasCollaborationWebsocketUrl(
 ): string {
   const raw = String(websocketPath || '').trim()
   if (!raw) throw new Error('协作通道地址为空')
-  if (/^wss?:\/\//i.test(raw)) return raw
-  if (/^https?:\/\//i.test(raw)) {
-    const absolute = new URL(raw)
-    absolute.protocol = absolute.protocol === 'https:' ? 'wss:' : 'ws:'
-    return absolute.toString()
+  const normalized = normalizeRightHandApiPath(raw)
+  const relative = normalizeRelativeWebsocketPath(raw)
+  const pathname = normalized?.split('?')[0] || ''
+  const isAllowedPath =
+    pathname.startsWith('/ws/') || pathname === '/user/studio/director/virtual-camera/ws'
+  if (!normalized || !relative || !isAllowedPath) {
+    throw new Error('协作通道地址无效')
   }
-  const path = raw.startsWith('/') ? raw : `/${raw}`
   const nodeEnv = env.nodeEnv ?? process.env.NODE_ENV
   const proxyTarget = env.proxyTarget ?? process.env.AID_DEV_PROXY_TARGET
   const href = env.pageHref ?? (typeof window === 'undefined' ? 'http://localhost' : window.location.href)
   const wsProxyPort = developmentWsProxyPort(env, nodeEnv)
   if (wsProxyPort != null) {
-    const target = new URL(path, href)
+    const target = new URL(relative, href)
     target.port = String(wsProxyPort)
     target.protocol = target.protocol === 'https:' ? 'wss:' : 'ws:'
     return target.toString()
@@ -75,8 +77,8 @@ export function canvasCollaborationWebsocketUrl(
   const canvasApi = env.canvasApiBase ?? process.env.NEXT_PUBLIC_CANVAS_API_BASE_URL?.trim()
   const direct = nodeEnv === 'development' ? canvasApi || proxyTarget : undefined
   const target = direct
-    ? new URL(`${direct.replace(/\/$/, '')}${path}`, href)
-    : new URL(nodeEnv === 'development' ? `/url${path}` : resolveCanvasApiUrl(path), href)
+    ? new URL(`${direct.replace(/\/$/, '')}${relative}`, href)
+    : new URL(nodeEnv === 'development' ? `/url${relative}` : resolveCanvasApiUrl(normalized), href)
   target.protocol = target.protocol === 'https:' ? 'wss:' : 'ws:'
   return target.toString()
 }
