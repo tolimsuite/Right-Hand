@@ -201,4 +201,33 @@ describe('canvas audio schema adaptation', () => {
     expect(withExtra).toEqual({ extra: '当前参数组合不支持此项' })
     expect(audioParameterErrors(contract, audioParametersWithPrompt(contract, { mode: 'series', detail: 'x', format: 'png' }, '你好'))).toEqual({})
   })
+
+  it('respects widget=hidden on raw audio technical objects while keeping voice_setting and styles editable', () => {
+    const model = audio({
+      modelCode: 'minimax-speech-02-hd',
+      capabilityCode: 'wand_minimax_tts_sync_tts',
+      availableCapabilities: [capability('wand_minimax_tts_sync_tts', 'text_to_speech', [
+        { name: 'text', label: '文本', type: 'string', required: true },
+        { name: 'voice_setting', label: '音色设置', type: 'object', required: true, description: '音色与语音输出相关设置。' },
+        { name: 'audio_setting', label: '音频设置', type: 'object', widget: 'hidden', description: '音频输出相关设置。' },
+        { name: 'pronunciation_dict', label: '发音词典', type: 'object', widget: 'hidden' },
+        { name: 'voice_modify', label: '声音修饰', type: 'object', widget: 'HIDDEN' },
+        { name: 'styles', label: '曲风', type: 'array', description: '音乐曲风列表。' },
+        { name: 'subtitle_enable', label: '生成字幕', type: 'boolean', choices: ['true', 'false'], description: '是否生成字幕。' },
+      ])],
+    })
+    const contract = canvasAudioClientContract(model, canvasAudioCapabilities(model)[0])!
+    expect(contract.schema.required).toEqual(['text', 'voice_setting'])
+    expect(contract.schema.properties?.voice_setting).toBeDefined()
+    expect(contract.schema.properties?.styles).toBeDefined()
+    for (const hidden of ['audio_setting', 'pronunciation_dict', 'voice_modify']) {
+      expect(contract.schema.properties?.[hidden], hidden).toBeUndefined()
+      expect(contract.managedFields, hidden).toContain(hidden)
+    }
+    const params = audioParametersWithPrompt(contract, {
+      voice_setting: { voice_id: 'v1' }, audio_setting: { sample_rate: 24000 }, pronunciation_dict: {}, voice_modify: {}, styles: ['pop'],
+    }, '你好')
+    expect(params).toEqual({ text: '你好', voice_setting: { voice_id: 'v1' }, styles: ['pop'] })
+    expect(audioParameterErrors(contract, params)).toEqual({})
+  })
 })

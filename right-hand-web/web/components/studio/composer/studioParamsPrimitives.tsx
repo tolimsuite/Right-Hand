@@ -4,20 +4,25 @@ import { useState } from 'react'
 import { Slider } from 'antd'
 
 /** Shared upstream parameter-panel primitives (extracted verbatim from StudioParamsPopover). */
-export function ParamGroup({ title, children, variant, fieldName, role, titleAttr }: {
+export function ParamGroup({ title, children, variant, fieldName, role, titleAttr, description }: {
   title: string
   children: React.ReactNode
   variant?: 'ratios' | 'segmented' | 'choices' | 'quality'
   fieldName?: string
   role?: string
   titleAttr?: string
+  /** Persistent Chinese explanation shown inside the group, not only as a hover title. */
+  description?: string
 }) {
   return <section
     className={`studio-params-panel__group${variant ? ` studio-params-panel__group--${variant}` : ''}`}
     data-studio-model-param={fieldName}
     data-schema-role={role}
-    title={titleAttr}
-  ><h4>{title}</h4><div>{children}</div></section>
+    title={titleAttr ?? description}
+  ><h4>{title}</h4><div>
+    {description ? <p className="studio-schema-param__hint studio-schema-param__description" data-studio-param-description={fieldName || 'general'}>{description}</p> : null}
+    {children}
+  </div></section>
 }
 
 export function StudioVideoDurationSlider({ values, value, disabled, auto = false, discrete = false, selected = true, onCommit }: {

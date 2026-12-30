@@ -207,6 +207,10 @@ describe('StudioSchemaVideoFields visual form', () => {
     const fixedHost = mountStatic(fixedModel)
     const fixedDuration = fixedHost.querySelector('[data-studio-model-param="duration"]')!
     expect(fixedDuration.querySelector('[role="slider"]')).toBeNull()
+    expect(fixedDuration.querySelector('.studio-video-duration')).toBeNull()
+    expect(fixedDuration.querySelector('input')).toBeNull()
+    expect(fixedDuration.querySelector('.studio-params-panel__fixed-count')?.textContent).toContain('固定 5 秒')
+    expect(fixedDuration.querySelector('[data-studio-param-description="duration"]')?.textContent).toContain('视频时长')
     expect(fixedDuration.textContent).toContain('5 秒')
     expect([...fixedDuration.querySelectorAll('button')].some((button) => button.textContent === '自动时长')).toBe(false)
   })
@@ -432,14 +436,17 @@ describe('StudioSchemaVideoFields image generation form', () => {
 })
 
 describe('StudioSchemaVideoFields duration consistency', () => {
-  it('shows unconstrained video duration as a read-only default row, never a raw number input', () => {
+  it('shows unconstrained video duration as a compact read-only default row, never a raw number input or boxed fallback', () => {
     const model = videoModel([{ name: 'duration', label: 'Duration', type: 'integer', defaultValue: 5 }])
     const host = mountStatic(model)
     const section = host.querySelector('[data-studio-model-param="duration"]')!
     expect(section.querySelector('input')).toBeNull()
     expect(section.querySelector('[role="slider"]')).toBeNull()
+    expect(section.querySelector('.studio-schema-duration-fallback')).toBeNull()
+    expect(section.querySelector('.studio-params-panel__fixed-count')?.textContent).toContain('默认 5 秒')
     expect(section.textContent).toContain('5 秒')
     expect(section.textContent).toContain('模型默认')
+    expect(section.querySelector('[data-studio-param-description="duration"]')?.textContent).toContain('视频时长')
     expect(host.textContent).not.toContain('缺少取值范围')
     expect(host.textContent).not.toContain('请联系管理员')
   })
@@ -756,7 +763,7 @@ describe('Generic image template presentation', () => {
 })
 
 describe('required-no-default fields outside the media template', () => {
-  it('restores only the required Kling long-image scene selector', () => {
+  it('keeps all Kling long-image settings fields including scene selector, page length and resolution', () => {
     const model = imageModel([
       { name: 'settings', label: '输出设置', type: 'object', required: true, properties: [
         { name: 'skill', label: '长图场景', type: 'string', required: true, choices: ['ecommerce', 'webpage'] },
@@ -769,18 +776,20 @@ describe('required-no-default fields outside the media template', () => {
     expect(skill).not.toBeNull()
     expect(skill!.textContent).toContain('长图场景 *')
     expect([...skill!.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['ecommerce', 'webpage'])
-    expect(host.querySelector('[data-studio-model-param="length"]')).toBeNull()
+    const length = host.querySelector('[data-studio-model-param="length"]')
+    expect(length).not.toBeNull()
+    expect([...length!.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['short', 'medium', 'long'])
     expect(host.querySelector('[data-studio-model-param="resolution"]')).not.toBeNull()
     expect(canvasModelParameterErrors(model, {})).toEqual({ 'settings.skill': '请选择长图场景' })
   })
 
-  it('restores only the required Kling motion character orientation selector', () => {
+  it('keeps all declared Kling motion settings fields including required character orientation', () => {
     const model = videoModel([
       { name: 'settings', label: '输出设置', type: 'object', required: true, properties: [
         { name: 'character_orientation', label: '人物朝向', type: 'string', required: true, choices: ['image', 'video'] },
         { name: 'audio', label: '音频', type: 'string', defaultValue: 'original', choices: ['original', 'off'] },
         { name: 'resolution', label: '清晰度', type: 'string', defaultValue: '720p', choices: ['720p', '1080p'] },
-        { name: 'unknown_optional', label: '不应恢复', type: 'string' },
+        { name: 'unknown_optional', label: '额外可选字段', type: 'string' },
       ] },
     ])
     const host = mountStatic(model)
@@ -790,7 +799,7 @@ describe('required-no-default fields outside the media template', () => {
     expect([...orientation!.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['image', 'video'])
     expect(host.querySelector('[data-studio-model-param="audio"]')).not.toBeNull()
     expect(host.querySelector('[data-studio-model-param="resolution"]')).not.toBeNull()
-    expect(host.querySelector('[data-studio-model-param="unknown_optional"]')).toBeNull()
+    expect(host.querySelector('[data-studio-model-param="unknown_optional"]')).not.toBeNull()
     expect(canvasModelParameterErrors(model, {})).toEqual({ 'settings.character_orientation': '请选择人物朝向' })
   })
 })
@@ -1051,5 +1060,117 @@ describe('StudioSchemaVideoFields generic others fallback and custom models', ()
     expect(forbidden).not.toBeNull()
     expect(forbidden?.querySelector('input')?.hasAttribute('disabled')).toBe(true)
     expect(forbidden?.querySelector('[role="alert"]')?.textContent).toContain('当前参数组合不支持此项')
+  })
+})
+
+describe('StudioSchemaVideoFields visible parameter guidance', () => {
+  it('renders persistent Chinese fallback explanations for special parameters without duplicating inline hints', () => {
+    const model = videoModel([
+      { name: 'generation_mode', label: 'Generation mode', type: 'string', choices: ['single_realistic', 'multi'], widget: 'choice-tiles' },
+      { name: 'aspect_ratio', label: 'Aspect ratio', type: 'string', widget: 'aspect-ratio', choices: ['16:9', '9:16'], defaultValue: '16:9' },
+      { name: 'duration', label: 'Duration', type: 'integer', widget: 'duration-slider', choices: [5], defaultValue: 5 },
+      { name: 'resolution', label: 'Resolution', type: 'string', widget: 'choice-tiles', choices: ['720p', '1080p'], defaultValue: '720p' },
+      { name: 'generate_audio', label: 'Generate audio', type: 'boolean', widget: 'audio-toggle', defaultValue: false, choices: ['true', 'false'] },
+      { name: 'revise', label: 'Revise', type: 'boolean', choices: ['true', 'false'] },
+      { name: 'moderation', label: 'Moderation', type: 'boolean', choices: ['true', 'false'] },
+      { name: 'seed', label: 'Seed', type: 'integer' },
+      { name: 'footnote', label: 'Footnote', type: 'string' },
+    ])
+    const host = mountStatic(model)
+    const expectations: Record<string, string> = {
+      generation_mode: '生成模式',
+      aspect_ratio: '画面比例',
+      duration: '视频时长',
+      resolution: '清晰度',
+      generate_audio: '音频开关',
+      revise: '智能改写',
+      moderation: '内容审核',
+      seed: '随机种子',
+      footnote: '水印文字',
+    }
+    for (const [name, expected] of Object.entries(expectations)) {
+      const group = host.querySelector(`[data-studio-model-param="${name}"]`)
+      expect(group, name).not.toBeNull()
+      const hints = [...group!.querySelectorAll('.studio-schema-param__description, .studio-schema-param__hint')]
+      expect(hints.length, name).toBe(1)
+      expect(hints[0].textContent, name).toContain(expected)
+    }
+    expect(host.querySelector('[data-studio-model-param="seed"]')!.textContent).toContain('2147483647')
+    expect(host.querySelector('[data-studio-model-param="footnote"]')!.textContent).toContain('16 个 Unicode 字符')
+    expect(host.querySelector('[data-studio-model-param="seed"]')!.querySelector('input[type="number"]')).not.toBeNull()
+    expect(host.querySelector('[data-studio-model-param="footnote"]')!.querySelector('input[type="text"]')).not.toBeNull()
+  })
+
+  it('keeps Chinese schema descriptions authoritative over the local fallback dictionary', () => {
+    const model = videoModel([
+      { name: 'duration', label: 'Duration', type: 'integer', widget: 'duration-slider', choices: [5], defaultValue: 5, description: '固定为 5 秒的视频时长。' },
+      { name: 'seed', label: 'Seed', type: 'integer', description: '随机种子中文原文。' },
+      { name: 'footnote', label: 'Footnote', type: 'string', description: '水印中文原文。' },
+    ])
+    const host = mountStatic(model)
+    expect(host.querySelector('[data-studio-model-param="duration"] [data-studio-param-description="duration"]')?.textContent).toContain('固定为 5 秒的视频时长。')
+    expect(host.querySelector('[data-studio-model-param="seed"]')?.textContent).toContain('随机种子中文原文。')
+    expect(host.querySelector('[data-studio-model-param="footnote"]')?.textContent).toContain('水印中文原文。')
+    expect(host.querySelector('[data-studio-model-param="footnote"]')?.textContent).toContain('16 个 Unicode 字符')
+  })
+
+  it('restores Kling-Image-v4 result_type and series_amount controls and writes them into settings', async () => {
+    const model = imageModel([
+      { name: 'contents', label: '参考素材', type: 'array', required: true, widget: 'image' },
+      { name: 'settings', label: '输出设置', type: 'object', description: '输出设置（默认：single / 2k / auto）', properties: [
+        { name: 'result_type', label: '生成类型', type: 'string', choices: ['single', 'series'], defaultValue: 'single' },
+        { name: 'n', label: '张数', type: 'integer', minimum: 1, maximum: 9, step: 1, defaultValue: 1 },
+        { name: 'series_amount', label: '组图张数', type: 'string', choices: ['2', '3', '4', 'auto'], defaultValue: '4' },
+        { name: 'resolution', label: '清晰度', type: 'string', choices: ['2k', '4k'], defaultValue: '2k' },
+        { name: 'aspect_ratio', label: '比例', type: 'string', choices: ['1:1', 'auto'], defaultValue: 'auto' },
+      ] },
+      { name: 'options', label: '高级选项', type: 'object', widget: 'hidden' },
+    ])
+    const calls: Array<[string, unknown]> = []
+    let latest: Record<string, unknown> = {}
+    function Harness() {
+      const [values, setValues] = useState<Record<string, unknown>>({})
+      latest = values
+      const fields = canvasModelParameterFields(model, values)
+      return createElement(StudioSchemaVideoFields, {
+        model, mediaKind: 'image', fields, values, errors: {},
+        onChange: (name: string, next: unknown) => { calls.push([name, next]); setValues(current => ({ ...current, [name]: next })) },
+      })
+    }
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    let root!: Root
+    await act(async () => { root = createRoot(host); root.render(createElement(Harness)); roots.push(root) })
+    const settings = host.querySelector('[data-studio-model-param="settings"][data-schema-role="object-fields"]')
+    expect(settings).not.toBeNull()
+    expect(settings!.closest('.studio-schema-more-params')).toBeNull()
+    expect(settings!.querySelector('[data-studio-param-description="settings"]')?.textContent).toContain('输出设置')
+    const resultType = settings!.querySelector('[data-studio-model-param="result_type"]')!
+    expect([...resultType.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['single', 'series'])
+    expect(resultType.querySelector('[data-studio-param-description="result_type"]')?.textContent).toContain('生成类型')
+    const seriesAmount = settings!.querySelector('[data-studio-model-param="series_amount"]')!
+    expect([...seriesAmount.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['2', '3', '4', 'auto'])
+    expect(seriesAmount.querySelector('[data-studio-param-description="series_amount"]')?.textContent).toContain('组图张数')
+    expect(host.querySelector('[data-studio-model-param="options"]')).toBeNull()
+    await act(async () => { (resultType.querySelector('button[data-choice-value="series"]') as HTMLButtonElement).click() })
+    expect(calls.at(-1)?.[0]).toBe('settings')
+    expect(calls.at(-1)?.[1]).toMatchObject({ result_type: 'series', series_amount: '4', resolution: '2k', aspect_ratio: 'auto', n: 1 })
+    await act(async () => { (seriesAmount.querySelector('button[data-choice-value="auto"]') as HTMLButtonElement).click() })
+    expect(latest).toMatchObject({ settings: { result_type: 'series', series_amount: 'auto' } })
+  })
+
+  it('shows Kling-Video-v4 nested dynamic_range as a visible settable control', () => {
+    const model = videoModel([{ name: 'settings', label: '输出设置', type: 'object', properties: [
+      { name: 'resolution', label: '清晰度', type: 'string', choices: ['720p', '1080p'], defaultValue: '1080p' },
+      { name: 'aspect_ratio', label: '比例', type: 'string', choices: ['16:9', '9:16'], defaultValue: '16:9' },
+      { name: 'duration', label: '视频时长', type: 'integer', minimum: 3, maximum: 30, step: 1, defaultValue: 10 },
+      { name: 'dynamic_range', label: '动态范围', type: 'string', choices: ['sdr', 'hdr'], defaultValue: 'sdr' },
+    ] }])
+    const host = mountStatic(model, {}, { videoModeLabel: '文生视频' })
+    const dynamicRange = host.querySelector('[data-studio-model-param="dynamic_range"]')
+    expect(dynamicRange).not.toBeNull()
+    expect([...dynamicRange!.querySelectorAll('button')].map(button => button.getAttribute('data-choice-value'))).toEqual(['sdr', 'hdr'])
+    expect(dynamicRange!.querySelector('button[aria-pressed="true"]')?.getAttribute('data-choice-value')).toBe('sdr')
+    expect(dynamicRange!.querySelector('[data-studio-param-description="dynamic_range"]')?.textContent).toContain('动态范围')
   })
 })
