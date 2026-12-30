@@ -17,6 +17,59 @@ export interface StudioAlignmentResult {
   horizontalAnchor?: 'top' | 'center' | 'bottom'
 }
 
+export interface StudioAlignmentGuideSegment {
+  /** World-space x for a vertical guide, y for a horizontal guide. */
+  position: number
+  /** World-space start along the guide (y for vertical, x for horizontal). */
+  start: number
+  /** World-space end along the guide (y for vertical, x for horizontal). */
+  end: number
+}
+
+export interface StudioAlignmentGuideSegments {
+  vertical: StudioAlignmentGuideSegment[]
+  horizontal: StudioAlignmentGuideSegment[]
+}
+
+const GUIDE_MATCH_TOLERANCE = 0.01
+
+/** Computes guide segments limited to the moving rect and the candidate rects they actually align with. */
+export function buildStudioAlignmentGuideSegments(input: {
+  moving: StudioAlignmentRect
+  candidates: StudioAlignmentRect[]
+  verticalGuides: number[]
+  horizontalGuides: number[]
+}): StudioAlignmentGuideSegments {
+  const { moving, candidates } = input
+  const vertical = uniqueGuides(input.verticalGuides).map((position) => {
+    const involved = [
+      moving,
+      ...candidates.filter((candidate) =>
+        X_ANCHORS.some(([, read]) => Math.abs(read(candidate) - position) <= GUIDE_MATCH_TOLERANCE)
+      )
+    ]
+    return {
+      position,
+      start: Math.min(...involved.map((rect) => rect.y)),
+      end: Math.max(...involved.map((rect) => rect.y + rect.height))
+    }
+  })
+  const horizontal = uniqueGuides(input.horizontalGuides).map((position) => {
+    const involved = [
+      moving,
+      ...candidates.filter((candidate) =>
+        Y_ANCHORS.some(([, read]) => Math.abs(read(candidate) - position) <= GUIDE_MATCH_TOLERANCE)
+      )
+    ]
+    return {
+      position,
+      start: Math.min(...involved.map((rect) => rect.x)),
+      end: Math.max(...involved.map((rect) => rect.x + rect.width))
+    }
+  })
+  return { vertical, horizontal }
+}
+
 const X_ANCHORS = [
   ['left', (rect: StudioAlignmentRect) => rect.x],
   ['center', (rect: StudioAlignmentRect) => rect.x + rect.width / 2],

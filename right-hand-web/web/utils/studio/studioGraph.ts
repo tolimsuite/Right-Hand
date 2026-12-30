@@ -127,12 +127,12 @@ export function createStudioEdge(
     targetHandle: connection?.targetHandle ?? undefined,
     type: 'bezier',
     label: edgeLabel(kind),
-    labelStyle: { fill: 'var(--studio-edge-label-fill)', fontSize: 10, fontWeight: 600 },
-    labelBgStyle: { fill: 'var(--studio-edge-label-bg)', fillOpacity: 1 },
+    labelStyle: { fill: '#aeb4c1', fontSize: 10, fontWeight: 600 },
+    labelBgStyle: { fill: '#11131a', fillOpacity: 0.92 },
     labelBgPadding: [6, 3],
     labelBgBorderRadius: 8,
     markerEnd: { type: MarkerType.ArrowClosed, color },
-    style: { stroke: color, strokeDasharray: edgeDashArray(kind), strokeWidth: 2, opacity: 1 },
+    style: { stroke: color, strokeWidth: 1.35, opacity: 0.78 },
     data: { kind, label: edgeLabel(kind) }
   }
 }
@@ -324,15 +324,9 @@ export function repairStudioDiagnostics(
 }
 
 export function edgeColor(kind: StudioEdgeKind): string {
-  if (kind === 'reference') return 'var(--studio-edge-reference)'
-  if (kind === 'sequence') return 'var(--studio-edge-sequence)'
-  return 'var(--studio-edge-flow)'
-}
-
-export function edgeDashArray(kind: StudioEdgeKind): string {
-  if (kind === 'reference') return '7 4'
-  if (kind === 'sequence') return '2 4'
-  return 'none'
+  if (kind === 'reference') return '#85809f'
+  if (kind === 'sequence') return '#9a8d73'
+  return '#718a9c'
 }
 
 export function edgeLabel(kind: StudioEdgeKind): string {
