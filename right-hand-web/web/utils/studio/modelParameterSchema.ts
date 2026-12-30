@@ -3,6 +3,7 @@ import type { UserModelListItem } from '~/types/business-api'
 import type { ModelParameter } from '~/types/modelParameters'
 import { modelParameterConstraints } from '~/utils/modelParameterConstraints'
 import { parameterChoiceLabel, parameterNamedValueLabel } from '~/utils/studio/parameterChoiceLabels'
+import { canvasParameterDescription } from './canvasParameterDescriptions'
 
 export type CanvasSchemaChoice = { value: string | number | boolean; label: string }
 export type CanvasParameterRuleContext = { materials?: Record<string, number> }
@@ -114,6 +115,11 @@ const SCHEMA_FIELD_TITLES: Record<string, string> = {
 
 export function canvasSchemaFieldTitle(field: CanvasSchemaField): string {
   return SCHEMA_FIELD_TITLES[field.name] || field.label || field.name
+}
+
+/** Visible Chinese explanation: authoritative schema text first, then the local fallback dictionary. */
+export function canvasSchemaFieldDescription(field: Pick<CanvasSchemaField, 'name' | 'description'>): string | undefined {
+  return canvasParameterDescription(field.name, field.description)
 }
 
 /** One required-empty message shape for both inline alerts and submit gating. */

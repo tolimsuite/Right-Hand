@@ -6,6 +6,7 @@ import { AspectRatioShape } from '@/components/common/aspect-ratio-picker/Aspect
 import {
   canvasModelDeclaresReferenceInput,
   canvasSchemaFieldAllowsCustomSize,
+  canvasSchemaFieldDescription,
   canvasSchemaFieldTitle,
   canvasSchemaRequiredFieldMessage,
   canvasSchemaVisualRole,
@@ -46,6 +47,11 @@ const FIELD_CHOICE_LABELS: Record<string, Record<string, string>> = {
   audio_type: { all: '全部音频', speech_only: '仅语音', sound_effect_only: '仅音效' },
   multi_shot: { single: '单镜头', multi: '多镜头', 'true': '多镜头', 'false': '单镜头' },
   generate_multi_clip_switch: { 'true': '多镜头', 'false': '单镜头' },
+  result_type: { single: '单张', series: '组图' },
+  length: { short: '短', medium: '中', long: '长' },
+  dynamic_range: { sdr: 'SDR', hdr: 'HDR' },
+  skill: { ecommerce: '电商详情页', webpage: '网页设计' },
+  series_amount: { auto: '自动' },
 }
 
 const TEXT_FORMAT_HINTS: Record<string, string> = {
@@ -58,15 +64,34 @@ const TEXT_FORMAT_HINTS: Record<string, string> = {
 /** Hints are display-only; choices/defaults are never inferred from free-form descriptions. */
 function basicTextGuidance(field: CanvasSchemaField, defaultValue: unknown): { placeholder: string; hint?: string } {
   const formatHint = TEXT_FORMAT_HINTS[field.name]
+  const description = canvasSchemaFieldDescription(field)
+  const combinedHint = formatHint && description && !description.includes(formatHint)
+    ? `${description} ${formatHint}`
+    : formatHint || description
   if (defaultValue !== undefined) {
-    return { placeholder: '默认 ' + String(defaultValue), hint: formatHint }
+    return { placeholder: '默认 ' + String(defaultValue), ...(combinedHint ? { hint: combinedHint } : {}) }
   }
-  if (formatHint) return { placeholder: formatHint, hint: formatHint }
-  const description = field.description?.trim()
+  if (formatHint) return { placeholder: formatHint, ...(combinedHint ? { hint: combinedHint } : {}) }
   return {
     placeholder: field.required ? '请填写' : '请输入' + canvasSchemaFieldTitle(field),
-    ...(description ? { hint: description } : {}),
+    ...(combinedHint ? { hint: combinedHint } : {}),
   }
+}
+
+/** Text/number inputs keep their inline hint; groups must not print the same explanation twice. */
+function basicInlineDescription(field: CanvasSchemaField, defaultValue: unknown): string | undefined {
+  if (field.kind === 'number') {
+    return field.numericConstraintsMissing && !field.forbidden
+      ? (canvasSchemaFieldDescription(field) || '留空沿用模型默认值')
+      : undefined
+  }
+  if (field.kind === 'text') return basicTextGuidance(field, defaultValue).hint
+  return undefined
+}
+
+function basicGroupDescription(model: UserModelListItem, field: CanvasSchemaField): string | undefined {
+  const defaultValue = schemaFieldDefault(model, field)
+  return basicInlineDescription(field, defaultValue) ? undefined : canvasSchemaFieldDescription(field)
 }
 
 function modeOf(model: UserModelListItem, mediaKind?: MediaMode): MediaMode {
@@ -161,7 +186,7 @@ function SubjectsEditor({ field, rawValue, disabled, error, onChange }: {
     return next
   }))
   const title = canvasSchemaFieldTitle(field) + (field.required ? ' *' : '')
-  return <ParamGroup title={title} fieldName={field.name} role="subjects" titleAttr={field.description}>
+  return <ParamGroup title={title} fieldName={field.name} role="subjects" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     <p className="studio-schema-param__hint">主体名称可在提示词中用 @名称 引用；图片/视频引用请填写当前已添加画布素材的名称（多个用逗号分隔），不要填写 URL。留空则沿用普通参考素材模式。</p>
     <div className="studio-schema-subjects">
       {rows.map((row, index) => <div key={index} className="studio-schema-subject" data-subject-index={index}>
@@ -218,7 +243,7 @@ function ObjectFieldsEditor({ model, field, rawValue, disabled, errors, errorPat
     else merged[name] = next
     onChange(Object.keys(merged).length ? merged : undefined)
   }
-  return <ParamGroup title={title} fieldName={field.name} role="object-fields" titleAttr={field.description}>
+  return <ParamGroup title={title} fieldName={field.name} role="object-fields" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     <div className="studio-schema-object-fields">
       {orderedChildren.map(child => {
         const raw = source[child.name]
@@ -261,7 +286,7 @@ function BasicSchemaInput({ model, field, value, disabled, id, onChange }: {
           }
         }} />
       {field.numericConstraintsMissing && !field.forbidden
-        ? <p className="studio-schema-param__hint">{field.description?.trim() || '留空沿用模型默认值'}</p> : null}
+        ? <p className="studio-schema-param__hint">{canvasSchemaFieldDescription(field) || '留空沿用模型默认值'}</p> : null}
     </>
   }
   const guidance = basicTextGuidance(field, defaultValue)
@@ -326,6 +351,7 @@ function choiceLabel(role: CanvasSchemaVisualRole | 'watermark', field: CanvasSc
   if (explicit) return choice.label
   const localized = FIELD_CHOICE_LABELS[field.name]?.[String(choice.value)]
   if (localized) return localized
+  if (field.name === 'series_amount' && /^\d+$/.test(String(choice.value))) return `${choice.value} 张`
   if (typeof choice.value === 'boolean') return choice.value ? '开启' : '关闭'
   if (role === 'aspect-ratio') return videoAspectRatioDisplayLabel(choice.value)
   if (role === 'background') {
@@ -379,7 +405,8 @@ function RatioGroup({ model, field, effective, disabled, error, onChange }: {
   error?: string
   onChange: (value: unknown) => void
 }) {
-  return <ParamGroup title={field.required ? '比例 *' : '比例'} variant="ratios" fieldName={field.name} role="aspect-ratio" titleAttr={field.description}>
+  return <ParamGroup title={field.required ? '比例 *' : '比例'} variant="ratios" fieldName={field.name} role="aspect-ratio" titleAttr={field.description}
+    description={field.choices?.length ? canvasSchemaFieldDescription(field) : basicGroupDescription(model, field)}>
     {field.choices?.length
       ? <ChoiceButtons role="aspect-ratio" field={field} effective={effective} disabled={disabled} onChange={onChange} />
       : <BasicSchemaInput model={model} field={field} value={effective} disabled={disabled} id={parameterId(model, field)} onChange={onChange} />}
@@ -398,7 +425,7 @@ function AudioGroup({ field, effective, disabled, error, onChange }: {
   const title = canvasSchemaFieldTitle(field)
   const enumChoices = (field.choices ?? []).filter(choice => typeof choice.value === 'string')
   if (enumChoices.length) {
-    return <ParamGroup title={field.required ? title + ' *' : title} variant="choices" fieldName={field.name} role="audio" titleAttr={field.description}>
+    return <ParamGroup title={field.required ? title + ' *' : title} variant="choices" fieldName={field.name} role="audio" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
       <ChoiceButtons role="audio" field={field} effective={effective} disabled={disabled} onChange={onChange} />
       <RequiredHint field={field} effective={effective} />
       <SchemaError field={field} error={error} />
@@ -409,7 +436,7 @@ function AudioGroup({ field, effective, disabled, error, onChange }: {
   const displayChoices = choices.length ? choices : field.type === 'boolean'
     ? [{ value: true, label: '生成音频' }, { value: false, label: '无声视频' }]
     : []
-  return <ParamGroup title={field.required ? title + ' *' : title} variant="segmented" fieldName={field.name} role="audio" titleAttr={field.description}>
+  return <ParamGroup title={field.required ? title + ' *' : title} variant="segmented" fieldName={field.name} role="audio" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     {displayChoices.map(choice => {
       const active = effective === choice.value
       return <button key={String(choice.value)} type="button" aria-pressed={active} data-choice-value={String(choice.value)}
@@ -431,7 +458,7 @@ function MultiShotGroup({ field, effective, disabled, error, onChange }: {
 }) {
   const synthetic: CanvasSchemaChoice[] = [{ value: true, label: '多镜头' }, { value: false, label: '单镜头' }]
   const choiceField = field.choices?.length ? field : field.type === 'boolean' ? { ...field, choices: synthetic } : field
-  return <ParamGroup title={field.required ? '多镜头 *' : '多镜头'} variant="choices" fieldName={field.name} role="multi-shot" titleAttr={field.description}>
+  return <ParamGroup title={field.required ? '多镜头 *' : '多镜头'} variant="choices" fieldName={field.name} role="multi-shot" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     <ChoiceButtons role="multi-shot" field={choiceField} effective={effective} disabled={disabled} onChange={onChange} />
     <RequiredHint field={field} effective={effective} />
     <SchemaError field={field} error={error} />
@@ -467,7 +494,18 @@ function DurationEditor({ field, rawValue, disabled, error, recommendedDurationS
   const recommended = typeof recommendedDurationSeconds === 'number' && Number.isFinite(recommendedDurationSeconds) && recommendedDurationSeconds > 0
     ? Math.floor(recommendedDurationSeconds) : null
   const title = '视频时长' + (field.required ? ' *' : '') + (recommended == null ? '' : ' · 推荐 ' + recommended + 's')
-  return <ParamGroup title={title} fieldName={field.name} role="duration" titleAttr={field.description}>
+  const description = canvasSchemaFieldDescription(field)
+  const fixedValue = !supportsAutomatic && manualValues.length === 1 ? manualValues[0] : undefined
+  if (fixedValue !== undefined) {
+    return <ParamGroup title={title} fieldName={field.name} role="duration" titleAttr={field.description} description={description}>
+      <p className="studio-params-panel__fixed-count studio-schema-fixed-duration" role="note" aria-label={`固定 ${fixedValue} 秒`}>
+        固定 {fixedValue} 秒 <small>当前模型仅支持该时长</small>
+      </p>
+      <RequiredHint field={field} effective={effective} />
+      <SchemaError field={field} error={error} />
+    </ParamGroup>
+  }
+  return <ParamGroup title={title} fieldName={field.name} role="duration" titleAttr={field.description} description={description}>
     {supportsAutomatic && manualValues.length > 0 ? <>
       <button type="button" aria-pressed={isAuto} className={isAuto ? 'is-active' : ''} data-choice-value="-1"
         disabled={disabled} onClick={() => { if (!isAuto) onChange(-1) }}>自动时长</button>
@@ -499,10 +537,10 @@ function DurationDefaultGroup({ field, value, fromDefault }: {
   fromDefault: boolean
 }) {
   const seconds = numericValue(value)
-  return <ParamGroup title={'视频时长' + (field.required ? ' *' : '')} fieldName={field.name} role="duration" titleAttr={field.description}>
-    <p className="studio-schema-duration-fallback">
-      {seconds !== undefined ? `${seconds} 秒` : '由模型决定时长'}
-      {seconds !== undefined ? <small>{fromDefault ? ' · 模型默认' : ' · 当前值'}</small> : null}
+  return <ParamGroup title={'视频时长' + (field.required ? ' *' : '')} fieldName={field.name} role="duration" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
+    <p className="studio-params-panel__fixed-count studio-schema-duration-default">
+      {seconds !== undefined ? `${fromDefault ? '默认' : '当前'} ${seconds} 秒` : '由模型决定时长'}
+      {seconds !== undefined ? <small> · {fromDefault ? '模型默认' : '当前值'}</small> : null}
     </p>
   </ParamGroup>
 }
@@ -539,12 +577,12 @@ function CountGroup({ model, mode, field, effective, disabled, error, onChange }
   const unit = mode === 'video' ? '个' : '张'
   const title = (mode === 'video' ? '视频数' : '张数') + (field.required ? ' *' : '')
   if (!values?.length) {
-    return <ParamGroup title={title} fieldName={field.name} role="count" titleAttr={field.description}>
+    return <ParamGroup title={title} fieldName={field.name} role="count" titleAttr={field.description} description={basicGroupDescription(model, field)}>
       <BasicSchemaInput model={model} field={field} value={effective} disabled={disabled} id={parameterId(model, field)} onChange={onChange} />
       <SchemaError field={field} error={error} />
     </ParamGroup>
   }
-  return <ParamGroup title={title} variant="choices" fieldName={field.name} role="count" titleAttr={field.description}>
+  return <ParamGroup title={title} variant="choices" fieldName={field.name} role="count" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     {values.length === 1
       ? <p className="studio-params-panel__fixed-count">当前模型仅支持 {values[0]} {unit}</p>
       : values.map(value => {
@@ -566,7 +604,7 @@ function QualityGroup({ field, effective, disabled, error, onChange }: {
 }) {
   const activeIsChoice = field.choices?.some(choice => choice.value === effective)
   const qualityTitle = '清晰度'
-  return <ParamGroup title={field.required ? qualityTitle + ' *' : qualityTitle} variant="quality" fieldName={field.name} role="quality" titleAttr={field.description}>
+  return <ParamGroup title={field.required ? qualityTitle + ' *' : qualityTitle} variant="quality" fieldName={field.name} role="quality" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     <ChoiceButtons role="quality" field={field} effective={effective} disabled={disabled} onChange={onChange} />
     {typeof effective === 'string' && effective && !activeIsChoice ? <span className="studio-schema-default">{qualityDisplayLabel(effective)}</span> : null}
     <RequiredHint field={field} effective={effective} />
@@ -587,7 +625,7 @@ function CustomSizeInput({ model, field, value, disabled, error, onChange }: {
   // Display-only Chinese for the automatic sentinel; the stored/submitted wire value stays "auto".
   const display = /^auto$/i.test(wire.trim()) ? '自动' : wire
   const shown = expanded || wire.trim() !== ''
-  return <ParamGroup title={field.required ? '自定义尺寸 *' : '自定义尺寸'} fieldName={field.name} role="custom-size" titleAttr={field.description}>
+  return <ParamGroup title={field.required ? '自定义尺寸 *' : '自定义尺寸'} fieldName={field.name} role="custom-size" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     {shown ? <>
       <input type="text" className="studio-schema-input studio-schema-custom-size" aria-label="自定义尺寸（宽x高）"
         title={field.description}
@@ -612,7 +650,7 @@ function CompressionGroup({ model, field, effective, disabled, error, onChange }
   error?: string
   onChange: (value: unknown) => void
 }) {
-  return <ParamGroup title={'输出压缩率' + (field.required ? ' *' : '')} fieldName={field.name} role="compression" titleAttr={field.description}>
+  return <ParamGroup title={'输出压缩率' + (field.required ? ' *' : '')} fieldName={field.name} role="compression" titleAttr={field.description} description={basicGroupDescription(model, field)}>
     <BasicSchemaInput model={model} field={field} value={effective} disabled={disabled} id={parameterId(model, field)} onChange={onChange} />
     <RequiredHint field={field} effective={effective} text="请填写" />
     <SchemaError field={field} error={error} />
@@ -628,7 +666,7 @@ function ImageOutputGroup({ role, field, effective, disabled, error, onChange }:
   onChange: (value: unknown) => void
 }) {
   const title = (role === 'background' ? '背景' : role === 'output-format' ? '输出格式' : '水印') + (field.required ? ' *' : '')
-  return <ParamGroup title={title} variant="choices" fieldName={field.name} role={role} titleAttr={field.description}>
+  return <ParamGroup title={title} variant="choices" fieldName={field.name} role={role} titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     <ChoiceButtons role={role} field={field} effective={effective} disabled={disabled} onChange={onChange} />
     <RequiredHint field={field} effective={effective} />
     <SchemaError field={field} error={error} />
@@ -643,7 +681,7 @@ function GenericChoiceGroup({ field, effective, disabled, error, onChange }: {
   onChange: (value: unknown) => void
 }) {
   return <ParamGroup title={canvasSchemaFieldTitle(field) + (field.required ? ' *' : '')} variant="choices"
-    fieldName={field.name} role="choice-tiles" titleAttr={field.description}>
+    fieldName={field.name} role="choice-tiles" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
     <ChoiceButtons role="choice-tiles" field={field} effective={effective} disabled={disabled} onChange={onChange} />
     <RequiredHint field={field} effective={effective} />
     <SchemaError field={field} error={error} />
@@ -681,7 +719,7 @@ function OtherFieldEditor({ model, field, effective, rawValue, disabled, error, 
     if (role === 'aspect-ratio') return <RatioGroup model={model} field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />
     if (role === 'audio') return <AudioGroup field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />
     if (role === 'multi-shot') return <MultiShotGroup field={field} effective={effective} disabled={disabled} error={error} onChange={onChange} />
-    return <ParamGroup title={title + (field.required ? ' *' : '')} variant={variant} fieldName={field.name} role={displayRole} titleAttr={field.description}>
+    return <ParamGroup title={title + (field.required ? ' *' : '')} variant={variant} fieldName={field.name} role={displayRole} titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
       <ChoiceButtons role={role === 'watermark' ? 'watermark' : role} field={field} effective={effective} disabled={disabled} onChange={onChange} />
       <RequiredHint field={field} effective={effective} />
       <SchemaError field={field} error={error} />
@@ -691,12 +729,12 @@ function OtherFieldEditor({ model, field, effective, rawValue, disabled, error, 
   const title = canvasSchemaFieldTitle(field) + (field.required ? ' *' : '')
   if (role === 'json') {
     if (field.properties?.length) return <ObjectFieldsEditor model={model} field={field} rawValue={rawValue} disabled={disabled} errors={allErrors} errorPath={errorPath || field.name} onChange={onChange} />
-    return <ParamGroup title={title} fieldName={field.name} role="json" titleAttr={field.description}>
+    return <ParamGroup title={title} fieldName={field.name} role="json" titleAttr={field.description} description={canvasSchemaFieldDescription(field)}>
       <JsonSchemaValue field={field} value={rawValue} defaultValue={schemaFieldDefault(model, field)} disabled={disabled} onChange={onChange} />
       <SchemaError field={field} error={error} />
     </ParamGroup>
   }
-  return <ParamGroup title={title} fieldName={field.name} role={role} titleAttr={field.description}>
+  return <ParamGroup title={title} fieldName={field.name} role={role} titleAttr={field.description} description={basicGroupDescription(model, field)}>
     <BasicSchemaInput model={model} field={field} value={rawValue} disabled={disabled} id={parameterId(model, field)} onChange={onChange} />
     <SchemaError field={field} error={error} />
   </ParamGroup>
@@ -721,12 +759,17 @@ type FieldsProps = {
 export function StudioSchemaParamsFields({ model, fields, values, errors, disabled, mediaKind, recommendedDurationSeconds, videoModeLabel, showValidation, onChange }: FieldsProps) {
   const [moreOpen, setMoreOpen] = useState(true)
   const mode = modeOf(model, mediaKind)
-  const projectField = (field: CanvasSchemaField): CanvasSchemaField | null => {
+  const projectField = (field: CanvasSchemaField, nested = false): CanvasSchemaField | null => {
+    if (nested && field.hidden) return null
     const role = canvasSchemaVisualRole(model, field)
     if (field.properties?.length) {
-      const properties = field.properties.map(projectField).filter((child): child is CanvasSchemaField => Boolean(child))
+      const properties = field.properties.map(child => projectField(child, true)).filter((child): child is CanvasSchemaField => Boolean(child))
       if (properties.length) return { ...field, properties }
+      if (nested) return null
     }
+    // Nested provider objects (Kling settings etc.) keep every declared visible child, including
+    // result_type/series_amount/length/dynamic_range, instead of applying the top-level slot filter.
+    if (nested) return field
     // The media template only keeps its own slots. A required field with no Heart default must
     // still be editable (Kling scene/orientation), while its optional siblings stay hidden.
     if (field.required && field.defaultValue === undefined && !field.hidden && !field.forbidden) return field
@@ -736,7 +779,7 @@ export function StudioSchemaParamsFields({ model, fields, values, errors, disabl
   }
   const isEmptyParameterValue = (value: unknown) => isBlank(value) || (Array.isArray(value) && value.length === 0)
   const displayFields = fields.filter(field => !field.hidden && !(field.forbidden && isEmptyParameterValue(values[field.name])))
-  const visibleFields = displayFields.map(projectField).filter((field): field is CanvasSchemaField => Boolean(field))
+  const visibleFields = displayFields.map(field => projectField(field)).filter((field): field is CanvasSchemaField => Boolean(field))
   const roles = new Map(visibleFields.map(field => [field.name, canvasSchemaVisualRole(model, field)]))
   const effectiveOf = (field: CanvasSchemaField) => effectiveValue(model, field, values)
   const write = (field: CanvasSchemaField) => (next: unknown) => onChange(field.name, next)
@@ -824,7 +867,8 @@ export function StudioSchemaParamsFields({ model, fields, values, errors, disabl
   // Fixed media-template order: each role owns its slot; missing fields simply skip the role.
   const slots: ReactNode[] = []
   if (mode === 'video' && videoModeLabel) {
-    slots.push(<ParamGroup key="generation-mode" title="生成方式" fieldName="__generation_mode" role="generation-mode">
+    slots.push(<ParamGroup key="generation-mode" title="生成方式" fieldName="__generation_mode" role="generation-mode"
+      description="当前视频生成模式由所选模型的能力决定。">
       <p className="studio-schema-mode-summary">{videoModeLabel}</p>
     </ParamGroup>)
   }

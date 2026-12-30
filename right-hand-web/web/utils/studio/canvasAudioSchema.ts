@@ -179,7 +179,8 @@ function rawAudioContract(model: UserModelListItem, capability: CanvasAudioCapab
   const managedFields: string[] = []
   for (const parameter of parameters) {
     if (!parameter?.name) continue
-    if (parameter.name === 'stream' || inlineAudioDataField(parameter.name)) {
+    const widget = String(parameter.widget ?? '').trim().toLowerCase()
+    if (widget === 'hidden' || parameter.name === 'stream' || inlineAudioDataField(parameter.name)) {
       managedFields.push(parameter.name)
       continue
     }
