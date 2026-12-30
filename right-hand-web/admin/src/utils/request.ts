@@ -52,7 +52,11 @@ export function wasRequestErrorReported(error: unknown) {
 export const isRelogin = { show: false };
 
 /** Opt in only when the caller renders the rejection in its own persistent UI. */
-export interface AppRequestConfig extends AxiosRequestConfig { errorFeedback?: 'global' | 'caller' }
+export interface AppRequestConfig extends AxiosRequestConfig {
+  errorFeedback?: 'global' | 'caller';
+  /** Logout preparation must never open the session-expired relogin dialog. */
+  suppressAuthExpiredModal?: boolean;
+}
 const callerFeedback = (config?: AxiosRequestConfig) => (config as AppRequestConfig | undefined)?.errorFeedback === 'caller';
 
 // 用户手动登出时调用的钩子（注册在 store 初始化里）
@@ -146,7 +150,7 @@ service.interceptors.response.use(
     }
 
     if (code === 401) {
-      if (!isRelogin.show) {
+      if (!(res.config as AppRequestConfig).suppressAuthExpiredModal && !isRelogin.show) {
         isRelogin.show = true;
         const modal = Modal.confirm({
           title: '系统提示',

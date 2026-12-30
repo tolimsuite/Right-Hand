@@ -71,7 +71,18 @@ export async function authLogin(body: LoginRequest, captchaToken?: string): Prom
   return unwrap(res)
 }
 
-/** 2. 退出登录 */
+/** 2. 获取 BrainID 端会话登出地址（必须在清理本地 token 前调用）。 */
+export async function authBrainIdLogoutUrl(returnTo: string): Promise<string | null> {
+  const res = await request.post<ApiEnvelope<{ logoutUrl?: string | null }>>(
+    '/auth/brainid/logout-url',
+    { returnTo },
+    { timeout: 5000 }
+  )
+  const url = String(unwrap(res)?.logoutUrl || '').trim()
+  return url || null
+}
+
+/** 3. 退出登录 */
 export async function authLogout(): Promise<void> {
   await request.post<ApiEnvelope>('/auth/logout')
 }
