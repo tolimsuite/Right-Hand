@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 ARG NODE_IMAGE=node:22.22.0-bookworm-slim
 ARG JAVA_IMAGE=eclipse-temurin:25-jdk
 ARG RUNTIME_IMAGE=eclipse-temurin:25-jre
@@ -25,6 +23,7 @@ ARG RIGHT_HAND_ADMIN_BASE_PATH=/admin/
 RUN npm run build -- --base=${RIGHT_HAND_ADMIN_BASE_PATH}
 
 FROM ${JAVA_IMAGE} AS backend
+ARG GRADLE_DISTRIBUTION_URL=https://mirrors.huaweicloud.com/gradle/gradle-9.9.3-bin.zip
 WORKDIR /src
 COPY gradlew gradlew.bat settings.gradle build.gradle gradle.properties VERSIONS ./
 COPY gradle ./gradle
@@ -40,6 +39,8 @@ COPY deploy/gradle/init.gradle /tmp/gradle-init.gradle
 RUN --mount=type=cache,target=/root/.gradle \
     sed -i 's/\r$//' gradlew \
  && chmod +x gradlew \
+ && sed -i "s|^distributionUrl=.*|distributionUrl=${GRADLE_DISTRIBUTION_URL}|" gradle/wrapper/gradle-wrapper.properties \
+ && sed -i 's|^networkTimeout=.*|networkTimeout=60000|' gradle/wrapper/gradle-wrapper.properties \
  && ./gradlew --no-daemon --init-script /tmp/gradle-init.gradle :right-hand-apps:bootJar \
  && mkdir -p /out \
  && cp right-hand-apps/build/libs/right-hand-apps.jar /out/app.jar
@@ -59,7 +60,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     export DEBIAN_FRONTEND=noninteractive; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-        nginx gettext-base curl supervisor ca-certificates tzdata ffmpeg fonts-noto-cjk fontconfig libstdc++6; \
+        nginx gettext-base curl supervisor ca-certificates tzdata ffmpeg fonts-noto-cjk fontconfig libstdc++6 socat; \
     rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default /etc/supervisor/conf.d/*; \
     mkdir -p /app/backend /app/web /app/admin /app/run/nginx /data/profile /data/previz /data/logs /etc/nginx/templates; \
     sed -i -E \
