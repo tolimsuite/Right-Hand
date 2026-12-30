@@ -48,15 +48,15 @@
                 </otherwise>
             </choose>
             <if test="projectName != null and projectName != ''">
-                AND p.project_name LIKE CONCAT('%', #{projectName}, '%')
+                AND p.project_name LIKE CONCAT('%', CAST(#{projectName} AS VARCHAR), '%')
             </if>
             <if test="projectType != null and projectType != ''">
                 AND p.project_type = #{projectType}
             </if>
             <if test="keyword != null and keyword != ''">
-                AND (u.nick_name LIKE CONCAT('%', #{keyword}, '%')
-                  OR u.email LIKE CONCAT('%', #{keyword}, '%')
-                  OR u.phonenumber LIKE CONCAT('%', #{keyword}, '%'))
+                AND (u.nick_name LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%')
+                  OR u.email LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%')
+                  OR u.phonenumber LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%'))
             </if>
         </where>
         ORDER BY p.publish_time DESC, p.update_time DESC
@@ -91,7 +91,7 @@
             AND p.is_public = '1'
             AND p.status IN (3, 4)
             <if test="projectName != null and projectName != ''">
-                AND p.project_name LIKE CONCAT('%', #{projectName}, '%')
+                AND p.project_name LIKE CONCAT('%', CAST(#{projectName} AS VARCHAR), '%')
             </if>
             <if test="projectType != null and projectType != ''">
                 AND p.project_type = #{projectType}

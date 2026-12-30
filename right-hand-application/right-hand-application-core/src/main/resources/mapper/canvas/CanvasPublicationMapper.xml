@@ -7,7 +7,7 @@
     WHERE 1=1
     <if test="publicOnly">AND s.visible=1 AND s.blocked=0 AND s.published_id=p.id AND p.review_status='APPROVED'</if>
     <if test="status != null and status != ''">AND p.review_status=#{status}</if>
-    <if test="keyword != null and keyword != ''">AND p.project_name LIKE CONCAT('%',#{keyword},'%')</if>
+    <if test="keyword != null and keyword != ''">AND p.project_name LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%')</if>
   </sql>
   <select id="list" resultType="cn.tolim.righthand.application.core.canvas.publication.domain.CanvasPublication">
     SELECT p.id,p.project_id,p.owner_user_id,p.workspace_revision,p.scene_version,p.project_name,p.project_desc,

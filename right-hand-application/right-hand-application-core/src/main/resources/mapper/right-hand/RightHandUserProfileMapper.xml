@@ -49,9 +49,9 @@
             <if test="userId != null">AND p.user_id = #{userId}</if>
             <if test="memberLevel != null and memberLevel != ''">AND p.member_level = #{memberLevel}</if>
             <if test="status != null and status != ''">AND u.status = #{status}</if>
-            <if test="nickName != null and nickName != ''">AND u.nick_name LIKE CONCAT('%', #{nickName}, '%')</if>
-            <if test="userName != null and userName != ''">AND u.user_name LIKE CONCAT('%', #{userName}, '%')</if>
-            <if test="phonenumber != null and phonenumber != ''">AND u.phonenumber LIKE CONCAT('%', #{phonenumber}, '%')</if>
+            <if test="nickName != null and nickName != ''">AND u.nick_name LIKE CONCAT('%', CAST(#{nickName} AS VARCHAR), '%')</if>
+            <if test="userName != null and userName != ''">AND u.user_name LIKE CONCAT('%', CAST(#{userName} AS VARCHAR), '%')</if>
+            <if test="phonenumber != null and phonenumber != ''">AND u.phonenumber LIKE CONCAT('%', CAST(#{phonenumber} AS VARCHAR), '%')</if>
         </where>
         ORDER BY p.id DESC
     </select>

@@ -71,9 +71,9 @@
           <foreach collection="codes" item="selectedCode" open="(" separator="," close=")">#{selectedCode}</foreach>
         </if>
         <if test="keyword != null">
-          AND (s.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '='
-            OR s.description LIKE CONCAT('%', #{keyword}, '%') ESCAPE '='
-            OR s.skill_code LIKE CONCAT('%', #{keyword}, '%') ESCAPE '=')
+          AND (s.name LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%') ESCAPE '='
+            OR s.description LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%') ESCAPE '='
+            OR s.skill_code LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%') ESCAPE '=')
         </if>
         ORDER BY s.skill_code, s.id
         LIMIT #{limit} OFFSET #{offset}

@@ -52,7 +52,7 @@ public interface CanvasModelLibraryMapper {
     CanvasLibraryModel latest(String id);
 
     @Select(
-            "<script>SELECT m.*,c.name AS category_name FROM right_hand_canvas_model_library m JOIN right_hand_canvas_model_category c ON c.id=m.category_id WHERE m.status&lt;&gt;'DELETED' <if test='publicOnly'>AND m.status='PUBLISHED' AND c.status='ACTIVE' AND NOT EXISTS(SELECT 1 FROM right_hand_canvas_model_library newer WHERE newer.model_id=m.model_id AND newer.status='PUBLISHED' AND newer.version_no&gt;m.version_no)</if><if test='category != null and category != &quot;&quot;'> AND m.category_id=#{category}</if><if test='keyword != null and keyword != &quot;&quot;'> AND (m.name LIKE CONCAT('%',#{keyword},'%') OR m.tags LIKE CONCAT('%',#{keyword},'%'))</if> ORDER BY m.create_time DESC,m.id DESC LIMIT #{limit} OFFSET #{offset}</script>")
+            "<script>SELECT m.*,c.name AS category_name FROM right_hand_canvas_model_library m JOIN right_hand_canvas_model_category c ON c.id=m.category_id WHERE m.status&lt;&gt;'DELETED' <if test='publicOnly'>AND m.status='PUBLISHED' AND c.status='ACTIVE' AND NOT EXISTS(SELECT 1 FROM right_hand_canvas_model_library newer WHERE newer.model_id=m.model_id AND newer.status='PUBLISHED' AND newer.version_no&gt;m.version_no)</if><if test='category != null and category != &quot;&quot;'> AND m.category_id=#{category}</if><if test='keyword != null and keyword != &quot;&quot;'> AND (m.name LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%') OR m.tags LIKE CONCAT('%', CAST(#{keyword} AS VARCHAR), '%'))</if> ORDER BY m.create_time DESC,m.id DESC LIMIT #{limit} OFFSET #{offset}</script>")
     List<CanvasLibraryModel> list(
             @Param("publicOnly") boolean publicOnly,
             @Param("category") String category,

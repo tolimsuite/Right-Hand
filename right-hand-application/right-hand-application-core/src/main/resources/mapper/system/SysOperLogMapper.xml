@@ -37,10 +37,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 		<include refid="selectOperLogVo"/>
 		<where>
 			<if test="operIp != null and operIp != ''">
-				AND oper_ip like concat('%', #{operIp}, '%')
+				AND oper_ip like concat('%', CAST(#{operIp} AS VARCHAR), '%')
 			</if>
 			<if test="title != null and title != ''">
-				AND title like concat('%', #{title}, '%')
+				AND title like concat('%', CAST(#{title} AS VARCHAR), '%')
 			</if>
 			<if test="businessType != null">
 				AND business_type = #{businessType}
@@ -55,7 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 				AND status = #{status}
 			</if>
 			<if test="operName != null and operName != ''">
-				AND oper_name like concat('%', #{operName}, '%')
+				AND oper_name like concat('%', CAST(#{operName} AS VARCHAR), '%')
 			</if>
 			<if test="params.beginTime != null and params.beginTime != ''">
 				AND oper_time &gt;= #{params.beginTime}
