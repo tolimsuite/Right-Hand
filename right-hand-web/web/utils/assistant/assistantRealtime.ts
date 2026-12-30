@@ -1,4 +1,5 @@
 import { createRandomUuid } from '@/utils/clientId'
+import { parseWebsocketTicketPath } from '@/utils/rightHandRealtimePath'
 import type { AssistantApi } from '~/utils/business/assistant'
 import type { AssistantActivityKind, AssistantEvent } from '~/types/assistant-api'
 import { AssistantProjectionReducer } from './assistantProjection'
@@ -104,15 +105,16 @@ export class AssistantRealtimeConnection {
       const afterSeq = this.options.cursor()
       const ticket = await this.options.api.realtimeTicket(this.options.sessionId, afterSeq)
       if (generation !== this.generation || this.stopped || !this.options.current()) return
-      const path = ticket.websocketPath
       const expectedPath = this.options.api.transport.websocketPath || '/ws/canvas/assistant'
+      const parsed = typeof ticket.websocketPath === 'string'
+        ? parseWebsocketTicketPath(ticket.websocketPath, expectedPath)
+        : null
       // Never follow an arbitrary URL returned by an invalid/misconfigured response.
-      if (String(ticket.sessionId) !== this.options.sessionId || typeof path !== 'string'
-        || !path.startsWith(`${expectedPath}?ticket=`) || !/^[A-Za-z0-9_%.-]+$/.test(path.slice(expectedPath.length + 8))
+      if (String(ticket.sessionId) !== this.options.sessionId || !parsed
         || typeof ticket.ticket !== 'string' || !ticket.ticket
-        || decodeURIComponent(path.slice(path.indexOf('=') + 1)) !== ticket.ticket
+        || parsed.ticket !== ticket.ticket
         || !sequence(ticket.lastEventSeq)) throw new Error('Invalid assistant realtime ticket')
-      const url = this.options.api.transport.websocketUrl(path)
+      const url = this.options.api.transport.websocketUrl(parsed.relativePath)
       if (!/^wss?:\/\//.test(url)) throw new Error('Invalid assistant websocket protocol')
       this.baseMillis = Math.max(1000, Math.min(10000, ticket.reconnectBaseMillis || 1000))
       this.maxMillis = Math.max(this.baseMillis, Math.min(60000, ticket.reconnectMaxMillis || 30000))
