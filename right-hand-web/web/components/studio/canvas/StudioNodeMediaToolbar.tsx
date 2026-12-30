@@ -211,6 +211,7 @@ export const StudioNodeMediaToolbar = memo(forwardRef<StudioNodeMediaToolbarHand
       if (previewKind === 'audio') {
         const playbackUrl = resolveMediaPlaybackUrl(node.data.mediaUrl)
         if (playbackUrl) openAudioPreviewModal({ url: playbackUrl, title: node.data.title })
+        else message.warning('该音频链接不符合安全策略，无法预览')
         return
       }
       if (previewKind === 'video') {

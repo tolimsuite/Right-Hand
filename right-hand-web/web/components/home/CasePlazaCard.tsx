@@ -146,6 +146,7 @@ export default function CasePlazaCard<T extends CasePlazaCardItem>({ item, onOpe
       <Link
         ref={cardRef}
         href={href}
+        prefetch={false}
         className="home-case"
         aria-label={`查看作品：${item.title}`}
         data-gallery-work-id={item.id}
@@ -197,6 +198,7 @@ export default function CasePlazaCard<T extends CasePlazaCardItem>({ item, onOpe
     <Link
       ref={cardRef}
       href={href}
+      prefetch={false}
       style={{ color: 'inherit', textDecoration: 'none' }}
       data-gallery-work-id={item.id}
       className="group block w-full cursor-pointer overflow-hidden rounded-[4px] border border-white/[0.06] bg-[rgba(22,26,36,0.95)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-cyan-300/30 hover:shadow-[0_12px_32px_rgba(0,0,0,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 motion-reduce:transform-none motion-reduce:transition-none"

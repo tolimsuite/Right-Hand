@@ -65,6 +65,19 @@ describe('resolveMediaPlaybackUrl', () => {
     expect(resolveMediaPlaybackUrl('')).toBe('')
   })
 
+  it('returns an empty string without throwing for malformed or policy-blocked URLs', () => {
+    vi.stubGlobal('window', publicWindow)
+    for (const value of [
+      'not a url',
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'http://192.168.1.2:8080/demo.mp3'
+    ]) {
+      expect(() => resolveMediaPlaybackUrl(value)).not.toThrow()
+      expect(resolveMediaPlaybackUrl(value)).toBe('')
+    }
+  })
+
   it('serves filmstrip sources from local loopback video in dev and marks cross-origin media', () => {
     vi.stubEnv('NODE_ENV', 'development')
     vi.stubGlobal('window', localWindow)
