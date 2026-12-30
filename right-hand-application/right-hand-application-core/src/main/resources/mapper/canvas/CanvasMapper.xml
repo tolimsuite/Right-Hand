@@ -667,7 +667,7 @@
         FROM right_hand_comic_project p LEFT JOIN sys_user u ON u.user_id=p.user_id
         LEFT JOIN right_hand_canvas_workspace w ON w.project_id=p.id AND w.del_flag='0'
         WHERE p.project_type='canvas' AND p.del_flag='0'
-        <if test="projectName != null and projectName != ''">AND p.project_name LIKE CONCAT('%',#{projectName},'%')</if>
+        <if test="projectName != null and projectName != ''">AND p.project_name LIKE CONCAT('%', CAST(#{projectName} AS VARCHAR), '%')</if>
         <if test="ownerUserId != null">AND p.user_id=#{ownerUserId}</if>
         <if test="status != null">AND p.status=#{status}</if>
         ORDER BY p.update_time DESC,p.id DESC
