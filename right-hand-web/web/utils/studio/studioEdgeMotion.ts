@@ -1,17 +1,18 @@
 /** Dimensions are in screen pixels. SVG preview and saved-edge planes share the same motion. */
 export const STUDIO_EDGE_WASH_LAYERS = [
-  { name: 'halo', length: 160, width: 10, opacity: .07 },
-  { name: 'veil', length: 120, width: 4.2, opacity: .16 },
-  { name: 'silk', length: 84, width: 1.8, opacity: .5 },
-  { name: 'crest', length: 28, width: 1.25, opacity: .9 }
+  { name: 'halo', length: 150, width: 11, opacity: .09 },
+  { name: 'veil', length: 120, width: 5, opacity: .2 },
+  { name: 'silk', length: 80, width: 2.2, opacity: .6 },
+  { name: 'crest', length: 26, width: 1.8, opacity: .95 }
 ] as const
 export const STUDIO_EDGE_MOTES = [
-  { behind: 190, speed: .92, glimmer: 4.2 },
-  { behind: 260, speed: .86, glimmer: 5.4 }
+  { behind: 172, speed: .94, glimmer: 2.8 },
+  { behind: 214, speed: .9, glimmer: 3.7 },
+  { behind: 262, speed: .86, glimmer: 3.2 }
 ] as const
-export const STUDIO_EDGE_MOTE_WIDTH = 2.6
+export const STUDIO_EDGE_MOTE_WIDTH = 3.2
 export const STUDIO_EDGE_WASH_SPACING = 460
-export const STUDIO_EDGE_WASH_SPEED = 210
+export const STUDIO_EDGE_WASH_SPEED = 240
 export const STUDIO_EDGE_WASH_DURATION = STUDIO_EDGE_WASH_SPACING / STUDIO_EDGE_WASH_SPEED
 
 export function studioEdgePhase(timeSeconds: number, duration: number): number {
@@ -48,14 +49,14 @@ export function studioEdgeMotionFrame(time: number) {
       const twinkle = studioEdgePhase(time, glimmer)
       return {
         offset: behind - studioEdgePhase(time, STUDIO_EDGE_WASH_DURATION / speed) * STUDIO_EDGE_WASH_SPACING,
-        opacity: .3 + .32 * eased(1 - Math.abs(1 - 2 * twinkle), .42, .58)
+        opacity: .45 + .4 * eased(1 - Math.abs(1 - 2 * twinkle), .42, .58)
       }
     }),
     ripple: {
-      radius: phase >= .8 ? 13 : 4 + 9 * eased(phase / .8, 0, .58),
+      radius: phase >= .8 ? 17 : 4 + 13 * eased(phase / .8, 0, .58),
       opacity: phase < .12
-        ? .38 * eased(phase / .12, 0, .58)
-        : phase < .8 ? .38 * (1 - eased((phase - .12) / .68, 0, .58)) : 0
+        ? .55 * eased(phase / .12, 0, .58)
+        : phase < .8 ? .55 * (1 - eased((phase - .12) / .68, 0, .58)) : 0
     }
   }
 }

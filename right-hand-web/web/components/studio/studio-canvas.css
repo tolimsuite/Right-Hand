@@ -138,28 +138,12 @@
   will-change: transform;
 }
 .studio-energy-edge__stream { pointer-events: none; }
-.studio-energy-edge__glow {
-  stroke: var(--edge-glow-color, var(--studio-edge-glow, color-mix(in srgb, var(--studio-edge-flow, #56c9ff) 16%, transparent)));
-  stroke-width: 10px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-  vector-effect: non-scaling-stroke;
-}
-.studio-energy-edge__halo {
-  stroke: var(--edge-halo-color, var(--studio-edge-halo, color-mix(in srgb, var(--studio-edge-flow, #56c9ff) 30%, transparent)));
-  stroke-width: 4px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-  vector-effect: non-scaling-stroke;
-}
 /* Layered silk, soft halo and trailing motes, all measured in screen pixels.
    No SVG filters, path-length reads or mount/reveal animations on travelling strokes. */
 .studio-energy-edge__thread {
-  stroke: currentColor;
-  stroke-width: calc(1.15px * var(--edge-inverse-zoom, 1));
-  opacity: .55;
+  stroke: var(--studio-edge-pulse-track, color-mix(in srgb, currentColor 35%, transparent));
+  stroke-width: calc(1.25px * var(--edge-inverse-zoom, 1));
+  opacity: .6;
 }
 .studio-energy-edge__thread--static { vector-effect: non-scaling-stroke; }
 .studio-canvas.is-viewport-moving .studio-energy-edge__wash,
@@ -186,11 +170,11 @@
   animation: studio-edge-ripple var(--wash-duration) ease-out var(--wash-delay) infinite;
 }
 @keyframes studio-edge-wash { from { stroke-dashoffset: var(--wash-from); } to { stroke-dashoffset: var(--wash-to); } }
-@keyframes studio-edge-glimmer { 0%, 100% { opacity: .3; } 50% { opacity: .62; } }
+@keyframes studio-edge-glimmer { 0%, 100% { opacity: .45; } 50% { opacity: .85; } }
 @keyframes studio-edge-ripple {
   0% { r: 4px; opacity: 0; }
-  12% { opacity: .38; }
-  80%, 100% { r: 13px; opacity: 0; }
+  12% { opacity: .55; }
+  80%, 100% { r: 17px; opacity: 0; }
 }
 .studio-edge-cut-hit {
   cursor: pointer;
@@ -225,10 +209,10 @@
 .studio-canvas .react-flow__edge.studio-edge--recommendation { pointer-events: none; }
 .studio-canvas .react-flow__edge.studio-edge--recommendation .react-flow__edge-path {
   stroke-dasharray: 4 8;
-  filter: drop-shadow(0 0 5px var(--studio-edge-flow-glow));
+  filter: drop-shadow(0 0 5px rgba(174,187,208,.24));
   animation: studio-recommendation-flow 2.4s linear infinite;
 }
-.studio-canvas .react-flow__edge.studio-edge--recommendation .studio-energy-edge__stream { opacity: .6; }
+.studio-canvas .react-flow__edge.studio-edge--recommendation .studio-energy-edge__stream { opacity: .3; }
 .studio-canvas .react-flow__connection .animated {
   stroke-dasharray: none;
   animation: none;
@@ -1526,11 +1510,11 @@ html[data-studio-free-theme] .studio-workspace--free .studio-node-shell.is-conne
 .studio-alignment-guides > i {
   position: absolute;
   display: block;
-  background: var(--studio-alignment-guide, #f5f7fb);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--studio-alignment-guide, #f5f7fb) 12%, transparent),0 0 14px color-mix(in srgb, var(--studio-alignment-guide, #f5f7fb) 34%, transparent);
+  background: #e44bb2;
+  box-shadow: 0 0 0 1px rgba(228,75,178,.1),0 0 14px rgba(228,75,178,.28);
 }
-.studio-alignment-guides__vertical { top: 0; bottom: 0; width: 1px; }
-.studio-alignment-guides__horizontal { right: 0; left: 0; height: 1px; }
+.studio-alignment-guides__vertical { width: 1px; }
+.studio-alignment-guides__horizontal { height: 1px; }
 
 .studio-node-card__empty {
   min-height: 0;

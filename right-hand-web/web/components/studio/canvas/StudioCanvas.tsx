@@ -53,7 +53,7 @@ import { filterSmartEditPersistentChanges } from '@/stores/studioSmartEdit'
 import { useStudioGridStoryboardDragStore } from '@/stores/studioGridStoryboardDrag'
 import type { StudioCanvasNode, StudioFlowEdge, StudioFlowNode, StudioGroup, StudioNodeKind } from '@/types/studio'
 import { filterStudioFlowCanvasVisibleNodes } from '@/utils/studio/studioFlowCanvasProjection'
-import { edgeColor, edgeDashArray } from '@/utils/studio/studioGraph'
+import { edgeColor } from '@/utils/studio/studioGraph'
 import { StudioCanvasControls } from './StudioCanvasControls'
 import { StudioCanvasLabels } from './StudioNodeLabels'
 import { StudioCanvasEmptyGuide } from './StudioCanvasEmptyGuide'
@@ -114,7 +114,13 @@ import {
 } from '@/utils/studio/studioCanvasShortcuts'
 import { allowedStudioConnectionKinds, studioConnectedVideoDisabledReason, studioManualNodeConnectionDisabledReason } from '@/utils/studio/studioLibraryLink'
 import { createStudioConnectionTargetMotion } from '@/utils/studio/studioConnectionTargetMotion'
-import { boundsOfStudioRects, findStudioAlignment, type StudioAlignmentRect } from '@/utils/studio/studioAlignment'
+import {
+  boundsOfStudioRects,
+  buildStudioAlignmentGuideSegments,
+  findStudioAlignment,
+  type StudioAlignmentGuideSegments,
+  type StudioAlignmentRect
+} from '@/utils/studio/studioAlignment'
 import { studioReferencePickDisabledReason } from '@/utils/studio/studioReferencePicker'
 import { createStudioRecommendationEdges } from '@/utils/studio/studioFlowRecommendations'
 import { isStudioNodeConnected, isStudioNodeEmptyActionTarget } from '@/utils/studio/studioNodeEmptyActions'
@@ -338,10 +344,7 @@ function StudioCanvasInner({
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const [hoveredEmptyActionNodeId, setHoveredEmptyActionNodeId] = useState<string | null>(null)
   const [revealedEmptyActionNodeId, setRevealedEmptyActionNodeId] = useState<string | null>(null)
-  const [alignmentGuides, setAlignmentGuides] = useState<{
-    vertical: number[]
-    horizontal: number[]
-  } | null>(null)
+  const [alignmentGuides, setAlignmentGuides] = useState<StudioAlignmentGuideSegments | null>(null)
   const [activeTextEditorId, setActiveTextEditorId] = useState<string | null>(null)
   const highlightRefNodeId = nodes.find((node) => node.id === activeNodeId)?.data.highlightRefNodeId
 
@@ -1633,9 +1636,19 @@ function StudioCanvasInner({
       alignmentCandidatesRef.current,
       8 / Math.max(currentViewport.zoom, 0.05)
     )
-    const guides = !match.verticalGuides.length && !match.horizontalGuides.length
+    const segments = !match.verticalGuides.length && !match.horizontalGuides.length
       ? null
-      : { vertical: match.verticalGuides, horizontal: match.horizontalGuides }
+      : buildStudioAlignmentGuideSegments({
+          moving: {
+            ...movingBounds,
+            x: movingBounds.x + match.dx,
+            y: movingBounds.y + match.dy
+          },
+          candidates: alignmentCandidatesRef.current,
+          verticalGuides: match.verticalGuides,
+          horizontalGuides: match.horizontalGuides
+        })
+    const guides = segments && (segments.vertical.length || segments.horizontal.length) ? segments : null
     setAlignmentGuides((current) => sameAlignmentGuides(current, guides) ? current : guides)
 
     const snappedWorldPositions = worldPositions.map((item) => ({
@@ -2113,18 +2126,26 @@ function StudioCanvasInner({
       </ReactFlow>
       {alignmentGuides ? (
         <div className="studio-alignment-guides" aria-hidden="true">
-          {alignmentGuides.vertical.map((guide) => (
+          {alignmentGuides.vertical.map((guide, index) => (
             <i
-              key={`vertical:${guide}`}
+              key={`vertical:${guide.position}:${index}`}
               className="studio-alignment-guides__vertical"
-              style={{ left: currentViewport.x + guide * currentViewport.zoom }}
+              style={{
+                left: currentViewport.x + guide.position * currentViewport.zoom,
+                top: currentViewport.y + guide.start * currentViewport.zoom,
+                height: Math.max(0, (guide.end - guide.start) * currentViewport.zoom)
+              }}
             />
           ))}
-          {alignmentGuides.horizontal.map((guide) => (
+          {alignmentGuides.horizontal.map((guide, index) => (
             <i
-              key={`horizontal:${guide}`}
+              key={`horizontal:${guide.position}:${index}`}
               className="studio-alignment-guides__horizontal"
-              style={{ top: currentViewport.y + guide * currentViewport.zoom }}
+              style={{
+                left: currentViewport.x + guide.start * currentViewport.zoom,
+                top: currentViewport.y + guide.position * currentViewport.zoom,
+                width: Math.max(0, (guide.end - guide.start) * currentViewport.zoom)
+              }}
             />
           ))}
         </div>
@@ -2367,22 +2388,26 @@ function rectFromDom(rect: DOMRect): {
 }
 
 function sameAlignmentGuides(
-  current: { vertical: number[]; horizontal: number[] } | null,
-  next: { vertical: number[]; horizontal: number[] } | null
+  current: StudioAlignmentGuideSegments | null,
+  next: StudioAlignmentGuideSegments | null
 ): boolean {
   if (current === next) return true
   if (!current || !next) return false
-  return current.vertical.length === next.vertical.length &&
-    current.horizontal.length === next.horizontal.length &&
-    current.vertical.every((guide, index) => guide === next.vertical[index]) &&
-    current.horizontal.every((guide, index) => guide === next.horizontal[index])
+  if (current.vertical.length !== next.vertical.length || current.horizontal.length !== next.horizontal.length) return false
+  const same = (left: StudioAlignmentGuideSegments['vertical'], right: StudioAlignmentGuideSegments['vertical']) =>
+    left.every((guide, index) =>
+      guide.position === right[index].position &&
+      guide.start === right[index].start &&
+      guide.end === right[index].end
+    )
+  return same(current.vertical, next.vertical) && same(current.horizontal, next.horizontal)
 }
 
 export function prepareStudioVisibleEdges(
   edges: StudioFlowEdge[],
   visibleNodeIds: ReadonlySet<string>,
   selectedNodeIds: string[],
-  ambientEnergy = false
+  useFreeCanvasEdgeTheme = false
 ): StudioFlowEdge[] {
   const focusedIds = new Set(selectedNodeIds)
 
@@ -2390,10 +2415,12 @@ export function prepareStudioVisibleEdges(
     .filter((edge) => visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target))
     .map((edge) => {
       const kind = edge.data?.kind ?? 'flow'
-      const color = edgeColor(kind)
+      const color = useFreeCanvasEdgeTheme
+        ? 'var(--studio-edge-base)'
+        : edgeColor(kind)
       const related = focusedIds.has(edge.source) || focusedIds.has(edge.target)
       const muted = focusedIds.size > 0 && !related
-      const energized = Boolean(edge.animated) || related || (ambientEnergy && !muted)
+      const energized = Boolean(edge.animated) || related
       const markerEnd = typeof edge.markerEnd === 'object' && edge.markerEnd
         ? { ...edge.markerEnd, color }
         : edge.markerEnd
@@ -2420,9 +2447,9 @@ export function prepareStudioVisibleEdges(
         style: {
           ...edge.style,
           stroke: color,
-          strokeDasharray: edgeDashArray(kind),
-          strokeWidth: 2,
-          opacity: muted ? 0.6 : 1
+          strokeDasharray: 'none',
+          strokeWidth: related ? 2 : 1.35,
+          opacity: muted ? 0.24 : 0.78
         }
       }
     })
