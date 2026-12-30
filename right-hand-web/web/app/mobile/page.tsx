@@ -15,7 +15,9 @@ import groupAvtorMod from '~/assets/img/home/Group-avtor.svg'
 import { assetUrl } from '~/utils/assetUrl'
 import { MOBILE_DESKTOP_PATH } from '~/utils/mobileOnlyNavigation'
 import { authLogout } from '~/utils/business/auth'
-import { startBrainIdLogout } from '~/utils/brainIdAuth'
+import { resolveBrainIdLogoutUrl, startBrainIdLogout } from '~/utils/brainIdAuth'
+import { performFullLogout } from '~/utils/logoutFlow'
+import { markRightHandLoggedOut } from '~/utils/loggedOutState'
 import styles from './mobile-home.module.css'
 
 const logoUrl = assetUrl(logoMod)
@@ -96,14 +98,14 @@ export default function MobileHomePage() {
     else videoCoversRef.current.delete(key)
   }, [])
   const handleLogout = async () => {
-    try {
-      await authLogout()
-    } catch {
-      /* 服务端令牌已失效时仍清理本地状态。 */
-    }
-    logout()
-    if (startBrainIdLogout()) return
-    router.push('/')
+    await performFullLogout({
+      resolveLogoutUrl: () => resolveBrainIdLogoutUrl(),
+      authLogout,
+      markLoggedOut: markRightHandLoggedOut,
+      clearLocalSession: logout,
+      startBrainIdLogout,
+      goLoggedOut: () => router.push('/login?loggedOut=1')
+    })
   }
 
   useEffect(() => {

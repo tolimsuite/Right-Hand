@@ -29,6 +29,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -36,10 +38,14 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Service
 public class BrainIdSsoService {
 
+    private static final Logger log = LoggerFactory.getLogger(BrainIdSsoService.class);
     private static final String STATE_KEY_PREFIX = "auth:brainid:state:";
+    private static final String ID_TOKEN_KEY_PREFIX = "auth:brainid:id-token:";
     private static final String CALLBACK_PATH = API_PATH + "/auth/brainid/callback";
     private static final String USER_TYPE_ADMIN = "admin";
     private static final String USER_TYPE_USER = "user";
+    private static final int DEFAULT_ID_TOKEN_TTL_MINUTES = 30;
+    private static final long MAX_ID_TOKEN_TTL_MINUTES = 30L * 24 * 60;
     private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(10);
 
     private final BrainIdSsoProperties properties;
@@ -135,9 +141,171 @@ public class BrainIdSsoService {
         user.setUserType(normalizeUserType(userType));
         LoginUser loginUser = (LoginUser) userDetailsService.createLoginUser(user);
         String token = tokenService.createToken(loginUser);
+        storeIdToken(loginUser, text(tokenResponse, "id_token"));
         String redirectTarget = "1".equals(stateValue) ? properties.getSuccessRedirectUri() : stateValue;
         String separator = redirectTarget.contains("?") ? "&" : "?";
         return redirectTarget + separator + "token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+    }
+
+    /** Builds the BrainID end-session URL for the current RightHand session, degrading to central logout when needed. */
+    public String buildLogoutUrl(String sessionToken, String requestedReturnTo) {
+        String returnTo = resolveLogoutReturnTo(requestedReturnTo);
+        String idToken = readIdToken(sessionToken);
+        String endpoint = resolveEndSessionEndpoint();
+        if (!hasText(endpoint)) {
+            return "";
+        }
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(endpoint);
+        if (hasText(idToken)) {
+            builder.queryParam("id_token_hint", idToken);
+            if (hasText(properties.getClientId())) {
+                builder.queryParam("client_id", properties.getClientId());
+            }
+            if (hasText(returnTo)) {
+                builder.queryParam("post_logout_redirect_uri", returnTo);
+            }
+        }
+        return builder.build().encode().toUriString();
+    }
+
+    public void clearLogoutToken(String sessionToken) {
+        if (!hasText(sessionToken)) {
+            return;
+        }
+        try {
+            redisCache.deleteObject(ID_TOKEN_KEY_PREFIX + sessionToken);
+        } catch (RuntimeException e) {
+            log.warn(Messages.get("log.core.security.sso.brain_id_sso_service.3"), e);
+        }
+    }
+
+    private void storeIdToken(LoginUser loginUser, String idToken) {
+        if (!hasText(loginUser.getToken()) || !hasText(idToken)) {
+            return;
+        }
+        try {
+            redisCache.setCacheObject(
+                    ID_TOKEN_KEY_PREFIX + loginUser.getToken(),
+                    idToken.trim(),
+                    Math.toIntExact(resolveIdTokenTtlMinutes(loginUser)),
+                    TimeUnit.MINUTES);
+        } catch (RuntimeException e) {
+            log.warn(Messages.get("log.core.security.sso.brain_id_sso_service.1"), e);
+        }
+    }
+
+    private long resolveIdTokenTtlMinutes(LoginUser loginUser) {
+        Long expireTime = loginUser.getExpireTime();
+        if (expireTime == null) {
+            return DEFAULT_ID_TOKEN_TTL_MINUTES;
+        }
+        long remainingMinutes = Math.max(1L, (expireTime - System.currentTimeMillis() + 59_999L) / 60_000L);
+        return Math.min(remainingMinutes, MAX_ID_TOKEN_TTL_MINUTES);
+    }
+
+    private String readIdToken(String sessionToken) {
+        if (!hasText(sessionToken)) {
+            return "";
+        }
+        try {
+            Object value = redisCache.getCacheObject(ID_TOKEN_KEY_PREFIX + sessionToken);
+            return value == null ? "" : String.valueOf(value).trim();
+        } catch (RuntimeException e) {
+            log.warn(Messages.get("log.core.security.sso.brain_id_sso_service.1"), e);
+            return "";
+        }
+    }
+
+    private String resolveEndSessionEndpoint() {
+        String fallback = fallbackEndSessionEndpoint();
+        String issuer = trimTrailingSlash(properties.getIssuerUri());
+        if (issuer.isBlank()
+                || properties.getClientId().isBlank()
+                || properties.getClientSecret().isBlank()) {
+            return fallback;
+        }
+        try {
+            OidcEndpoints endpoints = resolveEndpoints();
+            if (isValidHttpEndpoint(endpoints.endSessionEndpoint())) {
+                return endpoints.endSessionEndpoint();
+            }
+            return fallback;
+        } catch (ServiceException e) {
+            log.warn(Messages.get("log.core.security.sso.brain_id_sso_service.2"));
+            return fallback;
+        }
+    }
+
+    private String fallbackEndSessionEndpoint() {
+        String origin = originOf(properties.getIssuerUri());
+        return origin == null ? "" : origin + "/connect/logout";
+    }
+
+    private String resolveLogoutReturnTo(String rawReturnTo) {
+        if (hasText(rawReturnTo)) {
+            String candidate = rawReturnTo.trim();
+            if (isAllowedPostLogoutReturnTo(candidate)) {
+                return candidate;
+            }
+        }
+        String origin = defaultReturnOrigin();
+        return origin == null ? "" : origin + "/login?loggedOut=1";
+    }
+
+    private boolean isAllowedPostLogoutReturnTo(String candidate) {
+        if (candidate.indexOf('\\') >= 0 || candidate.indexOf('\r') >= 0 || candidate.indexOf('\n') >= 0) {
+            return false;
+        }
+        try {
+            URI target = new URI(candidate);
+            String origin = normalizedOrigin(target);
+            if (origin == null
+                    || target.getRawFragment() != null
+                    || !allowedReturnOrigins().contains(origin)) {
+                return false;
+            }
+            String path = target.getRawPath();
+            return path == null || path.isEmpty() || path.startsWith("/");
+        } catch (URISyntaxException e) {
+            return false;
+        }
+    }
+
+    private String defaultReturnOrigin() {
+        String origin = originOf(properties.getSuccessRedirectUri());
+        if (origin != null) {
+            return origin;
+        }
+        for (String allowedOrigin : properties.getAllowedRedirectOrigins()) {
+            origin = originOf(allowedOrigin);
+            if (origin != null) {
+                return origin;
+            }
+        }
+        return originOf(properties.getRedirectUri());
+    }
+
+    private String originOf(String value) {
+        if (!hasText(value)) {
+            return null;
+        }
+        try {
+            return normalizedOrigin(new URI(value.trim()));
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
+    private boolean isValidHttpEndpoint(String value) {
+        if (!hasText(value)) {
+            return false;
+        }
+        try {
+            URI uri = new URI(value.trim());
+            return normalizedOrigin(uri) != null && uri.getRawFragment() == null;
+        } catch (URISyntaxException e) {
+            return false;
+        }
     }
 
     /** Accepts a post-login URL only when its exact origin is explicitly allowed; otherwise uses the default target. */
@@ -223,10 +391,11 @@ public class BrainIdSsoService {
             String authorizationEndpoint = text(discovery, "authorization_endpoint");
             String tokenEndpoint = text(discovery, "token_endpoint");
             String userinfoEndpoint = text(discovery, "userinfo_endpoint");
+            String endSessionEndpoint = text(discovery, "end_session_endpoint");
             if (authorizationEndpoint.isBlank() || tokenEndpoint.isBlank() || userinfoEndpoint.isBlank()) {
                 throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.10"));
             }
-            return new OidcEndpoints(authorizationEndpoint, tokenEndpoint, userinfoEndpoint);
+            return new OidcEndpoints(authorizationEndpoint, tokenEndpoint, userinfoEndpoint, endSessionEndpoint);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ServiceException(Messages.get("error.core.security.sso.brain_id_sso_service.11"));
@@ -382,5 +551,6 @@ public class BrainIdSsoService {
         return result;
     }
 
-    private record OidcEndpoints(String authorizationEndpoint, String tokenEndpoint, String userinfoEndpoint) {}
+    private record OidcEndpoints(
+            String authorizationEndpoint, String tokenEndpoint, String userinfoEndpoint, String endSessionEndpoint) {}
 }

@@ -21,7 +21,7 @@ import { openLoginModal } from '@/stores/loginModal'
 import { useUserStore } from '~/stores/user'
 import { assetUrl } from '~/utils/assetUrl'
 import { authLogout } from '~/utils/business/auth'
-import { startBrainIdLogout } from '~/utils/brainIdAuth'
+import { resolveBrainIdLogoutUrl, startBrainIdLogout } from '~/utils/brainIdAuth'
 import { performFullLogout } from '~/utils/logoutFlow'
 import { markRightHandLoggedOut } from '~/utils/loggedOutState'
 import homeNorIconMod from '~/assets/img/icon/home-nor.svg'
@@ -203,6 +203,7 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
       onOk: async () => {
         closeUserMenu()
         await performFullLogout({
+          resolveLogoutUrl: () => resolveBrainIdLogoutUrl(),
           authLogout,
           markLoggedOut: markRightHandLoggedOut,
           clearLocalSession: () => useUserStore.getState().logout(),

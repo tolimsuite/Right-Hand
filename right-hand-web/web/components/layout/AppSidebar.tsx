@@ -14,7 +14,7 @@ import { useUserStore } from '~/stores/user'
 import { retainFloatingPosition } from '~/utils/reactUpdateGuards'
 import { toLayoutPx } from '~/utils/viewportZoom'
 import { authLogout } from '~/utils/business/auth'
-import { startBrainIdLogout } from '~/utils/brainIdAuth'
+import { resolveBrainIdLogoutUrl, startBrainIdLogout } from '~/utils/brainIdAuth'
 import { performFullLogout } from '~/utils/logoutFlow'
 import { markRightHandLoggedOut } from '~/utils/loggedOutState'
 
@@ -109,6 +109,7 @@ export function AppSidebar({ flow = false, navigate }: {
       centered: true,
       onOk: async () => {
         await performFullLogout({
+          resolveLogoutUrl: () => resolveBrainIdLogoutUrl(),
           authLogout,
           markLoggedOut: markRightHandLoggedOut,
           clearLocalSession: () => useUserStore.getState().logout(),

@@ -1,7 +1,5 @@
 'use client'
 
-import '@/assets/font/typography.css'
-
 import { useState } from 'react'
 
 export default function GlobalError() {
@@ -14,7 +12,14 @@ export default function GlobalError() {
 
   return (
     <html lang="zh-CN">
-      <body style={{ margin: 0, background: 'var(--v10-bg, #0f1012)', color: 'var(--v10-text, #f1f2f4)' }}>
+      <body
+        style={{
+          margin: 0,
+          background: 'var(--v10-bg, #0f1012)',
+          color: 'var(--v10-text, #f1f2f4)',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif'
+        }}
+      >
         <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 24, boxSizing: 'border-box' }}>
           <section aria-labelledby="page-error-heading" style={{ width: '100%', maxWidth: 420, padding: 32, boxSizing: 'border-box', border: '1px solid var(--v10-hair, rgba(255,255,255,.06))', borderRadius: 16, background: 'var(--v10-s1, #16171a)' }}>
             <h1 id="page-error-heading" style={{ margin: '0 0 12px', fontSize: 24, lineHeight: 1.4 }}>页面暂时无法加载</h1>

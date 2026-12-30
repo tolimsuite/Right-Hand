@@ -12,6 +12,22 @@ export function getInfo() {
 export function logout() {
   return request({
     url: '/auth/logout',
-    method: 'post'
+    method: 'post',
+    errorFeedback: 'caller',
+    suppressAuthExpiredModal: true
   });
+}
+
+/** 在当前登录令牌仍有效时获取 BrainID end-session 地址。 */
+export async function getBrainIdLogoutUrl(returnTo: string): Promise<string | null> {
+  const res = await request<{ logoutUrl?: string | null }>({
+    url: '/auth/brainid/logout-url',
+    method: 'post',
+    data: { returnTo },
+    timeout: 5000,
+    errorFeedback: 'caller',
+    suppressAuthExpiredModal: true
+  });
+  const url = String(res?.data?.logoutUrl || '').trim();
+  return /^https?:\/\//i.test(url) ? url : null;
 }

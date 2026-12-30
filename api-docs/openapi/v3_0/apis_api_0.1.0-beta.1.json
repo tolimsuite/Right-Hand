@@ -4366,6 +4366,65 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/auth/brainid/logout-url" : {
+      "post" : {
+        "tags" : [ "BrainID sign-in" ],
+        "summary" : "Builds BrainID end-session URL",
+        "operationId" : "brainIdSsoController_logoutUrl",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "required" : [ "returnTo" ],
+                "type" : "object",
+                "properties" : {
+                  "returnTo" : {
+                    "maxLength" : 2048,
+                    "minLength" : 0,
+                    "type" : "string",
+                    "description" : "Allowed RightHand URL that BrainID should redirect back to after logout"
+                  }
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "required" : [ "code", "msg" ],
+                  "type" : "object",
+                  "properties" : {
+                    "code" : {
+                      "type" : "integer",
+                      "description" : "Status code",
+                      "format" : "int32"
+                    },
+                    "data" : {
+                      "type" : "object",
+                      "description" : "Business data"
+                    },
+                    "msg" : {
+                      "type" : "string",
+                      "description" : "Response message"
+                    }
+                  },
+                  "additionalProperties" : {
+                    "type" : "object",
+                    "description" : "Additional fields"
+                  },
+                  "description" : "Unified response (AjaxResult)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/auth/crypto/public-key" : {
       "post" : {
         "tags" : [ "API encryption" ],

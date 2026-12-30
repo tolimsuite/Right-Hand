@@ -30,7 +30,7 @@ import { useStudioNotifications, useUnreadStudioNotifications } from '@/hooks/st
 import { NotificationBadge } from '@/components/common/NotificationBadge'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
 import { authLogout } from '~/utils/business/auth'
-import { startBrainIdLogout } from '~/utils/brainIdAuth'
+import { resolveBrainIdLogoutUrl, startBrainIdLogout } from '~/utils/brainIdAuth'
 import { performFullLogout } from '~/utils/logoutFlow'
 import { markRightHandLoggedOut } from '~/utils/loggedOutState'
 
@@ -83,6 +83,7 @@ export function StudioUserMenu({
       centered: true,
       onOk: async () => {
         await performFullLogout({
+          resolveLogoutUrl: () => resolveBrainIdLogoutUrl(),
           authLogout,
           markLoggedOut: markRightHandLoggedOut,
           clearLocalSession: () => useUserStore.getState().logout(),

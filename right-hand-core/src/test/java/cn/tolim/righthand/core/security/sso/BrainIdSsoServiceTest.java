@@ -3,7 +3,9 @@ package cn.tolim.righthand.core.security.sso;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,11 +26,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,10 +46,13 @@ class BrainIdSsoServiceTest {
     private static final String STATE_KEY = "auth:brainid:state:" + STATE;
     private static final String SUCCESS_REDIRECT = "http://127.0.0.1:3100/";
     private static final String TOKEN = "local-session-token";
+    private static final String ID_TOKEN_KEY = "auth:brainid:id-token:" + TOKEN;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final AtomicReference<String> userInfoResponse = new AtomicReference<>();
     private final AtomicReference<Map<String, Object>> idTokenClaims = new AtomicReference<>(Map.of());
+    private final AtomicReference<String> issuedIdToken = new AtomicReference<>();
+    private final AtomicBoolean discoveryFailure = new AtomicBoolean(false);
 
     private HttpServer server;
     private RedisCache redisCache;
@@ -57,15 +65,20 @@ class BrainIdSsoServiceTest {
     void setUp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         String issuer = "http://127.0.0.1:" + server.getAddress().getPort();
-        server.createContext(
-                "/.well-known/openid-configuration",
-                exchange -> respond(
-                        exchange,
-                        200,
-                        objectMapper.writeValueAsString(Map.of(
-                                "authorization_endpoint", issuer + "/authorize",
-                                "token_endpoint", issuer + "/token",
-                                "userinfo_endpoint", issuer + "/userinfo"))));
+        server.createContext("/.well-known/openid-configuration", exchange -> {
+            if (discoveryFailure.get()) {
+                respond(exchange, 500, "{}");
+                return;
+            }
+            respond(
+                    exchange,
+                    200,
+                    objectMapper.writeValueAsString(Map.of(
+                            "authorization_endpoint", issuer + "/authorize",
+                            "token_endpoint", issuer + "/token",
+                            "userinfo_endpoint", issuer + "/userinfo",
+                            "end_session_endpoint", issuer + "/connect/logout")));
+        });
         server.createContext("/token", exchange -> {
             exchange.getRequestBody().readAllBytes();
             String idToken = "eyJhbGciOiJub25lIn0."
@@ -73,6 +86,7 @@ class BrainIdSsoServiceTest {
                             .withoutPadding()
                             .encodeToString(objectMapper.writeValueAsBytes(idTokenClaims.get()))
                     + ".";
+            issuedIdToken.set(idToken);
             respond(
                     exchange,
                     200,
@@ -106,7 +120,12 @@ class BrainIdSsoServiceTest {
             SysUser user = invocation.getArgument(0);
             return new LoginUser(user.getUserId(), user, Set.of());
         });
-        when(tokenService.createToken(any(LoginUser.class))).thenReturn(TOKEN);
+        when(tokenService.createToken(any(LoginUser.class))).thenAnswer(invocation -> {
+            LoginUser loginUser = invocation.getArgument(0);
+            loginUser.setToken(TOKEN);
+            loginUser.setExpireTime(System.currentTimeMillis() + 30 * 60_000L);
+            return TOKEN;
+        });
 
         service = new BrainIdSsoService(
                 properties, redisCache, userService, loginUserFactory, tokenService, objectMapper);
@@ -247,6 +266,77 @@ class BrainIdSsoServiceTest {
     }
 
     @Test
+    void completeLoginStoresIdTokenForSessionLogout() {
+        userInfoResponse.set(json("preferred_username", "logout-user"));
+        SysUser existing = activeUser(70L, "logout-user");
+        when(userService.selectUserByUserNameIncludingDeleted("logout-user")).thenReturn(existing);
+
+        completeLogin();
+
+        verify(redisCache).setCacheObject(eq(ID_TOKEN_KEY), eq(issuedIdToken.get()), eq(30), eq(TimeUnit.MINUTES));
+    }
+
+    @Test
+    void buildLogoutUrlUsesIdTokenHintAndValidatedReturnTo() throws Exception {
+        when(redisCache.getCacheObject(ID_TOKEN_KEY)).thenReturn("id-token-hint");
+        String returnTo = "http://127.0.0.1:3100/login?loggedOut=1";
+
+        String logoutUrl = service.buildLogoutUrl(TOKEN, returnTo);
+
+        Map<String, String> query = queryParams(logoutUrl);
+        assertTrue(
+                logoutUrl.startsWith("http://127.0.0.1:" + server.getAddress().getPort() + "/connect/logout?"));
+        assertEquals("id-token-hint", query.get("id_token_hint"));
+        assertEquals("test-client", query.get("client_id"));
+        assertEquals(returnTo, query.get("post_logout_redirect_uri"));
+    }
+
+    @Test
+    void buildLogoutUrlFallsBackToCentralLogoutWithoutIdToken() {
+        when(redisCache.getCacheObject(ID_TOKEN_KEY)).thenReturn(null);
+
+        String logoutUrl = service.buildLogoutUrl(TOKEN, "http://127.0.0.1:3100/login?loggedOut=1");
+
+        assertEquals("http://127.0.0.1:" + server.getAddress().getPort() + "/connect/logout", logoutUrl);
+    }
+
+    @Test
+    void buildLogoutUrlRejectsDisallowedOrFragmentedReturnTo() throws Exception {
+        when(redisCache.getCacheObject(ID_TOKEN_KEY)).thenReturn("id-token-hint");
+
+        for (String unsafe : new String[] {
+            "https://evil.example/logout",
+            "http://127.0.0.1:3100/login?loggedOut=1#fragment",
+            "//evil.example/logout",
+            "/login?loggedOut=1"
+        }) {
+            String logoutUrl = service.buildLogoutUrl(TOKEN, unsafe);
+            assertEquals(
+                    SUCCESS_REDIRECT + "login?loggedOut=1",
+                    queryParams(logoutUrl).get("post_logout_redirect_uri"));
+        }
+    }
+
+    @Test
+    void buildLogoutUrlUsesFallbackEndpointWhenDiscoveryFails() throws Exception {
+        when(redisCache.getCacheObject(ID_TOKEN_KEY)).thenReturn("id-token-hint");
+        discoveryFailure.set(true);
+
+        String logoutUrl = service.buildLogoutUrl(TOKEN, "http://127.0.0.1:3100/login?loggedOut=1");
+
+        String issuer = "http://127.0.0.1:" + server.getAddress().getPort();
+        assertTrue(logoutUrl.startsWith(issuer + "/connect/logout?"));
+        assertEquals("id-token-hint", queryParams(logoutUrl).get("id_token_hint"));
+    }
+
+    @Test
+    void clearLogoutTokenDeletesStoredIdToken() {
+        service.clearLogoutToken(TOKEN);
+
+        verify(redisCache).deleteObject(ID_TOKEN_KEY);
+    }
+
+    @Test
     void missingOrUnknownUserTypeClaimsDefaultToOrdinaryUser() {
         SysUser missing = activeUser(60L, "missing-type");
         when(userService.provisionBrainIdUser(any(SysUser.class))).thenReturn(missing);
@@ -263,6 +353,23 @@ class BrainIdSsoServiceTest {
 
     private String completeLogin() {
         return service.completeLogin("test-code", STATE, mock(HttpServletRequest.class));
+    }
+
+    private static Map<String, String> queryParams(String url) {
+        Map<String, String> params = new LinkedHashMap<>();
+        int queryStart = url.indexOf('?');
+        if (queryStart < 0) {
+            return params;
+        }
+        for (String pair : url.substring(queryStart + 1).split("&")) {
+            int separator = pair.indexOf('=');
+            if (separator > 0) {
+                params.put(
+                        URLDecoder.decode(pair.substring(0, separator), StandardCharsets.UTF_8),
+                        URLDecoder.decode(pair.substring(separator + 1), StandardCharsets.UTF_8));
+            }
+        }
+        return params;
     }
 
     private String json(String... keyValues) {

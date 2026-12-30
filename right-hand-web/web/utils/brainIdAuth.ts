@@ -1,7 +1,13 @@
 import { resolveClientApiUrl } from '~/utils/api'
+import { authBrainIdLogoutUrl } from '~/utils/business/auth'
 import { clearRightHandLoggedOut } from '~/utils/loggedOutState'
 
 const RETURN_TO_KEY = 'right-hand:sso-return-to'
+const SSO_HANDOFF_COOKIE_NAMES = [
+  'RightHand-Sso-Target',
+  'RightHand-Sso-Admin-Origin',
+  'RightHand-Sso-Admin-Path'
+]
 /** While navigating to the BrainID logout page, never let the route guard start a fresh login. */
 let brainIdLogoutRedirectPending = false
 
@@ -35,29 +41,33 @@ export function startBrainIdLogin(returnTo?: string) {
   window.location.assign(resolveClientApiUrl('/auth/brainid/login'))
 }
 
-function defaultLogoutReturnTo(): string {
-  if (typeof window === 'undefined') return '/create/studio?studioMode=free'
-  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`
-  const safe = sanitizeReturnTo(current)
-  if (safe && safe.startsWith('/create/')) return safe
-  if (safe && safe !== '/' && !safe.startsWith('/login') && !safe.startsWith('/mobile')) return safe
-  return '/create/studio?studioMode=free'
+/** 退出后固定回到 Web 的已退出页；该地址需在 BrainID 客户端登记为精确 logout 回跳 URI。 */
+export function buildBrainIdLogoutReturnTo(origin: string): string {
+  return `${String(origin || '').replace(/\/+$/, '')}/login?loggedOut=1`
 }
 
-/** 退出后回到 RightHand 的 BrainID OIDC 登录入口：SSO 会话有效时回到画布，无会话时显示 BrainID 登录后回到画布。 */
-export function resolveBrainIdLogoutUrl(returnTo?: string): string {
-  const target = sanitizeReturnTo(returnTo) || defaultLogoutReturnTo()
-  return resolveClientApiUrl(`/auth/brainid/login?returnTo=${encodeURIComponent(target)}`)
+/** 在本地 token 仍有效时向后端换取带 id_token_hint 的 BrainID end-session 地址。 */
+export async function resolveBrainIdLogoutUrl(returnTo?: string): Promise<string | null> {
+  if (typeof window === 'undefined') return null
+  const target = String(returnTo || '').trim() || buildBrainIdLogoutReturnTo(window.location.origin)
+  try {
+    const logoutUrl = await authBrainIdLogoutUrl(target)
+    return logoutUrl && /^https?:\/\//i.test(logoutUrl) ? logoutUrl : null
+  } catch {
+    return null
+  }
 }
 
-/** 退出后直接走 RightHand OIDC 登录入口（不再跳裸 sso /login 导致进入 UC 账户页）。 */
-export function startBrainIdLogout(): boolean {
+/** 跳转到后端返回的 BrainID 登出端点；缺地址或非 http(s) 时由调用方回到本地已退出页。 */
+export function startBrainIdLogout(logoutUrl: string | null | undefined): boolean {
   if (typeof window === 'undefined') return false
-  const logoutUrl = resolveBrainIdLogoutUrl()
-  if (!logoutUrl) return false
+  const url = String(logoutUrl || '').trim()
+  if (!/^https?:\/\//i.test(url)) return false
   brainIdLogoutRedirectPending = true
-  document.cookie = 'RightHand-Sso-Target=web; path=/; SameSite=Lax'
-  window.location.assign(logoutUrl)
+  if (typeof document !== 'undefined') {
+    for (const name of SSO_HANDOFF_COOKIE_NAMES) clearCookie(name)
+  }
+  window.location.assign(url)
   return true
 }
 

@@ -9,7 +9,7 @@ import { useUserStore } from '@/store/useUserStore';
 import { useAdminBrandStore } from '@/store/useAdminBrandStore';
 import { resolvePath } from '@/router/utils';
 import { resolveAppUrl } from '@/utils/ruoyi';
-import { startAdminBrainIdLogout } from '@/utils/brainIdAuth';
+import { resolveAdminBrainIdLogoutUrl, startAdminBrainIdLogout } from '@/utils/brainIdAuth';
 import MenuIcon from './MenuIcon';
 import { organizeNavigation, type NavigationItem } from '@/utils/adminNavigation';
 import { authoringKind, getAuthoringAccess, type AuthoringAccess } from '@/utils/adminWorkspaces';
@@ -86,9 +86,10 @@ export default function AppSidebar({ collapsed }: Props) {
         okText: '确定',
         cancelText: '取消',
         onOk: async () => {
+          const logoutUrl = await resolveAdminBrainIdLogoutUrl();
           await logout();
-          if (startAdminBrainIdLogout()) return;
-          window.location.href = resolveAppUrl('/login');
+          if (startAdminBrainIdLogout(logoutUrl)) return;
+          window.location.href = resolveAppUrl('/login?loggedOut=1');
         }
       });
     }
