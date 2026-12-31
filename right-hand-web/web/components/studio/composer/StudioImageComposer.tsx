@@ -140,7 +140,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
               mediaKind="image"
               value={options}
               materials={materialStats}
-              disabled={canvasRuntime ? (!canvasRuntime.canMutate || Boolean(canvasRuntime.isNodeBusy(node.id))) : false}
+              disabled={canvasRuntime ? (!canvasRuntime.canEdit || Boolean(canvasRuntime.isNodeBusy(node.id))) : false}
               onChange={(generationOptions) => canvasRuntime ? commitModel({ generationOptions }) : updateNodeData(node.id, { generationOptions })}
             />
           ) : (

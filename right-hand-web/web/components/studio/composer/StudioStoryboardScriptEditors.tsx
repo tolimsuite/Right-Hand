@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { AudioOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button, Input, Modal, Spin, message } from 'antd'
 import type { StudioCanvasNode, StudioStoryboardAssetKind, StudioStoryboardDialogueItem, StudioStoryboardTableRow } from '@/types/studio'
+import { StudioDictionaryPreview } from './StudioDictionaryPreview'
 
 export function StudioStoryboardTextModal({ open, title, value, placeholder, onClose, onSave }: { open: boolean; title: string; value: string; placeholder: string; onClose: () => void; onSave: (value: string) => void }) {
   const [draft, setDraft] = useState(() => ({ source: value, value }))
@@ -29,7 +30,7 @@ export function StudioStoryboardMovementModal({ row, options, onClose, onSave }:
   const sourceKey = `${row?.id || ''}:${row?.cameraMovement || ''}`
   const [draft, setDraft] = useState(() => ({ sourceKey, value: row?.cameraMovement ?? '' }))
   const value = draft.sourceKey === sourceKey ? draft.value : row?.cameraMovement ?? ''
-  return <Modal open={Boolean(row)} title={row ? `${row.shot} · 选择运镜方式` : ''} footer={null} width={820} destroyOnHidden className="create-flow-modal studio-storyboard-editor-modal" onCancel={onClose}><div className="studio-storyboard-movement-grid">{options.map((option) => <button key={option.value} type="button" className={value === option.value ? 'is-active' : ''} onClick={() => setDraft({ sourceKey, value: option.value })}>{option.imageUrl ? <img src={option.imageUrl} alt="" /> : <i><AudioOutlined /></i>}<span>{option.label}</span></button>)}{!options.length ? <p>运镜数据暂未加载，请稍后重试。</p> : null}</div><footer className="studio-storyboard-editor-modal__footer"><Button onClick={onClose}>取消</Button><Button type="primary" disabled={!value} onClick={() => onSave(value)}>保存</Button></footer></Modal>
+  return <Modal open={Boolean(row)} title={row ? `${row.shot} · 选择运镜方式` : ''} footer={null} width={820} destroyOnHidden className="create-flow-modal studio-storyboard-editor-modal" onCancel={onClose}><div className="studio-storyboard-movement-grid">{options.map((option) => <button key={option.value} type="button" className={value === option.value ? 'is-active' : ''} onClick={() => setDraft({ sourceKey, value: option.value })}>{option.imageUrl ? <StudioDictionaryPreview url={option.imageUrl} label={option.label} fallback={<i><AudioOutlined /></i>} errorFallback={<i><AudioOutlined /></i>} wrapperClass="studio-storyboard-movement-grid__media" videoClass="studio-storyboard-movement-grid__video" /> : <i><AudioOutlined /></i>}<span>{option.label}</span></button>)}{!options.length ? <p>运镜数据暂未加载，请稍后重试。</p> : null}</div><footer className="studio-storyboard-editor-modal__footer"><Button onClick={onClose}>取消</Button><Button type="primary" disabled={!value} onClick={() => onSave(value)}>保存</Button></footer></Modal>
 }
 
 export function StudioStoryboardPromptModal({ row, promptMode, smartDisabledReason, loading, streamPreview, onMode, onClose, onPatch, onSynthesize, onStop }: { row?: StudioStoryboardTableRow; promptMode: 'smart' | 'balanced'; smartDisabledReason: string | null; loading: boolean; streamPreview: string; onMode: (mode: 'smart' | 'balanced') => void; onClose: () => void; onPatch: (patch: Partial<StudioStoryboardTableRow>) => void; onSynthesize: () => void; onStop: () => void }) {

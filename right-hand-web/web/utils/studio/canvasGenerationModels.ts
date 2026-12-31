@@ -19,7 +19,7 @@ const VIDEO_CAPABILITY_LABELS: Record<string, string> = {
 }
 
 type AvailableCapability = NonNullable<UserModelListItem['availableCapabilities']>[number]
-type CanvasVideoCapabilityOption = AvailableCapability & { requestCapabilityCode?: string }
+type CanvasVideoCapabilityOption = AvailableCapability & { requestCapabilityCode?: string; inferred?: boolean }
 
 export interface CanvasVideoCapabilityChoice {
   code: string
@@ -29,6 +29,8 @@ export interface CanvasVideoCapabilityChoice {
   referenceAudioRequiresVisualInput?: boolean
   /** RightHand 按真实模型能力 code 解析报价/提交；`code` 只是 Canvas 归一化后的模式名。 */
   requestCapabilityCode?: string
+  /** Canvas inferred this presentation mode from first-frame schema; it is not a declared Heart capability. */
+  inferred?: boolean
 }
 
 export function canvasGenerationCapability(kind: CanvasVisualKind, hasImageReference: boolean): string {
@@ -70,6 +72,38 @@ export function canvasVideoCapabilityLabel(code: string, label?: string | null):
   return provided || code
 }
 
+const VIDEO_IMAGE_CONSUMING_MODES = new Set(['image_to_video', 'start_end_to_video', 'reference_to_video'])
+const VIDEO_FIRST_FRAME_FIELDS = new Set([
+  'first_frame', 'first_frame_image', 'first_frame_img', 'firstFrame', 'firstFrameImage', 'start_frame', 'startFrame'
+])
+
+export function canvasVideoSchemaDeclaresFirstFrame(model?: UserModelListItem | null): boolean {
+  const schema = Array.isArray(model?.parameterSchema) ? model.parameterSchema : []
+  return schema.some(parameter => VIDEO_FIRST_FRAME_FIELDS.has(parameter.name))
+}
+
+/**
+ * Some models expose a single generic video capability (generateMode=text_to_video) while their
+ * schema and presentation declare first-frame image input (for example HappyWan / Wan 3.0).
+ * The provider capability code stays the same; Canvas only fills the missing image_to_video choice
+ * so attached image references resolve and quote with the real capability code.
+ */
+export function canvasVideoInfersImageToVideo(model?: UserModelListItem | null): boolean {
+  if (!model || model.modelType !== 'video') return false
+  const media = model as UserModelListItem & { supportsImageInput?: boolean | null; supportsFirstFrame?: boolean | null }
+  if (media.supportsImageInput === false) return false
+  if (!canvasVideoSchemaDeclaresFirstFrame(model) && media.supportsFirstFrame !== true) return false
+  const declared = (model.availableCapabilities ?? []).map(option => canvasVideoCapabilityCode(option.code, option.generateMode, option.label))
+  const own = canvasVideoCapabilityCode(model.capabilityCode, model.generateMode)
+  if (own) declared.push(own)
+  return !declared.some(code => VIDEO_IMAGE_CONSUMING_MODES.has(code))
+}
+
+function inferredVideoImageRequestCode(model: UserModelListItem, choices: CanvasVideoCapabilityChoice[]): string {
+  const textChoice = choices.find(choice => choice.code === 'text_to_video')
+  return textChoice?.requestCapabilityCode || choices[0]?.requestCapabilityCode || model.capabilityCode || model.generateMode || 'text_to_video'
+}
+
 export function canvasVideoUsesFirstFrame(capability: string): boolean {
   return capability === 'image_to_video' || capability === 'start_end_to_video'
 }
@@ -83,7 +117,7 @@ export function canvasVideoCapabilityChoices(model?: UserModelListItem | null): 
   const capability = resolveCapabilityRecord(model)
   const sceneRules = capability.sceneRules as Record<string, Record<string, unknown>> | undefined
   const add = (code?: string | null, generateMode?: string | null, label?: string | null,
-    presentation?: AvailableCapability['presentation'], requestCapabilityCode?: string | null) => {
+    presentation?: AvailableCapability['presentation'], requestCapabilityCode?: string | null, inferred = false) => {
     const resolved = canvasVideoCapabilityCode(code, generateMode, label)
     if (!resolved || seen.has(resolved)) return
     const maxImages = presentation?.maxReferenceImages
@@ -96,15 +130,31 @@ export function canvasVideoCapabilityChoices(model?: UserModelListItem | null): 
       maxReferenceImages,
       supportsReferenceAudio: settings.supportsReferenceAudio === true,
       referenceAudioRequiresVisualInput: settings.referenceAudioRequiresVisualInput === true,
-      ...(requestCapabilityCode?.trim() ? { requestCapabilityCode: requestCapabilityCode.trim() } : {})
+      ...(requestCapabilityCode?.trim() ? { requestCapabilityCode: requestCapabilityCode.trim() } : {}),
+      ...(inferred ? { inferred: true } : {})
     })
   }
   for (const option of model?.availableCapabilities ?? []) {
     const requestCode = (option as CanvasVideoCapabilityOption).requestCapabilityCode || option.code
-    add(option.code, option.generateMode, option.label, option.presentation, requestCode)
+    add(option.code, option.generateMode, option.label, option.presentation, requestCode, (option as CanvasVideoCapabilityOption).inferred === true)
   }
   add(model?.capabilityCode, model?.generateMode, undefined, undefined,
     model?.capabilityCode || model?.generateMode)
+  if (model && canvasVideoInfersImageToVideo(model) && !seen.has('image_to_video')) {
+    const capability = resolveCapabilityRecord(model)
+    const maxImages = capability.maxReferenceImages
+    const maxReferenceImages = typeof maxImages === 'number' && Number.isSafeInteger(maxImages) && maxImages > 0 ? maxImages : undefined
+    const requestCapabilityCode = inferredVideoImageRequestCode(model, [...seen.values()])
+    seen.set('image_to_video', {
+      code: 'image_to_video',
+      label: canvasVideoCapabilityLabel('image_to_video'),
+      ...(maxReferenceImages === undefined ? {} : { maxReferenceImages }),
+      supportsReferenceAudio: capability.supportsReferenceAudio === true,
+      referenceAudioRequiresVisualInput: capability.referenceAudioRequiresVisualInput === true,
+      requestCapabilityCode,
+      inferred: true,
+    })
+  }
   return [...seen.values()]
 }
 
@@ -122,7 +172,10 @@ export function canvasVideoCapabilityRequestCode(
   const selected = canvasVideoCapabilityChoices(model).find((choice) => choice.code === capability)
   const requestCode = selected?.requestCapabilityCode || capability
   if (requestCode === capability) return capability
-  const options = model?.availableCapabilities ?? []
+  // An inferred Canvas mode (for example image_to_video over a generic video_generation capability)
+  // always quotes/submits the real declared capability code.
+  if (selected?.inferred) return requestCode
+  const options = (model?.availableCapabilities ?? []).filter((option) => (option as CanvasVideoCapabilityOption).inferred !== true)
   const rawCodes = new Set(options.map((option) =>
     (option as CanvasVideoCapabilityOption).requestCapabilityCode || option.code))
   // Only fall back to the top-level code when no option list exists: modelForCapability()
@@ -161,6 +214,22 @@ export function canvasOrdinaryVideoModels(models: UserModelListItem[]): UserMode
         parameterRules: model.parameterRules,
         billing: model.billing,
         requestCapabilityCode: model.capabilityCode || model.generateMode || own
+      } as CanvasVideoCapabilityOption)
+    }
+    if (canvasVideoInfersImageToVideo(model) && !bucket.has('image_to_video')) {
+      const declared = [...bucket.values()] as CanvasVideoCapabilityOption[]
+      const base = declared.find(item => item.code === 'text_to_video') ?? declared[0]
+      const capability = resolveCapabilityRecord(model)
+      const maxImages = capability.maxReferenceImages
+      const maxReferenceImages = typeof maxImages === 'number' && Number.isSafeInteger(maxImages) && maxImages > 0 ? maxImages : undefined
+      bucket.set('image_to_video', {
+        ...(base ?? {}),
+        code: 'image_to_video',
+        generateMode: 'image_to_video',
+        label: canvasVideoCapabilityLabel('image_to_video'),
+        ...(maxReferenceImages === undefined ? {} : { presentation: { ...(base?.presentation ?? {}), maxReferenceImages } }),
+        requestCapabilityCode: base?.requestCapabilityCode || model.capabilityCode || model.generateMode || 'text_to_video',
+        inferred: true
       } as CanvasVideoCapabilityOption)
     }
     capabilities.set(model.modelCode, bucket)

@@ -6,7 +6,7 @@ import type { AudioClientContract, AudioSchema } from '@/types/audio-model'
 import { audioConstraints, audioDefault, audioFieldContract, audioSchema, audioSchemaType, audioSet } from '@/utils/audioModelContract'
 import type { ParameterConstraint } from '@/utils/modelParameterConstraints'
 import { audioChoiceDisplayLabel, audioSettingLabel, projectAudioSettingGroups, projectAudioSettingSlice, type AudioSettingGroup } from '@/utils/studio/studioAudioSettingGroups'
-import { audioJsonPlaceholder, audioParameterDescription } from '@/utils/studio/canvasParameterDescriptions'
+import { audioJsonPlaceholder } from '@/utils/studio/canvasParameterDescriptions'
 import { StudioCanvasDropdownPopover } from '@/components/studio/canvas/StudioCanvasDropdownMenu'
 import { StudioCanvasTooltip } from '@/components/studio/canvas/StudioCanvasTooltip'
 import './studio-audio-capability.css'
@@ -32,9 +32,7 @@ function StructuredJsonField({ path, title, required, schema, value, error, onCh
   onChange: (value: unknown) => void; disabled?: boolean
 }) {
   const type = audioSchemaType(schema)
-  const description = audioParameterDescription(path, schema.description)
   const placeholder = audioJsonPlaceholder(path, type)
-  const hintId = `audio-json-desc-${path}`
   const serialized = value === undefined ? '' : JSON.stringify(value, null, 2)
   const [draft, setDraft] = useState(serialized)
   const [parseError, setParseError] = useState('')
@@ -56,10 +54,8 @@ function StructuredJsonField({ path, title, required, schema, value, error, onCh
     <h4>{title}{required ? ' *' : ''}</h4>
     <div>
       <textarea aria-label={title} rows={4} value={draft} disabled={disabled} aria-invalid={!!message} title={schema.description}
-        aria-describedby={description ? hintId : undefined}
         placeholder={placeholder}
         onChange={event => setDraft(event.target.value)} onBlur={commit} />
-      {description ? <p id={hintId} className="studio-audio-capability__hint" data-audio-param-description={path}>{description}</p> : null}
       {message ? <p role="alert" className="studio-audio-capability__error">{message}</p> : null}
     </div>
   </section>
@@ -79,10 +75,6 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
   const error = errors[group.path]
   const showTitle = !/^\d+$/.test(group.path.split('.').at(-1) ?? '')
   const title = <h4>{group.title}{group.required ? ' *' : ''}</h4>
-  const description = audioParameterDescription(group.path, group.schema.description)
-  const descriptionNode = description
-    ? <p className="studio-audio-capability__hint studio-audio-capability__description" data-audio-param-description={group.path}>{description}</p>
-    : null
   if (group.kind === 'json') {
     return <StructuredJsonField path={group.path} title={group.title} required={group.required} schema={group.schema}
       value={group.value} error={error} disabled={disabled} onChange={write} />
@@ -98,7 +90,6 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
         return <button type="button" key={String(option.value)} aria-pressed={selected} className={selected ? 'is-active' : ''} disabled={disabled}
           onClick={() => write(option.value)}>{option.label}</button>
       })}</div>
-      {descriptionNode}
       {error && <p role="alert" className="studio-audio-capability__error">{error}</p>}
     </section>
   }
@@ -116,7 +107,6 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
         : <textarea aria-label={group.title} rows={['lyrics', 'prompt', 'text'].includes(name) ? 3 : 2} value={group.value == null ? '' : String(group.value)}
           maxLength={group.schema.maxLength} disabled={disabled} placeholder={group.required ? '必填' : ''} aria-invalid={!!error}
           onChange={event => write(event.target.value || undefined)} />}</div>
-      {descriptionNode}
       {error && <p role="alert" className="studio-audio-capability__error">{error}</p>}
     </section>
   }
@@ -129,7 +119,6 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
     return <section className="studio-params-panel__group studio-params-panel__group--stack" data-audio-field={group.path}>
       <h4>{group.title} · {current}{semitone ? ' 半音' : ''}{group.required ? ' *' : ''}</h4>
       <div><Slider min={min} max={max} step={audioSchemaType(group.schema) === 'integer' ? 1 : 0.1} value={current} disabled={disabled} onChange={next => write(next)} /></div>
-      {descriptionNode}
       {error && <p role="alert" className="studio-audio-capability__error">{error}</p>}
     </section>
   }
@@ -141,7 +130,6 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
         items={(group.options ?? []).map(option => ({ key: String(option.value), label: option.label }))}
         onSelect={key => write(group.options?.find(option => String(option.value) === key)?.value)}
         trigger={<button type="button" disabled={disabled}>{current?.label ?? '请选择'}</button>} /></div>
-      {descriptionNode}
       {error && <p role="alert" className="studio-audio-capability__error">{error}</p>}
     </section>
   }
@@ -160,7 +148,6 @@ function SettingGroup({ contract, group, value, errors, constraints, onChange, o
         <button type="button" disabled={disabled || items.length >= (group.schema.maxItems ?? 100)}
           onClick={() => write([...items, audioDefault(itemSchema, contract.schema)])}>添加</button>
       </div>
-      {descriptionNode}
       {error && <p role="alert" className="studio-audio-capability__error">{error}</p>}
     </section>
   }
@@ -186,7 +173,6 @@ function AudioField({ contract, schema: raw, path, value, required, errors, cons
   required ||= constraint?.required === true
   const name = path.split('.').at(-1) ?? path
   const label = audioSettingLabel(name, schema)
-  const description = audioParameterDescription(path, schema.description)
   const file = audioFieldContract(contract, path)
   const referenceChoices = contract.sharedChoices[path.replace(/\.\d+(?=\.|$)/g, '.*')]
   const type = audioSchemaType(schema)
@@ -278,7 +264,6 @@ function AudioField({ contract, schema: raw, path, value, required, errors, cons
       : <textarea id={id} rows={['lyrics', 'prompt', 'text'].includes(name) ? 3 : 1} value={value == null ? '' : String(value)}
         maxLength={schema.maxLength} disabled={disabledField} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
         onChange={event => update(event.target.value || undefined)} placeholder={required ? '必填' : ''} />}
-    {description ? <p className="studio-audio-capability__hint studio-audio-capability__description" data-audio-param-description={path}>{description}</p> : null}
     {error && <p id={`${id}-error`} role="alert" className="studio-audio-capability__error">{error}</p>}
   </section>
 }

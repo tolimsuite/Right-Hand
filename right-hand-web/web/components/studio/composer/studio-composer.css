@@ -1956,7 +1956,9 @@
 .studio-storyboard-movement-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
 .studio-storyboard-movement-grid > button { min-height: 105px; display: grid; place-items: center; align-content: center; gap: 8px; overflow: hidden; color: var(--studio-ui-text, #c9cdd4); border: 1px solid var(--studio-ui-border, rgba(255,255,255,.08)); border-radius: 9px; background: var(--studio-ui-surface, #17191c); cursor: pointer; }
 .studio-storyboard-movement-grid > button.is-active { border-color: var(--studio-ui-border-strong, #78bfd0); box-shadow: 0 0 0 1px var(--studio-ui-shadow, rgba(91,202,226,.25)); }
-.studio-storyboard-movement-grid img { width: 100%; height: 72px; object-fit: cover; }
+.studio-storyboard-movement-grid img,
+.studio-storyboard-movement-grid video,
+.studio-storyboard-movement-grid .studio-storyboard-movement-grid__media { width: 100%; height: 72px; object-fit: cover; }
 .studio-storyboard-movement-grid i { font-size: 22px; }
 .studio-storyboard-prompt-editor { display: grid; gap: 14px; }
 .studio-storyboard-prompt-editor label { display: grid; gap: 7px; }

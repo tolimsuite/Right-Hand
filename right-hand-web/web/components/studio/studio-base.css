@@ -28,6 +28,7 @@
   --studio-edge-flow: rgba(74, 231, 253, 0.92);
   --studio-edge-flow-core: rgba(255, 255, 255, 0.92);
   --studio-edge-flow-glow: rgba(74, 231, 253, 0.42);
+  --studio-alignment-guide: #4c6bff;
   --studio-motion-fast: 140ms;
   --studio-motion-normal: 220ms;
   --studio-right-overlay-inset: 0px;

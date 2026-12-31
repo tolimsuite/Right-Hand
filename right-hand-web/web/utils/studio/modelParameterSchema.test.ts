@@ -193,6 +193,35 @@ describe('canvas model parameter schema', () => {
     expect(concreteSize).toMatchObject({ response_format: 'url', output_compression: 95 })
   })
 
+  it('hides duplicate video generation_mode controls but keeps their defaults for effective values and validation', () => {
+    const m = model([
+      { name: 'generation_mode', type: 'string', required: true, defaultValue: 'text_to_video', choices: ['text_to_video', 'image_to_video'] },
+      { name: 'ratio', type: 'string', choices: ['16:9', '9:16'], defaultValue: '16:9' },
+    ])
+    const fields = canvasModelParameterFields(m)
+    expect(fields.find((field) => field.name === 'generation_mode')).toMatchObject({ hidden: true })
+    expect(canvasModelParameterValues(m, { generation_mode: 'image_to_video', ratio: '9:16' })).toEqual({ ratio: '9:16' })
+    expect(canvasModelEffectiveParameterValues(m, { generation_mode: 'image_to_video' })).toMatchObject({
+      generation_mode: 'text_to_video',
+      ratio: '16:9',
+    })
+    expect(canvasModelParameterErrors(m, { generation_mode: 'image_to_video' })).toEqual({})
+    expect(canvasSchemaChipLabel(m, fields, {})).not.toContain('text_to_video')
+
+    // A required field with no default stays visible so hiding can never create a missing required value.
+    const requiredWithoutDefault = model([
+      { name: 'generation_mode', type: 'string', required: true, choices: ['text_to_video', 'image_to_video'] },
+    ])
+    expect(canvasModelParameterFields(requiredWithoutDefault).find((field) => field.name === 'generation_mode')?.hidden).toBeUndefined()
+    expect(canvasModelParameterErrors(requiredWithoutDefault, {})).toEqual({ generation_mode: '请选择生成模式' })
+
+    // Model-specific image generation_mode (for example Hy-Image modes) remains a user-selectable field.
+    const image = model([
+      { name: 'generation_mode', label: '生成模式', type: 'string', choices: ['single_realistic', 'multi'], widget: 'choice-tiles' },
+    ], [], { modelType: 'image' })
+    expect(canvasModelParameterFields(image).find((field) => field.name === 'generation_mode')?.hidden).toBeUndefined()
+  })
+
   it('renders backend-declared numeric and boolean choices as selects, while free numbers stay numeric inputs', () => {
     const m = model([
       { name: 'sampleRate', type: 'integer', choices: [8000, 16000] },
@@ -422,7 +451,7 @@ describe('required field messages and canvas-fed reference audio', () => {
   it('names the missing required field with the same title the form shows', () => {
     expect(canvasModelParameterErrors(model([
       { name: 'resolution', label: '分辨率', type: 'string', required: true, choices: ['768P', '2K'] },
-    ]), {})).toEqual({ resolution: '请选择清晰度' })
+    ]), {})).toEqual({ resolution: '请选择生成品质' })
     expect(canvasModelParameterErrors(model([
       { name: 'duration', label: '时长', type: 'number', required: true, minimum: 4, maximum: 15, step: 1 },
     ]), {})).toEqual({ duration: '请填写视频时长' })
