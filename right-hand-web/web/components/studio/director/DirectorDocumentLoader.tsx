@@ -8,6 +8,7 @@ import { useUserStore } from '@/stores/user'
 import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 import { usePrevizAssistantIdentity } from '@/components/previz/usePrevizAssistantIdentity'
 import { readThreePrevizLocal, threePrevizStorageKey, type ThreePrevizLocalRecord } from '@/utils/studio/threePrevizStorage'
+import { formatBackendDateTimeSeconds } from '@/utils/dateTime'
 import { resolveThreePrevizRecovery } from '@/utils/studio/threePrevizRecovery'
 
 export interface DirectorLoadedDocument {
@@ -75,7 +76,7 @@ export function DirectorDocumentLoader({ nodeId, children }: {
         const recovered = choice === 'canvas' ? active.canvasWithModeling : active.record?.scene
         if (recovered) setLoaded({ ...active, recovered, conflict: false })
       }}>
-      <p className="director-recovery-intro">本机和画布的场景内容不同。本机副本保存于 {active.record.savedAt.replace('T', ' ').slice(0, 19)}。</p>
+      <p className="director-recovery-intro">本机和画布的场景内容不同。本机副本保存于 {formatBackendDateTimeSeconds(active.record.savedAt, active.record.savedAt)}。</p>
       <Radio.Group className="director-recovery-options" aria-label="场景恢复来源" value={choice} onChange={event => setChoice(event.target.value)}>
         <Radio value="local"><strong>本机完整工程</strong><small>继续使用本机的场景、建模与分镜。</small></Radio>
         {active.canvasWithModeling ? <Radio value="canvas"><strong>画布场景</strong><small>{source?.modeling ? '使用画布保存的完整场景、建模与分镜。' : '使用画布的场景，同时保留可兼容的本机建模与分镜。'}</small></Radio> : null}

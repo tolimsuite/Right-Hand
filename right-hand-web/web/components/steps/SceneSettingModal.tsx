@@ -16,6 +16,7 @@ import { Button, Drawer, Input, Modal, Tooltip, message } from 'antd'
 import type { InputRef } from 'antd'
 import RichTextEditor from '~/components/common/RichTextEditor'
 import ImportScriptModal from './ImportScriptModal'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { htmlToPlainText, isHtmlContentEmpty } from '~/utils/htmlPlain'
 import {
   decorateCharacterSettingHtml,
@@ -339,16 +340,7 @@ export function SceneSettingModal({
   }
 
   // 格式化时间
-  const formatTime = (time: string) => {
-    const date = new Date(time)
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+  const formatTime = (time: string) => formatBackendDateTime(time, '')
 
   // 获取预览文本
   const getPreview = (content: string) => {

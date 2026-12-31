@@ -8,6 +8,7 @@ import inviteHeroPicUrl from '~/assets/img/home/pic_yq.svg'
 import type { InviteInfoVO,InvitedUserVO } from '~/types/business-api'
 import { assetUrl } from '~/utils/assetUrl'
 import { userInviteInfo,userInviteUsers } from '~/utils/businessApi'
+import { formatBackendDate, getBeijingDateTimeParts } from '~/utils/dateTime'
 import { copyPlainText } from '~/utils/clipboard'
 import { noDataIconUrl } from '~/utils/emptyImageIcon'
 import './InvitePanel.css'
@@ -20,21 +21,8 @@ function formatCredits(v: unknown): string {
   return n.toFixed(2).replace(/\.00$/, '')
 }
 
-function parseRegisterDate(raw?: string): Date | null {
-  if (!raw) return null
-  const normalized = String(raw).trim().replace(/-/g, '/').replace('T', ' ')
-  const d = new Date(normalized)
-  if (Number.isNaN(d.getTime())) return null
-  return d
-}
-
 function formatRegisterTime(raw?: string): string {
-  const d = parseRegisterDate(raw)
-  if (!d) return raw || '—'
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}/${m}/${day}`
+  return raw ? formatBackendDate(raw, raw) : '—'
 }
 
 async function copyText(text: string, okMsg: string) {
@@ -65,12 +53,11 @@ export default function InvitePanel() {
   })()
 
   const monthInvitedCount = (() => {
-    const now = new Date()
-    const y = now.getFullYear()
-    const m = now.getMonth()
+    const now = getBeijingDateTimeParts(new Date())
+    if (!now) return 0
     return users.filter((u) => {
-      const d = parseRegisterDate(u.registerTime)
-      return d != null && d.getFullYear() === y && d.getMonth() === m
+      const parts = getBeijingDateTimeParts(u.registerTime)
+      return parts != null && parts.year === now.year && parts.month === now.month
     }).length
   })()
 

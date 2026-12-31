@@ -1,4 +1,5 @@
 import type { AssetCenterCategoryTreeVO, UserAssetRow } from '~/types/business-api'
+import { formatBackendDate } from '~/utils/dateTime'
 import { isMergedAssetOfficial } from '~/utils/mergedAssetSource'
 import {
   assetCenterItemToUserAssetRow,
@@ -99,9 +100,7 @@ export function documentLabelToKey(label: string): string | null {
 
 function formatApiDate(s?: string | null): string {
   if (!s) return ''
-  const d = new Date(s.replace(/-/g, '/'))
-  if (Number.isNaN(d.getTime())) return s
-  return d.toLocaleDateString('zh-CN')
+  return formatBackendDate(s, s)
 }
 
 /** 将接口行转为导入弹窗卡片数据 */

@@ -23,6 +23,7 @@ import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/useCanvasProj
 import { openAccountSettings } from '@/stores/accountSettings'
 import { useUserStore } from '@/stores/user'
 import { assetUrl } from '@/utils/assetUrl'
+import { formatBackendDate } from '@/utils/dateTime'
 import './studio-user-menu.css'
 import { useStudioSkillWorkspace } from '@/components/studio/skills/StudioSkillWorkspaceProvider'
 import { StudioIconGlyph } from '@/components/studio/theme/StudioIconGlyph'
@@ -40,9 +41,7 @@ function userDisplayName(user: ReturnType<typeof useUserStore.getState>['user'])
 
 function expiryText(value?: string | null) {
   if (!value) return '当前账户权益'
-  const date = new Date(value.replace(/-/g, '/'))
-  if (Number.isNaN(date.getTime())) return `有效期至 ${value}`
-  return `有效期至 ${date.toLocaleDateString('zh-CN')}`
+  return `有效期至 ${formatBackendDate(value, value)}`
 }
 
 export function StudioUserMenu({

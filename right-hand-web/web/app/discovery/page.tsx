@@ -9,6 +9,7 @@ import { CaseDetailMedia } from '@/components/case/CaseDetailMedia'
 import type { PublicDiscoveryItem } from '~/types/business-api'
 import { publicDiscoveryDetail } from '~/utils/businessApi'
 import { resolveCasePlazaAspectRatio } from '~/utils/casePlazaAspectRatio'
+import { formatBackendDate } from '~/utils/dateTime'
 import { resolveDiscoveryDetailMediaUrl } from '~/utils/discoveryMedia'
 import { setPageSeo } from '~/utils/seoHead'
 function DiscoveryDetailContent() {
@@ -81,7 +82,7 @@ function DiscoveryDetailContent() {
     title={detail?.name || '发现作品'}
     author={publisherName}
     avatar={publisherAvatar}
-    category={detail ? [detail.mediaType === 'video' ? '视频' : '图片', detail.publishTime].filter(Boolean).join(' · ') : undefined}
+    category={detail ? [detail.mediaType === 'video' ? '视频' : '图片', formatBackendDate(detail.publishTime, '')].filter(Boolean).join(' · ') : undefined}
     description={detail?.description}
     cover={activeCoverUrl}
     loading={loading}

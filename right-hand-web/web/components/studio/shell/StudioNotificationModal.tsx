@@ -5,6 +5,7 @@ import { Modal } from 'antd'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { StudioCanvasCollapse } from '@/components/studio/canvas/StudioCanvasCollapse'
 import type { StudioNotificationClient, StudioNotificationView } from '@/utils/studio/studioNotificationClient'
+import { formatBackendDateTime } from '@/utils/dateTime'
 import { markdownToAssistantConversationHtml } from '@/utils/htmlPlain'
 import './studio-notifications.css'
 
@@ -113,7 +114,7 @@ export function StudioNotificationModal({ client, state }: { client: StudioNotif
                 <span className="studio-notifications__disclosure">
                   {expanded ? '收起' : '展开'} <DownOutlined aria-hidden="true" />
                 </span>
-                <time>{row.publishTime}</time>
+                <time>{formatBackendDateTime(row.publishTime, '')}</time>
                 {(row.summary || loading) && <span className="studio-notifications__preview" aria-hidden={expanded && !loading}>
                   <span className="studio-notifications__summary">{loading ? '正在读取正文…' : row.summary}</span>
                 </span>}

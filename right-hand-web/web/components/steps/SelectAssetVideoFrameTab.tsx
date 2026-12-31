@@ -7,6 +7,7 @@ import { ShimmerImage } from '~/components/common/ShimmerImage'
 import dialogSelectNorRaw from '@/assets/img/icon/dialog-select-nor.svg'
 import dialogSelectSelRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import { assetUrl } from '~/utils/assetUrl'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import type { CapturedVideoFrame } from '~/utils/videoFrameCapture'
 import {
   appendVideoFrame,
@@ -116,17 +117,6 @@ export function SelectAssetVideoFrameTab({
     if (capturedScope === currentScope) setFrames((prev) => [...prev, saved])
   }
 
-  function formatDate(value: string): string {
-    if (!value) return ''
-    return new Date(value).toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
   useEffect(() => {
     if (open) reloadFrames()
     else setCaptureModalOpen(false)
@@ -176,7 +166,7 @@ export function SelectAssetVideoFrameTab({
                   alt=""
                 />
               </div>
-              <span className="savft-card__meta">{formatDate(frame.createdAt)}</span>
+              <span className="savft-card__meta">{formatBackendDateTime(frame.createdAt, '')}</span>
             </button>
           ))}
         </div>

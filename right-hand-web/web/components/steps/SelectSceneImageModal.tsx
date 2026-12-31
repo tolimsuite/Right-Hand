@@ -12,6 +12,7 @@ import { noDataIconUrl as noDataIconRaw } from '~/utils/emptyImageIcon'
 import ImportScriptModal from './ImportScriptModal'
 import { uploadImageToOssWithToast } from '~/utils/ossUpload'
 import { assetUrl } from '~/utils/assetUrl'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { useStackedModalZIndex } from '~/hooks/useStackedModalZIndex'
 import './SelectSceneImageModal.css'
 
@@ -28,19 +29,6 @@ export interface SelectSceneImageModalProps {
   onOpenChange: (open: boolean) => void
   onSelect?: (sceneIndex: number, imageIndex: number, image: any) => void
   onSelectMultiple?: (payload: { sceneIndex: number; images: any[] }) => void
-}
-
-// 格式化日期
-const formatDate = (dateString: string) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
 }
 
 export function SelectSceneImageModal({
@@ -324,7 +312,7 @@ export function SelectSceneImageModal({
                         <div className="image-meta">
                           {img.source && <span className="image-source">{img.source}</span>}
                           {img.importDate && (
-                            <span className="image-date">{formatDate(img.importDate)}</span>
+                            <span className="image-date">{formatBackendDateTime(img.importDate, '')}</span>
                           )}
                         </div>
                       </div>

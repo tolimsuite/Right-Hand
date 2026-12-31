@@ -14,6 +14,7 @@ import { useCreationStore } from '~/stores/creation'
 import type { CreationStep,Work } from '~/types'
 import type { UserProjectRow } from '~/types/business-api'
 import { assetUrl } from '~/utils/assetUrl'
+import { formatBackendDate } from '~/utils/dateTime'
 import {
 userEpisodeCreate,
 userProjectDelete,
@@ -133,12 +134,6 @@ function formatCompactNumber(n: number): string {
     return `${(n / 1000).toFixed(1)}k`
   }
   return String(n)
-}
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return '--'
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
 }
 
 function serializeFlowQuery(query: Record<string, string>): string {
@@ -700,7 +695,7 @@ export function WorksLibraryPanel({ onOpenCreate }: WorksLibraryPanelProps) {
                 </h3>
                 <div className="works-lib-card__row">
                   <span className="works-lib-card__updated">
-                    最后更新 {formatDate(work.updatedAt)}
+                    最后更新 {formatBackendDate(work.updatedAt)}
                   </span>
                   {work.category === 'series' ? (
                     <div className="works-lib-card__row-trailing">

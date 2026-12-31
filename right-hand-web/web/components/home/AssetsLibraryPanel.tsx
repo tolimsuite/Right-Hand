@@ -27,6 +27,7 @@ import propNorSvg from '~/assets/img/icon/prop-nor.svg'
 import propSelSvg from '~/assets/img/icon/character-sel.svg'
 import recordingNorSvg from '~/assets/img/icon/recording-nor.svg'
 import recordingSelSvg from '~/assets/img/icon/recording-sel.svg'
+import { formatBackendDate } from '~/utils/dateTime'
 import { emptyImageIconUrl as emptyImageIconSvg } from '~/utils/emptyImageIcon'
 import assetsEmptyIconSvg from '~/assets/img/icon/assest-empty.svg'
 // 全部图标
@@ -185,12 +186,6 @@ function uniqueAssets(items: AssetItem[]): AssetItem[] {
     unique.push(item)
   }
   return unique
-}
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return '--'
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
 }
 
 export function AssetsLibraryPanel() {
@@ -744,7 +739,7 @@ export function AssetsLibraryPanel() {
                 <div className="works-lib-card__row works-lib-card__row--asset">
                   <span className="works-lib-card__from">类型: {asset.typeName}</span>
                   <div className="works-lib-card__row-trailing">
-                    <span className="works-lib-card__updated">{formatDate(asset.createdAt)}</span>
+                    <span className="works-lib-card__updated">{formatBackendDate(asset.createdAt)}</span>
                   </div>
                 </div>
               </div>

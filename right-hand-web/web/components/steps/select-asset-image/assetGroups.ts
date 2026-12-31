@@ -1,3 +1,5 @@
+import { formatBackendDateTime } from '~/utils/dateTime'
+
 export type AssetImageType =
   | 'scene'
   | 'character'
@@ -220,14 +222,7 @@ export function rowKey(item: any) {
 
 export function formatDate(str: string) {
   if (!str) return ''
-  const d = new Date(str)
-  return d.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  return formatBackendDateTime(str, str)
 }
 
 export function resolveAudioRelativePath(url: string): string {

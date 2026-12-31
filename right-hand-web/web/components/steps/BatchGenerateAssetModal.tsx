@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Button, Tooltip, message } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { assetUrl } from '~/utils/assetUrl'
+import { formatBackendDate } from '~/utils/dateTime'
 import dialogSelectNorRaw from '@/assets/img/icon/dialog-select-nor.svg'
 import dialogSelectSelRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import { emptyImageIconUrl as emptyImageIconRaw } from '~/utils/emptyImageIcon'
@@ -71,10 +72,7 @@ interface Props {
 }
 
 function formatDate(str: string) {
-  if (!str) return '--'
-  const d = new Date(str)
-  if (Number.isNaN(d.getTime())) return '--'
-  return d.toLocaleDateString('zh-CN')
+  return formatBackendDate(str, '--')
 }
 
 export function BatchGenerateAssetModal({

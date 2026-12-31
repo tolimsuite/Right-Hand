@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { UserNoticeDetail, UserNoticeListItem } from '~/types/business-api'
 import { userNoticeDetail, userNoticeList } from '~/utils/businessApi'
 import { isHomeCanvasLaunchAnnouncement } from '~/utils/homeAnnouncementBanners'
+import { formatBackendDate } from '~/utils/dateTime'
 import { resolveMediaPlaybackUrl } from '~/utils/mediaFetch'
 import { sanitizeDisplayHtml } from '~/utils/safeDisplayHtml'
 import HomeCanvasTour from './HomeCanvasTour'
@@ -19,7 +20,7 @@ const noticeTypeName = {
 
 function NoticeDate({ value }: { value?: string | null }) {
   if (!value) return null
-  return <time>{value.slice(0, 10)}</time>
+  return <time>{formatBackendDate(value)}</time>
 }
 
 function NoticeDetail({ item }: { item: UserNoticeDetail }) {

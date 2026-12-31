@@ -1,4 +1,5 @@
 import type { SceneModalSseTaskKind } from '~/stores/creation'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { isFormCardImageTaskType } from '~/utils/formImageAutoUse'
 import type { EditSceneImageModalProps } from './types'
 
@@ -188,14 +189,4 @@ export function notifyFormCardBatchSettled(sourceImageIds: number[]) {
 }
 
 // 格式化日期
-export const formatDate = (dateString: string) => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
+export const formatDate = (dateString: string) => formatBackendDateTime(dateString, '')

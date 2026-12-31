@@ -7,6 +7,7 @@ import { useAssistantExecution } from '@/hooks/assistant/useAssistantExecution'
 import { assistantExecutionStatus, assistantOperationTitle } from '@/utils/assistant/assistantExecution'
 import { StudioCanvasAssistantAction, StudioCanvasAssistantTurn } from './StudioCanvasAssistantTurn'
 import { assistantBudgetRenewalBlockReason } from '~/utils/assistant/assistantBudgetRecovery'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { StudioCanvasAssistantBudget } from './StudioCanvasAssistantBudget'
 
 export function StudioCanvasAssistantDecision({ records, ...props }: AssistantApprovalStateProps & { records: ReactNode }) {
@@ -30,7 +31,7 @@ export function StudioCanvasAssistantDecision({ records, ...props }: AssistantAp
       <span className="canvas-assistant-eyebrow">{budget?.mode === 'AUTO' ? '操作确认' : '手动生成'}</span><h3>{operation.title || assistantOperationTitle(operation.operationKind)}</h3><p>要开始这一步吗？</p>
       <div className="canvas-assistant-quote"><span>本项最高消耗</span><strong>{operation.maxCharge}<small>余额单位</small></strong></div>
       <p className="canvas-assistant-muted">共用本轮已批准的额度，每次确认都不会提高总上限。</p>
-      <details className="canvas-assistant-disclosure"><summary>模型与报价详情</summary><p>{operation.modelCode || operation.toolCode || operation.skillCode}</p><p>有效至 {operation.expiresAt ? new Date(operation.expiresAt).toLocaleString() : '待核验'}</p>{operation.targetRefs.map((ref, i) => <p key={i}>{JSON.stringify(ref)}</p>)}</details>
+      <details className="canvas-assistant-disclosure"><summary>模型与报价详情</summary><p>{operation.modelCode || operation.toolCode || operation.skillCode}</p><p>有效至 {operation.expiresAt ? formatBackendDateTime(operation.expiresAt) : '待核验'}</p>{operation.targetRefs.map((ref, i) => <p key={i}>{JSON.stringify(ref)}</p>)}</details>
       {operation.status === 'QUOTED' ? <div className="canvas-assistant-actions"><StudioCanvasAssistantAction primary disabled={state.disabled || !canApprove} reason={state.disabled ? '正在同步费用和授权' : !canApprove ? '当前额度、次数、期限或范围不满足条件，请核对运行授权' : undefined} onClick={approveOperation}>确认并生成 <ArrowRightOutlined aria-hidden /></StudioCanvasAssistantAction></div> : <p role="status">{assistantExecutionStatus(operation.status)}，执行和费用以实际任务为准。</p>}
       {!canApprove && operation.status === 'QUOTED' ? <p className="canvas-assistant-feedback" role="status">当前额度、次数、期限或范围不满足条件，请在下方记录中核对授权。</p> : null}
     </StudioCanvasAssistantTurn> : planWaiting && plan ? <StudioCanvasAssistantTurn label="执行计划" className="canvas-assistant-decision">
@@ -44,7 +45,7 @@ export function StudioCanvasAssistantDecision({ records, ...props }: AssistantAp
       <div className="canvas-assistant-actions"><StudioCanvasAssistantAction primary disabled={planBlocked} reason={planReason} onClick={confirmPlan}>确认计划并继续 <ArrowRightOutlined aria-hidden /></StudioCanvasAssistantAction></div>
     </StudioCanvasAssistantTurn> : state.showPlanning ? <StudioCanvasAssistantTurn label="助手调用确认" className="canvas-assistant-decision">
       <h3>{budget ? '继续完善你的创作' : '开始前，确认这轮创作的额度'}</h3><p>{budget ? '这次助手调用会在现有授权内理解需求并整理回复。' : '助手会先理解需求并回复，再与你确认需要生成的内容。'}</p>
-      {quote ? <><div className="canvas-assistant-quote"><span>本次助手调用最高消耗</span><strong>{quote.quotedUpperBound}<small>余额单位</small></strong></div><details className="canvas-assistant-disclosure"><summary>查看本次报价</summary><p>预估 {quote.estimatedAmount} · 模型 {quote.modelCode}</p><p>有效至 {new Date(quote.expiresAt).toLocaleString()}</p></details></> : null}
+      {quote ? <><div className="canvas-assistant-quote"><span>本次助手调用最高消耗</span><strong>{quote.quotedUpperBound}<small>余额单位</small></strong></div><details className="canvas-assistant-disclosure"><summary>查看本次报价</summary><p>预估 {quote.estimatedAmount} · 模型 {quote.modelCode}</p><p>有效至 {formatBackendDateTime(quote.expiresAt)}</p></details></> : null}
       {!capabilities.planningAvailable ? <p role="status">{capabilities.planningUnavailableReason || '当前服务尚未开放助手调用。'}消息已保留。</p> : null}
       {state.scopeStale ? <p className="canvas-assistant-feedback" role="status">引用范围已变化，请重新报价并核对授权。</p> : null}
       {quote && (!state.quoteValid || !quote.hardUpperBoundAvailable) ? <p className="canvas-assistant-feedback" role="alert">当前报价不能保证费用硬上限，暂不可确认。</p> : null}
@@ -59,7 +60,7 @@ export function StudioCanvasAssistantDecision({ records, ...props }: AssistantAp
     {state.renewalNotice ? <p className="canvas-assistant-feedback" role="status">{state.renewalNotice}</p> : null}
     {state.error && !terminal ? <div className="canvas-assistant-feedback" role="alert"><p>{state.error}</p><StudioCanvasAssistantAction disabled={props.busy || state.loading} onClick={() => state.setRefreshEpoch(value => value + 1)}>重新核实费用</StudioCanvasAssistantAction></div> : null}
     <details className="canvas-assistant-records"><summary>创作记录与本轮授权</summary><div className="canvas-assistant-records__body">
-      {budget ? <section aria-label="运行总预算"><h4>本轮{budget.mode === 'AUTO' ? '自动' : '手动'}生成授权</h4><p>总上限 {budget.absoluteMaxCharge} · 每次最多 {budget.perCallMaxCharge} 余额单位</p><p>已结算 {budget.settled} · 已预留 {budget.reserved} · 剩余 {budget.remaining}</p><p>助手轮次 {budget.usedIterations}/{budget.maxIterations} · 操作 {budget.usedOperations}/{budget.maxOperations}</p><p>有效至 {new Date(budget.expiresAt).toLocaleString()}</p>
+      {budget ? <section aria-label="运行总预算"><h4>本轮{budget.mode === 'AUTO' ? '自动' : '手动'}生成授权</h4><p>总上限 {budget.absoluteMaxCharge} · 每次最多 {budget.perCallMaxCharge} 余额单位</p><p>已结算 {budget.settled} · 已预留 {budget.reserved} · 剩余 {budget.remaining}</p><p>助手轮次 {budget.usedIterations}/{budget.maxIterations} · 操作 {budget.usedOperations}/{budget.maxOperations}</p><p>有效至 {formatBackendDateTime(budget.expiresAt)}</p>
         {budget.scopeState !== 'CURRENT' ? <p role="status">引用范围已变化，请核对并重新授权。</p> : null}{state.budgetExpired ? <p role="status">需要更新本次费用确认，对话与历史结果保留。</p> : null}
         {!reviseNeeded && !state.budgetExpired ? state.editingBudget && state.budgetRevisable && budget.availableRunBudgetScope ? <StudioCanvasAssistantBudget renewal={state.budgetExpired} key={'revise:' + budget.status + ':' + budget.policyRevision + ':' + budget.availableRunBudgetScope.scopeDigest} scope={budget.availableRunBudgetScope} policy={budget} disabled={state.disabled || terminal} onSubmit={state.revise} onCancel={() => state.setEditingBudget(false)} /> : <StudioCanvasAssistantAction disabled={state.disabled || !state.budgetRevisable || !budget.availableRunBudgetScope || terminal} reason={terminal ? '本轮已经结束' : !state.budgetRevisable ? assistantBudgetRenewalBlockReason(budget) : state.disabled ? '正在处理上次操作' : undefined} onClick={() => state.setEditingBudget(true)}>{state.budgetExpired ? '更新费用确认' : '调整本轮授权'}</StudioCanvasAssistantAction> : null}
       </section> : null}
