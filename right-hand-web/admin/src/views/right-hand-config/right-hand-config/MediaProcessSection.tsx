@@ -13,11 +13,23 @@ const PROCESS_OPTIONS = [
   { label: '阿里云 IMS', value: 'aliyun-ims' },
   { label: '本地 FFmpeg', value: 'local-ffmpeg' }
 ];
-const STORAGE_ALLOWED_MODES: Record<string, string[]> = {
-  oss: ['aliyun-ims', 'local-ffmpeg'],
-  local: ['local-ffmpeg'],
-  qiniu: ['local-ffmpeg']
+const PROCESS_MODE_UNAVAILABLE_LABELS: Record<string, string> = {
+  'tencent-mps': '腾讯云 MPS（需先配置处理专用 COS）',
+  'aliyun-ims': '阿里云 IMS（需将网站文件存储设为阿里云 OSS）'
 };
+
+/**
+ * 媒体处理方式可用性：
+ * - 本地 FFmpeg 始终可用；
+ * - 腾讯云 MPS 使用“腾讯云媒体服务”的独立处理 COS，与网站当前文件存储模式无关；
+ * - 阿里云 IMS 沿用网站 OSS，仅网站文件存储为阿里云 OSS 时可用。
+ */
+function allowedProcessModes(storageMode: string, mediaCosConfigured: boolean): string[] {
+  const modes = ['local-ffmpeg'];
+  if (mediaCosConfigured) modes.push('tencent-mps');
+  if (storageMode === 'oss') modes.push('aliyun-ims');
+  return modes;
+}
 const STORAGE_NAMES: Record<string, string> = {
   cos: '腾讯云 COS',
   oss: '阿里云 OSS',
@@ -72,7 +84,7 @@ function PriceFields({ prefix }: { prefix: 'tencent' | 'aliyun' }) {
   );
 }
 
-export default function MediaProcessSection() {
+export default function MediaProcessSection({ onOpenMediaCos }: { onOpenMediaCos?: () => void }) {
   const [form] = Form.useForm();
   const mode = Form.useWatch('processMode', form) || 'tencent-mps';
   const enabled = Form.useWatch('enabled', form) ?? false;
@@ -80,10 +92,15 @@ export default function MediaProcessSection() {
   const [saving, setSaving] = useState(false);
   const [storageMode, setStorageMode] = useState('local');
   const [mediaCosConfigured, setMediaCosConfigured] = useState(false);
-  const processOptions = PROCESS_OPTIONS.filter((item) =>
-    ((STORAGE_ALLOWED_MODES[storageMode] || STORAGE_ALLOWED_MODES.local).includes(item.value)
-      || item.value === 'tencent-mps' && mediaCosConfigured)
-  );
+  const allowedModes = allowedProcessModes(storageMode, mediaCosConfigured);
+  const processOptions = PROCESS_OPTIONS.map((item) => {
+    if (allowedModes.includes(item.value)) return item;
+    return {
+      ...item,
+      disabled: true,
+      label: PROCESS_MODE_UNAVAILABLE_LABELS[item.value] || item.label
+    };
+  });
   const codecOptions = mode === 'tencent-mps'
     ? ALL_CODECS.slice(0, 1)
     : mode === 'aliyun-ims' ? ALL_CODECS.slice(0, 2) : ALL_CODECS;
@@ -96,18 +113,15 @@ export default function MediaProcessSection() {
       ]);
       const raw = (res?.data || {}) as Record<string, any>;
       const currentStorageMode = String(storageRes?.data?.uploadMode || 'local').toLowerCase();
-      const cosConfigured = mediaCosRes?.data?.configured === 'true';
-      const allowedModes = [
-        ...(STORAGE_ALLOWED_MODES[currentStorageMode] || STORAGE_ALLOWED_MODES.local),
-        ...(cosConfigured ? ['tencent-mps'] : [])
-      ];
+      const cosConfigured = String(mediaCosRes?.data?.configured) === 'true';
+      const configuredAllowedModes = allowedProcessModes(currentStorageMode, cosConfigured);
       const configuredMode = raw.processMode || 'tencent-mps';
       setStorageMode(currentStorageMode);
       setMediaCosConfigured(cosConfigured);
       const values: Record<string, any> = {
         ...raw,
         enabled: toBool(raw.enabled),
-        processMode: allowedModes.includes(configuredMode) ? configuredMode : 'local-ffmpeg',
+        processMode: configuredAllowedModes.includes(configuredMode) ? configuredMode : 'local-ffmpeg',
         tencentSecretId: raw.tencentSecretId || raw.secretId,
         tencentSecretKey: raw.tencentSecretKey || raw.secretKey,
         tencentRegion: raw.tencentRegion || raw.region || mediaCosRes?.data?.region || 'ap-guangzhou',
@@ -165,14 +179,28 @@ export default function MediaProcessSection() {
         <Button icon={<ReloadOutlined />} onClick={load}>刷新</Button>
         <Button type="primary" icon={<SaveOutlined />} loading={saving} onClick={save}>保存配置</Button>
       </Space>}>
-        <Alert type="info" showIcon message={`当前文件存储：${STORAGE_NAMES[storageMode] || storageMode}`} description={`腾讯云 MPS 使用“腾讯云媒体服务”的独立处理 COS${mediaCosConfigured ? '（已配置）' : '（未配置）'}，网站可以使用其他存储；阿里云 IMS 沿用网站 OSS，本地 FFmpeg 仍可单独使用。处理结果会回存到网站当前存储。`} style={{ marginBottom: 20 }} />
+        <Alert
+          type="info"
+          showIcon
+          message={`当前文件存储：${STORAGE_NAMES[storageMode] || storageMode}`}
+          description={`腾讯云 MPS 使用“腾讯云媒体服务”的独立处理 COS${mediaCosConfigured ? '（已配置）' : '（未配置；配置后即可选择腾讯云 MPS，与网站当前文件存储类型无关）'}；阿里云 IMS 沿用网站 OSS（需将网站文件存储设为阿里云 OSS），本地 FFmpeg 始终可用。处理结果会回存到网站当前存储。`}
+          action={!mediaCosConfigured && onOpenMediaCos ? (
+            <Button size="small" type="primary" onClick={onOpenMediaCos}>去配置处理专用 COS</Button>
+          ) : undefined}
+          style={{ marginBottom: 20 }}
+        />
         <Form form={form} labelCol={{ flex: '165px' }} wrapperCol={{ flex: 'auto' }} labelAlign="right" style={{ maxWidth: 860 }}>
           <SectionTitle title="公共配置" style={{ justifyContent: 'center' }} />
           <Form.Item label="启用媒体处理" name="enabled" valuePropName="checked" extra="关闭后新的整片合成请求会被拒绝">
             <Switch checkedChildren="开启" unCheckedChildren="关闭" />
           </Form.Item>
-          <Form.Item label="媒体处理方式" name="processMode" rules={[{ required: true, message: '请选择处理方式' }]}>
-            <Select options={processOptions} style={{ maxWidth: 320 }} />
+          <Form.Item
+            label="媒体处理方式"
+            name="processMode"
+            rules={[{ required: true, message: '请选择处理方式' }]}
+            extra={!mediaCosConfigured ? '腾讯云 MPS 需先在“腾讯云对象存储”页签完成处理专用 COS 配置，不依赖当前文件存储类型。' : undefined}
+          >
+            <Select options={processOptions} style={{ maxWidth: 420 }} />
           </Form.Item>
           <Form.Item label="成片输出目录" name="outputDir" rules={[{ required: true, message: '请填写输出目录' }]} extra="腾讯云 MPS 写入处理专用 COS；处理完成后按网站当前存储配置登记永久结果">
             <Input placeholder="/compose_result/" style={{ maxWidth: 360 }} />

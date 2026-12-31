@@ -49,7 +49,7 @@ const sections = [
     { title: '画布与预演台', views: ['right-hand/compute/index', 'canvas/config/index', 'canvas/entitlement/index'] },
     { title: '站点与运营', views: ['right-hand-config/right-hand-config/index', 'right-hand/seo/index'] },
     { title: '错误规则', views: ['right-hand/errorrule/index'] },
-    { title: '系统配置', views: ['system/menu/index', 'system/config/index', 'monitor/job/index', 'right-hand-config/upgrade/index'] },
+    { title: '系统配置', views: ['system/menu/index', 'system/config/index', 'monitor/job/index'] },
   ] },
   { title: '后台权限与审计', icon: 'system', groups: [
     { title: '管理员与会话', views: ['system/organization/index', 'system/user/index', 'system/role/index', 'monitor/online/index'] },
@@ -58,7 +58,13 @@ const sections = [
 ];
 
 // Removed/unsupported admin businesses stay unreachable from both menu and route loading.
-export const excludedAdminViews = new Set(['system/notice/index', 'commercial/skill/index', 'monitor/logininfor/index']);
+export const excludedAdminViews = new Set([
+  'system/notice/index',
+  'commercial/skill/index',
+  'monitor/logininfor/index',
+  'right-hand-config/upgrade/index',
+  'right-hand-config/upgrade'
+]);
 const excluded = excludedAdminViews;
 
 export interface NavigationItem<T> {
