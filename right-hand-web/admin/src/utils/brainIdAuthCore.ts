@@ -3,13 +3,12 @@ export const SSO_ADMIN_ORIGIN_KEY = 'RightHand-Sso-Admin-Origin';
 export const SSO_ADMIN_PATH_KEY = 'RightHand-Sso-Admin-Path';
 export const ADMIN_LOGGED_OUT_STORAGE_KEY = 'right-hand-admin:logged-out';
 
-export type AdminLoginIntent = 'logged-out' | 'callback' | 'auto-login';
+export type AdminLoginIntent = 'callback' | 'auto-login';
 
 export function resolveAdminLoginIntent(input: {
   loggedOut: boolean;
   hasCallbackToken: boolean;
 }): AdminLoginIntent {
-  if (input.loggedOut) return 'logged-out';
   if (input.hasCallbackToken) return 'callback';
   return 'auto-login';
 }

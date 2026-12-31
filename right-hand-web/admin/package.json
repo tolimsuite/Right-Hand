@@ -16,6 +16,7 @@
     "test:provider-operations": "node --experimental-strip-types scripts/provider-operations.test.ts",
     "test:endpoint-path": "node --experimental-strip-types scripts/endpoint-path.test.ts",
     "test:brainid-auth": "node --experimental-strip-types scripts/brainid-auth.test.ts",
+    "test:project-upgrade-hidden": "node --experimental-strip-types scripts/project-upgrade-hidden.test.ts",
     "lint": "eslint src --ext .ts,.tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,less,css}\"",
     "preview": "vite preview"

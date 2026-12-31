@@ -90,8 +90,8 @@ assert.deepEqual(clearDirectives, [
 ]);
 
 assert.equal(ADMIN_LOGGED_OUT_STORAGE_KEY, 'right-hand-admin:logged-out');
-assert.equal(resolveAdminLoginIntent({ loggedOut: true, hasCallbackToken: false }), 'logged-out');
-assert.equal(resolveAdminLoginIntent({ loggedOut: true, hasCallbackToken: true }), 'logged-out');
+assert.equal(resolveAdminLoginIntent({ loggedOut: true, hasCallbackToken: false }), 'auto-login');
+assert.equal(resolveAdminLoginIntent({ loggedOut: true, hasCallbackToken: true }), 'callback');
 assert.equal(resolveAdminLoginIntent({ loggedOut: false, hasCallbackToken: true }), 'callback');
 assert.equal(resolveAdminLoginIntent({ loggedOut: false, hasCallbackToken: false }), 'auto-login');
 
