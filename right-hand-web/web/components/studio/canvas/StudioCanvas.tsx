@@ -1593,13 +1593,17 @@ function StudioCanvasInner({
       return
     }
     const draggedIds = new Set(draggedFlowNodes.map((node) => node.id))
-    const draggedBusinessNodes = nodes.filter((node) => draggedIds.has(node.id))
+    const draggedBusinessNodes = flowVisibleNodes.filter((node) => draggedIds.has(node.id))
     if (!draggedBusinessNodes.length) {
       alignmentCandidatesRef.current = []
       return
     }
-    alignmentCandidatesRef.current = nodes
-      .filter((node) => !draggedIds.has(node.id))
+    alignmentCandidatesRef.current = flowVisibleNodes
+      .filter((node) =>
+        !draggedIds.has(node.id)
+        && !node.hidden
+        && (nodeFilter !== 'rerun' || node.data.status === 'failed' || node.data.status === 'empty')
+      )
       .map((node) => {
         const size = studioNodeDimensions(node)
         return {
@@ -1610,7 +1614,7 @@ function StudioCanvasInner({
           height: size.height
         }
       })
-  }, [gridSnapEnabled, nodes])
+  }, [flowVisibleNodes, gridSnapEnabled, nodeFilter])
 
   const applyAlignment = useCallback((draggedFlowNodes: StudioFlowNode[]) => {
     if (!gridSnapEnabled || !draggedFlowNodes.length || !alignmentCandidatesRef.current.length) {

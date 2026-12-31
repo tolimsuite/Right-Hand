@@ -3,6 +3,16 @@ import { studioNodeDimensions } from './studioNodeLod'
 
 export type StudioArrangement = 'grid' | 'horizontal' | 'vertical'
 
+export type StudioNodeAlignment =
+  | 'left'
+  | 'center-x'
+  | 'right'
+  | 'top'
+  | 'center-y'
+  | 'bottom'
+  | 'distribute-x'
+  | 'distribute-y'
+
 export interface SelectionScreenRect {
   left: number
   top: number
@@ -88,6 +98,70 @@ export function arrangeStudioNodes(
     const position = positions.get(node.id)
     return position ? { ...node, position } : node
   })
+}
+
+export function alignStudioNodes(
+  nodes: StudioCanvasNode[],
+  selectedIds: string[],
+  alignment: StudioNodeAlignment
+): StudioCanvasNode[] {
+  const selected = new Set(selectedIds)
+  const items = nodes.filter((node) => selected.has(node.id))
+  const minimum = alignment === 'distribute-x' || alignment === 'distribute-y' ? 3 : 2
+  if (items.length < minimum) return nodes
+
+  const positions = new Map<string, { x: number; y: number }>()
+  if (alignment === 'distribute-x' || alignment === 'distribute-y') {
+    const horizontal = alignment === 'distribute-x'
+    const sorted = [...items].sort((a, b) => {
+      const primary = horizontal ? a.position.x - b.position.x : a.position.y - b.position.y
+      if (primary) return primary
+      const secondary = horizontal ? a.position.y - b.position.y : a.position.x - b.position.x
+      return secondary || a.id.localeCompare(b.id)
+    })
+    const first = sorted[0]!
+    const last = sorted[sorted.length - 1]!
+    const firstSize = studioNodeDimensions(first)
+    const lastSize = studioNodeDimensions(last)
+    const span = horizontal
+      ? last.position.x + lastSize.width - first.position.x
+      : last.position.y + lastSize.height - first.position.y
+    const totalSize = sorted.reduce((sum, node) => {
+      const size = studioNodeDimensions(node)
+      return sum + (horizontal ? size.width : size.height)
+    }, 0)
+    const gap = (span - totalSize) / (sorted.length - 1)
+    let cursor = horizontal ? first.position.x : first.position.y
+    for (const node of sorted) {
+      const size = studioNodeDimensions(node)
+      positions.set(node.id, horizontal
+        ? { x: cursor, y: node.position.y }
+        : { x: node.position.x, y: cursor })
+      cursor += (horizontal ? size.width : size.height) + gap
+    }
+  } else {
+    const bounds = selectionBounds(items)
+    for (const node of items) {
+      const size = studioNodeDimensions(node)
+      if (alignment === 'left') positions.set(node.id, { x: bounds.left, y: node.position.y })
+      else if (alignment === 'center-x') {
+        positions.set(node.id, { x: (bounds.left + bounds.right) / 2 - size.width / 2, y: node.position.y })
+      } else if (alignment === 'right') positions.set(node.id, { x: bounds.right - size.width, y: node.position.y })
+      else if (alignment === 'top') positions.set(node.id, { x: node.position.x, y: bounds.top })
+      else if (alignment === 'center-y') {
+        positions.set(node.id, { x: node.position.x, y: (bounds.top + bounds.bottom) / 2 - size.height / 2 })
+      } else positions.set(node.id, { x: node.position.x, y: bounds.bottom - size.height })
+    }
+  }
+
+  let changed = false
+  const next = nodes.map((node) => {
+    const position = positions.get(node.id)
+    if (!position || (position.x === node.position.x && position.y === node.position.y)) return node
+    changed = true
+    return { ...node, position }
+  })
+  return changed ? next : nodes
 }
 
 function selectionBounds(nodes: StudioCanvasNode[]) {

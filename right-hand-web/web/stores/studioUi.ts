@@ -69,7 +69,7 @@ import {
 import {
   buildMergedGridStoryboardFromNodes
 } from '@/utils/studio/studioGroupStoryboardBridge'
-import { arrangeStudioNodes, type StudioArrangement } from '@/utils/studio/studioSelectionLayout'
+import { alignStudioNodes, arrangeStudioNodes, type StudioArrangement, type StudioNodeAlignment } from '@/utils/studio/studioSelectionLayout'
 import { placeStudioNodeBeside, placeStudioNodeWithoutOverlap, toStudioNodeRect } from '@/utils/studio/studioNodePlacement'
 import {
   STUDIO_GRID_STORYBOARD_MAX_HEIGHT,
@@ -217,6 +217,7 @@ interface StudioUiState {
   deleteEdges: (ids: string[]) => void
   duplicateNodes: (ids?: string[]) => void
   arrangeNodes: (ids: string[], arrangement: StudioArrangement) => void
+  alignNodes: (ids: string[], alignment: StudioNodeAlignment) => void
   tidyCanvas: () => void
   groupNodes: (ids: string[]) => void
   ungroupNodes: (ids: string[]) => void
@@ -1254,6 +1255,20 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
     set({ selectedNodeIds: ids, activeNodeId: ids.at(-1) ?? null, chatContextNodeIds: ids })
   },
 
+  alignNodes: (ids, alignment) => {
+    const state = get()
+    const nodes = alignStudioNodes(state.nodes, ids, alignment)
+    if (nodes === state.nodes) return
+    const selected = new Set(ids)
+    set(withRecordedSnapshot(state, {
+      nodes: nodes.map((node) => ({ ...node, selected: selected.has(node.id) })),
+      edges: state.edges,
+      zones: state.zones,
+      groups: recalculateStudioGroups(nodes, state.groups)
+    }))
+    set({ selectedNodeIds: ids, activeNodeId: ids.at(-1) ?? null, chatContextNodeIds: ids })
+  },
+
   tidyCanvas: () => {
     const state = get()
     const nodes = tidyStudioCanvasNodes(state.nodes, state.edges, state.studioMode)
@@ -1419,6 +1434,9 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
       }))
       .filter((group) => group.childIds.length >= 2)
 
+    const gridResourceIds = [...new Set(
+      built.gridStoryboard.cells.flatMap((cell) => cell.resourceId ? [cell.resourceId] : [])
+    )]
     const draft = createStudioNode('image', built.position, {
       title: built.title,
       subtitle: `${built.rows}×${built.columns} 宫格`,
@@ -1426,6 +1444,7 @@ export const useStudioUiStore = create<StudioUiState>((set, get) => guardStudioR
       mediaKind: 'image',
       imagePurpose: 'grid_storyboard',
       gridStoryboard: built.gridStoryboard,
+      ...(gridResourceIds.length ? { canvasResourceIds: gridResourceIds } : {}),
       prompt: '',
       resultSummary: built.title
     })

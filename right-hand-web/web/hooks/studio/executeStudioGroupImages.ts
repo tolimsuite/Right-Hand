@@ -7,7 +7,12 @@ import {
 import { useStudioUiStore } from '@/stores/studioUi'
 import { canvasUserModelList } from '@/utils/business/model'
 import { canvasErrorMessage } from '@/utils/canvas/canvasErrorMessage'
-import { canvasGenerationCapability, compatibleCanvasGenerationModels } from '@/utils/studio/canvasGenerationModels'
+import {
+  canvasGenerationCapability,
+  compatibleCanvasGenerationModels,
+  modelSupportsCanvasCapability
+} from '@/utils/studio/canvasGenerationModels'
+import { canvasModelPromptPolicy } from '@/utils/studio/canvasModelInputValidation'
 import { pickStudioComposerDefaultModel } from '@/utils/studio/studioComposerDefaultModel'
 import { studioExplicitModelSelection } from '@/utils/studio/studioExplicitModelSelection'
 import { isStudioNodeBatchExecutable, listGroupExecutableNodeIds } from '@/utils/studio/studioGroupActions'
@@ -23,8 +28,11 @@ export type StudioGroupImageExecution = {
 type GroupImageRuntime = Pick<CanvasProjectWorkspaceRuntime,
   'canEdit' | 'canMutate' | 'canUseFeature' | 'isNodeBusy' | 'generateNodeResult'>
 
+const hasImageInput = (data: { mediaUrl?: string; composerRefs?: { mediaKind: string }[] }) =>
+  Boolean(String(data.mediaUrl || '').trim() || data.composerRefs?.some(ref => ref.mediaKind === 'image'))
+
 const imageMode = (data: { mediaUrl?: string; composerRefs?: { mediaKind: string }[] }) =>
-  canvasGenerationCapability('image', Boolean(data.mediaUrl || data.composerRefs?.some(ref => ref.mediaKind === 'image')))
+  canvasGenerationCapability('image', hasImageInput(data))
 
 export async function executeStudioGroupImages(input: {
   scopeKey: string
@@ -56,9 +64,16 @@ export async function executeStudioGroupImages(input: {
       }
       if (!runtime.canMutate) throw new Error('画布协作连接尚未就绪，请稍后重试')
 
+      const mode = imageMode(node.data)
+      let imageModels: Awaited<ReturnType<typeof canvasUserModelList>> | null = null
+      const loadImageModels = async () => {
+        if (!imageModels) {
+          imageModels = await canvasUserModelList({ modelType: 'image', generateMode: mode })
+        }
+        return imageModels
+      }
       if (!node.data.model?.trim()) {
-        const mode = imageMode(node.data)
-        const models = await canvasUserModelList({ modelType: 'image', generateMode: mode })
+        const models = await loadImageModels()
         node = readNode(entry.id)
         if (!node.data.model?.trim()) {
           if (imageMode(node.data) !== mode) throw new Error('参考图片已变化，请重新执行此节点')
@@ -67,6 +82,7 @@ export async function executeStudioGroupImages(input: {
           if (!model) throw new Error(mode === 'image_to_image' ? '暂无可用的图生图模型' : '暂无可用的文生图模型')
           useStudioUiStore.getState().updateNodeData(entry.id,
             studioExplicitModelSelection('image', model, node.data.generationOptions ?? {}))
+          node = readNode(entry.id)
         }
       }
 
@@ -76,7 +92,16 @@ export async function executeStudioGroupImages(input: {
         if ('error' in plan) throw new Error(plan.error)
         prompt = plan.finalPrompt
       }
-      if (!prompt.trim()) throw new Error('请输入生成提示词')
+      if (!prompt.trim()) {
+        if (!hasImageInput(node.data)) throw new Error('请输入生成提示词')
+        // 媒体/图片参考节点可在支持“提示词可选”的图生图模型上直接执行；模型仍需提示词时给出明确原因。
+        const models = await loadImageModels()
+        const selected = models.find((item) => item.modelCode === node.data.model)
+        if (selected && modelSupportsCanvasCapability(selected, 'image', mode)
+          && !canvasModelPromptPolicy(selected, mode).optional) {
+          throw new Error('请输入生成提示词')
+        }
+      }
 
       const result = await runtime.generateNodeResult('image', entry.id, prompt)
       if (result.status === 'blocked') throw new Error(result.reason)
@@ -104,14 +129,16 @@ export async function executeLegacyStudioGroupImages(childIds: string[]): Promis
     return 0
   }
   let ok = 0
+  let failed = 0
   for (const id of ids) {
     try {
       if (await submitStudioImageNode(id, pools)) ok += 1
+      else failed += 1
     } catch {
-      // 单个失败继续
+      failed += 1
     }
   }
-  if (ok) message.success(`整组执行完成：成功 ${ok}/${ids.length}`)
-  else message.warning('整组执行未成功提交任何节点')
+  if (ok) message.success(`整组执行完成：成功 ${ok}/${ids.length}${failed ? `，失败 ${failed}` : ''}`)
+  else message.warning(`整组执行未成功提交任何节点${failed ? `（${failed} 个失败）` : ''}`)
   return ok
 }
