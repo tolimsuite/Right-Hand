@@ -14,7 +14,7 @@ export async function performFullLogout(options: FullLogoutOptions): Promise<voi
   try {
     logoutUrl = await options.resolveLogoutUrl()
   } catch {
-    // Falling back to the local logged-out page is safer than blocking logout on the URL lookup.
+    // Falling back to the login entrance is safer than blocking logout on the URL lookup.
   }
   try {
     await options.authLogout()

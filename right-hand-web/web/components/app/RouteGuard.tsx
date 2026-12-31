@@ -4,7 +4,6 @@ import { useUserStore } from '@/stores/user'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { startBrainIdLogin } from '@/utils/brainIdAuth'
-import { isRightHandLoggedOut } from '@/utils/loggedOutState'
 import {
   MOBILE_ONLY_PATH,
   isMobileClientEnvironment,
@@ -54,10 +53,6 @@ export function RouteGuard({ children }: { children: React.ReactNode }) {
     }
     const nextToken = useUserStore.getState().token || localStorage.getItem('token') || ''
     if (!nextToken) {
-      if (isRightHandLoggedOut()) {
-        router.replace('/login?loggedOut=1')
-        return
-      }
       startBrainIdLogin(`${pathname}${search}${window.location.hash}`)
     }
   }, [pathname, router, token])
