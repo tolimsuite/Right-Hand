@@ -18,6 +18,7 @@ import { SelectAssetImageModal } from './SelectAssetImageModal'
 import { importStoryboardReferenceImages } from './edit-storyboard-image/storyboardReferenceImages'
 import type { StoryboardImageReference } from '~/types/business-api'
 import { fetchUserStoryboardDetailOnce } from '~/utils/storyboardDetailOnce'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { htmlToPlainText, isHtmlContentEmpty } from '~/utils/htmlPlain'
 import './StoryboardScriptModal.css'
 
@@ -195,15 +196,7 @@ export function StoryboardScriptModal({
     message.success('已删除')
   }
 
-  const formatTime = (time: string) => {
-    return new Date(time).toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+  const formatTime = (time: string) => formatBackendDateTime(time, '')
 
   const getPreview = (content: string) => {
     const plain = htmlToPlainText(content)

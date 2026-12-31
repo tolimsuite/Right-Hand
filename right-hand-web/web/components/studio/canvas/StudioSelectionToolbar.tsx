@@ -3,6 +3,7 @@
 import { forwardRef, memo, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { message } from 'antd'
 import {
+  AlignCenterOutlined,
   AppstoreOutlined,
   BorderOuterOutlined,
   CopyOutlined,
@@ -10,17 +11,16 @@ import {
   RobotOutlined,
   SaveOutlined
 } from '@ant-design/icons'
+import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectRuntimeContext'
 import { useStudioUiStore } from '@/stores/studioUi'
-import type { SelectionScreenRect, StudioArrangement } from '@/utils/studio/studioSelectionLayout'
+import type { SelectionScreenRect, StudioArrangement, StudioNodeAlignment } from '@/utils/studio/studioSelectionLayout'
 import { placeStudioSelectionToolbar } from '@/utils/studio/studioSelectionLayout'
 import {
   STUDIO_FLOW_BATCH_INTENT_LABELS,
   inferStudioFlowBatchIntent
 } from '@/utils/studio/studioFlowBatchSelection'
-import {
-  STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP,
-  canMergeNodesToGridStoryboard
-} from '@/utils/studio/studioGroupStoryboardBridge'
+import { canMergeNodesToGridStoryboard } from '@/utils/studio/studioGroupStoryboardBridge'
+import { saveStudioGroupNodesToAssets } from '@/utils/studio/studioGroupActions'
 import { StudioCanvasDropdownPopover } from './StudioCanvasDropdownMenu'
 import { StudioCanvasToolbarButton } from './StudioCanvasToolbarButton'
 
@@ -31,6 +31,8 @@ export interface StudioSelectionToolbarHandle {
 export const StudioSelectionToolbar = memo(forwardRef<StudioSelectionToolbarHandle>(
   function StudioSelectionToolbar(_, ref) {
     const elementRef = useRef<HTMLDivElement>(null)
+    const canvasRuntime = useCanvasProjectRuntime()
+    const scopeKey = useStudioUiStore((state) => state.scopeKey)
     const selectedNodeIds = useStudioUiStore((state) => state.selectedNodeIds)
     const studioMode = useStudioUiStore((state) => state.studioMode)
     const setRightCollapsed = useStudioUiStore((state) => state.setRightCollapsed)
@@ -40,18 +42,22 @@ export const StudioSelectionToolbar = memo(forwardRef<StudioSelectionToolbarHand
       return nodes.filter((node) => selectedIdSet.has(node.id))
     }, [nodes, selectedNodeIds])
     const arrangeNodes = useStudioUiStore((state) => state.arrangeNodes)
+    const alignNodes = useStudioUiStore((state) => state.alignNodes)
     const duplicateNodes = useStudioUiStore((state) => state.duplicateNodes)
     const groupNodes = useStudioUiStore((state) => state.groupNodes)
     const mergeNodesToGridStoryboard = useStudioUiStore((state) => state.mergeNodesToGridStoryboard)
     const saveNodesToAssets = useStudioUiStore((state) => state.saveNodesToAssets)
     const hasFlowBinding = selectedNodes.some((node) => Boolean(node.data.flowBinding))
     const mergeCheck = useMemo(() => canMergeNodesToGridStoryboard(selectedNodes), [selectedNodes])
+    const mergeDisabledReason = mergeCheck.ok ? '' : mergeCheck.reason
     const batchIntent = useMemo(
       () => (studioMode === 'flow' ? inferStudioFlowBatchIntent(selectedNodes) : null),
       [selectedNodes, studioMode]
     )
     const [arrangeOpen, setArrangeOpen] = useState(false)
+    const [alignOpen, setAlignOpen] = useState(false)
     const [groupOpen, setGroupOpen] = useState(false)
+    const [savingAssets, setSavingAssets] = useState(false)
 
     const openAgentBatchPanel = () => {
       if (!batchIntent) {
@@ -83,6 +89,22 @@ export const StudioSelectionToolbar = memo(forwardRef<StudioSelectionToolbarHand
       ],
       []
     )
+    const alignmentItems = useMemo(() => {
+      const needsTwo = selectedNodeIds.length < 2
+      const needsThree = selectedNodeIds.length < 3
+      const alignHint = needsTwo ? '至少选择 2 个节点' : undefined
+      const distributeHint = needsThree ? '至少选择 3 个节点' : undefined
+      return [
+        { key: 'left', label: '左对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'center-x', label: '水平居中', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'right', label: '右对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'top', label: '顶对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'center-y', label: '垂直居中', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'bottom', label: '底对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'distribute-x', label: '水平等距分布', disabled: needsThree, disabledHint: distributeHint },
+        { key: 'distribute-y', label: '垂直等距分布', disabled: needsThree, disabledHint: distributeHint }
+      ]
+    }, [selectedNodeIds.length])
 
     const groupItems = useMemo(
       () => [
@@ -97,16 +119,43 @@ export const StudioSelectionToolbar = memo(forwardRef<StudioSelectionToolbarHand
           label: '合并分镜组',
           icon: <BorderOuterOutlined aria-hidden />,
           disabled: !mergeCheck.ok,
-          disabledHint: mergeCheck.ok ? undefined : STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP
+          disabledHint: mergeDisabledReason || undefined
         }
       ],
-      [mergeCheck.ok, selectedNodeIds.length]
+      [mergeCheck.ok, mergeDisabledReason, selectedNodeIds.length]
     )
 
-    const saveAssets = () => {
-      const count = saveNodesToAssets(selectedNodeIds)
-      if (count) message.success(`已保存 ${count} 项到资产`)
-      else message.info('没有可保存的媒体')
+    const saveAssets = async () => {
+      if (savingAssets) return
+      const scopeKeyAtStart = scopeKey
+      setSavingAssets(true)
+      try {
+        const result = await saveStudioGroupNodesToAssets({
+          scopeKey: scopeKeyAtStart,
+          getScopeKey: () => useStudioUiStore.getState().scopeKey,
+          nodes,
+          childIds: selectedNodeIds,
+          runtime: canvasRuntime,
+          saveLocal: saveNodesToAssets
+        })
+        if (result.aborted) return
+        if (result.local) {
+          if (result.saved) message.success(`已保存 ${result.saved} 项到资产`)
+          else message.info('没有可保存的媒体')
+          return
+        }
+        if (result.saved) message.success(`已保存 ${result.saved} 项到资产库`)
+        if (result.failed.length) {
+          const first = result.failed[0]!
+          message.warning(`有 ${result.failed.length} 项未保存：${first.title}（${first.reason}）`)
+        } else if (!result.saved && result.skipped.length) {
+          message.info(result.skipped[0]!.reason)
+        } else if (!result.saved) {
+          message.info('没有可保存的媒体')
+        }
+      } finally {
+        setSavingAssets(false)
+      }
     }
 
     return (
@@ -134,11 +183,28 @@ export const StudioSelectionToolbar = memo(forwardRef<StudioSelectionToolbarHand
             />
           }
         />
+        <StudioCanvasDropdownPopover
+          placement="bottom"
+          open={alignOpen}
+          onOpenChange={setAlignOpen}
+          ariaLabel="对齐方式"
+          items={alignmentItems}
+          onSelect={(key) => alignNodes(selectedNodeIds, key as StudioNodeAlignment)}
+          trigger={
+            <StudioCanvasToolbarButton
+              showLabel
+              caret
+              expanded={alignOpen}
+              label="对齐"
+              icon={<AlignCenterOutlined aria-hidden />}
+            />
+          }
+        />
         <StudioCanvasToolbarButton
           label={hasFlowBinding ? '流程实体请在原流程编辑器中操作' : '保存到资产'}
           icon={<SaveOutlined aria-hidden />}
-          disabled={hasFlowBinding}
-          onClick={saveAssets}
+          disabled={hasFlowBinding || savingAssets}
+          onClick={() => { void saveAssets() }}
         />
         <StudioCanvasToolbarButton
           label={hasFlowBinding ? '流程实体不支持画布伪复制' : '创建副本'}
@@ -159,7 +225,7 @@ export const StudioSelectionToolbar = memo(forwardRef<StudioSelectionToolbarHand
             }
             if (key === 'merge') {
               const id = mergeNodesToGridStoryboard(selectedNodeIds)
-              if (!id) message.warning(STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP)
+              if (!id) message.warning(mergeDisabledReason || '当前选区无法合并为分镜组')
             }
           }}
           trigger={

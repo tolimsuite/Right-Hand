@@ -27,6 +27,7 @@ import {
   isStudioAutoLinkEnabled
 } from '@/utils/studio/studioAutoLink'
 import { buildStudioCanvasLiveQuote } from '@/utils/studio/studioCanvasLiveQuote'
+import { canvasVideoLinkedRefs } from '@/utils/studio/canvasVideoLinkedNodes'
 import { hasStudioMentionableContent, studioNodeToComposerRef } from '@/utils/studio/studioReferencePicker'
 import { withStudioPromptMentionOffsets } from '@/utils/studio/studioComposerPromptDoc'
 import { estimateStudioCredits } from '@/utils/studio/studioCreditEstimate'
@@ -237,11 +238,20 @@ export function StudioComposerFrame({
     ? `当前模型的提示词最多支持 ${promptLimit.toLocaleString('zh-CN')} 个字符，已输入 ${promptDraft.length.toLocaleString('zh-CN')} 个，请缩短内容。`
     : ''
   // 引用源节点变化也必须重新报价；只订阅当前引用，避免订阅整个画布节点表。
-  const quoteReferenceSignature = useStudioUiStore(state => JSON.stringify(
-    [...new Set([...(node.data.composerRefs ?? []).flatMap(ref => ref.nodeId ? [ref.nodeId] : []), ...(node.data.imageDescribe ? [node.data.imageDescribe.sourceNodeId] : [])])]
-      .map(id => { const source = state.nodes.find(item => item.id === id); return [id, source?.data.mediaUrl,
-        source?.data.canvasPrimaryResourceId, source?.data.canvasResourceIds, source?.data.documentContent, source?.data.prompt] })
-  ))
+  const quoteReferenceSignature = useStudioUiStore(state => {
+    const current = state.nodes.find(item => item.id === node.id) ?? node
+    const linked = canvasVideoLinkedRefs({ node: current, nodes: state.nodes, edges: state.edges })
+    return JSON.stringify([...new Set([
+      ...linked.flatMap(ref => ref.nodeId ? [ref.nodeId] : []),
+      ...(current.data.imageDescribe ? [current.data.imageDescribe.sourceNodeId] : [])
+    ])].map(id => {
+      const source = state.nodes.find(item => item.id === id)
+      return [id, source?.data.mediaUrl, source?.data.kind, source?.data.mediaKind,
+        source?.data.canvasPrimaryResourceId, source?.data.canvasResourceIds,
+        source?.data.canvasCurrentResultId, source?.data.canvasCurrentTaskId,
+        source?.data.documentContent, source?.data.prompt]
+    }))
+  })
   const ordinaryKind = node.data.kind === 'text' || node.data.kind === 'image' || node.data.kind === 'video' ? node.data.kind : null
   const usesGenerationQuote = Boolean(canvasRuntime && ordinaryKind && !resolveCanvasQuoteRequest && !quoteOverride)
   const ordinaryQuote = (() => {
@@ -287,6 +297,16 @@ export function StudioComposerFrame({
   const canvasQuote = useCanvasImageQuote(canvasQuoteRequest)
   const activeQuote = quoteOverride ?? (resolveCanvasQuoteRequest ? canvasQuote : usesGenerationQuote ? ordinaryCanvasQuote : canvasRuntime ? canvasBillingQuote : billingQuote)
   const activeCanvasQuote = quoteOverride ?? (resolveCanvasQuoteRequest ? canvasQuote : usesGenerationQuote ? ordinaryCanvasQuote : canvasBillingQuote)
+  // Reference preparation is asynchronous and transport-gated. Do not flash the raw
+  // "引用尚未准备好" exception while auto-preparation is running; explain a real WS outage instead.
+  const referencePreparationPending = Boolean(ordinaryQuote.requiresPreparation && !referencePreparation.error
+    && !quoteOverride?.preparingReferences && referencePreparation.pending)
+  const referencePreparationUnavailable = Boolean(ordinaryQuote.requiresPreparation && !referencePreparation.error
+    && !referencePreparation.pending && canvasRuntime && !canvasRuntime.canMutate)
+  const referencePreparationUnavailableMessage = referencePreparationUnavailable
+    ? '实时协作连接尚未就绪，暂无法补齐引用，请刷新页面后重试' : ''
+  const effectiveQuoteError = referencePreparation.error
+    || (referencePreparationPending ? '' : referencePreparationUnavailableMessage || activeQuote.error || ordinaryQuote.error)
   const quotedCredits = canvasRuntime
     ? studioCanvasQuoteCredits(activeQuote.quote)
     : billingQuoteCreditsForDisplay(activeQuote.quote)
@@ -578,7 +598,7 @@ export function StudioComposerFrame({
   const generationBlockReason = !generationBusy && canvasRuntime ? canvasComposerInputFeedback({
     ruleError: promptError,
     referenceError: referencePreparation.error,
-    quoteError: activeQuote.error || ordinaryQuote.error,
+    quoteError: effectiveQuoteError,
     disabledReason: submitDisabledReason || (!onSubmit ? '当前节点尚未接入真实提交接口，请使用节点工具完成操作' : ''),
     idleReason: quoteInputReason,
     missingPrompt: !promptDraft.trim() && !canSendEmpty,
@@ -691,7 +711,7 @@ export function StudioComposerFrame({
       })
   }, [insertInlineMention, node.data.composerRefs, node.id, removeReference, richPrompt, studioMode, upstreamSignature])
 
-  const quoteFeedbackError = pricingLoading ? '' : referencePreparation.error || activeQuote.error || quoteInputReason
+  const quoteFeedbackError = pricingLoading ? '' : effectiveQuoteError || quoteInputReason
     || (activeQuote.quote?.matched === false ? '当前参数没有可用计费规则' : '')
   const quoteFeedbackStatus = serverQuoteExpected ? pricingLoading ? 'LOADING' : activeCanvasQuote.status : undefined
   const quoteFeedbackLoading = Boolean(serverQuoteExpected && (pricingLoading || activeQuote.loading))
@@ -942,7 +962,7 @@ export function StudioComposerFrame({
       {groups.size > 0 ? (
         <StudioVideoReferenceErrors groups={[...groups.values()]} onLocate={locateReference} renderAction={referenceIssueAction} />
       ) : null}
-      {quoteFeedbackError && (activeQuote.error || ordinaryQuote.error) ? (
+      {quoteFeedbackError && !referencePreparationPending && (activeQuote.error || ordinaryQuote.error) ? (
         <p role="alert" className="studio-composer-quote-error">{quoteFeedbackError}</p>
       ) : null}
       <div className="studio-composer__footer">

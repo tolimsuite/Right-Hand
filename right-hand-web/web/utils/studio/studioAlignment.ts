@@ -1,3 +1,6 @@
+export type StudioAlignmentVerticalAnchor = 'left' | 'center' | 'right'
+export type StudioAlignmentHorizontalAnchor = 'top' | 'center' | 'bottom'
+
 export interface StudioAlignmentRect {
   id: string
   x: number
@@ -13,8 +16,10 @@ export interface StudioAlignmentResult {
   horizontalGuide?: number
   verticalGuides: number[]
   horizontalGuides: number[]
-  verticalAnchor?: 'left' | 'center' | 'right'
-  horizontalAnchor?: 'top' | 'center' | 'bottom'
+  verticalAnchor?: StudioAlignmentVerticalAnchor
+  horizontalAnchor?: StudioAlignmentHorizontalAnchor
+  verticalCandidateAnchor?: StudioAlignmentVerticalAnchor
+  horizontalCandidateAnchor?: StudioAlignmentHorizontalAnchor
 }
 
 export interface StudioAlignmentGuideSegment {
@@ -33,7 +38,7 @@ export interface StudioAlignmentGuideSegments {
 
 const GUIDE_MATCH_TOLERANCE = 0.01
 
-/** Computes guide segments limited to the moving rect and the candidate rects they actually align with. */
+/** Computes LibTV-style guide segments spanning the full combined range of the moving rect and every aligned candidate (including the gap between them). */
 export function buildStudioAlignmentGuideSegments(input: {
   moving: StudioAlignmentRect
   candidates: StudioAlignmentRect[]
@@ -70,64 +75,119 @@ export function buildStudioAlignmentGuideSegments(input: {
   return { vertical, horizontal }
 }
 
-const X_ANCHORS = [
-  ['left', (rect: StudioAlignmentRect) => rect.x],
-  ['center', (rect: StudioAlignmentRect) => rect.x + rect.width / 2],
-  ['right', (rect: StudioAlignmentRect) => rect.x + rect.width]
-] as const
+const X_ANCHORS: ReadonlyArray<readonly [StudioAlignmentVerticalAnchor, (rect: StudioAlignmentRect) => number]> = [
+  ['left', (rect) => rect.x],
+  ['center', (rect) => rect.x + rect.width / 2],
+  ['right', (rect) => rect.x + rect.width]
+]
 
-const Y_ANCHORS = [
-  ['top', (rect: StudioAlignmentRect) => rect.y],
-  ['center', (rect: StudioAlignmentRect) => rect.y + rect.height / 2],
-  ['bottom', (rect: StudioAlignmentRect) => rect.y + rect.height]
-] as const
+const Y_ANCHORS: ReadonlyArray<readonly [StudioAlignmentHorizontalAnchor, (rect: StudioAlignmentRect) => number]> = [
+  ['top', (rect) => rect.y],
+  ['center', (rect) => rect.y + rect.height / 2],
+  ['bottom', (rect) => rect.y + rect.height]
+]
 
-/** 返回最近的同类锚点吸附偏移，阈值使用画布世界坐标。 */
+interface StudioAxisMatch<Anchor extends string> {
+  delta: number
+  guide: number
+  anchor: Anchor
+  candidateAnchor: Anchor
+  sameAnchor: boolean
+  movingAnchorIndex: number
+  candidateAnchorIndex: number
+  candidateIndex: number
+}
+
+interface StudioAxisAlignment<Anchor extends string> {
+  best: StudioAxisMatch<Anchor>
+  guides: number[]
+}
+
+function isBetterStudioAxisMatch<Anchor extends string>(
+  candidate: StudioAxisMatch<Anchor>,
+  current: StudioAxisMatch<Anchor>
+): boolean {
+  const candidateDistance = Math.abs(candidate.delta)
+  const currentDistance = Math.abs(current.delta)
+  if (candidateDistance !== currentDistance) return candidateDistance < currentDistance
+  if (candidate.sameAnchor !== current.sameAnchor) return candidate.sameAnchor
+  if (candidate.movingAnchorIndex !== current.movingAnchorIndex) {
+    return candidate.movingAnchorIndex < current.movingAnchorIndex
+  }
+  if (candidate.candidateAnchorIndex !== current.candidateAnchorIndex) {
+    return candidate.candidateAnchorIndex < current.candidateAnchorIndex
+  }
+  return candidate.candidateIndex < current.candidateIndex
+}
+
+function findStudioAxisAlignment<Anchor extends string>(
+  moving: StudioAlignmentRect,
+  candidates: StudioAlignmentRect[],
+  threshold: number,
+  anchors: ReadonlyArray<readonly [Anchor, (rect: StudioAlignmentRect) => number]>
+): StudioAxisAlignment<Anchor> | null {
+  let best: StudioAxisMatch<Anchor> | null = null
+  for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex += 1) {
+    const candidate = candidates[candidateIndex]!
+    for (let movingAnchorIndex = 0; movingAnchorIndex < anchors.length; movingAnchorIndex += 1) {
+      const [anchor, readMoving] = anchors[movingAnchorIndex]!
+      const movingValue = readMoving(moving)
+      for (let candidateAnchorIndex = 0; candidateAnchorIndex < anchors.length; candidateAnchorIndex += 1) {
+        const [candidateAnchor, readCandidate] = anchors[candidateAnchorIndex]!
+        const candidateValue = readCandidate(candidate)
+        const delta = candidateValue - movingValue
+        if (Math.abs(delta) > threshold) continue
+        const match: StudioAxisMatch<Anchor> = {
+          delta,
+          guide: candidateValue,
+          anchor,
+          candidateAnchor,
+          sameAnchor: anchor === candidateAnchor,
+          movingAnchorIndex,
+          candidateAnchorIndex,
+          candidateIndex
+        }
+        if (!best || isBetterStudioAxisMatch(match, best)) best = match
+      }
+    }
+  }
+  if (!best) return null
+
+  const guides: number[] = []
+  for (const candidate of candidates) {
+    for (const [, readMoving] of anchors) {
+      const movingValue = readMoving(moving)
+      for (const [, readCandidate] of anchors) {
+        const candidateValue = readCandidate(candidate)
+        if (Math.abs(candidateValue - movingValue - best.delta) < GUIDE_MATCH_TOLERANCE) {
+          guides.push(candidateValue)
+        }
+      }
+    }
+  }
+  return { best, guides: uniqueGuides(guides) }
+}
+
+/** 返回最近的同轴任意锚点组合吸附偏移，阈值使用画布世界坐标。 */
 export function findStudioAlignment(
   moving: StudioAlignmentRect,
   candidates: StudioAlignmentRect[],
   threshold: number
 ): StudioAlignmentResult {
-  let bestX: { delta: number; guide: number; anchor: StudioAlignmentResult['verticalAnchor'] } | null = null
-  let bestY: { delta: number; guide: number; anchor: StudioAlignmentResult['horizontalAnchor'] } | null = null
-
-  for (const candidate of candidates) {
-    for (const [anchor, read] of X_ANCHORS) {
-      const delta = read(candidate) - read(moving)
-      if (Math.abs(delta) <= threshold && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) {
-        bestX = { delta, guide: read(candidate), anchor }
-      }
-    }
-    for (const [anchor, read] of Y_ANCHORS) {
-      const delta = read(candidate) - read(moving)
-      if (Math.abs(delta) <= threshold && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) {
-        bestY = { delta, guide: read(candidate), anchor }
-      }
-    }
-  }
-
-  const verticalGuides = bestX
-    ? uniqueGuides(candidates.flatMap((candidate) => X_ANCHORS.flatMap(([, read]) => {
-        const delta = read(candidate) - read(moving)
-        return Math.abs(delta - bestX.delta) < 0.01 ? [read(candidate)] : []
-      })))
-    : []
-  const horizontalGuides = bestY
-    ? uniqueGuides(candidates.flatMap((candidate) => Y_ANCHORS.flatMap(([, read]) => {
-        const delta = read(candidate) - read(moving)
-        return Math.abs(delta - bestY.delta) < 0.01 ? [read(candidate)] : []
-      })))
-    : []
+  const xMatch = findStudioAxisAlignment(moving, candidates, threshold, X_ANCHORS)
+  const yMatch = findStudioAxisAlignment(moving, candidates, threshold, Y_ANCHORS)
 
   return {
-    dx: bestX?.delta ?? 0,
-    dy: bestY?.delta ?? 0,
-    verticalGuide: bestX?.guide,
-    horizontalGuide: bestY?.guide,
-    verticalGuides,
-    horizontalGuides,
-    verticalAnchor: bestX?.anchor,
-    horizontalAnchor: bestY?.anchor
+    dx: xMatch?.best.delta ?? 0,
+    dy: yMatch?.best.delta ?? 0,
+    verticalGuide: xMatch?.best.guide,
+    horizontalGuide: yMatch?.best.guide,
+    verticalGuides: xMatch?.guides ?? [],
+    horizontalGuides: yMatch?.guides ?? [],
+    verticalAnchor: xMatch?.best.anchor,
+    horizontalAnchor: yMatch?.best.anchor,
+    verticalCandidateAnchor: xMatch?.best.candidateAnchor,
+    horizontalCandidateAnchor: yMatch?.best.candidateAnchor
   }
 }
 

@@ -6,6 +6,7 @@ import deleteWhiteRaw from '~/assets/img/home/delete-white.svg'
 import editWhiteRaw from '~/assets/img/home/edit-white.svg'
 import { ShimmerImage } from '~/components/common/ShimmerImage'
 import { assetUrl } from '~/utils/assetUrl'
+import { formatBackendDate } from '~/utils/dateTime'
 import { emptyImageIconUrl as defaultCoverRaw } from '~/utils/emptyImageIcon'
 import { openImagePreviewModal } from '~/utils/openImagePreviewModal'
 import './SeriesProjectAssetCard.css'
@@ -65,13 +66,7 @@ export function SeriesProjectAssetCard({
     })
   }
 
-  const formattedDate = (() => {
-    const raw = (dateLabel || '').trim()
-    if (!raw) return ''
-    const date = new Date(raw)
-    if (Number.isNaN(date.getTime())) return ''
-    return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
-  })()
+  const formattedDate = formatBackendDate((dateLabel || '').trim(), '')
 
   return (
     <article className="series-project-asset-card works-lib-card" onClick={openPreview}>

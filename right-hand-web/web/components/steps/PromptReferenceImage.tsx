@@ -1,15 +1,19 @@
 'use client'
 
 import { PictureOutlined } from '@ant-design/icons'
-import { ShimmerImage } from '~/components/common/ShimmerImage'
-import { resolvePromptMediaUrl } from '~/utils/promptMedia'
+import { StudioDictionaryPreview } from '@/components/studio/composer/StudioDictionaryPreview'
 
-// Official covers use RightHand profile paths; legacy physical asset paths are normalized here.
+// Official covers use RightHand profile paths; legacy physical asset paths are normalized by the shared preview.
 export function PromptReferenceImage({ src, label }: { src: string; label: string }) {
-  const image = resolvePromptMediaUrl(src)
   const fallback = <span className="setting-reference-unavailable"><PictureOutlined aria-hidden /><span>参考图暂不可用</span></span>
-  if (!image) return fallback
-  return <ShimmerImage key={image} src={image} alt={label}
-    wrapperClass="setting-select-option-thumb__shimmer" imgClass="option-thumb-img" objectFit="contain"
-    revealDirection="fade" minShimmerMs={120} errorSlot={fallback} />
+  return <StudioDictionaryPreview
+    url={src}
+    label={label}
+    fallback={fallback}
+    errorFallback={fallback}
+    wrapperClass="setting-select-option-thumb__shimmer"
+    imgClass="option-thumb-img"
+    videoClass="option-thumb-img"
+    minShimmerMs={120}
+  />
 }

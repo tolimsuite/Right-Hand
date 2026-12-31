@@ -41,6 +41,7 @@ import {
 } from '@/utils/business/canvas'
 import { withAppBasePath } from '@/utils/appBasePath'
 import { apiErrorMessage } from '@/utils/apiError'
+import { formatBackendDateTimeSeconds } from '@/utils/dateTime'
 import { canvasAccessUncertaintyStore, createCanvasAccessLinkSafely, type CanvasAccessUncertainty } from '@/utils/canvas/canvasAccessCreation'
 import { formatStudioPromptForDisplay } from '@/utils/studio/studioCameraMark'
 import './canvas-project-panel.css'
@@ -61,9 +62,7 @@ const ACCESS_STATUS_LABELS: Record<CanvasInvite['status'] | CanvasShare['status'
 }
 
 function dateText(value?: string | null): string {
-  if (!value) return '--'
-  const date = new Date(value.replace(/-/g, '/'))
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
+  return formatBackendDateTimeSeconds(value)
 }
 
 function collaborationStatusText(runtime: CanvasProjectWorkspaceRuntime): string {

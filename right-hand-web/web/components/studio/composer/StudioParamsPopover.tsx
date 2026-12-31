@@ -28,8 +28,9 @@ import {
 } from '@/utils/resolveVideoDurationOption'
 import { StudioComposerChip } from './StudioComposerChip'
 import { StudioCanvasTooltip } from '../canvas/StudioCanvasTooltip'
-import { ParamGroup, StudioVideoDurationSlider, formatQualityLabel } from './studioParamsPrimitives'
+import { ParamGroup, StudioVideoDurationSlider } from './studioParamsPrimitives'
 import { parameterChoiceLabel } from '@/utils/studio/parameterChoiceLabels'
+import { canvasAspectRatioValueLabel, canvasDurationValueLabel, canvasQualityValueLabel } from '@/utils/studio/canvasParameterSummary'
 
 type GenerationOptions = NonNullable<StudioNodeData['generationOptions']>
 
@@ -190,19 +191,19 @@ export function StudioParamsPopover({
     }
   }, [mode, model, qualityOptions.length, resolvedRecommendedDuration, singleResultVideo, snapshot, supportsAutomaticDuration, syncDefaults])
 
-  const activeQualityLabel = qualityOptions.find((item) => item.value === activeQuality)?.label
-    ?? activeQuality
-    ?? snapshot.defaultSize
+  const activeRatioOption = ratioOptions.find((item) => item.value === activeRatio)
+  const activeRatioValue = activeRatioOption?.value ?? (ratioOptions.length ? activeRatio ?? snapshot.defaultAspectRatio : '')
+  const activeQualityOption = qualityOptions.find((item) => item.value === activeQuality)
+  const activeQualityValue = activeQualityOption?.value ?? activeQuality ?? snapshot.defaultSize
+  const chipDuration = value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds
   const showCount = countOptions.length > 0 && !(mode === 'video' && singleResultVideo)
   const chipLabel = [
-    ratioOptions.find((item) => item.value === activeRatio)?.label ?? (ratioOptions.length ? activeRatio ?? snapshot.defaultAspectRatio : ''),
-    activeQualityLabel,
-    mode === 'video' && supportsDuration
-      ? (value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds) === -1 ? '自动时长' : `${value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds}s`
-      : '',
+    activeRatioValue ? canvasAspectRatioValueLabel(activeRatioValue, activeRatioOption?.label) : '',
+    activeQualityValue ? canvasQualityValueLabel(activeQualityValue, activeQualityOption?.label) : '',
+    mode === 'video' && supportsDuration ? canvasDurationValueLabel(chipDuration, supportsAutomaticDuration) : '',
     showCount ? `${value.count ?? 1}${mode === 'video' ? '个' : '张'}` : '',
     audioOptions.length ? value.audioEnabled ? '含音频' : '无声' : ''
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean).join(' ') || '模型参数'
 
   return (
     <StudioCanvasPopover
@@ -228,7 +229,7 @@ export function StudioParamsPopover({
                     onChange({ ...value, aspectRatio: ratio, ...(next ? { quality: next.quality } : {}) })
                   }}
                 >
-                  <AspectRatioShape value={ratio} /><span>{label}</span>
+                  <AspectRatioShape value={ratio} /><span>{canvasAspectRatioValueLabel(ratio, label)}</span>
                 </button>
               ))}
             </ParamGroup>
@@ -254,16 +255,16 @@ export function StudioParamsPopover({
               />}
             </ParamGroup>
           ) : null}
-          {audioOptions.length ? <ParamGroup title="音频" variant="segmented">
+          {audioOptions.length ? <ParamGroup title="生成音频" variant="segmented">
             {audioOptions.map(option => <button key={option.value} type="button"
               aria-pressed={(value.audioEnabled === true) === (option.value === 'with_audio')}
               className={(value.audioEnabled === true) === (option.value === 'with_audio') ? 'is-active' : ''}
               onClick={() => onChange({ ...value, audioEnabled: option.value === 'with_audio' })}>
-              {option.value === 'with_audio' ? '生成音频' : '无声视频'}
+              {option.value === 'with_audio' ? '开启' : '关闭'}
             </button>)}
           </ParamGroup> : null}
           {showCount ? (
-            <ParamGroup title={mode === 'video' ? '视频数' : '张数'} variant="choices">
+            <ParamGroup title="生成数量" variant="choices">
               {countOptions.length === 1 ? <p className="studio-params-panel__fixed-count">
                 当前模型仅支持 {countOptions[0].label}
               </p> : countOptions.map(({ value: count, label }) => (
@@ -280,7 +281,7 @@ export function StudioParamsPopover({
             </ParamGroup>
           ) : null}
           {qualityOptions.length ? (
-            <ParamGroup title="清晰度" variant="quality">
+            <ParamGroup title="生成品质" variant="quality">
               {qualityOptions.map(({ value: quality, label }) => (
                 <button
                   key={quality}
@@ -289,7 +290,7 @@ export function StudioParamsPopover({
                   className={activeQuality === quality ? 'is-active' : ''}
                   onClick={() => onChange({ ...value, quality, imageCustomSize: undefined, ...(imageSize ? { aspectRatio: imageSize.aspectRatio } : {}) })}
                 >
-                  <span>{formatQualityLabel(label)}</span>
+                  <span>{canvasQualityValueLabel(quality, label)}</span>
                 </button>
               ))}
             </ParamGroup>

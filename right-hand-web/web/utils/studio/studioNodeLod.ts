@@ -54,6 +54,9 @@ export function isStudioEmptyAspectNode(data: StudioNodeData): boolean {
   if (data.kind === 'image') {
     return (!data.imagePurpose || data.imagePurpose === 'generic') && !data.gridStoryboardOrigin
   }
+  if (data.kind === 'video') {
+    return !data.videoPurpose && !data.gridStoryboardOrigin
+  }
   return data.kind === 'text'
     && !data.documentContent?.trim()
     && (data.status !== 'success' || !resolveStudioScriptNodeText(data))
@@ -115,11 +118,12 @@ export function studioNodeDimensions(node: Pick<StudioCanvasNode, 'data'>, intri
     return STUDIO_EMPTY_DOCUMENT_NODE_DIMENSIONS
   }
   if (!node.data.mediaUrl) {
-    if (isStudioEmptyAspectNode(node.data)) {
+    const emptyVisual = node.data.kind === 'image' || node.data.kind === 'video'
+    if (emptyVisual || isStudioEmptyAspectNode(node.data)) {
       const ratio = studioPreviewAspectRatio(node.data)
       if (ratio) return studioMediaNodeDimensions(ratio)
     }
-    if (node.data.kind === 'image' || node.data.kind === 'video') return STUDIO_EMPTY_VISUAL_NODE_DIMENSIONS
+    if (emptyVisual) return STUDIO_EMPTY_VISUAL_NODE_DIMENSIONS
     return base
   }
   const cachedRatio = studioDecodedMediaAspectRatio(node.data.mediaUrl)

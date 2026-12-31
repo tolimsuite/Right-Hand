@@ -6,15 +6,25 @@ export const STUDIO_GRID_STORYBOARD_MERGE_MAX = 25
 export const STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP =
   '分镜组仅支持图片节点，且组内节点数量不可超过25个'
 
+export type StudioGridStoryboardMergeCheck =
+  | { ok: true }
+  | { ok: false; reason: string }
+
 export function canMergeNodesToGridStoryboard(
   nodes: StudioCanvasNode[]
-): { ok: true } | { ok: false; reason: typeof STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP } {
+): StudioGridStoryboardMergeCheck {
   const count = nodes.length
   if (count < 2 || count > STUDIO_GRID_STORYBOARD_MERGE_MAX) {
     return { ok: false, reason: STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP }
   }
   if (!nodes.every((node) => node.data.kind === 'image')) {
     return { ok: false, reason: STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP }
+  }
+  if (nodes.some((node) => node.data.flowBinding)) {
+    return { ok: false, reason: '流程实体节点不能在画布中合并为分镜组' }
+  }
+  if (nodes.some((node) => node.data.imagePurpose === 'grid_storyboard')) {
+    return { ok: false, reason: '分镜组节点不能再次合并为分镜组' }
   }
   return { ok: true }
 }
@@ -53,10 +63,18 @@ export function buildMergedGridStoryboardFromNodes(nodes: StudioCanvasNode[]): {
     const row = Math.floor(index / columns)
     const col = index % columns
     const size = studioNodeDimensions(node)
+    const primaryResourceId = node.data.canvasPrimaryResourceId == null
+      ? ''
+      : String(node.data.canvasPrimaryResourceId).trim()
+    const resourceId = (/^\d+$/.test(primaryResourceId) && primaryResourceId !== '0' ? primaryResourceId : '')
+      || (node.data.canvasResourceIds ?? []).map(String).map((id) => id.trim())
+        .find((id) => /^\d+$/.test(id) && id !== '0')
     return [{
       row,
       col,
       mediaUrl,
+      ...(resourceId ? { resourceId } : {}),
+      mediaKind: 'image' as const,
       mediaAspectRatio: node.data.mediaAspectRatio,
       canvasWidth: size.width,
       canvasHeight: size.height,

@@ -56,6 +56,25 @@ const COMMON_LABELS: LabelMap = {
 
 const CJK = /[\u3400-\u9fff]/
 
+/** Canonical Chinese wording for quality preset wire values (only display; wire value is unchanged). */
+export const QUALITY_VALUE_LABELS: LabelMap = {
+  standard: '标准',
+  basic: '基础',
+  normal: '标准',
+  default: '标准',
+  high: '高品质模式',
+  high_quality: '高品质模式',
+  'high-quality': '高品质模式',
+  premium: '高品质模式',
+}
+
+const QUALITY_FIELDS = new Set(['quality', 'resolution', 'size', 'area'])
+
+export function qualityOptionLabel(value: unknown): string | undefined {
+  const key = wireKey(value).toLowerCase()
+  return QUALITY_VALUE_LABELS[key]
+}
+
 function wireKey(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'true' : 'false'
   return String(value ?? '').trim()
@@ -70,6 +89,10 @@ export function parameterChoiceLabel(fieldName: string, value: string | number |
   const explicit = explicitLabel?.trim()
   if (explicit && CJK.test(explicit)) return explicit
   const key = wireKey(value)
+  if (QUALITY_FIELDS.has(fieldName)) {
+    const quality = qualityOptionLabel(value)
+    if (quality) return quality
+  }
   const field = FIELD_LABELS[fieldName]
   if (field && field[key]) return field[key]
   if (COMMON_LABELS[key]) return COMMON_LABELS[key]
@@ -82,5 +105,9 @@ export function parameterChoiceLabel(fieldName: string, value: string | number |
 export function parameterNamedValueLabel(fieldName: string, value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined
   const key = wireKey(value)
+  if (QUALITY_FIELDS.has(fieldName)) {
+    const quality = qualityOptionLabel(value)
+    if (quality) return quality
+  }
   return FIELD_LABELS[fieldName]?.[key] ?? COMMON_LABELS[key] ?? key
 }

@@ -12,6 +12,7 @@ import { canvasProjectCreate, canvasProjectImport, canvasProjectList, canvasProj
 import { uploadImageToOssWithToast } from '@/utils/ossUpload'
 import { apiErrorMessage } from '@/utils/apiError'
 import { canvasOperationId } from '@/utils/canvas/canvasId'
+import { formatCanvasEditedAt, formatCanvasUpdatedAt } from '@/utils/canvas/canvasProjectTime'
 import { canvasRetryLedger } from '@/utils/canvas/canvasRetryLedger'
 import { stableCanvasJson } from '@/utils/canvas/canvasWorkspaceAdapter'
 import { buildLegacyCanvasImport, listLegacyCanvasCandidates, type LegacyCanvasCandidate } from '@/utils/canvas/canvasLegacyImport'
@@ -117,13 +118,6 @@ type CanvasProjectCollectionProps = {
   onQueryChange?: (value: string) => void
   /** 把「导入本地画布」交给作品库顶栏，避免列表再长出第二行工具条。 */
   onToolbarExtra?: (node: ReactNode | null) => void
-}
-
-function formatCanvasUpdatedAt(value?: string | null) {
-  if (!value) return '--'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value.slice(0, 10)
-  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
 }
 
 export function CanvasProjectCollection(props: CanvasProjectCollectionProps) {
@@ -478,7 +472,7 @@ function CanvasProjectCollectionContent({
             <div className="home-recent-card__meta">
               <StudioCanvasTooltip title={projectName}><b>{projectName}</b></StudioCanvasTooltip>
               {publicationCaption(project)}
-              <small>{project.updateTime ? `编辑于 ${project.updateTime.slice(0, 16)}` : '继续创作'}</small>
+              <small>{formatCanvasEditedAt(project.updateTime)}</small>
             </div>
           </article>
         )

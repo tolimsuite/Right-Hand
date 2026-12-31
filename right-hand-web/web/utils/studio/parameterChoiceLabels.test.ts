@@ -19,6 +19,7 @@ describe('parameterChoiceLabel', () => {
     ['audioFormat', 'ogg_opus', 'OGG Opus'], ['voice_encode_format', 'auto', '自动'],
     ['aspect_ratio', 'auto', '自动'], ['ratio', 'adaptive', '自适应'],
     ['area', '2K', '2K'], ['resolution', '1080p', '1080p'], ['aspect_ratio', '16:9', '16:9'],
+    ['quality', 'standard', '标准'], ['quality', 'high', '高品质模式'], ['resolution', 'high_quality', '高品质模式'],
   ])('%s=%s -> %s', (field, value, label) => {
     expect(parameterChoiceLabel(field, value)).toBe(label)
     expect(parameterNamedValueLabel(field, value)).toBe(label)

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatBackendDateTime } from "@/utils/dateTime";
 import { digestSha256Hex } from "@/utils/sha256";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { App, Button, Modal } from "antd";
@@ -863,7 +864,7 @@ export function PrevizAuthoring({
               <span>
                 <strong>修订 {v.revision}</strong>
                 <small>
-                  {new Date(v.createdAt).toLocaleString("zh-CN")} ·{" "}
+                  {formatBackendDateTime(v.createdAt)} ·{" "}
                   {v.scene.nodes.length} 个对象
                 </small>
               </span>

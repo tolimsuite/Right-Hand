@@ -41,7 +41,7 @@ export function startBrainIdLogin(returnTo?: string) {
   window.location.assign(resolveClientApiUrl('/auth/brainid/login'))
 }
 
-/** 退出后固定回到 Web 的已退出页；该地址需在 BrainID 客户端登记为精确 logout 回跳 URI。 */
+/** 退出后固定回到 Web 登录入口并立即再次进入 BrainID 登录页；该地址需在 BrainID 客户端登记为精确 logout 回跳 URI。 */
 export function buildBrainIdLogoutReturnTo(origin: string): string {
   return `${String(origin || '').replace(/\/+$/, '')}/login?loggedOut=1`
 }

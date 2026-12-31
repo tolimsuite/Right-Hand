@@ -3,6 +3,7 @@
 import { StudioCanvasPopover } from '@/components/studio/canvas/StudioCanvasPopover'
 import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
+  AlignCenterOutlined,
   AppstoreOutlined,
   BorderOutlined,
   DownloadOutlined,
@@ -16,12 +17,13 @@ import { useCanvasProjectRuntime } from '@/components/studio/free/CanvasProjectR
 import { executeLegacyStudioGroupImages, executeStudioGroupImages, type StudioGroupImageExecution } from '@/hooks/studio/executeStudioGroupImages'
 import { useStudioUiStore } from '@/stores/studioUi'
 import { downloadMediaFileWithToast } from '@/utils/mediaFileDownload'
+import { canMergeNodesToGridStoryboard } from '@/utils/studio/studioGroupStoryboardBridge'
 import {
-  STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP,
-  canMergeNodesToGridStoryboard
-} from '@/utils/studio/studioGroupStoryboardBridge'
-import { isStudioNodeBatchExecutable, listGroupDownloadableMedia } from '@/utils/studio/studioGroupActions'
-import type { SelectionScreenRect, StudioArrangement } from '@/utils/studio/studioSelectionLayout'
+  describeStudioGroupExecution,
+  listGroupDownloadableMedia,
+  saveStudioGroupNodesToAssets
+} from '@/utils/studio/studioGroupActions'
+import type { SelectionScreenRect, StudioArrangement, StudioNodeAlignment } from '@/utils/studio/studioSelectionLayout'
 import { placeStudioSelectionToolbar } from '@/utils/studio/studioSelectionLayout'
 import { studioNodeMediaDownloadType } from '@/utils/studio/studioNodeMedia'
 import { StudioCanvasDropdownPopover } from './StudioCanvasDropdownMenu'
@@ -58,13 +60,17 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
     const nodes = useStudioUiStore((state) => state.nodes)
     const groups = useStudioUiStore((state) => state.groups)
     const arrangeNodes = useStudioUiStore((state) => state.arrangeNodes)
+    const alignNodes = useStudioUiStore((state) => state.alignNodes)
     const ungroupNodes = useStudioUiStore((state) => state.ungroupNodes)
     const convertGroupToGridStoryboard = useStudioUiStore((state) => state.convertGroupToGridStoryboard)
     const setGroupColor = useStudioUiStore((state) => state.setGroupColor)
     const saveNodesToAssets = useStudioUiStore((state) => state.saveNodesToAssets)
     const [colorOpen, setColorOpen] = useState(false)
     const [arrangeOpen, setArrangeOpen] = useState(false)
+    const [alignOpen, setAlignOpen] = useState(false)
     const [busy, setBusy] = useState(false)
+    const [savingAssets, setSavingAssets] = useState(false)
+    const [downloading, setDownloading] = useState(false)
     const [execution, setExecution] = useState<GroupExecution | null>(null)
     const [reportOpen, setReportOpen] = useState(false)
     const activeExecution = useRef<GroupExecution | null>(null)
@@ -79,10 +85,15 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
       return nodes.filter((node) => idSet.has(node.id))
     }, [group, nodes])
     const mergeCheck = useMemo(() => canMergeNodesToGridStoryboard(childNodes), [childNodes])
-    const executableNodes = useMemo(() => childNodes.filter(isStudioNodeBatchExecutable), [childNodes])
+    const mergeDisabledReason = mergeCheck.ok ? '' : mergeCheck.reason
+    const executionAvailability = useMemo(
+      () => describeStudioGroupExecution(nodes, group?.childIds ?? []),
+      [group, nodes]
+    )
+    const executableNodes = executionAvailability.executableNodes
     const report = execution?.scopeKey === scopeKey ? execution : null
     const executeDisabledReason = !executableNodes.length
-      ? '分组内没有可生成的图片节点'
+      ? executionAvailability.reason
       : studioMode === 'free' && !canvasRuntime
         ? '画布生成尚未就绪，请稍后重试'
         : canvasRuntime && (!canvasRuntime.canEdit || !canvasRuntime.canUseFeature('canvas.generate'))
@@ -115,6 +126,23 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
       ],
       []
     )
+    const alignmentItems = useMemo(() => {
+      const count = group?.childIds.length ?? 0
+      const needsTwo = count < 2
+      const needsThree = count < 3
+      const alignHint = needsTwo ? '至少选择 2 个节点' : undefined
+      const distributeHint = needsThree ? '至少选择 3 个节点' : undefined
+      return [
+        { key: 'left', label: '左对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'center-x', label: '水平居中', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'right', label: '右对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'top', label: '顶对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'center-y', label: '垂直居中', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'bottom', label: '底对齐', disabled: needsTwo, disabledHint: alignHint },
+        { key: 'distribute-x', label: '水平等距分布', disabled: needsThree, disabledHint: distributeHint },
+        { key: 'distribute-y', label: '垂直等距分布', disabled: needsThree, disabledHint: distributeHint }
+      ]
+    }, [group])
 
     const executeGroup = useCallback(async () => {
       if (!group || executeDisabledReason || activeExecution.current?.scopeKey === scopeKey) return
@@ -153,27 +181,61 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
     }, [canvasRuntime, executableNodes, executeDisabledReason, group, scopeKey])
 
     const downloadGroup = useCallback(async () => {
-      if (!group) return
+      if (!group || downloading) return
       const items = listGroupDownloadableMedia(nodes, group.childIds)
       if (!items.length) {
         message.info('没有可下载的媒体')
         return
       }
-      for (const item of items) {
-        await downloadMediaFileWithToast(
-          item.url,
-          item.title,
-          studioNodeMediaDownloadType(item.kind, undefined)
-        )
+      setDownloading(true)
+      let failed = 0
+      try {
+        for (const item of items) {
+          const ok = await downloadMediaFileWithToast(
+            item.url,
+            item.title,
+            studioNodeMediaDownloadType(item.kind, item.mediaKind)
+          )
+          if (!ok) failed += 1
+        }
+        if (failed) message.warning(`批量下载完成：成功 ${items.length - failed} 项，失败 ${failed} 项`)
+      } finally {
+        setDownloading(false)
       }
-    }, [group, nodes])
+    }, [downloading, group, nodes])
 
-    const saveToToolbox = useCallback(() => {
-      if (!group) return
-      const count = saveNodesToAssets(group.childIds)
-      if (count) message.success(`已添加 ${count} 项到工具箱`)
-      else message.info('没有可保存的媒体')
-    }, [group, saveNodesToAssets])
+    const saveToToolbox = useCallback(async () => {
+      if (!group || savingAssets) return
+      const scopeKeyAtStart = scopeKey
+      setSavingAssets(true)
+      try {
+        const result = await saveStudioGroupNodesToAssets({
+          scopeKey: scopeKeyAtStart,
+          getScopeKey: () => useStudioUiStore.getState().scopeKey,
+          nodes,
+          childIds: group.childIds,
+          runtime: canvasRuntime,
+          saveLocal: saveNodesToAssets
+        })
+        if (result.aborted) return
+        if (result.local) {
+          if (result.saved) message.success(`已添加 ${result.saved} 项到工具箱`)
+          else message.info('没有可保存的媒体')
+          return
+        }
+        if (result.saved) message.success(`已添加 ${result.saved} 项到资产库（工具箱）`)
+        if (result.failed.length) {
+          const first = result.failed[0]!
+          message.warning(`有 ${result.failed.length} 项未保存：${first.title}（${first.reason}）`)
+        } else if (!result.saved && result.skipped.length) {
+          message.info(result.skipped[0]!.reason)
+        } else if (!result.saved) {
+          message.info('没有可保存的媒体')
+        }
+      } finally {
+        setSavingAssets(false)
+      }
+    }, [canvasRuntime, group, nodes, saveNodesToAssets, savingAssets, scopeKey])
 
     const resultDialog = report ? (
       <StudioGroupExecutionDialog
@@ -258,6 +320,23 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
           }
         />
 
+        <StudioCanvasDropdownPopover
+          placement="bottom"
+          open={alignOpen}
+          onOpenChange={setAlignOpen}
+          ariaLabel="组内对齐"
+          items={alignmentItems}
+          onSelect={(key) => alignNodes(group.childIds, key as StudioNodeAlignment)}
+          trigger={
+            <StudioCanvasToolbarButton
+              caret
+              expanded={alignOpen}
+              label="对齐"
+              icon={<AlignCenterOutlined aria-hidden />}
+            />
+          }
+        />
+
         <span className="studio-canvas-glass-toolbar__divider" aria-hidden />
 
         <StudioCanvasTooltip title={executeDisabledReason || undefined}>
@@ -284,7 +363,8 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
           showLabel
           label="添加到工具箱"
           icon={<FolderOutlined aria-hidden />}
-          onClick={saveToToolbox}
+          disabled={savingAssets}
+          onClick={() => { void saveToToolbox() }}
         />
 
         {mergeCheck.ok ? (
@@ -294,11 +374,11 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
             icon={<BorderOutlined aria-hidden />}
             onClick={() => {
               const id = convertGroupToGridStoryboard(group.id)
-              if (!id) message.warning(STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP)
+              if (!id) message.warning(mergeDisabledReason || '当前分组无法转为分镜组')
             }}
           />
         ) : (
-          <StudioCanvasTooltip title={STUDIO_GRID_STORYBOARD_MERGE_TOOLTIP}>
+          <StudioCanvasTooltip title={mergeDisabledReason}>
             <span>
               <StudioCanvasToolbarButton
                 showLabel
@@ -321,6 +401,7 @@ export const StudioGroupToolbar = memo(forwardRef<StudioGroupToolbarHandle, { vi
           showLabel
           label="批量下载"
           icon={<DownloadOutlined aria-hidden />}
+          disabled={downloading}
           onClick={() => { void downloadGroup() }}
         />
       </div> : null}

@@ -54,7 +54,9 @@ export const StudioGridStoryboardToolbar = memo(forwardRef<StudioGridStoryboardT
     const [gridMenuOpen, setGridMenuOpen] = useState(false)
     const [ratioOpen, setRatioOpen] = useState(false)
     const [busy, setBusy] = useState(false)
+    const [actionBusy, setActionBusy] = useState(false)
     const stitchBusyRef = useRef(false)
+    const actionBusyRef = useRef(false)
 
     const node = useMemo(() => {
       if (selectedNodeIds.length !== 1) return undefined
@@ -180,41 +182,69 @@ export const StudioGridStoryboardToolbar = memo(forwardRef<StudioGridStoryboardT
       }
     }, [addNode, canvasRuntime, node, nodes, storyboard])
 
-    const ungroup = useCallback(() => {
-      if (!node || !storyboard) return
+    const ungroup = useCallback(async () => {
+      if (!node || !storyboard || actionBusyRef.current) return
       if (canvasRuntime && !canvasRuntime.canMutate) { message.warning('画布协作连接尚未就绪'); return }
       const spawns = spawnGridStoryboardChildNodes(node, nodes.filter((item) => item.id !== node.id))
       if (!spawns.length) {
         message.warning('没有可解组的媒体格')
         return
       }
-      const childIds: string[] = []
-      const source = resolveGridStoryboardReferenceSource(node, nodes)
-      for (const spawn of spawns) {
-        childIds.push(addNode(spawn.kind, spawn.position, spawn.data, source.id === node.id ? undefined : { nodeId: source.id, role: 'source', kind: 'reference' }))
+      actionBusyRef.current = true
+      setActionBusy(true)
+      try {
+        const childIds: string[] = []
+        const source = resolveGridStoryboardReferenceSource(node, nodes)
+        for (const spawn of spawns) {
+          childIds.push(addNode(spawn.kind, spawn.position, spawn.data, source.id === node.id ? undefined : { nodeId: source.id, role: 'source', kind: 'reference' }))
+        }
+        deleteNodes([node.id])
+        if (canvasRuntime) {
+          try {
+            await canvasRuntime.saveNow()
+          } catch (error: unknown) {
+            message.error((error as Error)?.message || '解组保存失败，请重试')
+            return
+          }
+        }
+        message.success(`已解组为 ${childIds.length} 个媒体节点`)
+      } finally {
+        actionBusyRef.current = false
+        setActionBusy(false)
       }
-      deleteNodes([node.id])
-      if (canvasRuntime) void canvasRuntime.saveNow().catch((error: unknown) => message.error((error as Error)?.message || '解组保存失败，请重试'))
-      message.success(`已解组为 ${childIds.length} 个媒体节点`)
     }, [addNode, canvasRuntime, deleteNodes, node, nodes, storyboard])
 
-    const convertToGroup = useCallback(() => {
-      if (!node || !storyboard) return
+    const convertToGroup = useCallback(async () => {
+      if (!node || !storyboard || actionBusyRef.current) return
       if (canvasRuntime && !canvasRuntime.canMutate) { message.warning('画布协作连接尚未就绪'); return }
       const spawns = spawnGridStoryboardChildNodes(node, nodes.filter((item) => item.id !== node.id))
       if (spawns.length < 2) {
         message.warning('至少需要 2 个有内容格槽才能转普通组')
         return
       }
-      const childIds: string[] = []
-      for (const spawn of spawns) {
-        childIds.push(addNode(spawn.kind, spawn.position, spawn.data))
+      actionBusyRef.current = true
+      setActionBusy(true)
+      try {
+        const childIds: string[] = []
+        for (const spawn of spawns) {
+          childIds.push(addNode(spawn.kind, spawn.position, spawn.data))
+        }
+        deleteNodes([node.id])
+        groupNodes(childIds)
+        if (canvasRuntime) {
+          try {
+            await canvasRuntime.saveNow()
+          } catch (error: unknown) {
+            message.error((error as Error)?.message || '转组保存失败，请重试')
+            return
+          }
+        }
+        // groupNodes 已选中 childIds → chrome=group
+        message.success('已转为普通组合')
+      } finally {
+        actionBusyRef.current = false
+        setActionBusy(false)
       }
-      deleteNodes([node.id])
-      groupNodes(childIds)
-      if (canvasRuntime) void canvasRuntime.saveNow().catch((error: unknown) => message.error((error as Error)?.message || '转组保存失败，请重试'))
-      // groupNodes 已选中 childIds → chrome=group
-      message.success('已转为普通组合')
     }, [addNode, canvasRuntime, deleteNodes, groupNodes, node, nodes, storyboard])
 
     if (!node || !storyboard) return null
@@ -289,14 +319,16 @@ export const StudioGridStoryboardToolbar = memo(forwardRef<StudioGridStoryboardT
           showLabel
           label="转普通组"
           icon={<GroupOutlined aria-hidden />}
-          onClick={convertToGroup}
+          disabled={actionBusy}
+          onClick={() => { void convertToGroup() }}
         />
         <span className="studio-canvas-glass-toolbar__divider" aria-hidden />
         <StudioCanvasToolbarButton
           showLabel
           label="解组"
           icon={<UngroupOutlined aria-hidden />}
-          onClick={ungroup}
+          disabled={actionBusy}
+          onClick={() => { void ungroup() }}
         />
       </div>
     )

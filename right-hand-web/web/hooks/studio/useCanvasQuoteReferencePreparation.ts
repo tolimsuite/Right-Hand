@@ -8,12 +8,27 @@ import { useCanvasGatewayIdentity } from './useCanvasGatewayIdentity'
 import { CANVAS_QUOTE_TIMEOUT_MS, canvasQuoteIdentity } from '@/utils/canvas/canvasQuote'
 import { studioNodeToComposerRef } from '@/utils/studio/studioReferencePicker'
 import { canvasErrorMessage } from '@/utils/canvas/canvasErrorMessage'
+import { canvasVideoLinkedRefs } from '@/utils/studio/canvasVideoLinkedNodes'
 
-function inputSignature(node: StudioCanvasNode, nodes: StudioCanvasNode[]) {
-  return JSON.stringify([node.data.kind, node.data.mediaUrl, node.data.imageDescribe, node.data.composerRefs,
-    (node.data.composerRefs ?? []).flatMap(ref => ref.nodeId ? [ref.nodeId] : [])
-      .concat(node.data.imageDescribe ? [node.data.imageDescribe.sourceNodeId] : [])
-      .map(id => { const source = nodes.find(item => item.id === id); return [id, source?.data.kind, source?.data.mediaUrl, source?.data.documentContent, source?.data.prompt] })])
+type QuotePreparationEdge = { source: string; target: string; data?: { kind?: string | null; inputRole?: string; inputOrder?: number } | null }
+
+function inputSignature(node: StudioCanvasNode, nodes: StudioCanvasNode[], edges: readonly QuotePreparationEdge[] = []) {
+  const connected = edges.filter(edge => edge.target === node.id && edge.data?.kind === 'reference')
+  const sourceIds = [...new Set([
+    ...(node.data.composerRefs ?? []).flatMap(ref => ref.nodeId ? [ref.nodeId] : []),
+    ...(node.data.imageDescribe ? [node.data.imageDescribe.sourceNodeId] : []),
+    ...connected.map(edge => edge.source),
+  ])]
+  return JSON.stringify([
+    node.data.kind, node.data.mediaUrl, node.data.imageDescribe, node.data.composerRefs,
+    edges.filter(edge => edge.target === node.id).map(edge => [edge.source, edge.data?.kind ?? null, edge.data?.inputRole ?? null, edge.data?.inputOrder ?? null]),
+    sourceIds.map(id => {
+      const source = nodes.find(item => item.id === id)
+      return [id, source?.data.kind, source?.data.mediaKind, source?.data.mediaUrl, source?.data.canvasPrimaryResourceId,
+        source?.data.canvasResourceIds, source?.data.canvasCurrentResultId, source?.data.canvasCurrentTaskId,
+        source?.data.documentContent, source?.data.prompt]
+    }),
+  ])
 }
 
 /** Prepare only the current authorized references; never generate media or apply late results to another scope. */
@@ -33,7 +48,7 @@ export function useCanvasQuoteReferencePreparation(node: StudioCanvasNode, runti
     const store = useStudioUiStore.getState()
     const original = store.nodes.find(item => item.id === node.id)
     if (!original) return
-    let signature = inputSignature(original, store.nodes)
+    let signature = inputSignature(original, store.nodes, store.edges)
     if (owner.current) owner.current.active = false
     const token: NonNullable<typeof owner.current> = { key, active: true }
     owner.current = token
@@ -41,7 +56,7 @@ export function useCanvasQuoteReferencePreparation(node: StudioCanvasNode, runti
       const latest = useStudioUiStore.getState(), target = latest.nodes.find(item => item.id === node.id)
       return token.active && active.current === key && canvasQuoteIdentity() === identity && latest.scopeKey === scopeKey
         && latest.activeNodeId === ownerNodeId
-        && Boolean(target && inputSignature(target, latest.nodes) === signature)
+        && Boolean(target && inputSignature(target, latest.nodes, latest.edges) === signature)
     }
     token.isCurrent = isCurrent
     setState(current => ({ key, signature, busy: true, error: '', revision: current.revision }))
@@ -59,10 +74,13 @@ export function useCanvasQuoteReferencePreparation(node: StudioCanvasNode, runti
           if (!source) throw new Error('原图已失效，请重新选择')
           refs.push(studioNodeToComposerRef(source))
         }
-        refs.push(...(options?.onlySelf || original.data.imageDescribe ? [] : original.data.composerRefs ?? []).filter(ref =>
-          original.data.kind === 'image' ? ref.mediaKind === 'image'
+        const linkedRefs = original.data.kind === 'image' || original.data.kind === 'video'
+          ? canvasVideoLinkedRefs({ node: original, nodes: store.nodes, edges: store.edges })
+          : original.data.composerRefs ?? []
+        refs.push(...(options?.onlySelf || original.data.imageDescribe ? [] : linkedRefs).filter(ref =>
+          !ref.inputError && (original.data.kind === 'image' ? ref.mediaKind === 'image'
             : original.data.kind === 'video' ? ['image', 'video', 'audio'].includes(ref.mediaKind)
-              : !(ref.nodeId && ref.mediaKind === 'text')))
+              : !(ref.nodeId && ref.mediaKind === 'text'))))
         const prepared = new Map<string, Awaited<ReturnType<CanvasProjectWorkspaceRuntime['resolveResourceReference']>>>()
         for (const ref of refs) {
           if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
@@ -84,7 +102,7 @@ export function useCanvasQuoteReferencePreparation(node: StudioCanvasNode, runti
         })
         // 只接纳本次原子引用更新；之后的用户编辑仍使本次结果失效。
         const updated = useStudioUiStore.getState()
-        signature = inputSignature(updated.nodes.find(item => item.id === node.id)!, updated.nodes)
+        signature = inputSignature(updated.nodes.find(item => item.id === node.id)!, updated.nodes, updated.edges)
         if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
         await runtime.saveNow()
         if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
@@ -105,17 +123,19 @@ export function useCanvasQuoteReferencePreparation(node: StudioCanvasNode, runti
   }, [connected, identity, key, node.id, options?.onlySelf, ownerNodeId, runtime, scopeKey])
   const latest = useStudioUiStore.getState()
   const target = latest.nodes.find(item => item.id === node.id)
-  const sameInput = state.key === key && Boolean(target && inputSignature(target, latest.nodes) === state.signature)
-  const automaticKey = key + inputSignature(node, latest.nodes)
+  const sameInput = state.key === key && Boolean(target && inputSignature(target, latest.nodes, latest.edges) === state.signature)
+  const automaticKey = key + inputSignature(node, latest.nodes, latest.edges)
   const automaticAttempt = useRef('')
   const prepareRef = useRef(prepare)
   useLayoutEffect(() => { prepareRef.current = prepare }, [prepare])
   const automaticallyPrepare = Boolean(options?.auto && connected && runtime?.canEdit && runtime.canMutate && target && latest.activeNodeId === ownerNodeId)
+  const autoScheduled = automaticallyPrepare && automaticAttempt.current !== automaticKey
   useEffect(() => {
     if (!automaticallyPrepare || automaticAttempt.current === automaticKey) return
     automaticAttempt.current = automaticKey
     void prepareRef.current()
   }, [automaticallyPrepare, automaticKey])
-  return { prepare, busy: state.key === key && state.busy && Boolean(owner.current?.isCurrent?.()),
+  const busy = state.key === key && state.busy && Boolean(owner.current?.isCurrent?.())
+  return { prepare, busy, pending: busy || autoScheduled,
     error: sameInput ? state.error : '', revision: state.key === key ? state.revision : 0 }
 }

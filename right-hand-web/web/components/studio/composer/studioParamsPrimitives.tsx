@@ -15,6 +15,8 @@ export function ParamGroup({ title, children, variant, fieldName, role, titleAtt
   description?: string
 }) {
   return <section
+    role="group"
+    aria-label={title}
     className={`studio-params-panel__group${variant ? ` studio-params-panel__group--${variant}` : ''}`}
     data-studio-model-param={fieldName}
     data-schema-role={role}
@@ -31,18 +33,21 @@ export function StudioVideoDurationSlider({ values, value, disabled, auto = fals
   disabled: boolean
   /** The selected value is the model's automatic-duration sentinel; the slider stays visible but locked. */
   auto?: boolean
-  /** Discrete schemas expose their exact allowed seconds as clickable marks. */
+  /** Kept for API compatibility; sparse/dense allowed values share the same clean slider. */
   discrete?: boolean
   /** False when the model has no default and the user has not chosen a duration yet. */
   selected?: boolean
   onCommit: (duration: number) => void
 }) {
+  void discrete
+  void selected
   const [draft, setDraft] = useState<number | null>(null)
   const preview = draft ?? value
   const first = values[0]
   const last = values[values.length - 1]
-  // Keep the model's exact selectable seconds, including gaps between valid durations.
-  const marks = Object.fromEntries(values.map(duration => [duration, `${duration}s`]))
+  const contiguous = values.every((duration, index) => index === 0 || Number(duration) === Number(values[index - 1]) + 1)
+  // Consecutive values use a clean integer slider; sparse choices still snap through hidden marks.
+  const marks = contiguous ? undefined : Object.fromEntries(values.map(duration => [duration, '']))
 
   return (
     <div className="studio-video-duration">
@@ -50,7 +55,7 @@ export function StudioVideoDurationSlider({ values, value, disabled, auto = fals
         <Slider
           min={first}
           max={last}
-          step={null}
+          step={contiguous ? 1 : null}
           marks={marks}
           value={preview}
           disabled={disabled || auto}
@@ -67,13 +72,6 @@ export function StudioVideoDurationSlider({ values, value, disabled, auto = fals
       <span className="studio-video-duration__value" aria-hidden={first !== last || undefined}>
         {auto ? '自动' : `${preview} 秒`}
       </span>
-      {discrete && values.length > 1 ? <div className="studio-schema-video-duration__ticks" role="group" aria-label="可选时长">
-        {values.map(seconds => {
-          const active = selected && !auto && preview === seconds
-          return <button key={seconds} type="button" aria-pressed={active} className={active ? 'is-active' : ''}
-            disabled={disabled || auto} onClick={() => { if (seconds !== value) onCommit(seconds) }}>{seconds}s</button>
-        })}
-      </div> : null}
     </div>
   )
 }

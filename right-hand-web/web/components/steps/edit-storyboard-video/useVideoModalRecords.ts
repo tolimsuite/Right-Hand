@@ -7,6 +7,7 @@ userStoryboardSetFinalVideo,
 userStoryboardUnSetFinalVideo,
 userStoryboardUpload
 } from '~/utils/businessApi'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { uploadVideoToOssWithToast } from '~/utils/ossUpload'
 import {
 resolveStoryboardVideoRecordId,
@@ -357,17 +358,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
     })()
   }
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return ''
-    const date = new Date(dateString)
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+  const formatDate = (dateString: string) => formatBackendDateTime(dateString, '')
 
   const api: VideoModalRecordsApi = {
     mapRecordRowToVideoItem,

@@ -107,6 +107,20 @@ const ADMIN_BRAND_CATEGORY = 'admin_brand';
 /** 基础配置分类：走分组化信息架构，但沿用页面统一保存流程。 */
 const BASIC_CATEGORY = 'basic';
 
+/**
+ * 腾讯云媒体服务相关分类：每个分类由专用区块维护（独立 COS、图像识别、人像分割、
+ * 人声分离、字幕去除、媒体处理），即使数据库尚未初始化对应配置行，也要保留页签入口。
+ */
+const TENCENT_MEDIA_CATEGORIES = [
+  'tencent_media_cos',
+  'image_object_detection',
+  'tencent_media_portrait',
+  'tencent_media_voice',
+  'tencent_media_subtitle',
+  'mps'
+];
+const TENCENT_MEDIA_CATEGORY_SET = new Set<string>(TENCENT_MEDIA_CATEGORIES);
+
 /** 数据库缺失时注入的必备基础配置项，保存后自动创建真实记录。 */
 const REQUIRED_BASIC_FIELDS = [
   { id: -401, configName: 'site_name', configDict: '网站名称', orderNum: 1 },
@@ -423,6 +437,14 @@ export default function RightHandConfigPage() {
         });
         list.sort((a, b) => a.category.localeCompare(b.category, 'zh-CN'));
       }
+      // 腾讯云媒体服务各专用配置入口始终展示：对应配置行可能尚未初始化，
+      // 专用区块会直接调用各自配置接口读取默认值并在保存时补建记录。
+      TENCENT_MEDIA_CATEGORIES.forEach((category) => {
+        if (!list.some((item) => item.category === category)) {
+          list.push({ category, items: [] });
+        }
+      });
+      list.sort((a, b) => a.category.localeCompare(b.category, 'zh-CN'));
       setGroups(list);
       setActiveCategory((prev) => prev || list[0]?.category || '');
     } finally {
@@ -788,10 +810,11 @@ export default function RightHandConfigPage() {
         </div>
         <div className="config-page__sidebar-menu">
           {sections.map((s) => {
-            const count = s.categories.reduce(
-              (n, c) => n + (groups.find((g) => g.category === c)?.items.length || 0),
-              0
-            );
+            const count = s.categories.reduce((n, c) => {
+              const itemCount = groups.find((g) => g.category === c)?.items.length || 0;
+              // 专用配置入口即使暂无数据库行也展示为 1 项，避免显示为 0 被误认为不可用。
+              return n + Math.max(itemCount, TENCENT_MEDIA_CATEGORY_SET.has(c) ? 1 : 0);
+            }, 0);
             return (
               <div
                 key={s.key}
@@ -959,7 +982,7 @@ export default function RightHandConfigPage() {
           ) : tencentService ? (
             <TencentMediaServiceSection service={tencentService} />
           ) : isMediaProcess ? (
-            <MediaProcessSection />
+            <MediaProcessSection onOpenMediaCos={() => setActiveCategory('tencent_media_cos')} />
           ) : isTencentAsr ? (
             <TencentAsrSection />
           ) : isAdminEntry ? (

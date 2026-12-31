@@ -36,6 +36,7 @@
   --studio-edge-pulse: #5a86f7;
   --studio-edge-pulse-core: #1c3fc4;
   --studio-edge-pulse-track: rgba(61, 108, 240, 0.4);
+  --studio-alignment-guide: #2f49d6;
   --studio-theme-canvas: #e9edf4;
   --studio-theme-grid: rgba(67, 85, 125, 0.22);
   --studio-theme-panel: rgba(248, 250, 255, 0.60);
@@ -176,6 +177,7 @@
   --studio-edge-pulse: #9fc2ff;
   --studio-edge-pulse-core: #ffffff;
   --studio-edge-pulse-track: rgba(170, 200, 255, 0.3);
+  --studio-alignment-guide: #4c6bff;
   --studio-theme-canvas: #0c0c0c;
   --studio-theme-grid: var(--studio-matte-grid);
   --studio-theme-panel: var(--studio-matte-popover);

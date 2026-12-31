@@ -6,6 +6,7 @@ import { Drawer,message } from 'antd'
 import { useEffect,useRef,useState } from 'react'
 import type { CreditConsumeRecordRow } from '~/types/business-api'
 import { creditConsumeList } from '~/utils/businessApi'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { consumeAmountLabel,consumeDetailItems,formatConsumeChange } from './rechargeFormat'
 import { rechargeHistoryDrawerOverlayProps } from './rechargeOverlayLifecycle'
 
@@ -98,7 +99,7 @@ export function RechargeConsumeDrawer({ open, onClose }: RechargeConsumeDrawerPr
               >
                 <header className="consume-card__head">
                   <span className="consume-card__type">{row.bizTypeName || row.bizType}</span>
-                  <time className="consume-card__time">{row.createTime || '—'}</time>
+                  <time className="consume-card__time">{formatBackendDateTime(row.createTime, '—')}</time>
                 </header>
                 <div className="consume-card__amount-row">
                   <span

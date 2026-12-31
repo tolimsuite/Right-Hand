@@ -32,6 +32,7 @@ userEpisodeList,
 userEpisodePage,
 userScriptDetailByProject
 } from '~/utils/businessApi'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { emptyImageIconUrl as assetCoverPlaceholderRaw } from '~/utils/emptyImageIcon'
 import {
 htmlPlainTextLength,
@@ -79,18 +80,6 @@ function assetCoverUrl(row: UserAssetRow): string {
     thumb = first || ''
   }
   return thumb || PLACEHOLDER_ASSET_COVER
-}
-
-function formatDateTime(raw?: string | null): string {
-  if (!raw) return '—'
-  const d = new Date(raw)
-  if (Number.isNaN(d.getTime())) return raw
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const h = String(d.getHours()).padStart(2, '0')
-  const min = String(d.getMinutes()).padStart(2, '0')
-  return `${y}/${m}/${day} ${h}:${min}`
 }
 
 function SeriesEpisodeListClient() {
@@ -547,7 +536,7 @@ function SeriesEpisodeListClient() {
                     </span>
                   </div>
                   <div className="series-ep-list__cell series-ep-list__cell--time" role="cell">
-                    {formatDateTime(ep.createTime)}
+                    {formatBackendDateTime(ep.createTime, '—')}
                   </div>
                   <div className="series-ep-list__cell series-ep-list__cell--actions" role="cell">
                     <button

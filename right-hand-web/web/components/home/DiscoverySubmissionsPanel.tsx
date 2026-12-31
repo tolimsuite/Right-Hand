@@ -11,6 +11,7 @@ import { InfiniteScrollLoadFooter } from '~/components/common/InfiniteScrollLoad
 import { useInfiniteScrollPagination } from '~/composables/useInfiniteScrollPagination'
 import type { DiscoveryReviewStatus, UserDiscoveryItem } from '~/types/business-api'
 import { assetUrl } from '~/utils/assetUrl'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { userDiscoveryDelete, userDiscoveryMyPage } from '~/utils/businessApi'
 import { API_DEFAULT_PAGE_SIZE } from '~/utils/business/shared'
 import {
@@ -150,8 +151,8 @@ export default function DiscoverySubmissionsPanel() {
             const canEdit = canResubmitDiscovery(item.reviewStatus)
             const hasCover = Boolean(String(item.coverUrl || '').trim())
             const timeLabel = item.reviewTime
-              ? `审核时间 ${item.reviewTime}`
-              : `投稿时间 ${item.createTime || '-'}`
+              ? `审核时间 ${formatBackendDateTime(item.reviewTime)}`
+              : `投稿时间 ${item.createTime ? formatBackendDateTime(item.createTime) : '-'}`
 
             return (
               <article

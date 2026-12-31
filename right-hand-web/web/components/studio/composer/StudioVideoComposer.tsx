@@ -65,9 +65,10 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
   const specialCapability = specialPurpose === 'reshoot' ? 'video_edit' : 'video_extend'
   const specialCatalog = useStudioCanvasModelsByFunc(specialFuncCode ?? '', String(canvasRuntime?.project?.projectId ?? ''), Boolean(canvasRuntime && specialFuncCode))
   const specialPool = { ...specialCatalog, models: specialCatalog.data.filter((item) => modelSupportsCapability(item, specialCapability)) }
-  const hasImageReference = Boolean(original.data.composerRefs?.some((ref) => ref.mediaKind === 'image'))
   const linkKey = useStudioUiStore((state) => canvasVideoNodeLinkKey(original.id, state.nodes, state.edges))
   const videoLinks = useMemo(() => canvasVideoNodeLinksFromKey(linkKey), [linkKey])
+  const hasImageReference = videoLinks.imageCount > 0
+    || Boolean(original.data.composerRefs?.some((ref) => ref.mediaKind === 'image'))
   const canvasModels = useStudioModels('video', { enabled: Boolean(canvasRuntime), canvas: Boolean(canvasRuntime) })
   const soundtrackModels = useStudioCanvasModelsByFunc('canvas.video.soundtrack',
     String(canvasRuntime?.project?.projectId ?? ''), Boolean(canvasRuntime && !specialPurpose))
@@ -350,13 +351,24 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
                 onSelect={(code) => {
                   if (videoModeItems.some((item) => item.key === code && item.disabled)) return
                   if (code === videoCapability) return
-                  // Capability changes can expose a different schema: drop every old schema/legacy selection.
+                  // Capability changes can expose a different schema: drop old schema/legacy parameter values,
+                  // but keep media references for image-consuming modes (clearing them reverts image mode to text mode).
                   const next = { ...options, videoCapability: code, modelParameters: undefined }
                   for (const key of ['aspectRatio', 'duration', 'quality', 'audioEnabled', 'imageParameters', 'imageCustomSize', 'startFrameUrl', 'endFrameUrl'] as const) delete (next as Record<string, unknown>)[key]
+                  if (code !== 'text_to_video') {
+                    commitModel({ generationOptions: next })
+                    return
+                  }
+                  // A text-only mode does not consume visual references; remove both attached refs and
+                  // incoming reference edges so text_to_video is not immediately re-resolved back.
                   const cleared = removeStudioComposerRefs(node.data, () => true)
                   commitModel(cleared
                     ? { prompt: cleared.prompt, composerRefs: cleared.composerRefs ?? [], generationOptions: next }
                     : { composerRefs: [], generationOptions: next })
+                  const referenceEdgeIds = useStudioUiStore.getState().edges
+                    .filter((edge) => edge.target === node.id && edge.data?.kind === 'reference')
+                    .map((edge) => edge.id)
+                  if (referenceEdgeIds.length) useStudioUiStore.getState().deleteEdges(referenceEdgeIds)
                 }}
                 open={modeOpen}
                 onOpenChange={setModeOpen}
@@ -382,10 +394,9 @@ export function StudioVideoComposer({ node: original }: { node: StudioCanvasNode
               <StudioSchemaParamsPopover
                 model={schemaModel}
                 mediaKind="video"
-                videoModeLabel={videoCapabilityChoices.find((choice) => choice.code === videoCapability)?.label || (videoCapability ? canvasVideoCapabilityLabel(videoCapability) : undefined)}
                 materials={materialStats}
                 value={{ ...options, videoCapability }}
-                disabled={!canvasRuntime?.canMutate || Boolean(canvasRuntime?.isNodeBusy(node.id))}
+                disabled={!canvasRuntime?.canEdit || Boolean(canvasRuntime?.isNodeBusy(node.id))}
                 onChange={(generationOptions) => canvasRuntime && commitModel({ generationOptions })}
               />
             ) : (

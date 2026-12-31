@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { captureCreationLiveGenScope, matchesCreationLiveGenScope } from '~/hooks/useCreationLiveGenScopeGuard'
 import type { ImageResultItem } from '~/hooks/storyboardImageGenerateTaskCore'
 import type { StoryboardRecordRow } from '~/types/business-api'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { openImagePreviewModal } from '~/utils/openImagePreviewModal'
 import {
 isStoryboardImageSelected,
@@ -392,17 +393,7 @@ export function useStoryboardModalRecords(
     return isStoryboardImageSelected(img) || ctx.addedImageIds.get().has(id)
   }
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return ''
-    const date = new Date(dateString)
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+  const formatDate = (dateString: string) => formatBackendDateTime(dateString, '')
 
   const getFirstSceneImage = (sceneIndex: number) => {
     const scene = ctx.props().scenes[sceneIndex]

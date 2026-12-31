@@ -38,6 +38,7 @@ public class ResourcesConfig implements WebMvcConfigurer {
             ResourceHandlerRegistry registry, String location, ProfileResourceAliasResolver aliasResolver) {
         registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/**")
                 .addResourceLocations(location)
+                .setCacheControl(CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic())
                 .resourceChain(true)
                 .addResolver(aliasResolver);
     }

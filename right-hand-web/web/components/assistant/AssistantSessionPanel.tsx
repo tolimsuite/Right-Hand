@@ -32,6 +32,7 @@ import { AssistantTaskCard } from './AssistantResultCards'
 import { AssistantEffectLocator } from '~/utils/assistant/assistantEffects'
 import { AssistantComposerQueue, assistantQueuedRejectionIsFinal } from '~/utils/assistant/assistantComposerQueue'
 import { assistantComposerReceiptMatches, assistantComposerSettlement, type AssistantComposerCommand } from '~/utils/assistant/assistantComposerCommand'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import type { AssistantDispatchReceipt } from '~/utils/assistant/assistantSessionStore'
 import { AssistantConversationContent, AssistantConversationTimeline } from './AssistantConversationTimeline'
 import AgentConversationViewport from '@/components/common/agent-conversation/AgentConversationViewport'
@@ -410,8 +411,7 @@ export function AssistantSessionPanel(props: AssistantSessionPanelProps) {
       } })
   }
   const picker: AssistantSessionPickerProps = { onDelete: session.capabilities?.sessionDeletionAvailable ? deleteSession : undefined, deleteDisabled: busy || session.loading || !!session.pendingCommand || !session.writable, value: snapshot?.sessionId, options: session.sessions.map((item) => {
-    const time = item.updatedAt ? new Date(item.updatedAt) : null
-    const suffix = time && Number.isFinite(time.getTime()) ? time.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : ''
+    const suffix = formatBackendDateTime(item.updatedAt, '')
     return { value: item.sessionId, label: item.title === '新对话' && suffix ? `${item.title} · ${suffix}` : item.title }
   }), error: session.sessionPageError, hasMore: Boolean(session.nextSessionCursor), onLoadMore: () => {
     if (busy || session.loading || session.pendingCommand) return

@@ -9,6 +9,7 @@ import { AssistantExecutionPanel } from './AssistantExecutionPanel'
 import { AssistantConfirmationSection } from './AssistantConfirmationSection'
 import { AssistantRunBudgetEditor } from './AssistantRunBudgetEditor'
 import { assistantBudgetRenewalBlockReason, assistantComposerShowsBudgetRenewal } from '~/utils/assistant/assistantBudgetRecovery'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { StudioCanvasAssistantBudget } from '~/components/studio/shell/StudioCanvasAssistantBudget'
 import { useAssistantApprovalState } from '~/hooks/assistant/useAssistantApprovalState'
 import type { AssistantEffectHandler } from '~/types/assistant-effects'
@@ -98,7 +99,7 @@ export function AssistantApprovalCard({ snapshot, capabilities, store, busy, exe
       <strong className="text-sm">运行总预算</strong>
       <p className="m-0 text-sm leading-6">授权上限 <strong>{budget.absoluteMaxCharge}</strong>；单次上限 {budget.perCallMaxCharge} 平台余额单位。</p>
       <p className="m-0 text-xs leading-5">已预留 {budget.reserved}；已结算 {budget.settled}；可用额度 {budget.remaining}（服务端核算）。</p>
-      <p className="m-0 text-xs leading-5">{budget.mode === 'AUTO' ? '授权范围内自动执行' : '手动确认'} · 助手轮次 {budget.usedIterations}/{budget.maxIterations} · 操作 {budget.usedOperations}/{budget.maxOperations}<br />截止：{new Date(budget.expiresAt).toLocaleString()}</p>
+      <p className="m-0 text-xs leading-5">{budget.mode === 'AUTO' ? '授权范围内自动执行' : '手动确认'} · 助手轮次 {budget.usedIterations}/{budget.maxIterations} · 操作 {budget.usedOperations}/{budget.maxOperations}<br />截止：{formatBackendDateTime(budget.expiresAt)}</p>
       {budget.scopeState !== 'CURRENT' ? <p role="status" className="m-0 text-xs">上下文或助手版本已变化，原授权范围不可继续使用。请刷新上下文后重新读取并明确修改预算授权。</p> : null}
       {budgetExpired ? <p role="status" className="m-0 text-xs">需要更新本次费用确认，对话和历史结果仍保留。</p> : null}
       {!editingBudget || !budgetRevisable ? <Button disabled={disabled || !budgetRevisable || !budget.availableRunBudgetScope || ['STOPPED', 'SUCCEEDED', 'COMPLETED', 'FAILED'].includes(run.status)} onClick={() => setEditingBudget(true)}>{budgetExpired ? '更新费用确认' : '修改运行授权'}</Button> : budget.availableRunBudgetScope ? <AssistantRunBudgetEditor renewal={budgetExpired} key={'revise:' + budget.status + ':' + budget.policyRevision + ':' + budget.availableRunBudgetScope.scopeDigest}
@@ -108,7 +109,7 @@ export function AssistantApprovalCard({ snapshot, capabilities, store, busy, exe
     {showPlanning ? <><strong className="text-sm">{approval?.status === 'ACCEPTED' ? '本次调用已授权' : waiting && !planning ? '等待执行计划确认' : '本次助手调用费用'}</strong>
     {quote ? <>
       <p className="m-0 text-sm leading-6">预估消耗 {quote.estimatedAmount}；本次调用最高消耗 <strong>{quote.quotedUpperBound}</strong> 平台余额单位。</p>
-      <p className="m-0 text-xs leading-5 text-[var(--studio-ui-muted,rgba(255,255,255,0.7))]">模型：{quote.modelCode}<br />报价有效期：{new Date(quote.expiresAt).toLocaleString()}</p>
+      <p className="m-0 text-xs leading-5 text-[var(--studio-ui-muted,rgba(255,255,255,0.7))]">模型：{quote.modelCode}<br />报价有效期：{formatBackendDateTime(quote.expiresAt)}</p>
       <p className="m-0 text-xs leading-5 text-[var(--studio-ui-muted,rgba(255,255,255,0.7))]">本次报价只覆盖一次主助手调用；后续消耗始终受已批准的运行总上限约束，不自动提高总额。</p>
       {!quoteValid || !quote.hardUpperBoundAvailable ? <p role="alert" className="m-0 text-xs text-[var(--studio-danger,#fde68a)]">当前报价不能保证费用硬上限，暂不可确认。</p> : null}
       {invalidated ? <p role="status" className="m-0 text-xs">运行授权已修改，原报价已失效。请按新授权重新报价。</p> : null}

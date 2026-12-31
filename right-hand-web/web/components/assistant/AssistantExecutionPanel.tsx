@@ -12,6 +12,7 @@ import { assistantArtifactLabel } from '~/utils/assistant/assistantArtifacts'
 import type { AssistantEffectHandler } from '~/types/assistant-effects'
 import { assistantApprovalContentLabel, assistantApprovalPromptEffect, assistantConversationCharge } from '~/utils/assistant/assistantConversationPresentation'
 import { assistantBudgetUnits } from '~/utils/assistant/assistantBudget'
+import { formatBackendDateTime } from '~/utils/dateTime'
 import { useAssistantExecution } from '~/hooks/assistant/useAssistantExecution'
 import { assistantBudgetRecoveryHeld } from '~/utils/assistant/assistantBudgetRecovery'
 import { StudioCanvasTooltip } from '~/components/studio/canvas/StudioCanvasTooltip'
@@ -51,7 +52,7 @@ export function AssistantExecutionPanel({ snapshot, capabilities, budget, clock,
   const canRequote = !disabled && !operationAccepted && !quoteSynchronizing && capabilities.executionAvailable
     && assistantOperationQuoteAvailable(snapshot, budget, clock)
   if (quoteSynchronizing && quoteReceipt && !confirming) return withRecovery(<AssistantConfirmationSection presentation={presentation} label="同步操作报价" role="status" approvalId={quoteReceipt.result.approvalId} fallbackClassName="flex flex-col gap-2" actions={presentation === 'canvas' && disabled ? <StudioCanvasTooltip title="正在核实原操作，请等待同步后继续"><Button disabled onClick={() => void store.refresh()}>重新同步</Button></StudioCanvasTooltip> : <Button disabled={disabled} onClick={() => void store.refresh()}>重新同步</Button>}>
-    <p>本次操作最新最高费用为 {quoteReceipt.result.quote.quotedUpperBound} 平台余额单位。有效期：{new Date(quoteReceipt.result.quote.expiresAt).toLocaleString()}。</p>
+    <p>本次操作最新最高费用为 {quoteReceipt.result.quote.quotedUpperBound} 平台余额单位。有效期：{formatBackendDateTime(quoteReceipt.result.quote.expiresAt)}。</p>
     <p>正在同步更新后的操作报价；尚未确认费用，也未提交执行。</p>
   </AssistantConfirmationSection>)
   const requestOperationQuote = () => { if (canRequote) void store.requestOperationQuote(snapshot, referenceActive ? referenceChallenge!.referenceRevalidationToken : undefined) }
@@ -149,7 +150,7 @@ export function AssistantExecutionPanel({ snapshot, capabilities, budget, clock,
       {approval.modelCode ? <p className="text-xs">模型：{approval.modelCode}</p> : null}
       {approval.toolCode || approval.skillCode ? <p className="text-xs">{approval.toolCode ? '工具：' + approval.toolCode : '创作方法：' + approval.skillCode}</p> : null}
       <p className="text-sm">本次操作最高消耗 <strong>{approval.maxCharge}</strong> 平台余额单位；使用已批准的总额度，不增加运行上限。</p>
-      {approval.expiresAt ? <p className="text-xs">有效期：{new Date(approval.expiresAt).toLocaleString()}</p> : null}
+      {approval.expiresAt ? <p className="text-xs">有效期：{formatBackendDateTime(approval.expiresAt)}</p> : null}
       {approval.targetRefs.length ? <details><summary className="cursor-pointer text-xs">操作绑定的目标版本</summary><ul className="list-inside list-disc text-xs leading-6">{approval.targetRefs.map((ref, index) => <li key={index} className="break-all">{JSON.stringify(ref)}</li>)}</ul></details> : null}
       {operationAccepted ? <p role="status" className="text-xs">已受理本次操作，正在同步执行状态，请勿重复确认。</p> : scopeBlocked ? <p role="status" className="text-xs">这次生成超出当前已批准范围。请同步最新状态后再继续。</p> : operationQuoteNeeded && ['QUOTED', 'INVALIDATED'].includes(approval.status) ? <><p role="status" className="text-xs">费用需要按当前授权重新核对。重新报价只更新费用，不提交执行。</p>{referenceSummary}<Button disabled={!canRequote} onClick={requestOperationQuote}>{quoteLabel}</Button></> : approval.status === 'QUOTED' ? <><Button type="primary" disabled={disabled || !canApprove} onClick={approve}>确认本次操作费用</Button>{!canApprove ? <p role="status" className="text-xs">此操作的额度、次数、期限、状态或执行能力尚不满足授权条件，请先核对运行授权。</p> : null}</> : <p role="status" className="text-xs">{assistantExecutionStatus(approval.status)}；完成与费用结算以实际任务结果为准。</p>}
     </section> : null}

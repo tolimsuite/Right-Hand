@@ -88,10 +88,11 @@ const SCHEMA_WATERMARK_FIELDS = new Set(['watermark', 'aigc_watermark'])
 const SCHEMA_COMPRESSION_FIELDS = new Set(['output_compression'])
 
 const SCHEMA_FIELD_TITLES: Record<string, string> = {
-  size: '尺寸', resolution: '清晰度', quality: '清晰度', area: '清晰度',
+  size: '生成品质', resolution: '生成品质', quality: '生成品质', area: '生成品质',
+  reasoningEnabled: '深度思考', reasoningLevel: '思考强度', reasoningBudgetTokens: '推理令牌上限', includeReasoning: '返回推理过程',
   aspect_ratio: '比例', ratio: '比例', aspectRatio: '比例',
-  n: '张数', expectedImageCount: '张数', duration: '视频时长', durationSeconds: '视频时长',
-  audio: '音频', audio_type: '音频类型', generate_audio: '音频', generate_audio_switch: '音频',
+  n: '生成数量', expectedImageCount: '生成数量', duration: '视频时长', durationSeconds: '视频时长',
+  audio: '生成音频', audio_type: '音频类型', generate_audio: '生成音频', generate_audio_switch: '生成音频',
   background: '背景', output_format: '输出格式', watermark: '水印', aigc_watermark: '水印',
   negative_prompt: '反向提示词', negativePrompt: '反向提示词', seed: '随机种子',
   camera_movement: '镜头运动', response_format: '返回格式', output_compression: '输出压缩率',
@@ -340,10 +341,6 @@ export function coerceSchemaChoice(parameter: ModelParameter, raw: unknown): str
   return String(raw ?? '')
 }
 
-function choiceLabel(value: string | number | boolean) {
-  return typeof value === 'boolean' ? (value ? '开启' : '关闭') : String(value)
-}
-
 function isEmptySchemaValue(value: unknown) {
   return value === undefined || value === null || typeof value === 'string' && !value.trim() || Array.isArray(value) && value.length === 0
 }
@@ -411,10 +408,16 @@ export function canvasModelParameterFields(model?: UserModelListItem | null, sup
     const step = constraint?.step ?? parameter.step
     const properties = parameter.properties?.map((child) => project(child, path + '.', false)).filter((child): child is CanvasSchemaField => Boolean(child))
     const baseDefault = schemaFieldBase(model, parameter)?.defaultValue
-    // A hidden container must not hide a required child that has no schema default: keep the
-    // container visible so its required leaf controls can be reached (only those leaves survive
-    // the template's required-field projection).
-    const hideField = widget === 'hidden' && !(properties?.length && hasVisibleRequiredDescendant(properties))
+    // Video generation mode is chosen by the composer capability chip; duplicate schema
+    // fields are hidden, but their schema default still flows into effective request values.
+    const redundantVideoMode = top && model?.modelType === 'video' && parameter.name === 'generation_mode'
+      && (baseDefault !== undefined || !(parameter.required === true || constraint?.required === true))
+    // A hidden optional container (for example implicit_label with producer_id/produce_id)
+    // stays hidden: its children are only required when the container itself is supplied.
+    // Only a required hidden container exposes its required-no-default leaves.
+    const containerRequired = parameter.required === true || constraint?.required === true
+    const hideField = (widget === 'hidden' || redundantVideoMode)
+      && !(containerRequired && properties?.length && hasVisibleRequiredDescendant(properties))
     // A narrowed choice list must never present or send a default that the official rule excludes.
     const defaultValue = constraint?.choices && baseDefault !== undefined && baseDefault !== null
       && !choices.some((option) => sameChoice(option.value, baseDefault))
@@ -554,7 +557,16 @@ export function canvasVideoSchemaChipLabel(model: UserModelListItem | null | und
           ? canvasVideoDurationControl(field).supportsAutomatic ? '自动时长' : '-1 秒'
           : `${String(value)} 秒`
       }
-      else if (group === 'audio' && typeof value === 'boolean') label = value ? '生成音频' : '无声视频'
+      else if (group === 'audio') {
+        if (typeof value === 'boolean') {
+          if (!value) continue
+          label = '生成音频'
+        } else {
+          const text = describeSchemaFieldValue(field, value)
+          if (!text || text === '关闭' || text === 'false' || text === '0' || /^(关|否|关闭|不开启)$/.test(text)) continue
+          label = text
+        }
+      }
       else label = describeSchemaFieldValue(field, value)
       parts.push(label)
       if (parts.length === 3) return parts.join(' · ')

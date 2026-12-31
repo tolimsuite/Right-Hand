@@ -335,4 +335,49 @@ describe('canvas schema generation parameter mapping', () => {
     const legacyAutoNode = { ...node, data: { ...node.data, generationOptions: { modelParameters: { duration: -1 } } } } as StudioCanvasNode
     expect(studioCanvasVideoParameters(legacyAutoNode, '一只猫', noAutoModel).durationSeconds).toBe(-1)
   })
+
+  it('keeps hidden video generation_mode defaults in quote and submit payloads', () => {
+    const model = minimaxModel({
+      modelCode: 'hy-video-v1.5',
+      modelName: 'Hy-Video-v1.5',
+      modelType: 'video',
+      capabilityCode: 'wand_hunyuan_video_generation',
+      generateMode: 'text_to_video',
+      parameterSchema: [
+        { name: 'generation_mode', label: 'Generation mode', type: 'string', required: true, defaultValue: 'text_to_video', choices: ['text_to_video', 'image_to_video'] },
+        { name: 'ratio', label: '画面比例', type: 'string', widget: 'aspect-ratio', choices: ['16:9', '9:16'], defaultValue: '16:9' },
+        { name: 'duration', label: '时长', type: 'number', widget: 'duration-slider', choices: [5], defaultValue: 5 },
+        { name: 'resolution', label: '分辨率', type: 'string', widget: 'choice-tiles', choices: ['720p'], defaultValue: '720p' },
+      ],
+      parameterRules: [],
+    })
+    const node = {
+      id: 'hy-video-node',
+      position: { x: 0, y: 0 },
+      data: {
+        kind: 'video',
+        title: 'Hy-Video-v1.5',
+        prompt: '一只猫',
+        model: model.modelCode,
+        generationOptions: { modelParameters: { generation_mode: 'image_to_video', ratio: '9:16', resolution: '720p' } },
+      },
+    } as unknown as StudioCanvasNode
+    const settings = studioCanvasVideoParameters(node, '一只猫', model)
+    expect(settings.aspectRatio).toBe('9:16')
+    expect(settings.durationSeconds).toBe(5)
+    expect(settings.parameters).toMatchObject({ generation_mode: 'text_to_video', resolution: '720p' })
+    expect(JSON.stringify(settings.parameters)).not.toContain('image_to_video')
+
+    const request = buildCanvasGenerationRequest({
+      kind: 'video', projectId: '1', workspaceId: '2', clientRequestId: 'hidden-video-mode', prompt: '一只猫', node, model, references: [],
+    }) as UserVideoGenerationRequest
+    expect(request.parameters).toMatchObject({ generation_mode: 'text_to_video', resolution: '720p' })
+    expect(JSON.stringify(request)).not.toContain('"generation_mode":"image_to_video"')
+
+    const quote = buildStudioCanvasGenerationQuote({
+      kind: 'video', node, model, prompt: '一只猫',
+      snapshot: { projectId: '1', workspaceId: '2', nodes: [node], resource: () => undefined, version: () => undefined },
+    })
+    expect(quote.parameters).toMatchObject({ generation_mode: 'text_to_video', resolution: '720p' })
+  })
 })

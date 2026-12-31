@@ -11,6 +11,7 @@ import dialogSelectSelRaw from '@/assets/img/icon/dialog-select-sel.svg'
 import fileGrayRaw from '@/assets/img/icon/file_gray.svg'
 import { assetUrl } from '~/utils/assetUrl'
 import { resolveAssetCoverUrl } from '~/utils/assetCoverUrl'
+import { formatBackendDate } from '~/utils/dateTime'
 import { userAssetCenterDetail } from '~/utils/businessApi'
 import type { AssetCenterCategoryTreeVO, AssetCenterDetailVO } from '~/types/business-api'
 import { scriptApiTextToEditorHtml } from '~/utils/htmlPlain'
@@ -133,11 +134,7 @@ function buildPreviewContent(detail: AssetCenterDetailVO): { imageUrl: string; h
 }
 
 function formatTime(time: string) {
-  const raw = String(time || '').trim()
-  if (!raw) return ''
-  const date = new Date(raw.includes('-') ? raw.replace(/-/g, '/') : raw)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('zh-CN')
+  return formatBackendDate(time, '')
 }
 
 function showAssetMeta(asset: any) {
@@ -262,7 +259,7 @@ export function ImportAssetList({
       return categories.map(([code, name]) => ({ id: 'folder-source-' + code, name, type: 'folder', itemCount: sourceAssets.filter(asset => asset.categoryCode === code).length }))
     }
     const path0 = currentPath.length === 0
-    const nowLabel = () => new Date().toLocaleDateString('zh-CN')
+    const nowLabel = () => formatBackendDate(new Date(), '')
 
     if (type === 'material' && path0 && category === 'material-library') {
       // 不传 assetType/keyword 一次拉全量官方素材，按 assetType 聚合文件夹
