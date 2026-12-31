@@ -1,7 +1,9 @@
 package cn.tolim.righthand.core.config;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import cn.tolim.righthand.core.web.resource.ProfileResourceAliasResolver;
@@ -72,9 +74,11 @@ class ResourcesConfigProfileAliasTest {
 
         mockMvc.perform(get(URI.create(literalColon)))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("max-age=2592000")))
                 .andExpect(content().string("alias-cover"));
         mockMvc.perform(get(URI.create(encodedColon)))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("max-age=2592000")))
                 .andExpect(content().string("alias-cover"));
     }
 
@@ -86,8 +90,21 @@ class ResourcesConfigProfileAliasTest {
                 .andExpect(content().string("alias-cover"));
         mockMvc.perform(get(URI.create(STORYBOARD_PATH + "plain.jpg")))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("max-age=2592000")))
+                .andExpect(header().string("Cache-Control", containsString("public")))
                 .andExpect(content().string("plain-cover"));
-        mockMvc.perform(get(URI.create(STORYBOARD_PATH + "missing.jpg"))).andExpect(status().isNotFound());
+        mockMvc.perform(get(URI.create(STORYBOARD_PATH + "missing.jpg")))
+                .andExpect(status().isNotFound())
+                .andExpect(header().doesNotExist("Cache-Control"));
+    }
+
+    @Test
+    void servesRangeResponsesWithCacheHeaders() throws Exception {
+        mockMvc.perform(get(URI.create(STORYBOARD_PATH + "plain.jpg")).header("Range", "bytes=0-4"))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string("Cache-Control", containsString("max-age=2592000")))
+                .andExpect(header().string("Content-Range", "bytes 0-4/11"))
+                .andExpect(content().string("plain"));
     }
 
     @Test

@@ -22,6 +22,8 @@ log-archive
 # Local-only runtime data and secrets
 .right-hand-local
 .right-hand-data
+production-images-20261231
+production-images-20261231-cache-fix
 **/.env.*.local
 deploy/.env
 deploy/certs

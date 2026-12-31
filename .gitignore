@@ -3,6 +3,8 @@
 .gradle/
 build/
 .right-hand-local/
+/production-images-20261231/
+/production-images-20261231-cache-fix/
 /.local/
 *.local.md
 *.local.env
